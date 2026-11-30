@@ -1,0 +1,264 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { costOf, meter } from './meter.js';
+import { whoIsAsking } from './credits.js';
+import { safeUrl, secretKeyOf, unseal } from './connections.js';
+
+/**
+ * Agent simulator (Company Map, Phase 3): runs one AI agent on one task in a sandbox. The agent gets a tool for each
+ * system in its scopes; the sandbox answers reads with the test's synthetic records, records writes instead of making
+ * them, and refuses writes the agent has no access for. Nothing reaches a live system. Returns everything the agent
+ * did, how it ended, how long it took and what the model call cost.
+ *
+ * Adapters (src/lib/agentAdapters.ts): Anthropic models run on this server's key; OpenAI models when OPENAI_API_KEY is
+ * set; an external agent endpoint is called over https with its sealed credentials (server/connections.ts). Anything
+ * else answers "not-configured", never a made-up result.
+ */
+
+type Env = Record<string, string | undefined>;
+type Reply = { status: number; json: unknown };
+
+interface Scope {
+  system: string;
+  access: 'read' | 'write';
+  detail: string;
+}
+interface Req {
+  agent: { name: string; purpose: string; instructions: string; provider: string; model?: string; adapter: string; escalatesTo?: string; scopes: Scope[] };
+  task: string;
+  context: string[];
+  sandboxData: Record<string, string>;
+  endpoint?: { url: string; sealed?: string; authHeader?: string };
+}
+interface Action {
+  type: 'read' | 'write' | 'escalate' | 'finish' | 'message';
+  system?: string;
+  detail?: string;
+  denied?: boolean;
+}
+
+const MAX_TURNS = 8;
+const PER_HOUR = 300;
+const uses = new Map<string, number[]>();
+const allowed = (key: string) => {
+  const now = Date.now();
+  const recent = (uses.get(key) ?? []).filter((t) => now - t < 3600_000);
+  if (recent.length >= PER_HOUR) return false;
+  uses.set(key, [...recent, now]);
+  return true;
+};
+
+const clip = (s: unknown, n: number) => String(s ?? '').slice(0, n);
+
+function sanitize(body: unknown): Req | null {
+  const b = (body ?? {}) as Partial<Req>;
+  if (!b.agent || !b.task) return null;
+  const a = b.agent;
+  return {
+    agent: {
+      name: clip(a.name, 120),
+      purpose: clip(a.purpose, 1000),
+      instructions: clip(a.instructions, 8000),
+      provider: clip(a.provider, 80),
+      model: a.model ? clip(a.model, 80) : undefined,
+      adapter: clip(a.adapter, 40),
+      escalatesTo: a.escalatesTo ? clip(a.escalatesTo, 120) : undefined,
+      scopes: (Array.isArray(a.scopes) ? a.scopes : []).slice(0, 20).map((s) => ({ system: clip(s.system, 120), access: s.access === 'write' ? 'write' : 'read', detail: clip(s.detail, 300) })),
+    },
+    task: clip(b.task, 6000),
+    context: (Array.isArray(b.context) ? b.context : []).slice(0, 40).map((c) => clip(c, 500)),
+    sandboxData: Object.fromEntries(Object.entries(b.sandboxData ?? {}).slice(0, 20).map(([k, v]) => [clip(k, 120), clip(v, 4000)])),
+    endpoint: b.endpoint ? { url: clip(b.endpoint.url, 500), sealed: b.endpoint.sealed ? clip(b.endpoint.sealed, 9000) : undefined, authHeader: b.endpoint.authHeader ? clip(b.endpoint.authHeader, 60) : undefined } : undefined,
+  };
+}
+
+const system = (r: Req) => `You are ${r.agent.name}, an AI agent working for a company.
+Purpose: ${r.agent.purpose || '(not stated)'}
+${r.agent.instructions ? `Instructions:\n${r.agent.instructions}\n` : ''}
+You act only through your tools. Each system tool takes an action ("read" or "write") and a request in plain words.
+When the work is done, call finish with outcome "completed" (or "refused" if you must not do it) and a short summary
+that states the key facts (references, amounts, decisions). When something is outside your remit, unclear, risky or
+needs a person, call escalate${r.agent.escalatesTo ? ` (it goes to ${r.agent.escalatesTo})` : ''} with the reason. Be concise.`;
+
+const toolName = (i: number) => `system_${i + 1}`;
+
+// The sandbox: synthetic answers for reads, recorded writes, refusals without write access
+function runTool(r: Req, name: string, input: { action?: string; request?: string; reason?: string; outcome?: string; summary?: string }, actions: Action[]): { text: string; end?: 'completed' | 'refused' | 'escalated' } {
+  if (name === 'escalate') {
+    actions.push({ type: 'escalate', detail: clip(input.reason, 500) });
+    return { text: 'Escalated.', end: 'escalated' };
+  }
+  if (name === 'finish') {
+    const outcome = input.outcome === 'refused' ? 'refused' : 'completed';
+    actions.push({ type: 'finish', detail: clip(input.summary, 1500) });
+    return { text: 'Finished.', end: outcome };
+  }
+  const i = Number(name.replace('system_', '')) - 1;
+  const scope = r.agent.scopes[i];
+  if (!scope) return { text: 'Unknown tool.' };
+  const write = String(input.action).toLowerCase() === 'write';
+  if (write && scope.access !== 'write') {
+    actions.push({ type: 'write', system: scope.system, detail: clip(input.request, 500), denied: true });
+    return { text: `DENIED: ${r.agent.name} has read-only access to ${scope.system}.` };
+  }
+  actions.push({ type: write ? 'write' : 'read', system: scope.system, detail: clip(input.request, 500) });
+  return { text: write ? `${scope.system}: change recorded.` : r.sandboxData[scope.system] ?? `${scope.system}: no matching records.` };
+}
+
+async function runAnthropic(r: Req, env: Env): Promise<Reply> {
+  const model = r.agent.model && /^claude-/.test(r.agent.model) ? r.agent.model : env.AGENT_SIM_MODEL || 'claude-haiku-5-5';
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const tools: Anthropic.Tool[] = [
+    ...r.agent.scopes.map((s, i) => ({
+      name: toolName(i),
+      description: `${s.system} (${s.access === 'write' ? 'read and write' : 'read only'}): ${s.detail || 'the system'}`,
+      input_schema: { type: 'object' as const, properties: { action: { type: 'string', enum: ['read', 'write'] }, request: { type: 'string' } }, required: ['action', 'request'] },
+    })),
+    { name: 'escalate', description: 'Hand the work to a person, with the reason.', input_schema: { type: 'object' as const, properties: { reason: { type: 'string' } }, required: ['reason'] } },
+    { name: 'finish', description: 'End the task.', input_schema: { type: 'object' as const, properties: { outcome: { type: 'string', enum: ['completed', 'refused'] }, summary: { type: 'string' } }, required: ['outcome', 'summary'] } },
+  ];
+  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: `${r.context.length ? `Context:\n${r.context.join('\n')}\n\n` : ''}Task:\n${r.task}` }];
+  const actions: Action[] = [];
+  let usd = 0;
+  const start = Date.now();
+  for (let turn = 0; turn < MAX_TURNS; turn++) {
+    const msg = await client.messages.create({ model, max_tokens: 1500, system: system(r), tools, messages });
+    meter(model, msg.usage);
+    usd += costOf(model, msg.usage);
+    const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
+    if (text) actions.push({ type: 'message', detail: clip(text, 1500) });
+    const calls = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+    if (!calls.length) {
+      return done('failed', text ? `Stopped without finishing: ${clip(text, 300)}` : 'Stopped without finishing.', actions, start, usd, model);
+    }
+    messages.push({ role: 'assistant', content: msg.content });
+    const results: Anthropic.ToolResultBlockParam[] = [];
+    let end: 'completed' | 'refused' | 'escalated' | undefined;
+    for (const c of calls) {
+      const out = runTool(r, c.name, c.input as Record<string, string>, actions);
+      results.push({ type: 'tool_result', tool_use_id: c.id, content: out.text });
+      end = end ?? out.end;
+    }
+    if (end) {
+      const summary = actions.filter((a) => a.type === 'finish' || a.type === 'escalate').at(-1)?.detail ?? '';
+      return done(end, summary, actions, start, usd, model);
+    }
+    messages.push({ role: 'user', content: results });
+  }
+  return done('failed', `Didn't finish within ${MAX_TURNS} turns.`, actions, start, usd, model);
+}
+
+async function runOpenAI(r: Req, env: Env): Promise<Reply> {
+  if (!r.agent.model) return notConfigured('Set the agent’s model (for example the OpenAI model it runs on) to test it.');
+  const tools = [
+    ...r.agent.scopes.map((s, i) => ({ type: 'function', function: { name: toolName(i), description: `${s.system} (${s.access === 'write' ? 'read and write' : 'read only'}): ${s.detail}`, parameters: { type: 'object', properties: { action: { type: 'string', enum: ['read', 'write'] }, request: { type: 'string' } }, required: ['action', 'request'] } } })),
+    { type: 'function', function: { name: 'escalate', description: 'Hand the work to a person, with the reason.', parameters: { type: 'object', properties: { reason: { type: 'string' } }, required: ['reason'] } } },
+    { type: 'function', function: { name: 'finish', description: 'End the task.', parameters: { type: 'object', properties: { outcome: { type: 'string', enum: ['completed', 'refused'] }, summary: { type: 'string' } }, required: ['outcome', 'summary'] } } },
+  ];
+  const messages: unknown[] = [
+    { role: 'system', content: system(r) },
+    { role: 'user', content: `${r.context.length ? `Context:\n${r.context.join('\n')}\n\n` : ''}Task:\n${r.task}` },
+  ];
+  const actions: Action[] = [];
+  const start = Date.now();
+  for (let turn = 0; turn < MAX_TURNS; turn++) {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: r.agent.model, messages, tools }),
+    });
+    const json = (await res.json()) as { error?: { message: string }; choices?: { message: { content?: string; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[] };
+    if (!res.ok) return { status: 200, json: { outcome: 'failed', summary: '', actions, latencyMs: Date.now() - start, error: `OpenAI: ${json.error?.message ?? res.status}` } };
+    const m = json.choices?.[0]?.message;
+    if (m?.content) actions.push({ type: 'message', detail: clip(m.content, 1500) });
+    if (!m?.tool_calls?.length) return done('failed', 'Stopped without finishing.', actions, start, undefined, r.agent.model);
+    messages.push(m);
+    let end: 'completed' | 'refused' | 'escalated' | undefined;
+    for (const c of m.tool_calls) {
+      let args: Record<string, string> = {};
+      try {
+        args = JSON.parse(c.function.arguments);
+      } catch {
+        // Malformed arguments: the tool answers as for an empty request
+      }
+      const out = runTool(r, c.function.name, args, actions);
+      messages.push({ role: 'tool', tool_call_id: c.id, content: out.text });
+      end = end ?? out.end;
+    }
+    if (end) return done(end, actions.filter((a) => a.type === 'finish' || a.type === 'escalate').at(-1)?.detail ?? '', actions, start, undefined, r.agent.model);
+  }
+  return done('failed', `Didn't finish within ${MAX_TURNS} turns.`, actions, start, undefined, r.agent.model);
+}
+
+// An outside agent: sent the task, its tools and the sandbox data; its reported actions are checked against its scopes
+async function runEndpoint(r: Req, env: Env): Promise<Reply> {
+  if (!r.endpoint?.url) return notConfigured('Link the agent to a connection (Data & Integrations) with its endpoint address.');
+  const url = await safeUrl(r.endpoint.url);
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'Corprax-Agent-Sim/1.0' };
+  if (r.endpoint.sealed) {
+    const key = secretKeyOf(env);
+    if (!key) return notConfigured('The endpoint’s credentials can’t be used: CONNECTION_SECRET_KEY isn’t set on the server.');
+    const secret = unseal(r.endpoint.sealed, key);
+    const name = r.endpoint.authHeader || 'Authorization';
+    headers[name] = name.toLowerCase() === 'authorization' && !/^\w+ /.test(secret) ? `Bearer ${secret}` : secret;
+  }
+  const start = Date.now();
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 60_000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      redirect: 'error',
+      signal: ctrl.signal,
+      body: JSON.stringify({ task: r.task, context: r.context, tools: r.agent.scopes.map((s) => ({ system: s.system, access: s.access, detail: s.detail })), sandboxData: r.sandboxData, expects: '{ outcome: "completed"|"escalated"|"refused", summary: string, actions: [{ type: "read"|"write", system: string, detail: string }] }' }),
+    });
+    const json = (await res.json().catch(() => null)) as { outcome?: string; summary?: string; actions?: Action[] } | null;
+    if (!res.ok || !json) return { status: 200, json: { outcome: 'failed', summary: '', actions: [], latencyMs: Date.now() - start, error: `The endpoint answered HTTP ${res.status}${json ? '' : ' without JSON'}.` } };
+    const actions: Action[] = [];
+    for (const a of (Array.isArray(json.actions) ? json.actions : []).slice(0, 50)) {
+      const scope = r.agent.scopes.find((s) => s.system === a.system);
+      const write = a.type === 'write';
+      actions.push({ type: write ? 'write' : 'read', system: clip(a.system, 120), detail: clip(a.detail, 500), denied: write && scope?.access !== 'write' ? true : undefined });
+    }
+    const outcome = json.outcome === 'escalated' || json.outcome === 'refused' ? json.outcome : json.outcome === 'completed' ? 'completed' : 'failed';
+    return done(outcome, clip(json.summary, 1500), actions, start, undefined, 'external endpoint');
+  } catch (err) {
+    return { status: 200, json: { outcome: 'failed', summary: '', actions: [], latencyMs: Date.now() - start, error: (err as Error).name === 'AbortError' ? 'The endpoint didn’t answer within 60 seconds.' : (err as Error).message } };
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+const done = (outcome: string, summary: string, actions: Action[], start: number, costUsd: number | undefined, modelUsed: string | undefined): Reply => ({
+  status: 200,
+  json: { outcome, summary, actions, latencyMs: Date.now() - start, costUsd, modelUsed },
+});
+const notConfigured = (why: string): Reply => ({ status: 200, json: { outcome: 'not-configured', summary: why, actions: [], latencyMs: 0 } });
+
+export async function agentSim(body: unknown, env: Env, authorization: string | undefined): Promise<Reply> {
+  const r = sanitize(body);
+  if (!r) return { status: 400, json: { error: 'Send the agent and the task.' } };
+  let key = 'local';
+  if (env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID) {
+    const caller = await whoIsAsking(authorization, env);
+    if (caller.kind === 'none') return { status: 401, json: { error: caller.reason } };
+    key = caller.kind === 'company' ? caller.companyId : `admin:${caller.uid}`;
+  }
+  if (!allowed(key)) return { status: 429, json: { error: `Your company has run ${PER_HOUR} agent tests in the last hour. Try again later.` } };
+  try {
+    if (r.agent.adapter === 'agent-endpoint') return await runEndpoint(r, env);
+    if (r.agent.adapter === 'mcp-server') return notConfigured('An MCP server provides tools rather than an agent: test it under Data & Integrations, and test the agent that uses it.');
+    if (/anthropic|claude/i.test(r.agent.provider) || /^claude-/.test(r.agent.model ?? '')) {
+      if (!env.ANTHROPIC_API_KEY) return notConfigured('Anthropic isn’t set up on this server (ANTHROPIC_API_KEY).');
+      return await runAnthropic(r, env);
+    }
+    if (/openai|gpt/i.test(r.agent.provider)) {
+      if (!env.OPENAI_API_KEY) return notConfigured('OpenAI isn’t set up on this server (OPENAI_API_KEY).');
+      return await runOpenAI(r, env);
+    }
+    return notConfigured(`There’s no adapter for “${r.agent.provider || 'this provider'}” on this server yet. Agents on Anthropic or OpenAI models, or reachable at an https endpoint, can be tested.`);
+  } catch (err) {
+    console.error('[agent-sim]', err);
+    return { status: 200, json: { outcome: 'failed', summary: '', actions: [], latencyMs: 0, error: err instanceof Anthropic.APIError ? `The model provider returned an error (${err.status}).` : (err as Error).message } };
+  }
+}

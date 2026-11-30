@@ -140,6 +140,8 @@ export function EntityForm({
   onCancel,
   onSave,
   presetKind,
+  presetWorkflowId,
+  presetDepartmentId,
 }: {
   model: CompanyModel;
   initial?: CompanyNode;
@@ -147,13 +149,15 @@ export function EntityForm({
   onCancel: () => void;
   onSave: (r: EntityFormResult) => Promise<void>;
   presetKind?: NodeKind;
+  presetWorkflowId?: string;
+  presetDepartmentId?: string;
 }) {
   const [kind, setKind] = useState<NodeKind>(initial?.kind ?? presetKind ?? 'department');
   const [name, setName] = useState(initial?.name ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [ownerId, setOwnerId] = useState(initial?.ownerId);
-  const [departmentId, setDepartmentId] = useState(initial?.departmentId === initial?.id ? undefined : initial?.departmentId);
-  const [workflowId, setWorkflowId] = useState(initial?.workflowId);
+  const [departmentId, setDepartmentId] = useState(initial ? (initial.departmentId === initial.id ? undefined : initial.departmentId) : presetDepartmentId);
+  const [workflowId, setWorkflowId] = useState(initial?.workflowId ?? presetWorkflowId);
   const [status, setStatus] = useState<NodeStatus>(initial?.status ?? 'active');
   const [meta, setMeta] = useState(metaToText(initial?.metadata ?? {}));
   const [perms, setPerms] = useState<Permissions>(initial?.permissions ?? DEFAULT_PERMISSIONS[kind]);

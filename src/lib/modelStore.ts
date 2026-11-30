@@ -54,6 +54,57 @@ export interface MapStore {
   saveLayout(key: string, positions: Positions): Promise<void>;
   setRole(entry: RoleEntry): Promise<void>;
   removeRole(uid: string): Promise<void>;
+  // Work done on top of the map (Phases 3–4): scenarios, simulation runs, agent test suites, forecasts, reports and
+  // connections. Each is a list of documents with an id; runs are never changed once saved
+  watchCollection<T extends { id: string }>(c: MapCollection, onChange: (docs: T[]) => void): () => void;
+  putDoc<T extends { id: string }>(c: MapCollection, doc: T): Promise<void>;
+  removeDoc(c: MapCollection, id: string): Promise<void>;
+}
+
+export type MapCollection = 'mapScenarios' | 'mapRuns' | 'mapSuites' | 'mapForecasts' | 'mapReports' | 'mapConnections';
+
+// For the browser-only and demo stores: the same collections kept in memory (and, for the local map, in this browser)
+function memoryCollections(persistKey?: string) {
+  const data = new Map<MapCollection, Record<string, unknown>>();
+  const listeners = new Map<MapCollection, Set<(docs: unknown[]) => void>>();
+  const load = (c: MapCollection) => {
+    if (data.has(c)) return data.get(c)!;
+    let v: Record<string, unknown> = {};
+    try {
+      if (persistKey) v = JSON.parse(localStorage.getItem(`${persistKey}:${c}`) ?? '{}');
+    } catch {
+      v = {};
+    }
+    data.set(c, v);
+    return v;
+  };
+  const emit = (c: MapCollection) => listeners.get(c)?.forEach((l) => l(Object.values(load(c))));
+  const save = (c: MapCollection, v: Record<string, unknown>) => {
+    data.set(c, v);
+    try {
+      if (persistKey) localStorage.setItem(`${persistKey}:${c}`, JSON.stringify(v));
+    } catch {
+      // Full or private: kept for this visit
+    }
+    emit(c);
+  };
+  return {
+    watchCollection<T extends { id: string }>(c: MapCollection, onChange: (docs: T[]) => void) {
+      const set = listeners.get(c) ?? new Set();
+      set.add(onChange as (docs: unknown[]) => void);
+      listeners.set(c, set);
+      onChange(Object.values(load(c)) as T[]);
+      return () => set.delete(onChange as (docs: unknown[]) => void);
+    },
+    async putDoc<T extends { id: string }>(c: MapCollection, d: T) {
+      save(c, { ...load(c), [d.id]: d });
+    },
+    async removeDoc(c: MapCollection, id: string) {
+      const next = { ...load(c) };
+      delete next[id];
+      save(c, next);
+    },
+  };
 }
 
 // Firestore takes at most 500 writes in one batch; the meta and audit documents take two
@@ -176,6 +227,22 @@ function firestoreStore(src: Extract<MapSource, { kind: 'company' }>): MapStore 
     async removeRole(uid) {
       await deleteDoc(ref('mapRoles', uid));
     },
+    watchCollection<T extends { id: string }>(c: MapCollection, onChange: (docs: T[]) => void) {
+      return onSnapshot(
+        col(c),
+        (snap) => onChange(snap.docs.map((d) => fromFirestore(d.data()) as T)),
+        (err) => {
+          console.error(`[company map] ${c}`, err);
+          onChange([]);
+        }
+      );
+    },
+    async putDoc<T extends { id: string }>(c: MapCollection, d: T) {
+      await setDoc(ref(c, d.id), toFirestore({ ...d, createdBy: (d as { createdBy?: string }).createdBy ?? src.uid }));
+    },
+    async removeDoc(c, id) {
+      await deleteDoc(ref(c, id));
+    },
   };
 }
 
@@ -233,6 +300,7 @@ function localStore(userName: string): MapStore {
     async removeRole() {
       throw new Error('Roles need company accounts.');
     },
+    ...memoryCollections(LOCAL_KEY),
   };
 }
 
@@ -255,8 +323,11 @@ function demoStore(): MapStore {
     removeRole: async () => {
       throw new Error('The demo company is read-only.');
     },
+    // Simulations, tests and forecasts can be tried on the demo: kept for this visit only
+    ...demoCollections,
   };
 }
+const demoCollections = memoryCollections();
 
 export function storeFor(source: MapSource): MapStore {
   return source.kind === 'company' ? firestoreStore(source) : source.kind === 'local' ? localStore(source.userName) : demoStore();

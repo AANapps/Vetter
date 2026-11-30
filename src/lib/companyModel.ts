@@ -132,6 +132,10 @@ export interface AgentProfile {
   model?: string;
   version: string;
   purpose: string;
+  // How it should behave: what it does, rules it follows, when it stops and hands over (the Agent Studio writes this)
+  instructions?: string;
+  // Before an in-house agent may be deployed, an owner or administrator approves this version (enforced in rules)
+  approval?: { state: 'draft' | 'pending' | 'approved' | 'rejected'; by?: string; at?: string; note?: string; version?: string };
   // What starts it: an event node id or a description
   triggers: string[];
   scopes: AgentScope[];
@@ -139,6 +143,8 @@ export interface AgentProfile {
   escalatesTo?: string;
   // The live connection. Demo agents are never connected: nothing is called.
   connection: ConnectionState;
+  // For an external agent endpoint: the connection (Data & Integrations) holding its address and sealed credentials
+  connectionId?: string;
   // Test suites and runs arrive with the simulator (Phase 3); until then there are none and none are shown
   evaluations: AgentEvaluationRef[];
 }

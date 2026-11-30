@@ -439,11 +439,19 @@ service cloud.firestore {
         return request.resource.data.permissions == resource.data.permissions || mapRole() in ['owner', 'admin'];
       }
 
+      // An agent version can only be approved for deployment by an owner or administrator
+      function approvalOf(data) { return data.get('agent', {}).get('approval', {}).get('state', ''); }
+      function approvalAllowed() {
+        return approvalOf(request.resource.data) != 'approved' || mapRole() in ['owner', 'admin']
+          || (resource != null && approvalOf(resource.data) == 'approved'
+            && request.resource.data.agent.approval == resource.data.agent.approval);
+      }
       match /mapNodes/{nodeId} {
         allow read: if canSeeItem(resource.data);
-        allow create: if canEditItem(request.resource.data) && request.resource.data.id == nodeId && auditedNow();
+        allow create: if canEditItem(request.resource.data) && request.resource.data.id == nodeId && auditedNow()
+          && (approvalOf(request.resource.data) != 'approved' || mapRole() in ['owner', 'admin']);
         allow update: if canEditItem(resource.data) && canEditItem(request.resource.data) && permissionsKept()
-          && request.resource.data.id == nodeId && auditedNow();
+          && request.resource.data.id == nodeId && auditedNow() && approvalAllowed();
         allow delete: if canEditItem(resource.data) && auditedNow();
       }
       match /mapEdges/{edgeId} {
@@ -470,6 +478,16 @@ service cloud.firestore {
         allow read: if isAdmin() || mapAdmin();
         allow create: if mapEditor() && request.resource.data.id == changeId && request.resource.data.actorUid == uid()
           && getAfter(mapPath('mapMeta', 'model')).data.lastChangeId == changeId;
+      }
+      // Work done on top of the map: scenarios, simulation and agent-test runs, test suites, forecasts, reports and
+      // connections (sealed credentials only). People who can edit the map use them; runs are never changed once saved
+      match /{coll}/{docId} {
+        function workColl() { return coll in ['mapScenarios', 'mapRuns', 'mapSuites', 'mapForecasts', 'mapReports', 'mapConnections']; }
+        allow read: if workColl() && (isAdmin() || mapEditor());
+        allow create: if workColl() && mapEditor() && request.resource.data.id == docId && request.resource.data.createdBy == uid();
+        allow update: if workColl() && coll != 'mapRuns' && mapEditor() && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.id == docId;
+        allow delete: if workColl() && coll != 'mapRuns' && mapEditor();
       }
       match /mapRoles/{memberId} {
         allow read: if isAdmin() || worksAt(companyId);

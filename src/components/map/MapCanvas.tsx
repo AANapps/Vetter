@@ -78,6 +78,8 @@ export interface MapIntent {
   workflowId?: string;
   departmentId?: string;
   focusId?: string;
+  // Open straight into edit mode (the workflow builder)
+  edit?: boolean;
   nonce: number;
 }
 
@@ -104,7 +106,7 @@ interface Props {
 }
 
 type Form =
-  | { type: 'node'; initial?: CompanyNode }
+  | { type: 'node'; initial?: CompanyNode; kind?: NodeKind; after?: CompanyNode }
   | { type: 'edge'; initial?: CompanyEdge; source: string; target: string }
   | { type: 'delete'; id: string; target: 'node' | 'edge' }
   | { type: 'revert'; change: ChangeSet }
@@ -326,6 +328,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
       setSelection({ type: 'node', id: intent.focusId });
       setPendingFocus(intent.focusId);
     }
+    if (intent.edit) setEditMode(true);
   }, [intent]);
 
   // Keyboard: Ctrl/⌘K opens the command bar, Esc clears, F fits
@@ -449,6 +452,16 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
             <button className={`${btn} ${editing ? 'bg-indigo-50 text-indigo-700 border-indigo-400' : ''}`} onClick={() => (setEditMode((e) => !e), log(editing ? 'Stopped editing' : 'Started editing'))} aria-pressed={editing} title="Edit the map: add, link, move and delete">
               <Pencil className="w-3.5 h-3.5" /> {editing ? 'Editing' : 'Edit'}
             </button>
+          )}
+          {editing && selectedNode && ['workflow', 'task', 'decision', 'approval', 'event'].includes(selectedNode.kind) && (
+            <span className="inline-flex items-center gap-0.5 pl-2 border-l border-slate-200 text-[11px] text-slate-500">
+              Next step:
+              {(['task', 'decision', 'approval'] as NodeKind[]).map((k) => (
+                <button key={k} className={btn} onClick={() => setForm({ type: 'node', kind: k, after: selectedNode })}>
+                  + {NODE_KINDS[k].label}
+                </button>
+              ))}
+            </span>
           )}
           {editing && (
             <button className={`${btn} border-slate-200`} onClick={() => setForm({ type: 'node' })}>
@@ -618,6 +631,9 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
             <EntityForm
               model={model}
               initial={form.initial}
+              presetKind={form.kind}
+              presetWorkflowId={form.after ? (form.after.kind === 'workflow' ? form.after.id : form.after.workflowId) : undefined}
+              presetDepartmentId={form.after?.departmentId}
               canSetPermissions={isAdmin && !ed.readOnly}
               onCancel={() => setForm(null)}
               onSave={async ({ draft, permissions }) => {
@@ -626,7 +642,8 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
                   await save([updateNodeOp(model, form.initial.id, { ...rest, departmentId: form.initial.kind === 'department' ? form.initial.id : rest.departmentId, ...(permissions && { permissions }) })], `Edited "${draft.name}"`);
                 } else {
                   const node = { ...createNode(draft, ed.actor), ...(permissions && { permissions }) };
-                  await save([addNodeOp(node)]);
+                  const after = form.after;
+                  await save(after ? [addNodeOp(node), addEdgeOp(createEdge({ source: after.id, target: node.id, kind: 'control', label: after.kind === 'workflow' ? 'starts' : undefined }, ed.actor))] : [addNodeOp(node)], after ? `Added step "${node.name}" after "${after.name}"` : undefined);
                   setSelection({ type: 'node', id: node.id });
                   setPendingFocus(node.id);
                 }

@@ -21,6 +21,8 @@ import { writeTraining } from './writeTraining.js';
 import { runCode } from './runCode.js';
 import { matchEnvironment } from './matchEnvironment.js';
 import { extractModel } from './extractModel.js';
+import { agentSim } from './agentSim.js';
+import { connections } from './connections.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
 import { aiLeft, billingFor, buyPass, canTopUp, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
@@ -261,6 +263,11 @@ export const API_ROUTES: Record<string, Handler> = {
   // Company Map onboarding: a company document read into proposed entities and relationships for the company to
   // review. Free during the beta (Corprax's cost), company accounts only, rate-limited. MAP_MODEL sets another model
   '/api/extract-model': logged('extract-model', (body, env, meta) => extractModel(body, env, meta?.authorization, env.MAP_MODEL || 'claude-sonnet-5-5')),
+  // Company Map, Phase 3: one AI agent run on one task in a sandbox (synthetic data, writes recorded not made); the
+  // company's AI credit, like its other AI work
+  '/api/agent-sim': logged('agent-sim', billed('agent-sim', (body, env, meta) => agentSim(body, env, meta?.authorization))),
+  // Company Map, Phase 4: sealing connection credentials (server key only) and testing connections for real
+  '/api/connections': logged('connections', (body, env, meta) => connections(body, env, meta?.authorization)),
   // Marking a candidate's answers is Corprax's cost, not the company's credit
   '/api/grade-answers': logged('grade-answers', (body, env) => gradeAnswers(body, env.ANTHROPIC_API_KEY, env.GRADING_MODEL || testModel(env))),
 };

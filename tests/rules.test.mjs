@@ -338,7 +338,33 @@ console.log('Company map');
   await check('nor move things on the shared layout', () => storeAs(bob, 'Bob').saveLayout('all:none', { 's-crm': { x: 1, y: 1 } }), false);
   await A.signOut();
 
+  // Work on the map, and agent approval
+  await A.signIn('alice@acme.io', 'password123');
+  await check('owner makes Bob a developer again', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'developer', name: 'Bob' }), true);
+  await check('owner saves a scenario', () => storeAs(alice, 'Alice').putDoc('mapScenarios', { id: 'scn-1', name: 'Standard', workflowId: 'wf' }), true);
+  await check('and a simulation run', () => storeAs(alice, 'Alice').putDoc('mapRuns', { id: 'run-1', kind: 'workflow', mode: 'simulated' }), true);
+  await check('a run cannot be changed afterwards', () => updateDoc(mapDoc('mapRuns', 'run-1'), { mode: 'production' }), false);
+  await check('or deleted', () => deleteDoc(mapDoc('mapRuns', 'run-1')), false);
+  await check('only known collections are writable', () => setDoc(mapDoc('mapAnything', 'x'), { id: 'x', createdBy: alice }), false);
+  const agentNode = MC.createNode({ kind: 'agent', name: 'Bot', description: 'b', agent: { origin: 'in-house', adapter: 'model-provider', provider: 'Anthropic', version: 'v1', purpose: 'p', triggers: [], scopes: [], connection: 'not-configured', evaluations: [], approval: { state: 'pending' } } }, A1, undefined, 'a-bot');
+  await check('owner adds an agent pending approval', () => commitAs(alice, 'Alice', [MC.addNodeOp(agentNode)]), true);
+  await A.signOut();
+  await A.signIn('bob@acme.io', 'password123');
+  await check('a developer reads the team’s scenarios', () => getDocs(mapCol('mapScenarios')), true);
+  await check('a developer cannot save work in someone else’s name', () => setDoc(mapDoc('mapScenarios', 'scn-2'), { id: 'scn-2', createdBy: alice }), false);
+  await check('a developer edits the agent', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 'a-bot', { description: 'Refund bot' })]), true);
+  await check('but cannot approve it for deployment', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 'a-bot', { agent: { ...model.nodes.find((n) => n.id === 'a-bot').agent, approval: { state: 'approved', by: 'Bob' } } })]), false);
+  await A.signOut();
+  await A.signIn('alice@acme.io', 'password123');
+  await check('the owner approves it', () => commitAs(alice, 'Alice', [MC.updateNodeOp(model, 'a-bot', { agent: { ...model.nodes.find((n) => n.id === 'a-bot').agent, approval: { state: 'approved', by: 'Alice' } } })]), true);
+  await check('owner sets Bob back to employee for the next checks', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'employee', name: 'Bob' }), true);
+  await A.signOut();
+  await A.signIn('bob@acme.io', 'password123');
+  await check('an employee cannot read simulation work', () => getDocs(mapCol('mapRuns')), false);
+  await A.signOut();
+
   await A.signIn('eve@evil.com', 'password123');
+  await check('another company cannot read its simulations', () => getDocs(mapCol('mapScenarios')), false);
   await check('another company cannot open the map', () => getDoc(mapDoc('mapMeta', 'model')), false);
   await check('or list its items', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'owner'))), false);
   await check('or write to it', () => commitAs(eve, 'Eve', [MC.updateNodeOp(model, 's-crm', { description: 'hacked' })]), false);

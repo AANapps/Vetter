@@ -23,11 +23,14 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
-import { makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
+import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
+import { SimulationsArea, useCollection } from './SimulationsArea';
+import { Field, Modal, inputCls } from './EntityForms';
 import { storeFor, useMapStore, type MapSource, type MapStore, type MapState } from '../../lib/modelStore';
 import { watchMemberRequests } from '../../lib/accounts';
 import { Onboarding, type Colleague } from './Onboarding';
 import { ghostBtn, primaryBtn } from './EntityForms';
+import type { EvalRun } from '../../lib/evaluation';
 import { ADAPTERS } from '../../lib/agentAdapters';
 import { MapCanvas, type ActivityEntry, type MapEditing, type MapIntent } from './MapCanvas';
 import { CLASS_COLOURS, CONNECTION_COLOURS, STATUS_COLOURS, VERIFICATION_COLOURS } from './mapTheme';
@@ -40,7 +43,7 @@ const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: 
   { id: 'departments', label: 'Departments', icon: Layers, phase: 1 },
   { id: 'workflows', label: 'Workflows', icon: Workflow, phase: 1 },
   { id: 'agents', label: 'AI Agents', icon: Bot, phase: 1 },
-  { id: 'simulations', label: 'Simulations', icon: FlaskConical, phase: 3 },
+  { id: 'simulations', label: 'Simulations', icon: FlaskConical, phase: 1 },
   { id: 'assessments', label: 'Job Assessments', icon: ClipboardCheck, phase: 5 },
   { id: 'integrations', label: 'Data & Integrations', icon: PlugZap, phase: 4 },
   { id: 'intelligence', label: 'Intelligence', icon: Lightbulb, phase: 4 },
@@ -50,8 +53,8 @@ const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: 
 ];
 
 // What each later area will do, honestly, and where Corprax already covers part of it
-const PLANNED: Partial<Record<Area, { what: string[]; today?: { label: string; tab: AppTab } }>> = {
-  simulations: {
+const PLANNED: Partial<Record<Area | '_simulations', { what: string[]; today?: { label: string; tab: AppTab } }>> = {
+  _simulations: {
     what: [
       'Open any workflow from the map in an isolated sandbox: each step runs as a task, decision, system call or human approval.',
       'Scenarios with synthetic data, exceptions and alternative paths; every input, output, decision and error recorded.',
@@ -115,6 +118,8 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   const [intent, setIntent] = useState<MapIntent | undefined>();
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [onboarding, setOnboarding] = useState<null | 'Departments' | 'Documents'>(null);
+  const [newWorkflow, setNewWorkflow] = useState(false);
+  const [simAgent, setSimAgent] = useState<string | undefined>();
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
 
   useEffect(() => {
@@ -248,8 +253,19 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
                 <h1 className="mt-1 text-[20px] font-semibold text-slate-900">{current.label}</h1>
               </header>
               {area === 'departments' && <DepartmentsArea model={model} showOnMap={showOnMap} />}
-              {area === 'workflows' && <WorkflowsArea model={model} showOnMap={showOnMap} />}
-              {area === 'agents' && <AgentsArea model={model} showOnMap={showOnMap} />}
+              {area === 'workflows' && <WorkflowsArea model={model} showOnMap={showOnMap} canEdit={canEdit} onNew={() => setNewWorkflow(true)} onSimulate={() => setArea('simulations')} />}
+              {area === 'agents' && <AgentsArea model={model} showOnMap={showOnMap} onTest={(id) => (setSimAgent(id), setArea('simulations'))} />}
+              {area === 'simulations' && (
+                <SimulationsArea
+                  key={`${showDemo}-${simAgent ?? ''}`}
+                  model={model}
+                  store={store}
+                  canEdit={canEdit}
+                  commit={commit}
+                  initialAgentId={simAgent}
+                  onOpenWorkflow={(id) => showOnMap({ view: 'process', workflowId: id })}
+                />
+              )}
               {area === 'settings' && <SettingsArea store={store} state={state} source={source} showDemo={showDemo} onMap={() => setOnboarding('Departments')} onGoTo={onGoTo} />}
               {PLANNED[area] && <PlannedArea phase={current.phase} plan={PLANNED[area]!} onGoTo={onGoTo} />}
             </div>
@@ -257,6 +273,19 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
         )}
       </div>
 
+      {newWorkflow && (
+        <NewWorkflowDialog
+          model={model}
+          onCancel={() => setNewWorkflow(false)}
+          onCreate={async (name, departmentId) => {
+            const wf = createNode({ kind: 'workflow', name, description: `The ${name} process.`, departmentId }, store.actor);
+            const start = createNode({ kind: 'event', name: 'Start', description: `What starts ${name}.`, workflowId: wf.id, departmentId }, store.actor);
+            await commit([addNodeOp(wf), addNodeOp(start), addEdgeOp(createEdge({ source: wf.id, target: start.id, kind: 'control', label: 'starts' }, store.actor))], `Created workflow "${name}"`);
+            setNewWorkflow(false);
+            showOnMap({ view: 'process', workflowId: wf.id, focusId: start.id, edit: true });
+          }}
+        />
+      )}
       {onboarding && (
         <Onboarding
           model={model}
@@ -398,7 +427,7 @@ function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store
 
 // ---------------------------------------------------------------------------------------------------------------
 
-type ShowOnMap = (i: { view?: MapView; workflowId?: string; departmentId?: string; focusId?: string }) => void;
+type ShowOnMap = (i: { view?: MapView; workflowId?: string; departmentId?: string; focusId?: string; edit?: boolean }) => void;
 
 const th = 'px-3 py-2 text-left text-[10.5px] font-semibold uppercase tracking-wider text-slate-500';
 const td = 'px-3 py-2 text-[12.5px] text-slate-700 align-top';
@@ -447,10 +476,21 @@ function DepartmentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap:
   );
 }
 
-function WorkflowsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: ShowOnMap }) {
+function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate }: { model: CompanyModel; showOnMap: ShowOnMap; canEdit: boolean; onNew: () => void; onSimulate: () => void }) {
   const flows = model.nodes.filter((n) => n.kind === 'workflow');
   return (
     <>
+      <div className="mb-3 flex items-center gap-2">
+        {canEdit && (
+          <button className={primaryBtn} onClick={onNew}>
+            New workflow
+          </button>
+        )}
+        <button className={ghostBtn} onClick={onSimulate}>
+          Simulate a workflow
+        </button>
+        <span className="text-[11.5px] text-slate-500">The builder is the map in edit mode: select a step and add the next task, decision or approval; drag between items to link who does each step.</span>
+      </div>
       <Table head={['Workflow', 'Owner', 'Steps', 'People', 'AI agents', 'Approvals', 'Checks', '']}>
         {flows.map((w) => {
           const steps = model.nodes.filter((n) => n.workflowId === w.id);
@@ -471,20 +511,26 @@ function WorkflowsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: S
               <td className={td}>{steps.filter((s) => s.kind === 'approval').length}</td>
               <td className={td}>{warnings ? <span className="text-amber-700">{warnings} to review</span> : <span className="text-slate-500">None</span>}</td>
               <td className={td}>
-                <button className={linkBtn} onClick={() => showOnMap({ view: 'process', workflowId: w.id })}>
-                  Open on map
-                </button>
+                <div className="flex flex-col items-start gap-0.5">
+                  <button className={linkBtn} onClick={() => showOnMap({ view: 'process', workflowId: w.id })}>
+                    Open on map
+                  </button>
+                  {canEdit && (
+                    <button className={linkBtn} onClick={() => showOnMap({ view: 'process', workflowId: w.id, focusId: w.id, edit: true })}>
+                      Edit in builder
+                    </button>
+                  )}
+                </div>
               </td>
             </tr>
           );
         })}
       </Table>
-      <p className="mt-3 text-[11.5px] text-slate-500">The visual workflow builder (new processes, branches, approvals, integrations and agent steps) arrives in Phase 3.</p>
     </>
   );
 }
 
-function AgentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: ShowOnMap }) {
+function AgentsArea({ model, showOnMap, onTest }: { model: CompanyModel; showOnMap: ShowOnMap; onTest: (id: string) => void }) {
   const agents = model.nodes.filter((n) => n.kind === 'agent' && n.agent);
   const workflowsOf = (id: string) => {
     const steps = model.edges.filter((e) => e.kind === 'task' && e.source === id).map((e) => nodeById(model, e.target)?.workflowId);
@@ -532,12 +578,23 @@ function AgentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: Show
               <td className={td}>{nodeById(model, p.escalatesTo)?.name ?? <span className="text-amber-700">None</span>}</td>
               <td className={td}>{workflowsOf(a.id).join(', ') || '—'}</td>
               <td className={td}>
-                <span className="text-slate-500">None run</span>
+                {p.evaluations.length ? (
+                  <span className="text-slate-700">
+                    {p.evaluations.length} simulated run{p.evaluations.length === 1 ? '' : 's'}
+                  </span>
+                ) : (
+                  <span className="text-slate-500">None run</span>
+                )}
               </td>
               <td className={td}>
-                <button className={linkBtn} onClick={() => showOnMap({ view: 'systems', focusId: a.id })}>
-                  Show on map
-                </button>
+                <div className="flex flex-col items-start gap-0.5">
+                  <button className={linkBtn} onClick={() => onTest(a.id)}>
+                    Test
+                  </button>
+                  <button className={linkBtn} onClick={() => showOnMap({ view: 'systems', focusId: a.id })}>
+                    Show on map
+                  </button>
+                </div>
               </td>
             </tr>
           );
@@ -599,3 +656,44 @@ function PlannedArea({ phase, plan, onGoTo }: { phase: number; plan: NonNullable
   );
 }
 
+
+function NewWorkflowDialog({ model, onCancel, onCreate }: { model: CompanyModel; onCancel: () => void; onCreate: (name: string, departmentId?: string) => Promise<void> }) {
+  const [name, setName] = useState('');
+  const [dept, setDept] = useState('');
+  const [error, setError] = useState('');
+  return (
+    <Modal
+      title="New workflow"
+      onClose={onCancel}
+      footer={
+        <>
+          {error && <span className="mr-auto text-[12px] text-red-700">{error}</span>}
+          <button className={ghostBtn} onClick={onCancel}>
+            Cancel
+          </button>
+          <button className={primaryBtn} disabled={!name.trim()} onClick={() => onCreate(name.trim(), dept || undefined).catch((e) => setError((e as Error).message))}>
+            Create and open the builder
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <Field label="Name">
+          <input autoFocus className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Supplier onboarding" />
+        </Field>
+        <Field label="Department">
+          <select value={dept} onChange={(e) => setDept(e.target.value)} className="w-full h-8 pl-2 text-[12.5px]">
+            <option value="">None</option>
+            {model.nodes
+              .filter((n) => n.kind === 'department')
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+          </select>
+        </Field>
+      </div>
+    </Modal>
+  );
+}
