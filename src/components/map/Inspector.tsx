@@ -1,7 +1,7 @@
 // The right-hand inspector: everything the model knows about the selected node or relationship. Sections with no data
 // say so and say what will fill them; nothing here is estimated or made up.
 import React from 'react';
-import { ArrowRight, CircleAlert, History, Info, Lock, X } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert, History, Info, Lock, Pencil, Trash2, X } from 'lucide-react';
 import {
   CONNECTION_LABELS,
   EDGE_KINDS,
@@ -20,15 +20,29 @@ import {
   type Verification,
 } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
+import { changedFields, type ChangeSet } from '../../lib/modelChanges';
 import { CLASS_COLOURS, CONNECTION_COLOURS, EDGE_STYLES, KIND_ICONS, STATUS_COLOURS, VERIFICATION_COLOURS } from './mapTheme';
 
 export type Selection = { type: 'node'; id: string } | { type: 'edge'; id: string } | null;
+
+// What the person may do to the selected item, decided by MapCanvas from their role and the item's permissions
+export interface InspectorActions {
+  canEdit: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onVerify: (v: Verification) => void;
+}
 
 interface Props {
   model: CompanyModel;
   selection: Selection;
   onSelect: (s: Selection) => void;
   onClose: () => void;
+  actions?: InspectorActions;
+  // The change sets that touched this item; null when the person's role can't read history
+  history: ChangeSet[] | null;
+  // Where permissions are enforced: 'server' for a company's own map, 'none' for the demo and browser-only maps
+  enforcement: 'server' | 'none';
 }
 
 const Section: React.FC<{ title: string; children: React.ReactNode; right?: React.ReactNode }> = ({ title, children, right }) => (
@@ -66,19 +80,53 @@ const NodeLink: React.FC<{ node: CompanyNode; onSelect: Props['onSelect'] }> = (
   );
 };
 
-const VerificationLine: React.FC<{ v: Verification; source: Provenance }> = ({ v, source }) => (
+const VerificationLine: React.FC<{ v: Verification; source: Provenance; confirmedBy?: string; confirmedAt?: string }> = ({ v, source, confirmedBy, confirmedAt }) => (
   <>
     <Row k="Verification">
       <Chip colour={VERIFICATION_COLOURS[v]}>{VERIFICATION_LABELS[v]}</Chip>
+      {v === 'confirmed' && confirmedBy && (
+        <span className="ml-1.5 text-[11px] text-slate-500">
+          by {confirmedBy}
+          {confirmedAt ? `, ${new Date(confirmedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+        </span>
+      )}
     </Row>
     <Row k="Source">
       {source.label}
       {source.confidence !== undefined && <span className="text-slate-500"> · {Math.round(source.confidence * 100)}% extraction confidence</span>}
+      {source.evidence && <div className="mt-1 pl-2 border-l-2 border-white/10 text-[11.5px] italic text-slate-400">“{source.evidence}”</div>}
     </Row>
   </>
 );
 
-const PermissionsBlock: React.FC<{ p: Permissions }> = ({ p }) => (
+function HistorySection({ model, history, id }: { model: CompanyModel; history: ChangeSet[] | null; id: string }) {
+  return (
+    <Section title="History" right={<History className="w-3.5 h-3.5 text-slate-600" />}>
+      {history === null ? (
+        <Empty>Change history is visible to owners and administrators.</Empty>
+      ) : history.length === 0 ? (
+        <Empty>{model.demo ? 'The demo company has no history.' : 'No recorded changes yet.'}</Empty>
+      ) : (
+        <ol className="space-y-2">
+          {history.slice(0, 20).map((c) => {
+            const op = c.ops.find((o) => o.id === id)!;
+            const what = !op.before ? 'Added' : !op.after ? 'Deleted' : `Changed ${changedFields(op).join(', ') || 'details'}`;
+            return (
+              <li key={c.id} className="text-[11.5px] leading-snug">
+                <div className="text-slate-300">{what}</div>
+                <div className="text-slate-500">
+                  {c.actorName} · {new Date(c.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · v{c.version}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Section>
+  );
+}
+
+const PermissionsBlock: React.FC<{ p: Permissions; enforcement: Props['enforcement'] }> = ({ p, enforcement }) => (
   <>
     <Row k="Can view">
       <div className="flex flex-wrap gap-1">{p.view.map((r) => <Chip key={r} colour="#94a3b8">{r}</Chip>)}</div>
@@ -87,14 +135,17 @@ const PermissionsBlock: React.FC<{ p: Permissions }> = ({ p }) => (
       <div className="flex flex-wrap gap-1">{p.edit.map((r) => <Chip key={r} colour="#94a3b8">{r}</Chip>)}</div>
     </Row>
     <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-slate-500">
-      <Lock className="w-3 h-3 mt-0.5 shrink-0" /> Declared on the model. Server-side enforcement and editing arrive in Phase 2; the map is read-only until then.
+      <Lock className="w-3 h-3 mt-0.5 shrink-0" />
+      {enforcement === 'server'
+        ? 'Enforced by Corprax for everyone at your company: others cannot see or change it beyond this.'
+        : 'Not enforced here: this map is the demo or kept in this browser only.'}
     </p>
   </>
 );
 
 const EdgeKindChip: React.FC<{ kind: EdgeKind }> = ({ kind }) => <Chip colour={EDGE_STYLES[kind].colour}>{EDGE_KINDS[kind].label}</Chip>;
 
-function NodeInspector({ model, node, onSelect }: { model: CompanyModel; node: CompanyNode; onSelect: Props['onSelect'] }) {
+function NodeInspector({ model, node, onSelect, history, enforcement }: { model: CompanyModel; node: CompanyNode; onSelect: Props['onSelect'] } & Pick<Props, 'history' | 'enforcement'>) {
   const owner = nodeById(model, node.ownerId);
   const dept = nodeById(model, node.departmentId);
   const wf = nodeById(model, node.workflowId);
@@ -123,7 +174,7 @@ function NodeInspector({ model, node, onSelect }: { model: CompanyModel; node: C
         <Row k="Status">
           <Chip colour={STATUS_COLOURS[node.status]}>{node.status}</Chip>
         </Row>
-        <VerificationLine v={node.verification} source={node.source} />
+        <VerificationLine v={node.verification} source={node.source} confirmedBy={node.confirmedBy} confirmedAt={node.confirmedAt} />
         <Row k="Updated">{new Date(node.updatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</Row>
       </Section>
 
@@ -251,7 +302,7 @@ function NodeInspector({ model, node, onSelect }: { model: CompanyModel; node: C
       </Section>
 
       <Section title="Permissions">
-        <PermissionsBlock p={node.permissions} />
+        <PermissionsBlock p={node.permissions} enforcement={enforcement} />
       </Section>
 
       {meta.length > 0 && (
@@ -268,14 +319,12 @@ function NodeInspector({ model, node, onSelect }: { model: CompanyModel; node: C
         <Empty>No activity recorded. Live activity and performance need connected systems (Phase 4); simulation results arrive with the simulator (Phase 3).</Empty>
       </Section>
 
-      <Section title="History" right={<History className="w-3.5 h-3.5 text-slate-600" />}>
-        <Empty>Version {model.version}. Change history starts when edits are saved (Phase 2).</Empty>
-      </Section>
+      <HistorySection model={model} history={history} id={node.id} />
     </>
   );
 }
 
-function EdgeInspector({ model, edge, onSelect }: { model: CompanyModel; edge: CompanyEdge; onSelect: Props['onSelect'] }) {
+function EdgeInspector({ model, edge, onSelect, history, enforcement }: { model: CompanyModel; edge: CompanyEdge; onSelect: Props['onSelect'] } & Pick<Props, 'history' | 'enforcement'>) {
   const from = nodeById(model, edge.source)!;
   const to = nodeById(model, edge.target)!;
   return (
@@ -317,19 +366,20 @@ function EdgeInspector({ model, edge, onSelect }: { model: CompanyModel; edge: C
         </Row>
       </Section>
       <Section title="Verification">
-        <VerificationLine v={edge.verification} source={edge.provenance} />
+        <VerificationLine v={edge.verification} source={edge.provenance} confirmedBy={edge.confirmedBy} confirmedAt={edge.confirmedAt} />
       </Section>
       <Section title="Permissions">
-        <PermissionsBlock p={edge.permissions} />
+        <PermissionsBlock p={edge.permissions} enforcement={enforcement} />
       </Section>
       <Section title="Activity">
         <Empty>No traffic recorded. Volumes and timings need connected systems (Phase 4).</Empty>
       </Section>
+      <HistorySection model={model} history={history} id={edge.id} />
     </>
   );
 }
 
-export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose }) => {
+export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose, actions, history, enforcement }) => {
   const node = selection?.type === 'node' ? nodeById(model, selection.id) : undefined;
   const edge = selection?.type === 'edge' ? model.edges.find((e) => e.id === selection.id) : undefined;
   if (!node && !edge) return null;
@@ -351,13 +401,33 @@ export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose
           </div>
           <h2 className="text-[14px] font-semibold text-slate-100 leading-snug break-words">{title}</h2>
           {model.demo && <div className="mt-1 text-[10.5px] text-amber-300/80">Demo data · fictional</div>}
+          {actions?.canEdit && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <button onClick={actions.onEdit} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-white/10 text-[11px] text-slate-300 hover:text-white hover:bg-white/5">
+                <Pencil className="w-3 h-3" /> Edit
+              </button>
+              {(node?.verification ?? edge?.verification) !== 'confirmed' && (
+                <button onClick={() => actions.onVerify('confirmed')} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-emerald-400/30 text-[11px] text-emerald-300 hover:bg-emerald-400/10">
+                  <Check className="w-3 h-3" /> Confirm
+                </button>
+              )}
+              {(node?.verification ?? edge?.verification) !== 'outdated' && (
+                <button onClick={() => actions.onVerify('outdated')} className="h-6 px-2 rounded border border-white/10 text-[11px] text-slate-400 hover:text-white hover:bg-white/5">
+                  Mark outdated
+                </button>
+              )}
+              <button onClick={actions.onDelete} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-red-400/25 text-[11px] text-red-300 hover:bg-red-400/10">
+                <Trash2 className="w-3 h-3" /> Delete
+              </button>
+            </div>
+          )}
         </div>
         <button onClick={onClose} aria-label="Close inspector" className="shrink-0 p-1 rounded text-slate-500 hover:text-white hover:bg-white/5">
           <X className="w-4 h-4" />
         </button>
       </header>
       <div className="flex-1 overflow-y-auto pb-6">
-        {node ? <NodeInspector model={model} node={node} onSelect={onSelect} /> : <EdgeInspector model={model} edge={edge!} onSelect={onSelect} />}
+        {node ? <NodeInspector model={model} node={node} onSelect={onSelect} history={history} enforcement={enforcement} /> : <EdgeInspector model={model} edge={edge!} onSelect={onSelect} history={history} enforcement={enforcement} />}
       </div>
     </aside>
   );

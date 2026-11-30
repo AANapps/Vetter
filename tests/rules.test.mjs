@@ -4,7 +4,7 @@ import { runnerImport } from 'vite';
 const root = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const env = { VITE_FIREBASE_API_KEY: 'demo-key', VITE_FIREBASE_AUTH_DOMAIN: 'demo-vetter.firebaseapp.com', VITE_FIREBASE_PROJECT_ID: 'demo-vetter', VITE_FIREBASE_APP_ID: 'demo-app', VITE_FIREBASE_EMULATORS: 'true' };
 const define = Object.fromEntries(Object.entries(env).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)]));
-const { A, F, P, C } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
+const { A, F, P, C, M, MC } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
 const { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, collectionGroup, query, where, increment, addDoc, serverTimestamp, writeBatch } = (await runnerImport('firebase/firestore', { configFile: false, root, logLevel: 'silent' })).module;
 const PROJECT = 'demo-vetter';
 let pass = 0, fail = 0;
@@ -278,6 +278,81 @@ await A.signIn('eve@evil.com', 'password123');
 await check('an account not approved at a company cannot read the library', () => getDoc(doc(db, 'environmentPages', 'env-1')), false);
 await check('nor send to it', () => submit('sub-4', eve, envSub(eve)), false);
 await A.signOut();
+
+console.log('Company map');
+{
+  const mapCol = (name) => collection(db, 'companies', 'acme.io', name);
+  const mapDoc = (name, id) => doc(db, 'companies', 'acme.io', name, id);
+  const storeAs = (uid, name) => M.storeFor({ kind: 'company', companyId: 'acme.io', companyName: 'Acme', uid, userName: name, ownerUid: alice });
+  let model = MC.emptyModel('acme.io', 'Acme');
+  const saved = (cs) => { model = { ...MC.applyOps(model, cs.ops), version: cs.version }; };
+  const commitAs = async (uid, name, ops, summary = 'change') => {
+    const cs = MC.makeChangeSet(model, ops, summary, { uid, name });
+    await storeAs(uid, name).commit(cs);
+    saved(cs);
+  };
+  const A1 = { uid: alice, name: 'Alice' };
+  const co = MC.createNode({ kind: 'company', name: 'Acme', description: 'Acme' }, A1, undefined, 'co');
+  const dept = MC.createNode({ kind: 'department', name: 'Ops', description: 'Operations' }, A1, undefined, 'd-ops');
+  const crm = MC.createNode({ kind: 'application', name: 'CRM', description: 'Sales CRM' }, A1, undefined, 's-crm');
+  const person = MC.createNode({ kind: 'employee', name: 'Pat', description: 'Ops lead' }, A1, undefined, 'e-pat');
+
+  await A.signIn('alice@acme.io', 'password123');
+  await check('owner saves the first version of the map, with its audit entry', () => commitAs(alice, 'Alice', [co, dept, crm, person].map(MC.addNodeOp), 'seed'), true);
+  await check('owner saves 40 items in one change', () => commitAs(alice, 'Alice', Array.from({ length: 40 }, (_, i) => MC.addNodeOp(MC.createNode({ kind: 'task', name: `Step ${i}`, description: 's' }, A1, undefined, `tk-${i}`))), 'bulk'), true);
+  await check('owner reads the audit log', () => getDocs(mapCol('mapAudit')), true);
+  await check('a node written without an audit entry is refused', () => setDoc(mapDoc('mapNodes', 'sneaky'), { ...crm, id: 'sneaky' }), false);
+  await check('a stale version (someone saved first) is refused', async () => {
+    const stale = { ...model, version: model.version - 1 };
+    const cs = MC.makeChangeSet(stale, [MC.updateNodeOp(stale, 's-crm', { description: 'stale' })], 'stale', A1);
+    await storeAs(alice, 'Alice').commit(cs);
+  }, false);
+  const firstChange = (await getDocs(mapCol('mapAudit'))).docs[0].id;
+  await check('history cannot be rewritten', () => updateDoc(mapDoc('mapAudit', firstChange), { summary: 'nothing happened' }), false);
+  await check('or deleted', () => deleteDoc(mapDoc('mapAudit', firstChange)), false);
+  await check('owner makes Bob a developer', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'developer', name: 'Bob' }), true);
+  await check('nobody can be made owner', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'owner', name: 'Bob' }), false);
+  await A.signOut();
+
+  await A.signIn('bob@acme.io', 'password123');
+  await check('a developer lists the items developers may see', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'developer'))), true);
+  await check('but not every item', () => getDocs(mapCol('mapNodes')), false);
+  await check('nor a person record (people are for owners, admins and managers)', () => getDoc(mapDoc('mapNodes', 'e-pat')), false);
+  await check('nor the audit log', () => getDocs(mapCol('mapAudit')), false);
+  await check('a developer edits a system', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 's-crm', { description: 'Sales and renewals CRM' })]), true);
+  await check('but not a department', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 'd-ops', { description: 'x' })]), false);
+  await check('nor who may see a system', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 's-crm', { permissions: { view: ['employee'], edit: ['developer'] } })]), false);
+  await check('nor save a change in someone else\'s name', async () => {
+    const cs = MC.makeChangeSet(model, [MC.updateNodeOp(model, 's-crm', { description: 'z' })], 'x', A1);
+    await storeAs(bob, 'Bob').commit(cs);
+  }, false);
+  await check('nor change his own role', () => storeAs(bob, 'Bob').setRole({ uid: bob, role: 'admin', name: 'Bob' }), false);
+  await A.signOut();
+
+  await A.signIn('alice@acme.io', 'password123');
+  await check('owner sets Bob back to employee', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'employee', name: 'Bob' }), true);
+  await A.signOut();
+  await A.signIn('bob@acme.io', 'password123');
+  await check('an employee views the organisation', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'employee'))), true);
+  await check('but cannot edit anything', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 's-crm', { description: 'nope' })]), false);
+  await check('nor move things on the shared layout', () => storeAs(bob, 'Bob').saveLayout('all:none', { 's-crm': { x: 1, y: 1 } }), false);
+  await A.signOut();
+
+  await A.signIn('eve@evil.com', 'password123');
+  await check('another company cannot open the map', () => getDoc(mapDoc('mapMeta', 'model')), false);
+  await check('or list its items', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'owner'))), false);
+  await check('or write to it', () => commitAs(eve, 'Eve', [MC.updateNodeOp(model, 's-crm', { description: 'hacked' })]), false);
+  await A.signOut();
+
+  await A.signIn('dan@example.com', 'password123');
+  await check('a candidate cannot open a company map', () => getDoc(mapDoc('mapMeta', 'model')), false);
+  await check('or any item on it', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'employee'))), false);
+  await A.signOut();
+
+  await A.signIn('cara@gmail.com', 'password123');
+  await check('the Corprax team can read a company map (support)', () => getDocs(mapCol('mapNodes')), true);
+  await A.signOut();
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -86,6 +86,8 @@ export interface Provenance {
   label: string;
   // 0–1, only for facts a machine extracted (documents, integrations)
   confidence?: number;
+  // The words in the source it came from
+  evidence?: string;
 }
 
 // The company-side roles Corprax knows. Candidates never see the operational model (Phase 5 gives them sandboxes).
@@ -170,6 +172,9 @@ export interface CompanyNode {
   // The workflow a step belongs to (task, decision, approval, event)
   workflowId?: string;
   agent?: AgentProfile;
+  // Who confirmed it and when, once a person has
+  confirmedBy?: string;
+  confirmedAt?: string;
   updatedAt: string;
 }
 
@@ -206,6 +211,8 @@ export interface CompanyEdge {
   permissions: Permissions;
   verification: Verification;
   provenance: Provenance;
+  confirmedBy?: string;
+  confirmedAt?: string;
 }
 
 export interface CompanyModel {
@@ -225,6 +232,64 @@ export interface CompanyModel {
 
 // The app's own roles: companies and the Corprax team see the map; candidates never do
 export const canViewCompanyMap = (appRole: 'candidate' | 'recruiter' | 'admin') => appRole !== 'candidate';
+
+// The roles people at a company hold on its map (agents and candidates never edit it). Stored per company
+// (companies/{id}/mapRoles/{uid}); the owner is whoever owns the company. Enforced by firestore.rules.
+export type MapRole = 'owner' | 'admin' | 'manager' | 'employee' | 'developer';
+export const MAP_ROLES: Record<MapRole, { label: string; blurb: string }> = {
+  owner: { label: 'Owner', blurb: 'Everything, including roles. The person who owns the company account.' },
+  admin: { label: 'Administrator', blurb: 'Everything on the map, including roles and permissions.' },
+  manager: { label: 'Manager', blurb: 'Edits organisation and processes; views systems and agents.' },
+  developer: { label: 'Developer', blurb: 'Edits systems, data, integrations and AI agents.' },
+  employee: { label: 'Employee', blurb: 'Views the organisation and processes. Cannot edit.' },
+};
+export const EDITING_ROLES: MapRole[] = ['owner', 'admin', 'manager', 'developer'];
+
+// What a new entity of each kind may be seen and changed by, before anyone adjusts it. Owner and admin are always in.
+const PERMS = {
+  org: { view: ['owner', 'admin', 'manager', 'employee', 'developer'], edit: ['owner', 'admin', 'manager'] },
+  people: { view: ['owner', 'admin', 'manager'], edit: ['owner', 'admin', 'manager'] },
+  process: { view: ['owner', 'admin', 'manager', 'employee', 'developer'], edit: ['owner', 'admin', 'manager'] },
+  system: { view: ['owner', 'admin', 'manager', 'developer'], edit: ['owner', 'admin', 'developer'] },
+  agent: { view: ['owner', 'admin', 'manager', 'developer'], edit: ['owner', 'admin', 'developer'] },
+  finance: { view: ['owner', 'admin', 'manager'], edit: ['owner', 'admin', 'manager'] },
+} satisfies Record<string, Permissions>;
+
+export const DEFAULT_PERMISSIONS: Record<NodeKind, Permissions> = {
+  company: PERMS.org,
+  department: PERMS.org,
+  team: PERMS.org,
+  employee: PERMS.people,
+  role: PERMS.org,
+  agent: PERMS.agent,
+  workflow: PERMS.process,
+  task: PERMS.process,
+  decision: PERMS.process,
+  approval: PERMS.process,
+  event: PERMS.process,
+  application: PERMS.system,
+  database: PERMS.system,
+  api: PERMS.system,
+  integration: PERMS.system,
+  external: PERMS.system,
+  document: PERMS.process,
+  kpi: PERMS.finance,
+};
+
+export const DEFAULT_EDGE_PERMISSIONS: Record<EdgeKind, Permissions> = {
+  reporting: PERMS.org,
+  assignment: PERMS.org,
+  task: PERMS.process,
+  control: PERMS.process,
+  data: PERMS.system,
+  access: PERMS.system,
+};
+
+export const canEditEntity = (role: MapRole | undefined, perm: Permissions) => !!role && (role === 'owner' || role === 'admin' || perm.edit.includes(role));
+export const canViewEntity = (role: MapRole | undefined, perm: Permissions) => !!role && (role === 'owner' || role === 'admin' || perm.view.includes(role));
+
+// Short random ids, prefixed by kind so they read well in the audit log
+export const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`;
 
 export const canSee = (perm: Permissions, role: AccessRole) => perm.view.includes(role);
 export const canEdit = (perm: Permissions, role: AccessRole) => perm.edit.includes(role);

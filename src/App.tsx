@@ -71,6 +71,7 @@ import { COURSES, courseIdFromPath, coursePath, isLearnIndexPath, isUpskillIndex
 import { useCourseProgress } from './lib/courseProgress';
 import { BusinessHome } from './components/BusinessHome';
 import { canViewCompanyMap } from './lib/companyModel';
+import type { MapSource } from './lib/modelStore';
 // The Company Map pulls in the graph library: loaded only when a company opens it
 const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage').then((m) => ({ default: m.CompanyMapPage })));
 import { TeamPage } from './components/TeamPage';
@@ -1419,6 +1420,21 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
   // A company's team: people it invited, and the work it sends them (src/components/TeamPage.tsx)
   const ourTeam = recruiterBusiness ? team.filter((m) => m.businessId === recruiterBusiness.id) : [];
+  // The Company Map's source: a company's own map (Firestore), a map kept in this browser when there are no accounts,
+  // or only the demo (the Corprax team). Kept stable so the map's store isn't rebuilt on every render
+  const mapSourceKey = firebaseEnabled
+    ? account?.role === 'recruiter' && account.status === 'active' && company
+      ? JSON.stringify([company.id, company.name, account.uid, account.name, company.ownerUid])
+      : 'demo'
+    : 'local';
+  const mapSource = useMemo<MapSource>(() => {
+    if (mapSourceKey === 'local') return { kind: 'local', userName: 'You' };
+    if (mapSourceKey === 'demo') return { kind: 'demo' };
+    const [companyId, companyName, uid, userName, ownerUid] = JSON.parse(mapSourceKey) as string[];
+    return { kind: 'company', companyId, companyName, uid, userName, ownerUid };
+  }, [mapSourceKey]);
+  const mapColleagues = useMemo(() => ourTeam.filter((m) => m.status === 'active').map((m) => ({ name: m.name })), [ourTeam]);
+
   const ourAssignments = recruiterBusiness ? assignments.filter((a) => a.businessId === recruiterBusiness.id) : [];
   const inviteToTeam = (invitee: { uid: string; name: string } | { email: string }) => {
     if (!recruiterBusiness) return showToast('Your company needs to be set up before you can invite your team.');
@@ -2455,7 +2471,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
               <React.Suspense fallback={<div className="h-full grid place-items-center bg-[#0a0d14] text-sm text-slate-400">Loading the Company Map…</div>}>
-                <CompanyMapPage onGoTo={goToTab} />
+                <CompanyMapPage source={mapSource} colleagues={mapColleagues} onGoTo={goToTab} />
               </React.Suspense>
             </div>
           )}

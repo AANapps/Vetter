@@ -20,6 +20,7 @@ import { changePlan } from './changePlan.js';
 import { writeTraining } from './writeTraining.js';
 import { runCode } from './runCode.js';
 import { matchEnvironment } from './matchEnvironment.js';
+import { extractModel } from './extractModel.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
 import { aiLeft, billingFor, buyPass, canTopUp, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
@@ -257,6 +258,9 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/write-formula': logged('write-formula', billed('write-formula', (body, env) => writeFormula(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
   // A candidate's CV read into their profile, for them to check: Corprax's cost, signed-in people only, a few an hour
   '/api/read-cv': logged('read-cv', (body, env, meta) => readCv(body, env, meta?.authorization, env.CV_MODEL || 'claude-haiku-5-5')),
+  // Company Map onboarding: a company document read into proposed entities and relationships for the company to
+  // review. Free during the beta (Corprax's cost), company accounts only, rate-limited. MAP_MODEL sets another model
+  '/api/extract-model': logged('extract-model', (body, env, meta) => extractModel(body, env, meta?.authorization, env.MAP_MODEL || 'claude-sonnet-5-5')),
   // Marking a candidate's answers is Corprax's cost, not the company's credit
   '/api/grade-answers': logged('grade-answers', (body, env) => gradeAnswers(body, env.ANTHROPIC_API_KEY, env.GRADING_MODEL || testModel(env))),
 };

@@ -11,6 +11,8 @@ export interface EntityNodeData extends Record<string, unknown> {
   direction: Direction;
   dim: boolean;
   focus: boolean;
+  // Edit mode: handles show, to drag a link from one item to another
+  editing?: boolean;
   width: number;
   height: number;
 }
@@ -21,10 +23,12 @@ export interface GroupNodeData extends Record<string, unknown> {
   dim: boolean;
 }
 
-const Handles: React.FC<{ direction: Direction }> = ({ direction }) => (
+const hidden = '!opacity-0 !w-1 !h-1 !min-w-0 !min-h-0 !border-0';
+const shown = '!w-2.5 !h-2.5 !bg-cyan-300 !border-2 !border-[#0a0d14] hover:!scale-150 transition-transform';
+const Handles: React.FC<{ direction: Direction; editing?: boolean }> = ({ direction, editing }) => (
   <>
-    <Handle type="target" position={direction === 'LR' ? Position.Left : Position.Top} className="!opacity-0 !w-1 !h-1 !min-w-0 !min-h-0 !border-0" isConnectable={false} />
-    <Handle type="source" position={direction === 'LR' ? Position.Right : Position.Bottom} className="!opacity-0 !w-1 !h-1 !min-w-0 !min-h-0 !border-0" isConnectable={false} />
+    <Handle type="target" position={direction === 'LR' ? Position.Left : Position.Top} className={editing ? shown : hidden} isConnectable={!!editing} />
+    <Handle type="source" position={direction === 'LR' ? Position.Right : Position.Bottom} className={editing ? shown : hidden} isConnectable={!!editing} />
   </>
 );
 
@@ -72,7 +76,7 @@ export const EntityNode = memo(({ data, selected }: NodeProps & { data: EntityNo
   if (cls === 'human') {
     return (
       <div className="relative flex items-center gap-2.5 pl-1.5 pr-3 rounded-full border bg-[#121826] text-left" style={{ ...base, borderColor: `${colour}55`, borderStyle: n.kind === 'role' ? 'dashed' : 'solid' }}>
-        <Handles direction={data.direction} />
+        <Handles direction={data.direction} editing={data.editing} />
         <div className="shrink-0 w-9 h-9 rounded-full grid place-items-center text-[11px] font-semibold" style={{ background: `${colour}22`, color: colour }}>
           {n.kind === 'employee' ? initials(n.name) : <Icon className="w-4 h-4" />}
         </div>
@@ -89,7 +93,7 @@ export const EntityNode = memo(({ data, selected }: NodeProps & { data: EntityNo
   if (n.kind === 'event') {
     return (
       <div className="relative flex items-center gap-2 px-3 rounded-full border bg-[#1a1608]" style={{ ...base, borderColor: `${colour}88` }}>
-        <Handles direction={data.direction} />
+        <Handles direction={data.direction} editing={data.editing} />
         <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: colour }} />
         <div className="text-[11.5px] font-medium text-slate-100 truncate">{n.name}</div>
         <Marks n={n} />
@@ -111,7 +115,7 @@ export const EntityNode = memo(({ data, selected }: NodeProps & { data: EntityNo
         background: n.kind === 'company' ? '#182033' : n.kind === 'workflow' ? '#1c1a12' : undefined,
       }}
     >
-      <Handles direction={data.direction} />
+      <Handles direction={data.direction} editing={data.editing} />
       {(isSystem || cls === 'info') && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r" style={{ background: colour }} />}
       <div
         className={`shrink-0 w-8 h-8 grid place-items-center ${n.kind === 'decision' ? 'rotate-45 rounded-[4px] w-6 h-6 mx-1' : 'rounded-md'}`}

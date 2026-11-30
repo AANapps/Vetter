@@ -1,7 +1,8 @@
-// Corprax's operating environment: the Company Map at the centre and the areas around it. Phase 1 builds the map and
-// the directories that read the company model (Departments, Workflows, AI Agents); the other areas say plainly what
-// they will do, which phase brings them and what already exists in Corprax today. See docs/company-model.md.
-import React, { useCallback, useEffect, useState } from 'react';
+// Corprax's operating environment: the Company Map at the centre and the areas around it. Each company maps itself
+// (saved per company, roles and permissions enforced by firestore.rules, every change in the audit history); the demo
+// company is there to explore. Later areas say plainly what they will do and which phase brings them.
+// See docs/company-model.md.
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bot,
   ChartColumn,
@@ -17,11 +18,18 @@ import {
   Settings,
   TrendingUp,
   Workflow,
+  FileUp,
+  Loader2,
+  Sparkles,
 } from 'lucide-react';
-import { CONNECTION_LABELS, nodeById, structuralFindings, type CompanyModel, type MapView } from '../../lib/companyModel';
+import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
+import { makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
+import { storeFor, useMapStore, type MapSource, type MapStore, type MapState } from '../../lib/modelStore';
+import { watchMemberRequests } from '../../lib/accounts';
+import { Onboarding, type Colleague } from './Onboarding';
+import { ghostBtn, primaryBtn } from './EntityForms';
 import { ADAPTERS } from '../../lib/agentAdapters';
-import { DEMO_COMPANY } from '../../data/demoCompany';
-import { MapCanvas, type ActivityEntry, type MapIntent } from './MapCanvas';
+import { MapCanvas, type ActivityEntry, type MapEditing, type MapIntent } from './MapCanvas';
 import { CLASS_COLOURS, CONNECTION_COLOURS, STATUS_COLOURS, VERIFICATION_COLOURS } from './mapTheme';
 import type { AppTab } from '../Navigation';
 
@@ -38,7 +46,7 @@ const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: 
   { id: 'intelligence', label: 'Intelligence', icon: Lightbulb, phase: 4 },
   { id: 'forecasting', label: 'Forecasting', icon: TrendingUp, phase: 4 },
   { id: 'reports', label: 'Reports', icon: FileChartColumn, phase: 4 },
-  { id: 'settings', label: 'Settings', icon: Settings, phase: 2 },
+  { id: 'settings', label: 'Settings', icon: Settings, phase: 1 },
 ];
 
 // What each later area will do, honestly, and where Corprax already covers part of it
@@ -77,25 +85,25 @@ const PLANNED: Partial<Record<Area, { what: string[]; today?: { label: string; t
   reports: {
     what: ['Operational health, workflow efficiency, AI readiness, agent performance, automation business cases, workforce forecasts and risk reports, each linking back to the nodes, sources and simulation runs behind it.'],
   },
-  settings: {
-    what: [
-      'Roles: owner, admin, manager, employee, developer, agent, candidate, with least-privilege access enforced on the server.',
-      'Company onboarding wizard: upload documents and spreadsheets or add people, systems and workflows by hand; extracted facts stay inferred until a person confirms them.',
-      'Version history and an audit log of every change.',
-    ],
-    today: { label: 'Invite and manage your team today under Your team → Team', tab: 'business-team' },
-  },
 };
 
 const COLLAPSE_KEY = 'corprax-map-nav-collapsed';
 
 interface Props {
-  // The company's own model from Phase 2; until then the labelled demo company
-  model?: CompanyModel;
+  // The company's own map (Firestore), a map kept in this browser (no accounts), or only the demo (the Corprax team)
+  source: MapSource;
+  // People to offer when mapping: the company's colleagues and team
+  colleagues: Colleague[];
   onGoTo: (tab: AppTab) => void;
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ model = DEMO_COMPANY, onGoTo }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) => {
+  const own = useMemo(() => storeFor(source), [source]);
+  const demo = useMemo(() => storeFor({ kind: 'demo' }), []);
+  const [showDemo, setShowDemo] = useState(source.kind === 'demo');
+  const store = showDemo ? demo : own;
+  const state = useMapStore(store);
+  const model = state.model;
   const [area, setArea] = useState<Area>('map');
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -106,6 +114,7 @@ export const CompanyMapPage: React.FC<Props> = ({ model = DEMO_COMPANY, onGoTo }
   });
   const [intent, setIntent] = useState<MapIntent | undefined>();
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
+  const [onboarding, setOnboarding] = useState<null | 'Departments' | 'Documents'>(null);
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
 
   useEffect(() => {
@@ -121,10 +130,28 @@ export const CompanyMapPage: React.FC<Props> = ({ model = DEMO_COMPANY, onGoTo }
     setArea('map');
   };
 
+  const canEdit = !store.readOnly && EDITING_ROLES.includes(state.role);
+  const isAdmin = !store.readOnly && (state.role === 'owner' || state.role === 'admin');
+  const commit = useCallback((ops: ChangeOp[], summary?: string) => store.commit(makeChangeSet(state.model, ops, summary ?? '', store.actor)), [store, state.model]);
+  const editing: MapEditing = {
+    role: state.role,
+    readOnly: store.readOnly,
+    enforcement: store.source.kind === 'company' ? 'server' : 'none',
+    actor: store.actor,
+    changes: state.changes,
+    canReadHistory: isAdmin,
+    savedLayout: state.layout,
+    saveLayout: (k, p) => store.saveLayout(k, p),
+    commit,
+    revert: (change) => store.commit(revertChangeSet(state.model, change, store.actor)),
+  };
+
   const current = AREAS.find((a) => a.id === area)!;
+  const companyName = source.kind === 'company' ? source.companyName : 'Your company';
+  const empty = !state.loading && !state.error && !showDemo && model.nodes.length === 0;
 
   return (
-    <div className="corprax-map flex h-full min-h-0 bg-[#0a0d14] text-slate-200 font-sans">
+    <div className="corprax-map relative flex h-full min-h-0 bg-[#0a0d14] text-slate-200 font-sans">
       {/* Area navigation */}
       <nav aria-label="Corprax areas" className={`shrink-0 flex flex-col border-r border-white/[0.07] bg-[#0c1018] transition-[width] duration-150 ${collapsed ? 'w-12' : 'w-52'}`}>
         <div className={`flex items-center h-11 border-b border-white/[0.07] ${collapsed ? 'justify-center' : 'justify-between px-3'}`}>
@@ -133,6 +160,18 @@ export const CompanyMapPage: React.FC<Props> = ({ model = DEMO_COMPANY, onGoTo }
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         </div>
+        {!collapsed && source.kind !== 'demo' && (
+          <div role="radiogroup" aria-label="Which map" className="mx-2 mt-2 grid grid-cols-2 p-0.5 rounded-md bg-black/30 border border-white/[0.06] text-[11.5px]">
+            {[
+              { demo: false, label: source.kind === 'company' ? 'Your map' : 'My map' },
+              { demo: true, label: 'Demo' },
+            ].map((o) => (
+              <button key={o.label} role="radio" aria-checked={showDemo === o.demo} onClick={() => setShowDemo(o.demo)} className={`h-6 rounded ${showDemo === o.demo ? 'bg-white/[0.1] text-white' : 'text-slate-400 hover:text-slate-200'}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
         <ul className="flex-1 overflow-y-auto py-1.5">
           {AREAS.map((a) => {
             const Icon = a.icon;
@@ -158,21 +197,46 @@ export const CompanyMapPage: React.FC<Props> = ({ model = DEMO_COMPANY, onGoTo }
           })}
         </ul>
         {!collapsed && (
-          <div className="p-3 border-t border-white/[0.07] text-[10.5px] leading-relaxed text-slate-500">
-            {model.demo ? (
-              <>
-                Showing <span className="text-amber-200/80">demo data</span>. Mapping your own company (upload, manual entry, connected systems) comes with onboarding in Phase 2.
-              </>
+          <div className="p-3 border-t border-white/[0.07] text-[10.5px] leading-relaxed text-slate-500 space-y-2">
+            {canEdit && !empty && (
+              <button onClick={() => setOnboarding('Documents')} className="w-full inline-flex items-center justify-center gap-1.5 h-7 rounded-md border border-white/10 text-[11.5px] text-slate-300 hover:text-white hover:bg-white/5">
+                <FileUp className="w-3.5 h-3.5" /> Add from documents
+              </button>
+            )}
+            {showDemo ? (
+              <div>
+                Showing <span className="text-amber-200/80">demo data</span>: Halden Cloud is fictional.
+              </div>
             ) : (
-              `${model.name} · version ${model.version}`
+              <div>
+                {model.name} · v{model.version} · you are {MAP_ROLES[state.role].label.toLowerCase()}
+                {source.kind === 'local' && <div className="text-amber-200/70">Kept in this browser only (no accounts on this site).</div>}
+              </div>
             )}
           </div>
         )}
       </nav>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {area === 'map' ? (
-          <MapCanvas model={model} intent={intent} log={log} activity={activity} />
+        {state.loading ? (
+          <div className="flex-1 grid place-items-center text-[13px] text-slate-400">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading the map…
+            </span>
+          </div>
+        ) : state.error ? (
+          <div className="flex-1 grid place-items-center">
+            <div role="alert" className="max-w-md text-center">
+              <p className="text-[13px] text-red-200">{state.error}</p>
+              <button className={`${ghostBtn} mt-3`} onClick={() => setShowDemo(true)}>
+                Explore the demo instead
+              </button>
+            </div>
+          </div>
+        ) : empty && area === 'map' ? (
+          <EmptyMap canEdit={canEdit} companyName={companyName} onStart={() => setOnboarding('Departments')} onUpload={() => setOnboarding('Documents')} onDemo={() => setShowDemo(true)} />
+        ) : area === 'map' ? (
+          <MapCanvas key={showDemo ? 'demo' : 'own'} model={model} intent={intent} log={log} activity={activity} editing={editing} />
         ) : (
           <div className="flex-1 overflow-y-auto">
             <div className="max-w-6xl px-6 py-6">
@@ -186,14 +250,151 @@ export const CompanyMapPage: React.FC<Props> = ({ model = DEMO_COMPANY, onGoTo }
               {area === 'departments' && <DepartmentsArea model={model} showOnMap={showOnMap} />}
               {area === 'workflows' && <WorkflowsArea model={model} showOnMap={showOnMap} />}
               {area === 'agents' && <AgentsArea model={model} showOnMap={showOnMap} />}
+              {area === 'settings' && <SettingsArea store={store} state={state} source={source} showDemo={showDemo} onMap={() => setOnboarding('Departments')} onGoTo={onGoTo} />}
               {PLANNED[area] && <PlannedArea phase={current.phase} plan={PLANNED[area]!} onGoTo={onGoTo} />}
             </div>
           </div>
         )}
       </div>
+
+      {onboarding && (
+        <Onboarding
+          model={model}
+          actor={store.actor}
+          colleagues={colleagues}
+          companyName={model.name || companyName}
+          start={onboarding}
+          onCancel={() => setOnboarding(null)}
+          onSave={async (ops, summary) => {
+            await commit(ops, summary);
+            log(summary);
+            setOnboarding(null);
+            setArea('map');
+          }}
+        />
+      )}
     </div>
   );
 };
+
+function EmptyMap({ canEdit, companyName, onStart, onUpload, onDemo }: { canEdit: boolean; companyName: string; onStart: () => void; onUpload: () => void; onDemo: () => void }) {
+  return (
+    <div className="flex-1 grid place-items-center px-6">
+      <div className="max-w-lg text-center">
+        <Network className="mx-auto w-8 h-8 text-slate-600" />
+        <h1 className="mt-3 text-[18px] font-semibold text-slate-100">{canEdit ? `Map ${companyName}` : `${companyName} hasn't been mapped yet`}</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-400">
+          {canEdit
+            ? 'Lay out your departments, people, systems and workflows step by step, or upload documents and let Corprax propose them for you to check. Everything you type is confirmed; everything read from documents stays inferred until someone confirms it.'
+            : 'Ask an owner, administrator, manager or developer at your company to start the map. Meanwhile, explore the demo to see what it does.'}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {canEdit && (
+            <>
+              <button className={`${primaryBtn} inline-flex items-center gap-1.5`} onClick={onStart}>
+                <Sparkles className="w-3.5 h-3.5" /> Start mapping
+              </button>
+              <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={onUpload}>
+                <FileUp className="w-3.5 h-3.5" /> Upload documents
+              </button>
+            </>
+          )}
+          <button className={ghostBtn} onClick={onDemo}>
+            Explore the demo company
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store: MapStore; state: MapState; source: MapSource; showDemo: boolean; onMap: () => void; onGoTo: (t: AppTab) => void }) {
+  const isAdmin = !store.readOnly && (state.role === 'owner' || state.role === 'admin');
+  const [members, setMembers] = useState<{ uid: string; name: string; email?: string }[]>([]);
+  const [error, setError] = useState('');
+  // The owner can list everyone at the company; administrators see who already has a role
+  useEffect(() => {
+    if (source.kind !== 'company' || showDemo || source.uid !== source.ownerUid) return;
+    return watchMemberRequests(source.companyId, (list) => setMembers(list.filter((m) => m.status === 'active' && m.uid !== source.ownerUid)));
+  }, [source, showDemo]);
+
+  if (showDemo || source.kind === 'demo') return <p className="text-[12.5px] text-slate-400">The demo company has no settings. Switch to your map to manage roles.</p>;
+  if (source.kind === 'local') return <p className="text-[12.5px] text-slate-400">This map is kept in this browser, so there are no roles: on a site with company accounts, each colleague gets a role here.</p>;
+
+  const people = [...state.roles.map((r) => ({ uid: r.uid, name: r.name, email: r.email })), ...members.filter((m) => !state.roles.some((r) => r.uid === m.uid))];
+  const roleOf = (uid: string) => state.roles.find((r) => r.uid === uid)?.role ?? 'employee';
+  const choosable: MapRole[] = ['admin', 'manager', 'developer', 'employee'];
+
+  return (
+    <div className="space-y-8 max-w-3xl">
+      <section>
+        <h2 className="text-[13px] font-semibold text-slate-200">Roles on the map</h2>
+        <p className="mt-1 mb-3 text-[12px] text-slate-400">
+          What each colleague can see and change. Enforced by Corprax's servers, not just hidden on screen. You are <b className="text-slate-200">{MAP_ROLES[state.role].label}</b>.
+        </p>
+        <div className="grid grid-cols-2 gap-2 mb-4">
+          {(Object.keys(MAP_ROLES) as MapRole[]).map((r) => (
+            <div key={r} className="rounded-md border border-white/[0.06] px-3 py-2">
+              <div className="text-[12px] font-medium text-slate-200">{MAP_ROLES[r].label}</div>
+              <div className="text-[11.5px] text-slate-500">{MAP_ROLES[r].blurb}</div>
+            </div>
+          ))}
+        </div>
+        {error && <p className="mb-2 text-[12px] text-red-300">{error}</p>}
+        {people.length === 0 ? (
+          <p className="text-[12px] text-slate-500">
+            {isAdmin ? 'No colleagues have joined your company on Corprax yet. Everyone who joins starts as an employee.' : 'Only owners and administrators manage roles.'}
+          </p>
+        ) : (
+          <div className="rounded-lg border border-white/[0.07] divide-y divide-white/[0.05]">
+            {people.map((p) => (
+              <div key={p.uid} className="flex items-center gap-3 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[12.5px] text-slate-200 truncate">{p.name}</div>
+                  {p.email && <div className="text-[11px] text-slate-500 truncate">{p.email}</div>}
+                </div>
+                {isAdmin && p.uid !== source.uid ? (
+                  <select
+                    aria-label={`Role for ${p.name}`}
+                    value={roleOf(p.uid)}
+                    onChange={(e) => {
+                      setError('');
+                      store.setRole({ uid: p.uid, name: p.name, email: p.email, role: e.target.value as MapRole }).catch((err) => setError((err as Error).message));
+                    }}
+                    className="h-8 w-40 pl-2 text-[12.5px]"
+                  >
+                    {choosable.map((r) => (
+                      <option key={r} value={r}>
+                        {MAP_ROLES[r].label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="text-[12px] text-slate-400">{MAP_ROLES[roleOf(p.uid)].label}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+      {EDITING_ROLES.includes(state.role) && (
+        <section>
+          <h2 className="text-[13px] font-semibold text-slate-200">Mapping</h2>
+          <p className="mt-1 mb-2 text-[12px] text-slate-400">Add departments, people, systems and workflows step by step, or from documents.</p>
+          <button className={ghostBtn} onClick={onMap}>
+            Open the mapping wizard
+          </button>
+        </section>
+      )}
+      <section>
+        <h2 className="text-[13px] font-semibold text-slate-200">Your team</h2>
+        <button onClick={() => onGoTo('business-team')} className="mt-1 text-[12px] text-cyan-300 hover:underline">
+          Invite and manage your team under Your team → Team →
+        </button>
+      </section>
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 

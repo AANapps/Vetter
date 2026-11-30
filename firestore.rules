@@ -412,6 +412,72 @@ service cloud.firestore {
           && changed().hasOnly(['name', 'website', 'logo', 'industry', 'sector', 'headquarters', 'companySize', 'description', 'techStack', 'hiddenTests']));
       allow delete: if isAdmin();
 
+      // The company's operating model: the Company Map (src/lib/modelStore.ts, docs/company-model.md). Everyone at the
+      // company can open it; what each person sees and changes depends on their map role and each item's permissions.
+      // Every change must be saved with its audit entry in the same batch, and bumps the model's version.
+      function mapPath(name, id) { return /databases/$(database)/documents/companies/$(companyId)/$(name)/$(id); }
+      function mapRole() {
+        return ownsCompany(companyId) ? 'owner'
+          : exists(mapPath('mapRoles', uid())) ? get(mapPath('mapRoles', uid())).data.role : 'employee';
+      }
+      function mapEditor() { return worksAt(companyId) && mapRole() in ['owner', 'admin', 'manager', 'developer']; }
+      function mapAdmin() { return worksAt(companyId) && mapRole() in ['owner', 'admin']; }
+      function canSeeItem(data) {
+        return isAdmin() || (worksAt(companyId) && (mapRole() in ['owner', 'admin'] || mapRole() in data.permissions.view));
+      }
+      function canEditItem(data) {
+        return mapEditor() && (mapRole() in ['owner', 'admin'] || mapRole() in data.permissions.edit);
+      }
+      // A change set written in this same batch, by this person, and named by the model's new version
+      function auditNew(changeId) {
+        return !exists(mapPath('mapAudit', changeId)) && existsAfter(mapPath('mapAudit', changeId))
+          && getAfter(mapPath('mapAudit', changeId)).data.actorUid == uid();
+      }
+      function auditedNow() { return auditNew(getAfter(mapPath('mapMeta', 'model')).data.lastChangeId); }
+      // Only owners and administrators change who may see or edit an item
+      function permissionsKept() {
+        return request.resource.data.permissions == resource.data.permissions || mapRole() in ['owner', 'admin'];
+      }
+
+      match /mapNodes/{nodeId} {
+        allow read: if canSeeItem(resource.data);
+        allow create: if canEditItem(request.resource.data) && request.resource.data.id == nodeId && auditedNow();
+        allow update: if canEditItem(resource.data) && canEditItem(request.resource.data) && permissionsKept()
+          && request.resource.data.id == nodeId && auditedNow();
+        allow delete: if canEditItem(resource.data) && auditedNow();
+      }
+      match /mapEdges/{edgeId} {
+        allow read: if canSeeItem(resource.data);
+        allow create: if canEditItem(request.resource.data) && request.resource.data.id == edgeId && auditedNow();
+        allow update: if canEditItem(resource.data) && canEditItem(request.resource.data) && permissionsKept()
+          && request.resource.data.id == edgeId && auditedNow();
+        allow delete: if canEditItem(resource.data) && auditedNow();
+      }
+      match /mapMeta/model {
+        allow read: if isAdmin() || worksAt(companyId);
+        allow create: if mapEditor() && request.resource.data.version == 1 && auditNew(request.resource.data.lastChangeId);
+        // One version at a time: two people saving at once can't both win
+        allow update: if mapEditor() && request.resource.data.version == resource.data.version + 1
+          && auditNew(request.resource.data.lastChangeId);
+      }
+      match /mapMeta/layout {
+        allow read: if isAdmin() || worksAt(companyId);
+        allow write: if mapEditor();
+      }
+      // The audit log: written once, never changed or deleted. Only owners and administrators read it, since it holds
+      // past versions of items others may not see
+      match /mapAudit/{changeId} {
+        allow read: if isAdmin() || mapAdmin();
+        allow create: if mapEditor() && request.resource.data.id == changeId && request.resource.data.actorUid == uid()
+          && getAfter(mapPath('mapMeta', 'model')).data.lastChangeId == changeId;
+      }
+      match /mapRoles/{memberId} {
+        allow read: if isAdmin() || worksAt(companyId);
+        allow create, update: if mapAdmin() && memberId != uid()
+          && request.resource.data.role in ['admin', 'manager', 'employee', 'developer'];
+        allow delete: if mapAdmin() && memberId != uid();
+      }
+
       match /members/{memberId} {
         allow read: if signedIn() && (uid() == memberId || ownsCompany(companyId) || isAdmin());
         // Asking to join your own domain's company

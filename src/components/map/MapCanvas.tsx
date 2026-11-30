@@ -9,6 +9,7 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  ConnectionMode,
   applyNodeChanges,
   useReactFlow,
   type Edge,
@@ -16,7 +17,7 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Command, Funnel, Group, Layers, Maximize, RotateCcw, Search, Waves, X } from 'lucide-react';
+import { Check, Command, Funnel, Group, History, Layers, Maximize, Pencil, Plus, RotateCcw, Search, Undo2, Waves, X } from 'lucide-react';
 import {
   CLASS_LABELS,
   EDGE_KINDS,
@@ -37,7 +38,29 @@ import {
   type MapView,
   type NodeKind,
   type Verification,
+  EDITING_ROLES,
+  canEditEntity,
+  type CompanyEdge,
+  type MapRole,
 } from '../../lib/companyModel';
+import {
+  addEdgeOp,
+  addNodeOp,
+  createEdge,
+  createNode,
+  deleteEdgeOp,
+  deleteNodeOps,
+  describeOps,
+  historyOf,
+  revertConflicts,
+  updateEdgeOp,
+  updateNodeOp,
+  verifyOps,
+  type ChangeOp,
+  type ChangeSet,
+} from '../../lib/modelChanges';
+import type { Positions, SavedLayout } from '../../lib/modelStore';
+import { ConfirmDialog, EdgeForm, EntityForm, ghostBtn } from './EntityForms';
 import { directionFor, groupKeyOf, layoutGraph, nodeSize, type Grouping } from '../../lib/companyMapLayout';
 import { NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
 import { Inspector, type Selection } from './Inspector';
@@ -57,12 +80,34 @@ export interface MapIntent {
   nonce: number;
 }
 
+// What the person can do to this map, and how changes are saved (CompanyMapPage passes the store's)
+export interface MapEditing {
+  role: MapRole;
+  readOnly: boolean;
+  enforcement: 'server' | 'none';
+  actor: { uid: string; name: string };
+  changes: ChangeSet[];
+  canReadHistory: boolean;
+  savedLayout: SavedLayout;
+  saveLayout: (key: string, positions: Positions) => Promise<void>;
+  commit: (ops: ChangeOp[], summary?: string) => Promise<void>;
+  revert: (change: ChangeSet) => Promise<void>;
+}
+
 interface Props {
   model: CompanyModel;
   intent?: MapIntent;
   log: (text: string) => void;
   activity: ActivityEntry[];
+  editing: MapEditing;
 }
+
+type Form =
+  | { type: 'node'; initial?: CompanyNode }
+  | { type: 'edge'; initial?: CompanyEdge; source: string; target: string }
+  | { type: 'delete'; id: string; target: 'node' | 'edge' }
+  | { type: 'revert'; change: ChangeSet }
+  | null;
 
 type FlowNode = Node<EntityNodeData, 'entity'> | Node<GroupNodeData, 'cluster'>;
 
@@ -71,15 +116,23 @@ const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x)
 const btn = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[12px] text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent';
 const btnOn = 'bg-white/[0.08] text-white border-white/10';
 
-function Canvas({ model, intent, log, activity }: Props) {
+function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const rf = useReactFlow();
   const [filters, setFilters] = useState<MapFilters>(emptyFilters('all'));
   const [grouping, setGrouping] = useState<Grouping>('none');
   const [animate, setAnimate] = useState(true);
   const [selection, setSelection] = useState<Selection>(null);
-  const [panel, setPanel] = useState<'filters' | 'legend' | 'activity' | null>(null);
+  const [panel, setPanel] = useState<'filters' | 'legend' | 'activity' | 'history' | 'review' | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState(false);
+  const [form, setForm] = useState<Form>(null);
+  const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  const canEditAny = !ed.readOnly && EDITING_ROLES.includes(ed.role);
+  const isAdmin = ed.role === 'owner' || ed.role === 'admin';
+  const editing = editMode && canEditAny;
+  // What view and filters the current positions belong to: a new view lays out afresh, a model edit keeps places
+  const shownKey = useRef('');
   // Where the person dragged things, per view and grouping, for this session
   const moved = useRef<Record<string, Record<string, { x: number; y: number }>>>({});
   const layoutKey = `${filters.view}:${grouping}`;
@@ -92,26 +145,39 @@ function Canvas({ model, intent, log, activity }: Props) {
   // Fit the map, but never so small that names can't be read: big maps open centred and readable, to pan around
   const fit = useCallback(() => rf.fitView({ padding: 0.12, duration: 300, minZoom: 0.42 }), [rf]);
 
-  // Lay out again whenever what's shown changes
+  // Lay out again whenever what's shown changes. When only the model changed (an edit), things stay where they are
+  // and only new items take their laid-out place
   useEffect(() => {
-    const overrides = moved.current[layoutKey] ?? {};
-    setEntityNodes(
-      graph.nodes.map((n) => {
+    const key = `${layoutKey}|${JSON.stringify(filters)}`;
+    const sameView = shownKey.current === key;
+    shownKey.current = key;
+    const overrides = { ...(ed.savedLayout[layoutKey] ?? {}), ...(moved.current[layoutKey] ?? {}) };
+    setEntityNodes((current) => {
+      const here = new Map(current.map((n) => [n.id, n.position]));
+      return graph.nodes.map((n) => {
         const s = nodeSize(n.kind);
         return {
           id: n.id,
           type: 'entity' as const,
-          position: overrides[n.id] ?? layout.positions[n.id],
-          data: { entity: n, direction, dim: false, focus: false, width: s.width, height: s.height },
+          position: (sameView ? here.get(n.id) : undefined) ?? overrides[n.id] ?? layout.positions[n.id],
+          data: { entity: n, direction, dim: false, focus: false, width: s.width, height: s.height, editing: false },
           width: s.width,
           height: s.height,
         };
-      })
-    );
-    // Fit to the new layout on the next frame, unless we're about to focus a node
-    if (!pendingFocus) requestAnimationFrame(() => fit());
+      });
+    });
+    // Fit a new view on the next frame, unless we're about to focus a node
+    if (!sameView && !pendingFocus) requestAnimationFrame(() => fit());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout]);
+
+  // Positions saved by someone else (or another tab) arrive while nobody here is dragging
+  useEffect(() => {
+    const saved = ed.savedLayout[layoutKey];
+    if (!saved) return;
+    setEntityNodes((ns) => ns.map((n) => (saved[n.id] && !n.dragging && !moved.current[layoutKey]?.[n.id] ? { ...n, position: saved[n.id] } : n)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ed.savedLayout]);
 
   // Selection: dim everything that isn't the selection or one hop from it
   const focusSet = useMemo(() => {
@@ -127,10 +193,10 @@ function Canvas({ model, intent, log, activity }: Props) {
         const dim = !!focusSet && !focusSet.has(n.id);
         const focus = !!focusSet && focusSet.has(n.id);
         const selected = selection?.type === 'node' && selection.id === n.id;
-        return n.data.dim === dim && n.data.focus === focus && n.selected === selected ? n : { ...n, selected, data: { ...n.data, dim, focus } };
+        return n.data.dim === dim && n.data.focus === focus && n.selected === selected && n.data.editing === editing ? n : { ...n, selected, data: { ...n.data, dim, focus, editing } };
       })
     );
-  }, [focusSet, selection]);
+  }, [focusSet, selection, editing, entityNodes.length]);
 
   // Focus a node once it is on the canvas
   useEffect(() => {
@@ -276,11 +342,67 @@ function Canvas({ model, intent, log, activity }: Props) {
         setPaletteOpen(true);
       } else if (!typing && ev.key.toLowerCase() === 'f' && !ev.metaKey && !ev.ctrlKey) {
         fit();
+      } else if (!typing && editing && selection && !form && (ev.key === 'Delete' || ev.key === 'Backspace')) {
+        const perm = selection.type === 'node' ? nodeById(model, selection.id)?.permissions : model.edges.find((e) => e.id === selection.id)?.permissions;
+        if (perm && canEditEntity(ed.role, perm)) setForm({ type: 'delete', id: selection.id, target: selection.type });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [paletteOpen, panel, rf]);
+  }, [paletteOpen, panel, rf, editing, selection, form, model, ed.role]);
+
+  // --- Changes -------------------------------------------------------------------------------------------------
+
+  const save = useCallback(
+    async (ops: ChangeOp[], summary?: string) => {
+      await ed.commit(ops, summary ?? describeOps(ops));
+      const text = summary ?? describeOps(ops);
+      log(text);
+      setNotice({ text: `Saved: ${text}` });
+    },
+    [ed, log]
+  );
+  const tryTo = async (run: () => Promise<void>) => {
+    try {
+      await run();
+    } catch (e) {
+      setNotice({ text: (e as Error).message, error: true });
+    }
+  };
+  useEffect(() => {
+    if (!notice || notice.error) return;
+    const t = setTimeout(() => setNotice(null), 3500);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  // Saving where things were dragged to, shortly after the last drag, for everyone at the company
+  const layoutTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const persistLayout = () => {
+    clearTimeout(layoutTimer.current);
+    const key = layoutKey;
+    layoutTimer.current = setTimeout(() => {
+      tryTo(() => ed.saveLayout(key, { ...(ed.savedLayout[key] ?? {}), ...(moved.current[key] ?? {}) }));
+    }, 700);
+  };
+
+  const selectedNode = selection?.type === 'node' ? nodeById(model, selection.id) : undefined;
+  const selectedEdge = selection?.type === 'edge' ? model.edges.find((e) => e.id === selection.id) : undefined;
+  const selectedPerm = selectedNode?.permissions ?? selectedEdge?.permissions;
+  const inspectorActions =
+    selectedPerm && !ed.readOnly && canEditEntity(ed.role, selectedPerm)
+      ? {
+          canEdit: true,
+          onEdit: () => setForm(selectedNode ? { type: 'node', initial: selectedNode } : { type: 'edge', initial: selectedEdge, source: selectedEdge!.source, target: selectedEdge!.target }),
+          onDelete: () => setForm({ type: 'delete', id: selection!.id, target: selection!.type }),
+          onVerify: (v: Verification) =>
+            tryTo(() => save(verifyOps(model, [selection!.id], v, ed.actor), `${v === 'confirmed' ? 'Confirmed' : 'Marked outdated'} ${selectedNode ? `"${selectedNode.name}"` : 'a link'}`)),
+        }
+      : undefined;
+
+  const unconfirmed = useMemo(
+    () => [...model.nodes.filter((n) => n.verification === 'inferred' || n.verification === 'unverified'), ...model.edges.filter((e) => e.verification === 'inferred' || e.verification === 'unverified')],
+    [model]
+  );
 
   const activeFilterCount = filters.kinds.length + filters.departments.length + filters.verification.length + filters.edgeKinds.length + (filters.workflowId ? 1 : 0);
   const counts = verificationCounts(graph.nodes);
@@ -321,6 +443,21 @@ function Canvas({ model, intent, log, activity }: Props) {
             </select>
           )}
           <div className="flex-1" />
+          {canEditAny && (
+            <button className={`${btn} ${editing ? 'bg-cyan-400/15 text-cyan-200 border-cyan-400/30' : ''}`} onClick={() => (setEditMode((e) => !e), log(editing ? 'Stopped editing' : 'Started editing'))} aria-pressed={editing} title="Edit the map: add, link, move and delete">
+              <Pencil className="w-3.5 h-3.5" /> {editing ? 'Editing' : 'Edit'}
+            </button>
+          )}
+          {editing && (
+            <button className={`${btn} border-white/10`} onClick={() => setForm({ type: 'node' })}>
+              <Plus className="w-3.5 h-3.5" /> Add
+            </button>
+          )}
+          {ed.canReadHistory && (
+            <button className={`${btn} ${panel === 'history' ? btnOn : ''}`} onClick={() => setPanel(panel === 'history' ? null : 'history')} aria-expanded={panel === 'history'} title="Version history">
+              <History className="w-3.5 h-3.5" /> <span className="hidden 2xl:inline">History</span>
+            </button>
+          )}
           <button className={`${btn} w-9 xl:w-56 justify-start border-white/[0.08] bg-black/20 text-slate-500`} onClick={() => setPaletteOpen(true)} aria-label="Search the map">
             <Search className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden xl:inline flex-1 text-left">Search the map…</span>
@@ -363,7 +500,8 @@ function Canvas({ model, intent, log, activity }: Props) {
               delete moved.current[layoutKey];
               setEntityNodes((ns) => ns.map((n) => ({ ...n, position: layout.positions[n.id] })));
               requestAnimationFrame(() => fit());
-              log('Reset the layout');
+              if (editing) tryTo(() => ed.saveLayout(layoutKey, {}));
+              log(editing ? 'Reset the saved layout' : 'Reset the layout');
             }}
             title="Reset layout"
             aria-label="Reset layout"
@@ -377,10 +515,12 @@ function Canvas({ model, intent, log, activity }: Props) {
           {graph.nodes.length === 0 ? (
             <div className="absolute inset-0 grid place-items-center">
               <div className="text-center">
-                <p className="text-sm text-slate-300">Nothing matches these filters.</p>
-                <button className="mt-2 text-[12px] text-cyan-300 hover:underline" onClick={() => setFilters(emptyFilters(filters.view))}>
-                  Clear filters
-                </button>
+                <p className="text-sm text-slate-300">{model.nodes.length ? 'Nothing matches these filters.' : 'Nothing you can see in this view yet.'}</p>
+                {model.nodes.length > 0 && (
+                  <button className="mt-2 text-[12px] text-cyan-300 hover:underline" onClick={() => setFilters(emptyFilters(filters.view))}>
+                    Clear filters
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -395,9 +535,13 @@ function Canvas({ model, intent, log, activity }: Props) {
               onNodeDragStop={(_, n) => {
                 if (n.id.startsWith('group:')) return;
                 moved.current[layoutKey] = { ...(moved.current[layoutKey] ?? {}), [n.id]: n.position };
-                log(`Moved "${nodeById(model, n.id)?.name}" (this session only)`);
+                if (editing) persistLayout();
+                log(`Moved "${nodeById(model, n.id)?.name}"${editing ? '' : ' (this session only: switch on Edit to save places)'}`);
               }}
-              nodesConnectable={false}
+              nodesConnectable={editing}
+              connectionMode={ConnectionMode.Loose}
+              onConnect={(c) => c.source && c.target && c.source !== c.target && setForm({ type: 'edge', source: c.source, target: c.target })}
+              deleteKeyCode={null}
               elementsSelectable
               colorMode="dark"
               minZoom={0.1}
@@ -442,6 +586,127 @@ function Canvas({ model, intent, log, activity }: Props) {
             />
           )}
           {panel === 'legend' && <LegendPanel onClose={() => setPanel(null)} />}
+          {editing && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md border border-cyan-400/30 bg-[#0b1a20]/95 text-[11px] text-cyan-200 pointer-events-none">
+              Editing · drag from one item's edge to another to link them · Delete removes the selection · places are saved for everyone
+            </div>
+          )}
+          {notice && (
+            <div role={notice.error ? 'alert' : 'status'} className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 max-w-[80%] px-3 py-2 rounded-lg border text-[12px] shadow-xl ${notice.error ? 'border-red-400/40 bg-[#2a1215] text-red-200' : 'border-emerald-400/30 bg-[#0f1f19] text-emerald-200'}`}>
+              <span className="truncate">{notice.text}</span>
+              <button onClick={() => setNotice(null)} aria-label="Dismiss" className="shrink-0 opacity-70 hover:opacity-100">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+          {panel === 'history' && (
+            <HistoryPanel changes={ed.changes} model={model} canUndo={canEditAny} onUndo={(c) => setForm({ type: 'revert', change: c })} onSelect={(id) => select({ type: 'node', id }, true)} onClose={() => setPanel(null)} />
+          )}
+          {panel === 'review' && (
+            <ReviewPanel
+              model={model}
+              items={unconfirmed}
+              canEdit={(perm) => !ed.readOnly && canEditEntity(ed.role, perm)}
+              onSelect={(sel) => select(sel, true)}
+              onVerify={(ids, v, label) => tryTo(() => save(verifyOps(model, ids, v, ed.actor), label))}
+              onClose={() => setPanel(null)}
+            />
+          )}
+          {form?.type === 'node' && (
+            <EntityForm
+              model={model}
+              initial={form.initial}
+              canSetPermissions={isAdmin && !ed.readOnly}
+              onCancel={() => setForm(null)}
+              onSave={async ({ draft, permissions }) => {
+                if (form.initial) {
+                  const { kind: _k, ...rest } = draft;
+                  await save([updateNodeOp(model, form.initial.id, { ...rest, departmentId: form.initial.kind === 'department' ? form.initial.id : rest.departmentId, ...(permissions && { permissions }) })], `Edited "${draft.name}"`);
+                } else {
+                  const node = { ...createNode(draft, ed.actor), ...(permissions && { permissions }) };
+                  await save([addNodeOp(node)]);
+                  setSelection({ type: 'node', id: node.id });
+                  setPendingFocus(node.id);
+                }
+                setForm(null);
+              }}
+            />
+          )}
+          {form?.type === 'edge' && (
+            <EdgeForm
+              model={model}
+              initial={form.initial}
+              source={form.source}
+              target={form.target}
+              canSetPermissions={isAdmin && !ed.readOnly}
+              onCancel={() => setForm(null)}
+              onSave={async ({ draft, permissions }) => {
+                if (form.initial) {
+                  const { source: _s, target: _t, kind: _k, ...rest } = draft;
+                  await save([updateEdgeOp(model, form.initial.id, { ...rest, label: rest.label || undefined, ...(permissions && { permissions }) })], 'Edited a link');
+                } else {
+                  const edge = { ...createEdge(draft, ed.actor), ...(permissions && { permissions }) };
+                  await save([addEdgeOp(edge)]);
+                  setSelection({ type: 'edge', id: edge.id });
+                }
+                setForm(null);
+              }}
+            />
+          )}
+          {form?.type === 'delete' && (
+            <ConfirmDialog
+              title="Delete from the map?"
+              danger
+              confirm="Delete"
+              body={
+                form.target === 'node' ? (
+                  <>
+                    <b className="text-slate-100">{nodeById(model, form.id)?.name}</b> and its {model.edges.filter((e) => e.source === form.id || e.target === form.id).length} links will be removed. Anything it owned or contained
+                    keeps its place without it. An owner or administrator can undo this from History.
+                  </>
+                ) : (
+                  'This link will be removed. An owner or administrator can undo this from History.'
+                )
+              }
+              onCancel={() => setForm(null)}
+              onConfirm={async () => {
+                await save(form.target === 'node' ? deleteNodeOps(model, form.id) : [deleteEdgeOp(model, form.id)]);
+                setSelection(null);
+                setForm(null);
+              }}
+            />
+          )}
+          {form?.type === 'revert' && (
+            <ConfirmDialog
+              title="Undo this change?"
+              confirm="Undo change"
+              body={
+                <>
+                  <p>
+                    <b className="text-slate-100">{form.change.summary}</b> by {form.change.actorName}, {new Date(form.change.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. Undoing it saves a new version; the
+                    original stays in the history.
+                  </p>
+                  {revertConflicts(model, form.change).length > 0 && (
+                    <div className="mt-2 rounded border border-amber-400/30 bg-amber-400/10 p-2 text-amber-200">
+                      Changed since, and would be overwritten:
+                      <ul className="list-disc pl-5">
+                        {revertConflicts(model, form.change).slice(0, 6).map((c) => (
+                          <li key={c}>{c}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              }
+              onCancel={() => setForm(null)}
+              onConfirm={async () => {
+                await ed.revert(form.change);
+                log(`Undid: ${form.change.summary}`);
+                setNotice({ text: `Undone: ${form.change.summary}` });
+                setForm(null);
+              }}
+            />
+          )}
           {paletteOpen && (
             <CommandPalette
               model={model}
@@ -475,7 +740,13 @@ function Canvas({ model, intent, log, activity }: Props) {
               {VERIFICATION_LABELS[v]} {counts[v]}
             </span>
           ))}
+          {unconfirmed.length > 0 && (
+            <button onClick={() => setPanel(panel === 'review' ? null : 'review')} className="px-1.5 rounded border border-amber-400/30 text-amber-200 hover:bg-amber-400/10" aria-expanded={panel === 'review'}>
+              {unconfirmed.length} to review
+            </button>
+          )}
           <span className="w-px h-3 bg-white/10" />
+          <span className="text-slate-500">v{model.version}</span>
           <span className="hidden 2xl:inline !shrink truncate text-slate-500">{MAP_VIEWS[filters.view].blurb}</span>
           <div className="flex-1" />
           <button onClick={() => setPanel(panel === 'activity' ? null : 'activity')} className="!shrink min-w-0 truncate max-w-[40%] text-slate-400 hover:text-white" aria-expanded={panel === 'activity'}>
@@ -483,7 +754,7 @@ function Canvas({ model, intent, log, activity }: Props) {
           </button>
           {panel === 'activity' && (
             <div className="absolute right-2 bottom-8 z-20 w-80 max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-[#111723] shadow-2xl p-2">
-              <div className="px-1 pb-1 text-[10.5px] uppercase tracking-wider text-slate-500">This session's activity (not saved yet: Phase 2)</div>
+              <div className="px-1 pb-1 text-[10.5px] uppercase tracking-wider text-slate-500">This session's activity{ed.canReadHistory ? ' (saved changes are in History)' : ''}</div>
               {activity.length === 0 ? (
                 <p className="px-1 py-2 text-slate-500">Nothing yet.</p>
               ) : (
@@ -499,7 +770,17 @@ function Canvas({ model, intent, log, activity }: Props) {
         </div>
       </div>
 
-      {selection && <Inspector model={model} selection={selection} onSelect={(s) => select(s, true)} onClose={() => setSelection(null)} />}
+      {selection && (
+        <Inspector
+          model={model}
+          selection={selection}
+          onSelect={(s) => select(s, true)}
+          onClose={() => setSelection(null)}
+          actions={inspectorActions}
+          history={ed.canReadHistory ? historyOf(ed.changes, selection.id) : null}
+          enforcement={ed.enforcement}
+        />
+      )}
     </div>
   );
 }
@@ -666,6 +947,119 @@ function LegendPanel({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </div>
+    </Popover>
+  );
+}
+
+function HistoryPanel({ changes, model, canUndo, onUndo, onSelect, onClose }: { changes: ChangeSet[]; model: CompanyModel; canUndo: boolean; onUndo: (c: ChangeSet) => void; onSelect: (id: string) => void; onClose: () => void }) {
+  return (
+    <Popover title={`Version history · v${model.version}`} onClose={onClose} className="!w-96">
+      {changes.length === 0 ? (
+        <p className="px-3 py-4 text-[12px] text-slate-500">No saved changes yet.</p>
+      ) : (
+        <ol className="divide-y divide-white/[0.05]">
+          {changes.map((c) => {
+            const reverted = changes.some((x) => x.reverts === c.id);
+            const touched = c.ops.map((o) => o.after ?? o.before).filter((v): v is CompanyNode => !!v && 'name' in v);
+            return (
+              <li key={c.id} className="px-3 py-2">
+                <div className="flex items-start gap-2">
+                  <span className="shrink-0 mt-px px-1 rounded bg-white/[0.06] text-[10px] text-slate-400 tabular-nums">v{c.version}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className={`text-[12px] ${reverted ? 'text-slate-500 line-through' : 'text-slate-200'}`}>{c.summary}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {c.actorName} · {new Date(c.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · {c.ops.length} change{c.ops.length === 1 ? '' : 's'}
+                    </div>
+                    {touched.length > 0 && touched.length <= 4 && (
+                      <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px]">
+                        {touched.map((n) =>
+                          model.nodes.some((x) => x.id === n.id) ? (
+                            <button key={n.id} onClick={() => onSelect(n.id)} className="text-cyan-300/80 hover:underline">
+                              {n.name}
+                            </button>
+                          ) : (
+                            <span key={n.id} className="text-slate-500">
+                              {n.name}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {canUndo && !reverted && (
+                    <button onClick={() => onUndo(c)} title="Undo this change" aria-label={`Undo: ${c.summary}`} className="shrink-0 p-1 rounded text-slate-500 hover:text-white hover:bg-white/5">
+                      <Undo2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Popover>
+  );
+}
+
+function ReviewPanel({
+  model,
+  items,
+  canEdit,
+  onSelect,
+  onVerify,
+  onClose,
+}: {
+  model: CompanyModel;
+  items: (CompanyNode | CompanyEdge)[];
+  canEdit: (perm: CompanyNode['permissions']) => boolean;
+  onSelect: (s: Selection) => void;
+  onVerify: (ids: string[], v: Verification, label: string) => void;
+  onClose: () => void;
+}) {
+  const sourceOf = (x: CompanyNode | CompanyEdge) => ('name' in x ? x.source : x.provenance);
+  const bySource = new Map<string, (CompanyNode | CompanyEdge)[]>();
+  for (const x of items) bySource.set(sourceOf(x).label, [...(bySource.get(sourceOf(x).label) ?? []), x]);
+  return (
+    <Popover title={`To review · ${items.length}`} onClose={onClose} className="!w-[26rem]">
+      <p className="px-3 pt-2 text-[11.5px] text-slate-400">Read from documents or stated without checking. Nothing here counts as fact until someone confirms it.</p>
+      {[...bySource.entries()].map(([label, list]) => {
+        const editable = list.filter((x) => canEdit(x.permissions));
+        return (
+          <div key={label} className="px-3 py-2 border-b border-white/[0.05]">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-[11px] font-medium text-slate-300 truncate">{label}</span>
+              {editable.length > 1 && (
+                <button onClick={() => onVerify(editable.map((x) => x.id), 'confirmed', `Confirmed ${editable.length} items from ${label}`)} className="shrink-0 text-[11px] text-emerald-300 hover:underline">
+                  Confirm all {editable.length}
+                </button>
+              )}
+            </div>
+            {list.map((x) => {
+              const isNode = 'name' in x;
+              const Icon = isNode ? KIND_ICONS[x.kind] : null;
+              const conf = sourceOf(x).confidence;
+              const title = isNode ? x.name : `${nodeById(model, (x as CompanyEdge).source)?.name} → ${nodeById(model, (x as CompanyEdge).target)?.name}`;
+              return (
+                <div key={x.id} className="group flex items-center gap-2 py-0.5 text-[11.5px]">
+                  {Icon ? <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: CLASS_COLOURS[NODE_KINDS[(x as CompanyNode).kind].cls] }} /> : <span className="w-3.5 shrink-0 text-center" style={{ color: EDGE_STYLES[(x as CompanyEdge).kind].colour }}>→</span>}
+                  <button onClick={() => onSelect({ type: isNode ? 'node' : 'edge', id: x.id })} className="min-w-0 flex-1 truncate text-left text-slate-200 hover:underline">
+                    {title}
+                  </button>
+                  <span className="shrink-0 text-[10.5px]" style={{ color: VERIFICATION_COLOURS[x.verification] }}>
+                    {x.verification}
+                    {conf !== undefined ? ` ${Math.round(conf * 100)}%` : ''}
+                  </span>
+                  {canEdit(x.permissions) && (
+                    <button onClick={() => onVerify([x.id], 'confirmed', `Confirmed ${isNode ? `"${title}"` : 'a link'}`)} aria-label={`Confirm ${title}`} className="shrink-0 p-0.5 rounded text-emerald-300 hover:bg-emerald-400/10">
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </Popover>
   );
 }
