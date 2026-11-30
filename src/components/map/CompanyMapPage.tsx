@@ -151,7 +151,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   const empty = !state.loading && !state.error && !showDemo && model.nodes.length === 0;
 
   return (
-    <div className="corprax-map relative flex h-full min-h-0 bg-[#f5f6f8] text-slate-800 font-sans">
+    <div className="corprax-map theme-light relative flex h-full min-h-0 bg-[#f5f6f8] text-slate-800 font-sans">
       {/* Area navigation */}
       <nav aria-label="Corprax areas" className={`shrink-0 flex flex-col border-r border-slate-200 bg-white transition-[width] duration-150 ${collapsed ? 'w-12' : 'w-52'}`}>
         <div className={`flex items-center h-11 border-b border-slate-200 ${collapsed ? 'justify-center' : 'justify-between px-3'}`}>

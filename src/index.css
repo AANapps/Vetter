@@ -1048,3 +1048,19 @@ html.dark .tl-seg-on { background: #e2e8f0; color: #0f172a; }
 html.dark .tl-bar { background: rgba(255, 255, 255, 0.08); }
 @media (prefers-reduced-motion: reduce) { .tl-card, .tl-card:hover { transition: none; transform: none; } }
 
+
+/* ---- The Company Map stays light in dark mode (src/components/map): it is one light surface, like a document ----
+   .theme-light already restores light greys and colours inside it; these undo the dark-mode rules for its buttons,
+   translucent panels and dropdowns */
+html.dark .corprax-map { color-scheme: light; }
+html.dark .corprax-map :is(button.bg-white, button.bg-slate-50, button.bg-slate-100),
+html.dark .corprax-map :is(button.bg-white, button.bg-slate-50, button.bg-slate-100):not(:disabled):hover { box-shadow: none !important; }
+html.dark .corprax-map button.bg-white { background-color: #ffffff !important; }
+html.dark .corprax-map button.bg-slate-50 { background-color: var(--color-slate-50) !important; }
+html.dark .corprax-map button.bg-slate-100 { background-color: var(--color-slate-100) !important; }
+html.dark .corprax-map :is(.bg-white\/95, .bg-white\/60) { background-color: rgb(255 255 255 / 0.95); }
+html.dark .corprax-map button.bg-slate-900:not(:disabled):hover { background-color: #334155; }
+html.dark .corprax-map select:not([multiple]):not(.rounded-full) { background-color: #ffffff !important; border-color: #c2c9d3 !important; color: #0f172a; }
+html.dark .corprax-map select:not([multiple]):not(.rounded-full):not(:disabled):hover { border-color: #8a94a3 !important; }
+html.dark .corprax-map select option { color: #0f172a; background: #ffffff; }
+html.dark .corprax-map :is(input, textarea)::placeholder { color: #94a3b8; }
