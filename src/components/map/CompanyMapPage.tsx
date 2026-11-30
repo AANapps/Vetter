@@ -151,7 +151,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   const empty = !state.loading && !state.error && !showDemo && model.nodes.length === 0;
 
   return (
-    <div className="corprax-map theme-light relative flex h-full min-h-0 bg-[#f5f6f8] text-slate-800 font-sans">
+    <div className="corprax-map relative flex h-full min-h-0 bg-slate-50 text-slate-800 font-sans">
       {/* Area navigation */}
       <nav aria-label="Corprax areas" className={`shrink-0 flex flex-col border-r border-slate-200 bg-white transition-[width] duration-150 ${collapsed ? 'w-12' : 'w-52'}`}>
         <div className={`flex items-center h-11 border-b border-slate-200 ${collapsed ? 'justify-center' : 'justify-between px-3'}`}>
@@ -388,7 +388,7 @@ function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store
       )}
       <section>
         <h2 className="text-[13px] font-semibold text-slate-800">Your team</h2>
-        <button onClick={() => onGoTo('business-team')} className="mt-1 text-[12px] text-blue-700 hover:underline">
+        <button onClick={() => onGoTo('business-team')} className="mt-1 text-[12px] text-indigo-700 hover:underline">
           Invite and manage your team under Your team → Team →
         </button>
       </section>
@@ -402,7 +402,7 @@ type ShowOnMap = (i: { view?: MapView; workflowId?: string; departmentId?: strin
 
 const th = 'px-3 py-2 text-left text-[10.5px] font-semibold uppercase tracking-wider text-slate-500';
 const td = 'px-3 py-2 text-[12.5px] text-slate-700 align-top';
-const linkBtn = 'text-[12px] text-blue-700 hover:underline whitespace-nowrap';
+const linkBtn = 'text-[12px] text-indigo-700 hover:underline whitespace-nowrap';
 
 const Table: React.FC<{ head: string[]; children: React.ReactNode }> = ({ head, children }) => (
   <div className="rounded-lg border border-slate-200 overflow-x-auto">
@@ -591,7 +591,7 @@ function PlannedArea({ phase, plan, onGoTo }: { phase: number; plan: NonNullable
         ))}
       </ul>
       {plan.today && (
-        <button onClick={() => onGoTo(plan.today!.tab)} className="mt-4 text-[12px] text-blue-700 hover:underline">
+        <button onClick={() => onGoTo(plan.today!.tab)} className="mt-4 text-[12px] text-indigo-700 hover:underline">
           {plan.today.label} →
         </button>
       )}

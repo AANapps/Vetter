@@ -23,10 +23,10 @@ import {
 } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
 import type { NodeDraft, EdgeDraft } from '../../lib/modelChanges';
-import { KIND_ICONS, CLASS_COLOURS } from './mapTheme';
+import { KIND_ICONS, CLASS_COLOURS, tint } from './mapTheme';
 
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; footer?: React.ReactNode }> = ({ title, onClose, children, wide, footer }) => (
-  <div className="absolute inset-0 z-40 flex items-start justify-center pt-10 pb-6 bg-slate-900/25" onMouseDown={onClose}>
+  <div className="absolute inset-0 z-40 flex items-start justify-center pt-10 pb-6 bg-[rgba(8,12,22,0.45)]" onMouseDown={onClose}>
     <div
       role="dialog"
       aria-label={title}
@@ -46,9 +46,9 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
   </div>
 );
 
-export const inputCls = 'w-full h-8 px-2 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-400';
-export const areaCls = 'w-full px-2 py-1.5 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-400';
-export const primaryBtn = 'h-8 px-3 rounded-md bg-slate-900 hover:bg-slate-700 text-[12.5px] font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed';
+export const inputCls = 'w-full h-8 px-2 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400';
+export const areaCls = 'w-full px-2 py-1.5 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400';
+export const primaryBtn = 'h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-[12.5px] font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed';
 export const ghostBtn = 'h-8 px-3 rounded-md border border-slate-200 text-[12.5px] text-slate-700 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40';
 export const dangerBtn = 'h-8 px-3 rounded-md border border-red-300 text-[12.5px] text-red-700 hover:bg-red-50';
 
@@ -235,7 +235,7 @@ export function EntityForm({
                             if (!permsTouched) setPerms(DEFAULT_PERMISSIONS[k]);
                           }}
                           className="inline-flex items-center gap-1 h-6 px-2 rounded border text-[11.5px]"
-                          style={on ? { color: CLASS_COLOURS[c], borderColor: `${CLASS_COLOURS[c]}88`, background: `${CLASS_COLOURS[c]}18` } : { color: '#94a3b8', borderColor: '#e2e8f0' }}
+                          style={on ? { color: CLASS_COLOURS[c], borderColor: tint(CLASS_COLOURS[c], 53), background: tint(CLASS_COLOURS[c], 9) } : { color: 'var(--map-neutral)', borderColor: 'var(--map-card-border)' }}
                         >
                           <Icon className="w-3 h-3" />
                           {NODE_KINDS[k].label}
@@ -323,7 +323,7 @@ export function EntityForm({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[11px] font-medium text-slate-500">Scopes: the most it may ever reach</span>
-                <button type="button" className="inline-flex items-center gap-1 text-[11.5px] text-blue-700 hover:underline" onClick={() => setAgent({ ...agent, scopes: [...agent.scopes, { systemId: '', access: 'read', detail: '' }] })}>
+                <button type="button" className="inline-flex items-center gap-1 text-[11.5px] text-indigo-700 hover:underline" onClick={() => setAgent({ ...agent, scopes: [...agent.scopes, { systemId: '', access: 'read', detail: '' }] })}>
                   <Plus className="w-3 h-3" /> Add scope
                 </button>
               </div>
@@ -440,7 +440,7 @@ export function EdgeForm({
           <span className="text-slate-500">→</span>
           <span className="truncate">{name(ends.target)}</span>
           {!initial && (
-            <button type="button" onClick={() => setEnds({ source: ends.target, target: ends.source })} className="ml-auto inline-flex items-center gap-1 text-[11.5px] text-blue-700 hover:underline">
+            <button type="button" onClick={() => setEnds({ source: ends.target, target: ends.source })} className="ml-auto inline-flex items-center gap-1 text-[11.5px] text-indigo-700 hover:underline">
               <ArrowLeftRight className="w-3 h-3" /> Swap direction
             </button>
           )}

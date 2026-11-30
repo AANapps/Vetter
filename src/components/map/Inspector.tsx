@@ -21,7 +21,7 @@ import {
 } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
 import { changedFields, type ChangeSet } from '../../lib/modelChanges';
-import { CLASS_COLOURS, CONNECTION_COLOURS, EDGE_STYLES, KIND_ICONS, STATUS_COLOURS, VERIFICATION_COLOURS } from './mapTheme';
+import { CLASS_COLOURS, CONNECTION_COLOURS, EDGE_STYLES, KIND_ICONS, NEUTRAL, STATUS_COLOURS, VERIFICATION_COLOURS, tint } from './mapTheme';
 
 export type Selection = { type: 'node'; id: string } | { type: 'edge'; id: string } | null;
 
@@ -63,7 +63,7 @@ const Row: React.FC<{ k: string; children: React.ReactNode; mono?: boolean }> = 
 );
 
 const Chip: React.FC<{ colour: string; children: React.ReactNode; title?: string }> = ({ colour, children, title }) => (
-  <span title={title} className="inline-flex items-center gap-1 px-1.5 py-px rounded border text-[10.5px] font-medium" style={{ color: colour, borderColor: `${colour}55`, background: `${colour}12` }}>
+  <span title={title} className="inline-flex items-center gap-1 px-1.5 py-px rounded border text-[10.5px] font-medium" style={{ color: colour, borderColor: tint(colour, 33), background: tint(colour, 7) }}>
     {children}
   </span>
 );
@@ -129,10 +129,10 @@ function HistorySection({ model, history, id }: { model: CompanyModel; history: 
 const PermissionsBlock: React.FC<{ p: Permissions; enforcement: Props['enforcement'] }> = ({ p, enforcement }) => (
   <>
     <Row k="Can view">
-      <div className="flex flex-wrap gap-1">{p.view.map((r) => <Chip key={r} colour="#94a3b8">{r}</Chip>)}</div>
+      <div className="flex flex-wrap gap-1">{p.view.map((r) => <Chip key={r} colour={NEUTRAL}>{r}</Chip>)}</div>
     </Row>
     <Row k="Can edit">
-      <div className="flex flex-wrap gap-1">{p.edit.map((r) => <Chip key={r} colour="#94a3b8">{r}</Chip>)}</div>
+      <div className="flex flex-wrap gap-1">{p.edit.map((r) => <Chip key={r} colour={NEUTRAL}>{r}</Chip>)}</div>
     </Row>
     <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-slate-500">
       <Lock className="w-3 h-3 mt-0.5 shrink-0" />
@@ -210,7 +210,7 @@ function NodeInspector({ model, node, onSelect, history, enforcement }: { model:
                 <div key={s.systemId + s.detail} className="px-2 py-1.5 text-[11.5px]">
                   <div className="flex items-center justify-between gap-2">
                     {sys ? <NodeLink node={sys} onSelect={onSelect} /> : s.systemId}
-                    <Chip colour={s.access === 'write' ? '#fbbf24' : '#34d399'}>{s.access}</Chip>
+                    <Chip colour={s.access === 'write' ? 'var(--map-v-inferred)' : 'var(--map-v-confirmed)'}>{s.access}</Chip>
                   </div>
                   <div className="text-slate-500 mt-0.5">{s.detail}</div>
                 </div>
@@ -345,7 +345,7 @@ function EdgeInspector({ model, edge, onSelect, history, enforcement }: { model:
         {edge.label && <Row k="Label">{edge.label}</Row>}
         {edge.access && <Row k="Access">{edge.access}</Row>}
         <Row k="Data">
-          {edge.data?.length ? <div className="flex flex-wrap gap-1">{edge.data.map((d) => <Chip key={d} colour="#22d3ee">{d}</Chip>)}</div> : <span className="text-slate-500">Not recorded</span>}
+          {edge.data?.length ? <div className="flex flex-wrap gap-1">{edge.data.map((d) => <Chip key={d} colour="var(--map-e-data)">{d}</Chip>)}</div> : <span className="text-slate-500">Not recorded</span>}
         </Row>
         <Row k="Trigger">{edge.trigger ?? <span className="text-slate-500">Not recorded</span>}</Row>
         <Row k="Frequency">{edge.frequency ?? <span className="text-slate-500">Not recorded</span>}</Row>
@@ -392,7 +392,7 @@ export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose
   return (
     <aside aria-label="Inspector" className="w-[340px] shrink-0 h-full flex flex-col border-l border-slate-200 bg-white">
       <header className="px-4 pt-3 pb-3 flex items-start gap-3">
-        <div className="shrink-0 w-9 h-9 rounded-md grid place-items-center" style={{ background: `${colour}1f`, color: colour }}>
+        <div className="shrink-0 w-9 h-9 rounded-md grid place-items-center" style={{ background: tint(colour, 12), color: colour }}>
           <Icon className="w-4.5 h-4.5" />
         </div>
         <div className="min-w-0 flex-1">

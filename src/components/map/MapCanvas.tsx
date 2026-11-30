@@ -64,7 +64,8 @@ import { ConfirmDialog, EdgeForm, EntityForm, ghostBtn } from './EntityForms';
 import { directionFor, groupKeyOf, layoutGraph, nodeSize, type Grouping } from '../../lib/companyMapLayout';
 import { NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
 import { Inspector, type Selection } from './Inspector';
-import { CLASS_COLOURS, EDGE_STYLES, KIND_ICONS, VERIFICATION_COLOURS } from './mapTheme';
+import { useSiteDark } from './useSiteDark';
+import { CLASS_COLOURS, EDGE_STYLES, KIND_ICONS, VERIFICATION_COLOURS, tint } from './mapTheme';
 
 export interface ActivityEntry {
   at: string;
@@ -118,6 +119,7 @@ const btnOn = 'bg-slate-100 text-slate-900 border-slate-200';
 
 function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const rf = useReactFlow();
+  const dark = useSiteDark();
   const [filters, setFilters] = useState<MapFilters>(emptyFilters('all'));
   const [grouping, setGrouping] = useState<Grouping>('none');
   const [animate, setAnimate] = useState(false);
@@ -256,8 +258,8 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           animated: animate && e.kind === 'data',
           selected: isSel,
           label: showLabel ? e.label : undefined,
-          labelStyle: { fill: '#475569', fontSize: 10.5, fontWeight: 500, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
-          labelBgStyle: { fill: '#ffffff', fillOpacity: 1, stroke: '#e2e8f0' },
+          labelStyle: { fill: 'var(--map-label-text)', fontSize: 10.5, fontWeight: 500, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+          labelBgStyle: { fill: 'var(--map-card)', fillOpacity: 1, stroke: 'var(--map-card-border)' },
           labelBgPadding: [4, 2] as [number, number],
           labelBgBorderRadius: 3,
           markerEnd: { type: MarkerType.ArrowClosed, color: st.colour, width: 14, height: 14 },
@@ -444,7 +446,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           )}
           <div className="flex-1" />
           {canEditAny && (
-            <button className={`${btn} ${editing ? 'bg-blue-50 text-blue-700 border-blue-400' : ''}`} onClick={() => (setEditMode((e) => !e), log(editing ? 'Stopped editing' : 'Started editing'))} aria-pressed={editing} title="Edit the map: add, link, move and delete">
+            <button className={`${btn} ${editing ? 'bg-indigo-50 text-indigo-700 border-indigo-400' : ''}`} onClick={() => (setEditMode((e) => !e), log(editing ? 'Stopped editing' : 'Started editing'))} aria-pressed={editing} title="Edit the map: add, link, move and delete">
               <Pencil className="w-3.5 h-3.5" /> {editing ? 'Editing' : 'Edit'}
             </button>
           )}
@@ -467,7 +469,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           </button>
           <button className={`${btn} ${panel === 'filters' || activeFilterCount ? btnOn : ''}`} onClick={() => setPanel(panel === 'filters' ? null : 'filters')} aria-expanded={panel === 'filters'}>
             <Funnel className="w-3.5 h-3.5" /> Filters
-            {activeFilterCount > 0 && <span className="px-1 rounded bg-blue-50 text-blue-700 text-[10px]">{activeFilterCount}</span>}
+            {activeFilterCount > 0 && <span className="px-1 rounded bg-indigo-50 text-indigo-700 text-[10px]">{activeFilterCount}</span>}
           </button>
           <label className="inline-flex items-center gap-1.5 text-slate-500" title="Group by">
             <Group className="w-3.5 h-3.5" />
@@ -517,7 +519,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               <div className="text-center">
                 <p className="text-sm text-slate-700">{model.nodes.length ? 'Nothing matches these filters.' : 'Nothing you can see in this view yet.'}</p>
                 {model.nodes.length > 0 && (
-                  <button className="mt-2 text-[12px] text-blue-700 hover:underline" onClick={() => setFilters(emptyFilters(filters.view))}>
+                  <button className="mt-2 text-[12px] text-indigo-700 hover:underline" onClick={() => setFilters(emptyFilters(filters.view))}>
                     Clear filters
                   </button>
                 )}
@@ -543,22 +545,22 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               onConnect={(c) => c.source && c.target && c.source !== c.target && setForm({ type: 'edge', source: c.source, target: c.target })}
               deleteKeyCode={null}
               elementsSelectable
-              colorMode="light"
+              colorMode={dark ? 'dark' : 'light'}
               minZoom={0.1}
               maxZoom={2.5}
               proOptions={{ hideAttribution: true }}
-              style={{ background: '#f5f6f8' }}
+              style={{ background: 'var(--map-canvas)' }}
               fitView
               fitViewOptions={{ padding: 0.12, minZoom: 0.42 }}
             >
-              <Background variant={BackgroundVariant.Lines} gap={32} lineWidth={1} color="#edf0f3" />
+              <Background variant={BackgroundVariant.Lines} gap={32} lineWidth={1} color="var(--map-grid)" />
               <Controls showInteractive={false} position="bottom-left" className="!shadow-sm !border !border-slate-200 !rounded" />
               <MiniMap
                 pannable
                 zoomable
                 position="bottom-right"
-                maskColor="rgba(241,245,249,0.7)"
-                style={{ background: '#ffffff', border: '1px solid #e2e8f0', width: 180, height: 120 }}
+                maskColor="var(--map-mask)"
+                style={{ background: 'var(--map-card)', border: '1px solid var(--map-card-border)', width: 180, height: 120 }}
                 nodeColor={(n) => (n.type === 'cluster' ? 'transparent' : CLASS_COLOURS[NODE_KINDS[(n.data as EntityNodeData).entity.kind].cls])}
                 nodeStrokeColor={() => 'transparent'}
               />
@@ -587,7 +589,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           )}
           {panel === 'legend' && <LegendPanel onClose={() => setPanel(null)} />}
           {editing && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md border border-blue-400 bg-white/95 text-[11px] text-blue-700 pointer-events-none">
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md border border-indigo-400 bg-white/95 text-[11px] text-indigo-700 pointer-events-none">
               Editing · drag from one item's edge to another to link them · Delete removes the selection · places are saved for everyone
             </div>
           )}
@@ -799,12 +801,12 @@ const Popover: React.FC<{ title: string; onClose: () => void; children: React.Re
   </div>
 );
 
-const FilterChip: React.FC<{ on: boolean; colour?: string; onClick: () => void; children: React.ReactNode }> = ({ on, colour = '#94a3b8', onClick, children }) => (
+const FilterChip: React.FC<{ on: boolean; colour?: string; onClick: () => void; children: React.ReactNode }> = ({ on, colour = 'var(--map-neutral)', onClick, children }) => (
   <button
     onClick={onClick}
     aria-pressed={on}
     className="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] transition-colors"
-    style={on ? { color: colour, borderColor: `${colour}66`, background: `${colour}14` } : { color: '#64748b', borderColor: '#e2e8f0' }}
+    style={on ? { color: colour, borderColor: tint(colour, 40), background: tint(colour, 8) } : { color: 'var(--map-neutral)', borderColor: 'var(--map-card-border)' }}
   >
     {children}
   </button>
@@ -883,7 +885,7 @@ function FiltersPanel({
         filters.edgeKinds.length ? () => setFilters({ ...filters, edgeKinds: [] }) : undefined
       )}
       <div className="px-3 py-2 flex justify-end">
-        <button onClick={() => setFilters(emptyFilters(filters.view))} className="text-[11.5px] text-blue-700 hover:underline">
+        <button onClick={() => setFilters(emptyFilters(filters.view))} className="text-[11.5px] text-indigo-700 hover:underline">
           Clear all filters
         </button>
       </div>
@@ -902,7 +904,7 @@ function LegendPanel({ onClose }: { onClose: () => void }) {
             <div className="flex items-center gap-2 text-[12px] text-slate-800">
               <span
                 className={`w-3.5 h-3.5 border ${c === 'human' ? 'rounded-full' : c === 'system' ? 'rounded-[2px]' : 'rounded'}`}
-                style={{ borderColor: CLASS_COLOURS[c], background: `${CLASS_COLOURS[c]}22`, outline: c === 'agent' ? `1px solid ${CLASS_COLOURS[c]}55` : undefined, outlineOffset: 2 }}
+                style={{ borderColor: CLASS_COLOURS[c], background: tint(CLASS_COLOURS[c], 13), outline: c === 'agent' ? `1px solid ${CLASS_COLOURS[c]}55` : undefined, outlineOffset: 2 }}
               />
               {CLASS_LABELS[c]}
             </div>
@@ -927,8 +929,8 @@ function LegendPanel({ onClose }: { onClose: () => void }) {
         {(Object.keys(EDGE_KINDS) as EdgeKind[]).map((k) => (
           <div key={k} className="flex items-center gap-2 py-1 text-[12px] text-slate-800">
             <svg width="34" height="8" className="shrink-0">
-              <line x1="0" y1="4" x2="28" y2="4" stroke={EDGE_STYLES[k].colour} strokeWidth={EDGE_STYLES[k].width + 0.5} strokeDasharray={EDGE_STYLES[k].dash} />
-              <path d="M27 0 L34 4 L27 8 Z" fill={EDGE_STYLES[k].colour} />
+              <line x1="0" y1="4" x2="28" y2="4" style={{ stroke: EDGE_STYLES[k].colour }} strokeWidth={EDGE_STYLES[k].width + 0.5} strokeDasharray={EDGE_STYLES[k].dash} />
+              <path d="M27 0 L34 4 L27 8 Z" style={{ fill: EDGE_STYLES[k].colour }} />
             </svg>
             <span>{EDGE_KINDS[k].label}</span>
             <span className="text-[10.5px] text-slate-500 truncate">{EDGE_KINDS[k].blurb}</span>
@@ -974,7 +976,7 @@ function HistoryPanel({ changes, model, canUndo, onUndo, onSelect, onClose }: { 
                       <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px]">
                         {touched.map((n) =>
                           model.nodes.some((x) => x.id === n.id) ? (
-                            <button key={n.id} onClick={() => onSelect(n.id)} className="text-blue-700 hover:underline">
+                            <button key={n.id} onClick={() => onSelect(n.id)} className="text-indigo-700 hover:underline">
                               {n.name}
                             </button>
                           ) : (
@@ -1095,7 +1097,7 @@ function CommandPalette({
   useEffect(() => setActive(0), [q]);
 
   return (
-    <div className="absolute inset-0 z-30 flex justify-center pt-16 bg-slate-900/20" onMouseDown={onClose}>
+    <div className="absolute inset-0 z-30 flex justify-center pt-16 bg-[rgba(8,12,22,0.4)]" onMouseDown={onClose}>
       <div role="dialog" aria-label="Search the map" className="w-[min(560px,92%)] h-fit max-h-[70%] flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-3 border-b border-slate-200">
           <Search className="w-4 h-4 text-slate-500" />

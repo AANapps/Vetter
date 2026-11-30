@@ -4,7 +4,7 @@ import React, { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { CONNECTION_LABELS, NODE_KINDS, VERIFICATION_LABELS, type CompanyNode } from '../../lib/companyModel';
 import type { Direction } from '../../lib/companyMapLayout';
-import { CLASS_COLOURS, CONNECTION_COLOURS, KIND_ICONS, STATUS_COLOURS, VERIFICATION_COLOURS, initials } from './mapTheme';
+import { CLASS_COLOURS, CONNECTION_COLOURS, KIND_ICONS, STATUS_COLOURS, VERIFICATION_COLOURS, initials, tint } from './mapTheme';
 
 export interface EntityNodeData extends Record<string, unknown> {
   entity: CompanyNode;
@@ -36,14 +36,14 @@ const Handles: React.FC<{ direction: Direction; editing?: boolean }> = ({ direct
 const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => (
   <div className="absolute -top-2 right-2 flex gap-1 pointer-events-none">
     {n.status !== 'active' && (
-      <span className="px-1 rounded-sm font-mono text-[9px] uppercase tracking-wide bg-white border" style={{ color: STATUS_COLOURS[n.status], borderColor: `${STATUS_COLOURS[n.status]}66` }}>
+      <span className="px-1 rounded-sm font-mono text-[9px] uppercase tracking-wide border" style={{ background: 'var(--map-card)', color: STATUS_COLOURS[n.status], borderColor: tint(STATUS_COLOURS[n.status], 40) }}>
         {n.status}
       </span>
     )}
     {n.verification !== 'confirmed' && (
       <span
-        className="px-1 rounded-sm font-mono text-[9px] uppercase tracking-wide bg-white border"
-        style={{ color: VERIFICATION_COLOURS[n.verification], borderColor: `${VERIFICATION_COLOURS[n.verification]}66` }}
+        className="px-1 rounded-sm font-mono text-[9px] uppercase tracking-wide border"
+        style={{ background: 'var(--map-card)', color: VERIFICATION_COLOURS[n.verification], borderColor: tint(VERIFICATION_COLOURS[n.verification], 40) }}
         title={VERIFICATION_LABELS[n.verification]}
       >
         {VERIFICATION_LABELS[n.verification]}
@@ -64,25 +64,26 @@ export const EntityNode = memo(({ data, selected }: NodeProps & { data: EntityNo
     n.kind === 'employee' ? n.metadata.Title ?? 'Employee' : n.kind === 'agent' && n.agent ? `${n.agent.provider || 'Agent'} · ${n.agent.version}` : NODE_KINDS[n.kind].label;
   return (
     <div
-      className={`relative flex items-center gap-2.5 pl-3 pr-3 rounded-[5px] border bg-white ${heading ? 'bg-slate-50' : ''}`}
+      className="relative flex items-center gap-2.5 pl-3 pr-3 rounded-[5px] border"
       style={{
         width: data.width,
         height: data.height,
+        background: heading ? 'var(--map-card-heading)' : 'var(--map-card)',
         opacity: data.dim ? 0.28 : 1,
-        borderColor: selected ? colour : data.focus ? '#94a3b8' : '#d5dbe3',
+        borderColor: selected ? colour : data.focus ? 'var(--map-card-focus)' : 'var(--map-card-border)',
         borderStyle: n.kind === 'role' ? 'dashed' : 'solid',
-        boxShadow: selected ? `0 0 0 3px ${colour}26` : '0 1px 2px rgba(15,23,42,0.05)',
+        boxShadow: selected ? `0 0 0 3px ${colour}26` : 'var(--map-card-shadow)',
         transition: 'opacity 150ms, box-shadow 150ms, border-color 150ms',
       }}
     >
       <Handles direction={data.direction} editing={data.editing} />
       <span className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-[5px]" style={{ background: colour }} />
       {n.kind === 'employee' ? (
-        <div className="shrink-0 w-7 h-7 rounded-full grid place-items-center text-[10.5px] font-semibold" style={{ background: `${colour}14`, color: colour }}>
+        <div className="shrink-0 w-7 h-7 rounded-full grid place-items-center text-[10.5px] font-semibold" style={{ background: tint(colour, 8), color: colour }}>
           {initials(n.name)}
         </div>
       ) : (
-        <div className={`shrink-0 grid place-items-center ${n.kind === 'decision' ? 'w-5 h-5 mx-1 rotate-45 rounded-[3px] border' : 'w-7 h-7 rounded'}`} style={{ background: `${colour}12`, color: colour, borderColor: `${colour}55` }}>
+        <div className={`shrink-0 grid place-items-center ${n.kind === 'decision' ? 'w-5 h-5 mx-1 rotate-45 rounded-[3px] border' : 'w-7 h-7 rounded'}`} style={{ background: tint(colour, 7), color: colour, borderColor: tint(colour, 33) }}>
           <Icon className={n.kind === 'decision' ? 'w-3 h-3 -rotate-45' : 'w-3.5 h-3.5'} />
         </div>
       )}
@@ -90,7 +91,7 @@ export const EntityNode = memo(({ data, selected }: NodeProps & { data: EntityNo
         <div className="flex items-center gap-1.5">
           <div className={`truncate leading-tight text-slate-900 ${heading ? 'text-[12.5px] font-semibold' : 'text-[12px] font-medium'}`}>{n.name}</div>
           {cls === 'agent' && (
-            <span className="shrink-0 px-1 rounded-sm font-mono text-[9px] font-semibold" style={{ background: `${colour}14`, color: colour }}>
+            <span className="shrink-0 px-1 rounded-sm font-mono text-[9px] font-semibold" style={{ background: tint(colour, 8), color: colour }}>
               AI
             </span>
           )}
@@ -108,7 +109,7 @@ EntityNode.displayName = 'EntityNode';
 
 // A department's or workflow's box behind its members
 export const GroupNode = memo(({ data }: NodeProps & { data: GroupNodeData }) => (
-  <div className="w-full h-full rounded-md border border-dashed border-slate-300 bg-white/60" style={{ opacity: data.dim ? 0.4 : 1 }}>
+  <div className="w-full h-full rounded-md border border-dashed border-slate-300" style={{ opacity: data.dim ? 0.4 : 1 }}>
     <div className="px-3 pt-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">{data.label}</div>
   </div>
 ));

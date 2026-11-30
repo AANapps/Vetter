@@ -1,5 +1,7 @@
 // The Company Map's look: one colour per entity class, one line style per relationship, one icon per kind.
-// Light and restrained: muted category colours on white, grey links told apart by line style first and colour second.
+// Light and restrained: muted category colours, grey links told apart by line style first and colour second. Every
+// colour is a CSS variable (.corprax-map in src/index.css) with a light and a dark value, so the map follows the
+// site's light/dark mode. tint() mixes a colour with transparency, since a variable can't take a hex alpha suffix.
 import {
   AppWindow,
   Bot,
@@ -24,12 +26,12 @@ import type { ComponentType, CSSProperties } from 'react';
 import type { ConnectionState, EdgeKind, EntityClass, NodeKind, NodeStatus, Verification } from '../../lib/companyModel';
 
 export const CLASS_COLOURS: Record<EntityClass, string> = {
-  org: '#475569',
-  human: '#2f5fb3',
-  agent: '#6d4bb8',
-  process: '#a1620d',
-  system: '#1f7a6d',
-  info: '#a23d6b',
+  org: 'var(--map-org)',
+  human: 'var(--map-human)',
+  agent: 'var(--map-agent)',
+  process: 'var(--map-process)',
+  system: 'var(--map-system)',
+  info: 'var(--map-info)',
 };
 
 export const KIND_ICONS: Record<NodeKind, ComponentType<{ className?: string; style?: CSSProperties }>> = {
@@ -54,36 +56,40 @@ export const KIND_ICONS: Record<NodeKind, ComponentType<{ className?: string; st
 };
 
 export const EDGE_STYLES: Record<EdgeKind, { colour: string; dash?: string; width: number }> = {
-  reporting: { colour: '#94a3b8', width: 1.25 },
-  task: { colour: '#c08a3e', width: 1.25 },
-  control: { colour: '#475569', width: 1.5 },
-  data: { colour: '#3b82a6', dash: '5 4', width: 1.25 },
-  access: { colour: '#4f9488', dash: '2 3', width: 1.25 },
-  assignment: { colour: '#b6bfcc', dash: '4 4', width: 1 },
+  reporting: { colour: 'var(--map-e-reporting)', width: 1.25 },
+  task: { colour: 'var(--map-e-task)', width: 1.25 },
+  control: { colour: 'var(--map-e-control)', width: 1.5 },
+  data: { colour: 'var(--map-e-data)', dash: '5 4', width: 1.25 },
+  access: { colour: 'var(--map-e-access)', dash: '2 3', width: 1.25 },
+  assignment: { colour: 'var(--map-e-assignment)', dash: '4 4', width: 1 },
 };
 
+export const tint = (colour: string, percent: number) => `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
+// Neutral greys for chips that aren't a category
+export const NEUTRAL = 'var(--map-neutral)';
+
 export const VERIFICATION_COLOURS: Record<Verification, string> = {
-  confirmed: '#15803d',
-  inferred: '#b45309',
-  unverified: '#64748b',
-  outdated: '#b91c1c',
+  confirmed: 'var(--map-v-confirmed)',
+  inferred: 'var(--map-v-inferred)',
+  unverified: 'var(--map-v-unverified)',
+  outdated: 'var(--map-v-outdated)',
 };
 
 export const STATUS_COLOURS: Record<NodeStatus, string> = {
-  active: '#15803d',
-  pilot: '#1d4ed8',
-  planned: '#64748b',
-  degraded: '#b45309',
-  vacant: '#b91c1c',
-  retired: '#64748b',
+  active: 'var(--map-s-active)',
+  pilot: 'var(--map-s-pilot)',
+  planned: 'var(--map-s-planned)',
+  degraded: 'var(--map-s-degraded)',
+  vacant: 'var(--map-s-vacant)',
+  retired: 'var(--map-s-retired)',
 };
 
 export const CONNECTION_COLOURS: Record<ConnectionState, string> = {
-  'not-configured': '#94a3b8',
-  disconnected: '#64748b',
-  pending: '#b45309',
-  connected: '#15803d',
-  failed: '#b91c1c',
+  'not-configured': 'var(--map-c-not-configured)',
+  disconnected: 'var(--map-c-disconnected)',
+  pending: 'var(--map-c-pending)',
+  connected: 'var(--map-c-connected)',
+  failed: 'var(--map-c-failed)',
 };
 
 export const initials = (name: string) =>

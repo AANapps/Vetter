@@ -210,7 +210,7 @@ export function Onboarding({
       <ol className="flex gap-1 mb-4">
         {STEPS.map((s, i) => (
           <li key={s} className="flex-1">
-            <button onClick={() => setStep(s)} className={`w-full text-left pb-1.5 border-b-2 text-[11.5px] ${s === step ? 'border-slate-900 text-blue-700' : i < idx ? 'border-slate-300 text-slate-700' : 'border-slate-200 text-slate-500'}`}>
+            <button onClick={() => setStep(s)} className={`w-full text-left pb-1.5 border-b-2 text-[11.5px] ${s === step ? 'border-slate-900 text-indigo-700' : i < idx ? 'border-slate-300 text-slate-700' : 'border-slate-200 text-slate-500'}`}>
               {i + 1}. {s}
             </button>
           </li>
@@ -266,7 +266,7 @@ export function Onboarding({
                     .map((c) => ({ key: key(), name: c.name, title: c.title ?? '', dept: '', reportsTo: '' })),
                 ])
               }
-              className="text-[12px] text-blue-700 hover:underline"
+              className="text-[12px] text-indigo-700 hover:underline"
             >
               Add your {colleagues.length} colleague{colleagues.length === 1 ? '' : 's'} on Corprax
             </button>
@@ -407,7 +407,7 @@ function DocReviewCard({ doc, model, onChange, onRemove }: { doc: DocReview; mod
   return (
     <div className="rounded-lg border border-slate-200">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200">
-        {doc.status === 'reading' ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-700" /> : doc.status === 'done' ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <span className="w-3.5 text-red-700">!</span>}
+        {doc.status === 'reading' ? <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-700" /> : doc.status === 'done' ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <span className="w-3.5 text-red-700">!</span>}
         <span className="text-[12.5px] font-medium text-slate-800 truncate">{doc.fileName}</span>
         <span className="text-[11.5px] text-slate-500 truncate">{doc.status === 'reading' ? 'Reading…' : doc.status === 'error' ? doc.error : doc.summary}</span>
         <button onClick={onRemove} aria-label={`Remove ${doc.fileName}`} className="ml-auto p-1 text-slate-500 hover:text-red-700">
