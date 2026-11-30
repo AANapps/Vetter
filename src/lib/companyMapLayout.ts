@@ -57,7 +57,7 @@ export const groupKeyOf = (n: CompanyNode, grouping: Grouping): string | undefin
 // Reporting lines point up the hierarchy (person → manager); laid out reversed so managers sit on top
 const layoutEnds = (e: CompanyEdge) => (e.kind === 'reporting' ? [e.target, e.source] : [e.source, e.target]);
 
-const graphOpts = (direction: Direction) => ({ rankdir: direction, nodesep: direction === 'TB' ? 28 : 22, ranksep: direction === 'TB' ? 70 : 90, marginx: 0, marginy: 0 });
+const graphOpts = (direction: Direction) => ({ rankdir: direction, nodesep: direction === 'TB' ? 24 : 18, ranksep: direction === 'TB' ? 60 : 64, marginx: 0, marginy: 0 });
 
 // One dagre pass over some nodes and the edges between them; positions are top-left corners
 function runDagre(nodes: { id: string; width: number; height: number }[], edges: { a: string; b: string; weight: number; id: string }[], direction: Direction) {

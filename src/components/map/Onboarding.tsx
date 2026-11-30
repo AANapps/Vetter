@@ -188,7 +188,7 @@ export function Onboarding({
       wide
       footer={
         <>
-          {error && <span className="mr-auto text-[12px] text-red-300">{error}</span>}
+          {error && <span className="mr-auto text-[12px] text-red-700">{error}</span>}
           {!error && <span className="mr-auto text-[11.5px] text-slate-500">{added + links > 0 ? `${added} items and ${links} links ready to save` : 'Nothing added yet. Skip any step.'}</span>}
           {idx > 0 && (
             <button className={ghostBtn} onClick={() => setStep(STEPS[idx - 1])}>
@@ -210,7 +210,7 @@ export function Onboarding({
       <ol className="flex gap-1 mb-4">
         {STEPS.map((s, i) => (
           <li key={s} className="flex-1">
-            <button onClick={() => setStep(s)} className={`w-full text-left pb-1.5 border-b-2 text-[11.5px] ${s === step ? 'border-cyan-400 text-cyan-200' : i < idx ? 'border-white/20 text-slate-300' : 'border-white/[0.06] text-slate-500'}`}>
+            <button onClick={() => setStep(s)} className={`w-full text-left pb-1.5 border-b-2 text-[11.5px] ${s === step ? 'border-slate-900 text-blue-700' : i < idx ? 'border-slate-300 text-slate-700' : 'border-slate-200 text-slate-500'}`}>
               {i + 1}. {s}
             </button>
           </li>
@@ -219,13 +219,13 @@ export function Onboarding({
 
       {step === 'Departments' && (
         <div className="space-y-3">
-          <p className="text-[12.5px] text-slate-400">Start with how the company is divided. You can add teams, roles and everything else later on the map.</p>
+          <p className="text-[12.5px] text-slate-500">Start with how the company is divided. You can add teams, roles and everything else later on the map.</p>
           {existingDepts.length > 0 && <p className="text-[12px] text-slate-500">Already on the map: {existingDepts.map((d) => d.name).join(', ')}</p>}
           <div className="flex flex-wrap gap-1.5">
             {depts.map((d) => (
-              <span key={d} className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-md border border-white/15 bg-white/[0.04] text-[12px] text-slate-100">
+              <span key={d} className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-md border border-slate-300 bg-slate-50 text-[12px] text-slate-900">
                 {d}
-                <button aria-label={`Remove ${d}`} onClick={() => setDepts(depts.filter((x) => x !== d))} className="p-0.5 text-slate-500 hover:text-red-300">
+                <button aria-label={`Remove ${d}`} onClick={() => setDepts(depts.filter((x) => x !== d))} className="p-0.5 text-slate-500 hover:text-red-700">
                   <Trash2 className="w-3 h-3" />
                 </button>
               </span>
@@ -245,7 +245,7 @@ export function Onboarding({
           </form>
           <div className="flex flex-wrap gap-1">
             {DEPT_SUGGESTIONS.filter((d) => !allDeptNames.some((x) => x.toLowerCase() === d.toLowerCase())).map((d) => (
-              <button key={d} onClick={() => setDepts([...depts, d])} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-white/[0.08] text-[11.5px] text-slate-400 hover:text-white hover:border-white/20">
+              <button key={d} onClick={() => setDepts([...depts, d])} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-slate-200 text-[11.5px] text-slate-500 hover:text-slate-900 hover:border-slate-300">
                 <Plus className="w-3 h-3" /> {d}
               </button>
             ))}
@@ -255,7 +255,7 @@ export function Onboarding({
 
       {step === 'People' && (
         <div className="space-y-2">
-          <p className="text-[12.5px] text-slate-400">The people who do the work, where they sit and who they report to. Only owners, admins and managers can see people.</p>
+          <p className="text-[12.5px] text-slate-500">The people who do the work, where they sit and who they report to. Only owners, admins and managers can see people.</p>
           {colleagues.length > 0 && (
             <button
               onClick={() =>
@@ -266,7 +266,7 @@ export function Onboarding({
                     .map((c) => ({ key: key(), name: c.name, title: c.title ?? '', dept: '', reportsTo: '' })),
                 ])
               }
-              className="text-[12px] text-cyan-300 hover:underline"
+              className="text-[12px] text-blue-700 hover:underline"
             >
               Add your {colleagues.length} colleague{colleagues.length === 1 ? '' : 's'} on Corprax
             </button>
@@ -287,7 +287,7 @@ export function Onboarding({
                   <option key={n}>{n}</option>
                 ))}
               </select>
-              <button aria-label="Remove" onClick={() => setPeople(people.filter((_, j) => j !== i))} className="p-1.5 text-slate-500 hover:text-red-300">
+              <button aria-label="Remove" onClick={() => setPeople(people.filter((_, j) => j !== i))} className="p-1.5 text-slate-500 hover:text-red-700">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -300,7 +300,7 @@ export function Onboarding({
 
       {step === 'Systems' && (
         <div className="space-y-2">
-          <p className="text-[12.5px] text-slate-400">The software, databases and outside services the company runs on. Use their real names, e.g. your CRM or helpdesk.</p>
+          <p className="text-[12.5px] text-slate-500">The software, databases and outside services the company runs on. Use their real names, e.g. your CRM or helpdesk.</p>
           {systems.map((s, i) => (
             <div key={s.key} className="grid grid-cols-[1fr_9rem_10rem_1.3fr_auto] gap-2">
               <input aria-label="System name" className={inputCls} placeholder="Name" value={s.name} onChange={(e) => setSystems(systems.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
@@ -318,7 +318,7 @@ export function Onboarding({
                 ))}
               </select>
               <input aria-label="What it's for" className={inputCls} placeholder="What it's for" value={s.what} onChange={(e) => setSystems(systems.map((x, j) => (j === i ? { ...x, what: e.target.value } : x)))} />
-              <button aria-label="Remove" onClick={() => setSystems(systems.filter((_, j) => j !== i))} className="p-1.5 text-slate-500 hover:text-red-300">
+              <button aria-label="Remove" onClick={() => setSystems(systems.filter((_, j) => j !== i))} className="p-1.5 text-slate-500 hover:text-red-700">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -331,11 +331,11 @@ export function Onboarding({
 
       {step === 'Workflows' && (
         <div className="space-y-3">
-          <p className="text-[12.5px] text-slate-400">
+          <p className="text-[12.5px] text-slate-500">
             A process, step by step, one step per line. A line ending in "?" becomes a decision; one starting "Approve" or "Sign off" an approval. Link who does each step on the map afterwards.
           </p>
           {flows.map((f, i) => (
-            <div key={f.key} className="rounded-md border border-white/[0.07] p-2.5 space-y-2">
+            <div key={f.key} className="rounded-md border border-slate-200 p-2.5 space-y-2">
               <div className="grid grid-cols-[1fr_12rem_auto] gap-2">
                 <input aria-label="Workflow name" className={inputCls} placeholder="e.g. Customer refund" value={f.name} onChange={(e) => setFlows(flows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
                 <select aria-label="Department" value={f.dept} onChange={(e) => setFlows(flows.map((x, j) => (j === i ? { ...x, dept: e.target.value } : x)))} className="h-8 pl-2 text-[12.5px]">
@@ -344,7 +344,7 @@ export function Onboarding({
                     <option key={d}>{d}</option>
                   ))}
                 </select>
-                <button aria-label="Remove" onClick={() => setFlows(flows.filter((_, j) => j !== i))} className="p-1.5 text-slate-500 hover:text-red-300">
+                <button aria-label="Remove" onClick={() => setFlows(flows.filter((_, j) => j !== i))} className="p-1.5 text-slate-500 hover:text-red-700">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -359,9 +359,9 @@ export function Onboarding({
 
       {step === 'Documents' && (
         <div className="space-y-3">
-          <p className="text-[12.5px] text-slate-400">
+          <p className="text-[12.5px] text-slate-500">
             Upload policies, org charts, process documents, systems lists or workflow diagrams (PDF, Word, Excel, PowerPoint, CSV, text or images, up to 3MB each). Corprax's AI proposes what they describe, with the words it came from;
-            you choose what to add. Added items stay <b className="text-amber-200">inferred</b> until someone confirms them. Free during the beta.
+            you choose what to add. Added items stay <b className="text-amber-700">inferred</b> until someone confirms them. Free during the beta.
           </p>
           <input ref={fileInput} type="file" multiple accept={ACCEPTED} className="hidden" onChange={(e) => (readFiles(e.target.files), (e.target.value = ''))} />
           <button onClick={() => fileInput.current?.click()} className={`${ghostBtn} inline-flex items-center gap-1.5`}>
@@ -374,12 +374,12 @@ export function Onboarding({
       )}
 
       {step === 'Save' && (
-        <div className="space-y-2 text-[12.5px] text-slate-300">
+        <div className="space-y-2 text-[12.5px] text-slate-700">
           <p>
-            Ready to add <b className="text-white">{added}</b> items and <b className="text-white">{links}</b> links to the map, saved as one change in the history (an owner or administrator can undo it).
+            Ready to add <b className="text-slate-900">{added}</b> items and <b className="text-slate-900">{links}</b> links to the map, saved as one change in the history (an owner or administrator can undo it).
           </p>
-          {inferred > 0 && <p className="text-amber-200/90">{inferred} come from documents and will show as inferred until someone confirms them.</p>}
-          <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-0.5 text-[12px] text-slate-400">
+          {inferred > 0 && <p className="text-amber-700">{inferred} come from documents and will show as inferred until someone confirms them.</p>}
+          <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-0.5 text-[12px] text-slate-500">
             {Object.entries(
               allOps.filter((o) => !o.before && o.target === 'node').reduce<Record<string, number>>((acc, o) => {
                 const k = (o.after as CompanyNode).kind;
@@ -405,18 +405,18 @@ function DocReviewCard({ doc, model, onChange, onRemove }: { doc: DocReview; mod
     return e ? e.include || !!e.existingId : model.nodes.some((n) => n.name.toLowerCase() === end.toLowerCase());
   };
   return (
-    <div className="rounded-lg border border-white/[0.08]">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06]">
-        {doc.status === 'reading' ? <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-300" /> : doc.status === 'done' ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <span className="w-3.5 text-red-300">!</span>}
-        <span className="text-[12.5px] font-medium text-slate-200 truncate">{doc.fileName}</span>
+    <div className="rounded-lg border border-slate-200">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200">
+        {doc.status === 'reading' ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-700" /> : doc.status === 'done' ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <span className="w-3.5 text-red-700">!</span>}
+        <span className="text-[12.5px] font-medium text-slate-800 truncate">{doc.fileName}</span>
         <span className="text-[11.5px] text-slate-500 truncate">{doc.status === 'reading' ? 'Reading…' : doc.status === 'error' ? doc.error : doc.summary}</span>
-        <button onClick={onRemove} aria-label={`Remove ${doc.fileName}`} className="ml-auto p-1 text-slate-500 hover:text-red-300">
+        <button onClick={onRemove} aria-label={`Remove ${doc.fileName}`} className="ml-auto p-1 text-slate-500 hover:text-red-700">
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
       {doc.status === 'done' && (
         <div className="px-3 py-2 space-y-2">
-          {doc.truncated && <p className="text-[11.5px] text-amber-200">The document was long and the AI stopped early: some things in it may be missing.</p>}
+          {doc.truncated && <p className="text-[11.5px] text-amber-700">The document was long and the AI stopped early: some things in it may be missing.</p>}
           {doc.entities.length === 0 && <p className="text-[12px] text-slate-500">Nothing about how the company operates was found.</p>}
           {doc.entities.map((e, i) => {
             const Icon = KIND_ICONS[e.kind];
@@ -437,7 +437,7 @@ function DocReviewCard({ doc, model, onChange, onRemove }: { doc: DocReview; mod
                   </div>
                   {e.evidence && <div className="mt-0.5 text-[11px] italic text-slate-500 truncate" title={e.evidence}>“{e.evidence}”</div>}
                 </div>
-                <span className={`mt-1.5 text-[11px] tabular-nums ${e.existingId ? 'text-slate-500' : e.confidence >= 0.8 ? 'text-emerald-300' : e.confidence >= 0.5 ? 'text-amber-200' : 'text-red-300'}`}>
+                <span className={`mt-1.5 text-[11px] tabular-nums ${e.existingId ? 'text-slate-500' : e.confidence >= 0.8 ? 'text-emerald-700' : e.confidence >= 0.5 ? 'text-amber-700' : 'text-red-700'}`}>
                   {e.existingId ? 'on the map' : `${Math.round(e.confidence * 100)}%`}
                 </span>
               </div>
@@ -445,12 +445,12 @@ function DocReviewCard({ doc, model, onChange, onRemove }: { doc: DocReview; mod
           })}
           {doc.links.length > 0 && (
             <details>
-              <summary className="text-[12px] text-slate-300 cursor-pointer">{doc.links.filter((l) => l.include && usable(l.from) && usable(l.to)).length} of {doc.links.length} links will be added</summary>
+              <summary className="text-[12px] text-slate-700 cursor-pointer">{doc.links.filter((l) => l.include && usable(l.from) && usable(l.to)).length} of {doc.links.length} links will be added</summary>
               <div className="mt-1 space-y-0.5">
                 {doc.links.map((l, i) => {
                   const ok = usable(l.from) && usable(l.to);
                   return (
-                    <label key={i} className={`flex items-center gap-2 text-[11.5px] ${ok ? 'text-slate-300' : 'text-slate-600'}`} title={l.evidence}>
+                    <label key={i} className={`flex items-center gap-2 text-[11.5px] ${ok ? 'text-slate-700' : 'text-slate-400'}`} title={l.evidence}>
                       <input type="checkbox" disabled={!ok} checked={ok && l.include} onChange={() => onChange({ ...doc, links: doc.links.map((x, j) => (j === i ? { ...x, include: !x.include } : x)) })} />
                       {nameOf(l.from)} → {nameOf(l.to)} <span className="text-slate-500">({EDGE_KINDS[l.kind].label.toLowerCase()}{l.label ? `: ${l.label}` : ''})</span>
                       <span className="ml-auto tabular-nums text-slate-500">{Math.round(l.confidence * 100)}%</span>

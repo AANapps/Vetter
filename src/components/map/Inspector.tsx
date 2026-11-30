@@ -46,7 +46,7 @@ interface Props {
 }
 
 const Section: React.FC<{ title: string; children: React.ReactNode; right?: React.ReactNode }> = ({ title, children, right }) => (
-  <section className="px-4 py-3 border-t border-white/[0.06]">
+  <section className="px-4 py-3 border-t border-slate-200">
     <div className="flex items-center justify-between mb-2">
       <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{title}</h3>
       {right}
@@ -58,7 +58,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode; right?: Reac
 const Row: React.FC<{ k: string; children: React.ReactNode; mono?: boolean }> = ({ k, children, mono }) => (
   <div className="flex gap-3 py-0.5 text-[12px]">
     <div className="w-24 shrink-0 text-slate-500">{k}</div>
-    <div className={`min-w-0 flex-1 text-slate-200 break-words ${mono ? 'font-mono text-[11px]' : ''}`}>{children}</div>
+    <div className={`min-w-0 flex-1 text-slate-800 break-words ${mono ? 'font-mono text-[11px]' : ''}`}>{children}</div>
   </div>
 );
 
@@ -73,7 +73,7 @@ const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => <p clas
 const NodeLink: React.FC<{ node: CompanyNode; onSelect: Props['onSelect'] }> = ({ node, onSelect }) => {
   const Icon = KIND_ICONS[node.kind];
   return (
-    <button onClick={() => onSelect({ type: 'node', id: node.id })} className="inline-flex items-center gap-1.5 max-w-full text-left text-slate-200 hover:text-white hover:underline underline-offset-2">
+    <button onClick={() => onSelect({ type: 'node', id: node.id })} className="inline-flex items-center gap-1.5 max-w-full text-left text-slate-800 hover:text-slate-900 hover:underline underline-offset-2">
       <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: CLASS_COLOURS[NODE_KINDS[node.kind].cls] }} />
       <span className="truncate">{node.name}</span>
     </button>
@@ -94,14 +94,14 @@ const VerificationLine: React.FC<{ v: Verification; source: Provenance; confirme
     <Row k="Source">
       {source.label}
       {source.confidence !== undefined && <span className="text-slate-500"> · {Math.round(source.confidence * 100)}% extraction confidence</span>}
-      {source.evidence && <div className="mt-1 pl-2 border-l-2 border-white/10 text-[11.5px] italic text-slate-400">“{source.evidence}”</div>}
+      {source.evidence && <div className="mt-1 pl-2 border-l-2 border-slate-200 text-[11.5px] italic text-slate-500">“{source.evidence}”</div>}
     </Row>
   </>
 );
 
 function HistorySection({ model, history, id }: { model: CompanyModel; history: ChangeSet[] | null; id: string }) {
   return (
-    <Section title="History" right={<History className="w-3.5 h-3.5 text-slate-600" />}>
+    <Section title="History" right={<History className="w-3.5 h-3.5 text-slate-400" />}>
       {history === null ? (
         <Empty>Change history is visible to owners and administrators.</Empty>
       ) : history.length === 0 ? (
@@ -113,7 +113,7 @@ function HistorySection({ model, history, id }: { model: CompanyModel; history: 
             const what = !op.before ? 'Added' : !op.after ? 'Deleted' : `Changed ${changedFields(op).join(', ') || 'details'}`;
             return (
               <li key={c.id} className="text-[11.5px] leading-snug">
-                <div className="text-slate-300">{what}</div>
+                <div className="text-slate-700">{what}</div>
                 <div className="text-slate-500">
                   {c.actorName} · {new Date(c.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · v{c.version}
                 </div>
@@ -161,7 +161,7 @@ function NodeInspector({ model, node, onSelect, history, enforcement }: { model:
   return (
     <>
       <Section title="Purpose">
-        <p className="text-[12.5px] leading-relaxed text-slate-300">{node.description}</p>
+        <p className="text-[12.5px] leading-relaxed text-slate-700">{node.description}</p>
       </Section>
 
       <Section title="Details">
@@ -200,10 +200,10 @@ function NodeInspector({ model, node, onSelect, history, enforcement }: { model:
             </div>
           </Row>
           <Row k="Escalates to">
-            {nodeById(model, agent.escalatesTo) ? <NodeLink node={nodeById(model, agent.escalatesTo)!} onSelect={onSelect} /> : <span className="text-amber-300">No escalation path</span>}
+            {nodeById(model, agent.escalatesTo) ? <NodeLink node={nodeById(model, agent.escalatesTo)!} onSelect={onSelect} /> : <span className="text-amber-700">No escalation path</span>}
           </Row>
           <div className="mt-2 mb-1 text-[11px] text-slate-500">Granted scopes (the most it may ever reach)</div>
-          <div className="rounded border border-white/[0.06] divide-y divide-white/[0.06]">
+          <div className="rounded border border-slate-200 divide-y divide-slate-100">
             {agent.scopes.map((s) => {
               const sys = nodeById(model, s.systemId);
               return (
@@ -217,19 +217,19 @@ function NodeInspector({ model, node, onSelect, history, enforcement }: { model:
               );
             })}
           </div>
-          <div className="mt-3 rounded-md border border-white/[0.08] bg-white/[0.02] p-2.5">
+          <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] text-slate-300">Connection</span>
+              <span className="text-[11.5px] text-slate-700">Connection</span>
               <Chip colour={CONNECTION_COLOURS[agent.connection]}>{CONNECTION_LABELS[agent.connection]}</Chip>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
               {model.demo ? 'Demo agents are never connected. ' : ''}Connecting needs: {ADAPTERS[agent.adapter].serverRequires.join('; ')}. Credentials are held on the server only (Phase {ADAPTERS[agent.adapter].phase === 3 ? '3–4' : ADAPTERS[agent.adapter].phase}).
             </p>
             <div className="mt-2 flex gap-1.5">
-              <button disabled className="px-2 py-1 rounded text-[11px] border border-white/10 text-slate-500 cursor-not-allowed" title="Needs server-side credentials: Phase 4">
+              <button disabled className="px-2 py-1 rounded text-[11px] border border-slate-200 text-slate-500 cursor-not-allowed" title="Needs server-side credentials: Phase 4">
                 Connect
               </button>
-              <button disabled className="px-2 py-1 rounded text-[11px] border border-white/10 text-slate-500 cursor-not-allowed" title="The agent simulator arrives in Phase 3">
+              <button disabled className="px-2 py-1 rounded text-[11px] border border-slate-200 text-slate-500 cursor-not-allowed" title="The agent simulator arrives in Phase 3">
                 Test in simulator
               </button>
             </div>
@@ -247,11 +247,11 @@ function NodeInspector({ model, node, onSelect, history, enforcement }: { model:
           <div className="grid grid-cols-2 gap-3 text-[11.5px]">
             <div>
               <div className="text-slate-500 mb-1">In</div>
-              {inputs.length ? inputs.map((x) => <div key={x.edge.id} className="py-0.5"><NodeLink node={x.node} onSelect={onSelect} /></div>) : <span className="text-slate-600">—</span>}
+              {inputs.length ? inputs.map((x) => <div key={x.edge.id} className="py-0.5"><NodeLink node={x.node} onSelect={onSelect} /></div>) : <span className="text-slate-400">—</span>}
             </div>
             <div>
               <div className="text-slate-500 mb-1">Out</div>
-              {outputs.length ? outputs.map((x) => <div key={x.edge.id} className="py-0.5"><NodeLink node={x.node} onSelect={onSelect} /></div>) : <span className="text-slate-600">—</span>}
+              {outputs.length ? outputs.map((x) => <div key={x.edge.id} className="py-0.5"><NodeLink node={x.node} onSelect={onSelect} /></div>) : <span className="text-slate-400">—</span>}
             </div>
           </div>
         )}
@@ -270,11 +270,11 @@ function NodeInspector({ model, node, onSelect, history, enforcement }: { model:
                 {rs.map((r) => (
                   <div key={r.edge.id + r.dir} className="group flex items-center gap-2 py-0.5 text-[11.5px]">
                     <span className="w-16 shrink-0 text-slate-500 truncate">{r.edge.label ?? (r.dir === 'out' ? 'to' : 'from')}</span>
-                    <span className="text-slate-600">{r.dir === 'out' ? '→' : '←'}</span>
+                    <span className="text-slate-400">{r.dir === 'out' ? '→' : '←'}</span>
                     <span className="min-w-0 flex-1 truncate">
                       <NodeLink node={r.node} onSelect={onSelect} />
                     </span>
-                    <button onClick={() => onSelect({ type: 'edge', id: r.edge.id })} className="shrink-0 opacity-0 group-hover:opacity-100 text-[10.5px] text-slate-400 hover:text-white">
+                    <button onClick={() => onSelect({ type: 'edge', id: r.edge.id })} className="shrink-0 opacity-0 group-hover:opacity-100 text-[10.5px] text-slate-500 hover:text-slate-900">
                       inspect
                     </button>
                   </div>
@@ -292,13 +292,13 @@ function NodeInspector({ model, node, onSelect, history, enforcement }: { model:
           <ul className="space-y-1">
             {findings.map((f) => (
               <li key={f.text} className="flex items-start gap-1.5 text-[11.5px] leading-snug">
-                {f.level === 'warn' ? <CircleAlert className="w-3.5 h-3.5 mt-px shrink-0 text-amber-400" /> : <Info className="w-3.5 h-3.5 mt-px shrink-0 text-slate-400" />}
-                <span className="text-slate-300">{f.text}</span>
+                {f.level === 'warn' ? <CircleAlert className="w-3.5 h-3.5 mt-px shrink-0 text-amber-400" /> : <Info className="w-3.5 h-3.5 mt-px shrink-0 text-slate-500" />}
+                <span className="text-slate-700">{f.text}</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-2 text-[10.5px] text-slate-600">Read from how the map is connected, not from live data.</p>
+        <p className="mt-2 text-[10.5px] text-slate-400">Read from how the map is connected, not from live data.</p>
       </Section>
 
       <Section title="Permissions">
@@ -335,7 +335,7 @@ function EdgeInspector({ model, edge, onSelect, history, enforcement }: { model:
           <ArrowRight className="w-3.5 h-3.5 shrink-0" style={{ color: EDGE_STYLES[edge.kind].colour }} />
           <NodeLink node={to} onSelect={onSelect} />
         </div>
-        {edge.description && <p className="mt-2 text-[12px] leading-relaxed text-slate-300">{edge.description}</p>}
+        {edge.description && <p className="mt-2 text-[12px] leading-relaxed text-slate-700">{edge.description}</p>}
       </Section>
       <Section title="Relationship">
         <Row k="Type">
@@ -390,7 +390,7 @@ export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose
   const kicker = node ? NODE_KINDS[node.kind].label : EDGE_KINDS[edge!.kind].label;
 
   return (
-    <aside aria-label="Inspector" className="w-[340px] shrink-0 h-full flex flex-col border-l border-white/[0.07] bg-[#0e131c]">
+    <aside aria-label="Inspector" className="w-[340px] shrink-0 h-full flex flex-col border-l border-slate-200 bg-white">
       <header className="px-4 pt-3 pb-3 flex items-start gap-3">
         <div className="shrink-0 w-9 h-9 rounded-md grid place-items-center" style={{ background: `${colour}1f`, color: colour }}>
           <Icon className="w-4.5 h-4.5" />
@@ -399,30 +399,30 @@ export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose
           <div className="text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: colour }}>
             {kicker}
           </div>
-          <h2 className="text-[14px] font-semibold text-slate-100 leading-snug break-words">{title}</h2>
-          {model.demo && <div className="mt-1 text-[10.5px] text-amber-300/80">Demo data · fictional</div>}
+          <h2 className="text-[14px] font-semibold text-slate-900 leading-snug break-words">{title}</h2>
+          {model.demo && <div className="mt-1 text-[10.5px] text-amber-700">Demo data · fictional</div>}
           {actions?.canEdit && (
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <button onClick={actions.onEdit} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-white/10 text-[11px] text-slate-300 hover:text-white hover:bg-white/5">
+              <button onClick={actions.onEdit} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-slate-200 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-100">
                 <Pencil className="w-3 h-3" /> Edit
               </button>
               {(node?.verification ?? edge?.verification) !== 'confirmed' && (
-                <button onClick={() => actions.onVerify('confirmed')} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-emerald-400/30 text-[11px] text-emerald-300 hover:bg-emerald-400/10">
+                <button onClick={() => actions.onVerify('confirmed')} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-emerald-300 text-[11px] text-emerald-700 hover:bg-emerald-50">
                   <Check className="w-3 h-3" /> Confirm
                 </button>
               )}
               {(node?.verification ?? edge?.verification) !== 'outdated' && (
-                <button onClick={() => actions.onVerify('outdated')} className="h-6 px-2 rounded border border-white/10 text-[11px] text-slate-400 hover:text-white hover:bg-white/5">
+                <button onClick={() => actions.onVerify('outdated')} className="h-6 px-2 rounded border border-slate-200 text-[11px] text-slate-500 hover:text-slate-900 hover:bg-slate-100">
                   Mark outdated
                 </button>
               )}
-              <button onClick={actions.onDelete} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-red-400/25 text-[11px] text-red-300 hover:bg-red-400/10">
+              <button onClick={actions.onDelete} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-red-300 text-[11px] text-red-700 hover:bg-red-50">
                 <Trash2 className="w-3 h-3" /> Delete
               </button>
             </div>
           )}
         </div>
-        <button onClick={onClose} aria-label="Close inspector" className="shrink-0 p-1 rounded text-slate-500 hover:text-white hover:bg-white/5">
+        <button onClick={onClose} aria-label="Close inspector" className="shrink-0 p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100">
           <X className="w-4 h-4" />
         </button>
       </header>

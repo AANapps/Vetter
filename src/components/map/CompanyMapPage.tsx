@@ -151,22 +151,22 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   const empty = !state.loading && !state.error && !showDemo && model.nodes.length === 0;
 
   return (
-    <div className="corprax-map relative flex h-full min-h-0 bg-[#0a0d14] text-slate-200 font-sans">
+    <div className="corprax-map relative flex h-full min-h-0 bg-[#f5f6f8] text-slate-800 font-sans">
       {/* Area navigation */}
-      <nav aria-label="Corprax areas" className={`shrink-0 flex flex-col border-r border-white/[0.07] bg-[#0c1018] transition-[width] duration-150 ${collapsed ? 'w-12' : 'w-52'}`}>
-        <div className={`flex items-center h-11 border-b border-white/[0.07] ${collapsed ? 'justify-center' : 'justify-between px-3'}`}>
+      <nav aria-label="Corprax areas" className={`shrink-0 flex flex-col border-r border-slate-200 bg-white transition-[width] duration-150 ${collapsed ? 'w-12' : 'w-52'}`}>
+        <div className={`flex items-center h-11 border-b border-slate-200 ${collapsed ? 'justify-center' : 'justify-between px-3'}`}>
           {!collapsed && <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Operations</span>}
-          <button onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} className="p-1 rounded text-slate-500 hover:text-white hover:bg-white/5">
+          <button onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100">
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         </div>
         {!collapsed && source.kind !== 'demo' && (
-          <div role="radiogroup" aria-label="Which map" className="mx-2 mt-2 grid grid-cols-2 p-0.5 rounded-md bg-black/30 border border-white/[0.06] text-[11.5px]">
+          <div role="radiogroup" aria-label="Which map" className="mx-2 mt-2 grid grid-cols-2 p-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11.5px]">
             {[
               { demo: false, label: source.kind === 'company' ? 'Your map' : 'My map' },
               { demo: true, label: 'Demo' },
             ].map((o) => (
-              <button key={o.label} role="radio" aria-checked={showDemo === o.demo} onClick={() => setShowDemo(o.demo)} className={`h-6 rounded ${showDemo === o.demo ? 'bg-white/[0.1] text-white' : 'text-slate-400 hover:text-slate-200'}`}>
+              <button key={o.label} role="radio" aria-checked={showDemo === o.demo} onClick={() => setShowDemo(o.demo)} className={`h-6 rounded ${showDemo === o.demo ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>
                 {o.label}
               </button>
             ))}
@@ -182,13 +182,13 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
                   onClick={() => setArea(a.id)}
                   aria-current={on ? 'page' : undefined}
                   title={collapsed ? a.label : undefined}
-                  className={`w-full flex items-center gap-2.5 h-8 text-[12.5px] ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'bg-white/[0.07] text-white' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'}`}
+                  className={`w-full flex items-center gap-2.5 h-8 text-[12.5px] ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   {!collapsed && (
                     <>
                       <span className="flex-1 text-left truncate">{a.label}</span>
-                      {a.phase > 1 && <span className="text-[9.5px] text-slate-600">P{a.phase}</span>}
+                      {a.phase > 1 && <span className="text-[9.5px] text-slate-400">P{a.phase}</span>}
                     </>
                   )}
                 </button>
@@ -197,20 +197,20 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
           })}
         </ul>
         {!collapsed && (
-          <div className="p-3 border-t border-white/[0.07] text-[10.5px] leading-relaxed text-slate-500 space-y-2">
+          <div className="p-3 border-t border-slate-200 text-[10.5px] leading-relaxed text-slate-500 space-y-2">
             {canEdit && !empty && (
-              <button onClick={() => setOnboarding('Documents')} className="w-full inline-flex items-center justify-center gap-1.5 h-7 rounded-md border border-white/10 text-[11.5px] text-slate-300 hover:text-white hover:bg-white/5">
+              <button onClick={() => setOnboarding('Documents')} className="w-full inline-flex items-center justify-center gap-1.5 h-7 rounded-md border border-slate-200 text-[11.5px] text-slate-700 hover:text-slate-900 hover:bg-slate-100">
                 <FileUp className="w-3.5 h-3.5" /> Add from documents
               </button>
             )}
             {showDemo ? (
               <div>
-                Showing <span className="text-amber-200/80">demo data</span>: Halden Cloud is fictional.
+                Showing <span className="text-amber-700">demo data</span>: Halden Cloud is fictional.
               </div>
             ) : (
               <div>
                 {model.name} · v{model.version} · you are {MAP_ROLES[state.role].label.toLowerCase()}
-                {source.kind === 'local' && <div className="text-amber-200/70">Kept in this browser only (no accounts on this site).</div>}
+                {source.kind === 'local' && <div className="text-amber-700">Kept in this browser only (no accounts on this site).</div>}
               </div>
             )}
           </div>
@@ -219,7 +219,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
 
       <div className="flex-1 min-w-0 flex flex-col">
         {state.loading ? (
-          <div className="flex-1 grid place-items-center text-[13px] text-slate-400">
+          <div className="flex-1 grid place-items-center text-[13px] text-slate-500">
             <span className="inline-flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Loading the map…
             </span>
@@ -227,7 +227,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
         ) : state.error ? (
           <div className="flex-1 grid place-items-center">
             <div role="alert" className="max-w-md text-center">
-              <p className="text-[13px] text-red-200">{state.error}</p>
+              <p className="text-[13px] text-red-700">{state.error}</p>
               <button className={`${ghostBtn} mt-3`} onClick={() => setShowDemo(true)}>
                 Explore the demo instead
               </button>
@@ -243,9 +243,9 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
               <header className="mb-5">
                 <div className="flex items-center gap-2 text-[11px] text-slate-500">
                   {model.name}
-                  {model.demo && <span className="px-1.5 py-px rounded border border-amber-400/30 text-amber-200/80">Demo data</span>}
+                  {model.demo && <span className="px-1.5 py-px rounded border border-amber-300 text-amber-700">Demo data</span>}
                 </div>
-                <h1 className="mt-1 text-[20px] font-semibold text-slate-100">{current.label}</h1>
+                <h1 className="mt-1 text-[20px] font-semibold text-slate-900">{current.label}</h1>
               </header>
               {area === 'departments' && <DepartmentsArea model={model} showOnMap={showOnMap} />}
               {area === 'workflows' && <WorkflowsArea model={model} showOnMap={showOnMap} />}
@@ -281,9 +281,9 @@ function EmptyMap({ canEdit, companyName, onStart, onUpload, onDemo }: { canEdit
   return (
     <div className="flex-1 grid place-items-center px-6">
       <div className="max-w-lg text-center">
-        <Network className="mx-auto w-8 h-8 text-slate-600" />
-        <h1 className="mt-3 text-[18px] font-semibold text-slate-100">{canEdit ? `Map ${companyName}` : `${companyName} hasn't been mapped yet`}</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-slate-400">
+        <Network className="mx-auto w-8 h-8 text-slate-400" />
+        <h1 className="mt-3 text-[18px] font-semibold text-slate-900">{canEdit ? `Map ${companyName}` : `${companyName} hasn't been mapped yet`}</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
           {canEdit
             ? 'Lay out your departments, people, systems and workflows step by step, or upload documents and let Corprax propose them for you to check. Everything you type is confirmed; everything read from documents stays inferred until someone confirms it.'
             : 'Ask an owner, administrator, manager or developer at your company to start the map. Meanwhile, explore the demo to see what it does.'}
@@ -318,8 +318,8 @@ function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store
     return watchMemberRequests(source.companyId, (list) => setMembers(list.filter((m) => m.status === 'active' && m.uid !== source.ownerUid)));
   }, [source, showDemo]);
 
-  if (showDemo || source.kind === 'demo') return <p className="text-[12.5px] text-slate-400">The demo company has no settings. Switch to your map to manage roles.</p>;
-  if (source.kind === 'local') return <p className="text-[12.5px] text-slate-400">This map is kept in this browser, so there are no roles: on a site with company accounts, each colleague gets a role here.</p>;
+  if (showDemo || source.kind === 'demo') return <p className="text-[12.5px] text-slate-500">The demo company has no settings. Switch to your map to manage roles.</p>;
+  if (source.kind === 'local') return <p className="text-[12.5px] text-slate-500">This map is kept in this browser, so there are no roles: on a site with company accounts, each colleague gets a role here.</p>;
 
   const people = [...state.roles.map((r) => ({ uid: r.uid, name: r.name, email: r.email })), ...members.filter((m) => !state.roles.some((r) => r.uid === m.uid))];
   const roleOf = (uid: string) => state.roles.find((r) => r.uid === uid)?.role ?? 'employee';
@@ -328,29 +328,29 @@ function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store
   return (
     <div className="space-y-8 max-w-3xl">
       <section>
-        <h2 className="text-[13px] font-semibold text-slate-200">Roles on the map</h2>
-        <p className="mt-1 mb-3 text-[12px] text-slate-400">
-          What each colleague can see and change. Enforced by Corprax's servers, not just hidden on screen. You are <b className="text-slate-200">{MAP_ROLES[state.role].label}</b>.
+        <h2 className="text-[13px] font-semibold text-slate-800">Roles on the map</h2>
+        <p className="mt-1 mb-3 text-[12px] text-slate-500">
+          What each colleague can see and change. Enforced by Corprax's servers, not just hidden on screen. You are <b className="text-slate-800">{MAP_ROLES[state.role].label}</b>.
         </p>
         <div className="grid grid-cols-2 gap-2 mb-4">
           {(Object.keys(MAP_ROLES) as MapRole[]).map((r) => (
-            <div key={r} className="rounded-md border border-white/[0.06] px-3 py-2">
-              <div className="text-[12px] font-medium text-slate-200">{MAP_ROLES[r].label}</div>
+            <div key={r} className="rounded-md border border-slate-200 px-3 py-2">
+              <div className="text-[12px] font-medium text-slate-800">{MAP_ROLES[r].label}</div>
               <div className="text-[11.5px] text-slate-500">{MAP_ROLES[r].blurb}</div>
             </div>
           ))}
         </div>
-        {error && <p className="mb-2 text-[12px] text-red-300">{error}</p>}
+        {error && <p className="mb-2 text-[12px] text-red-700">{error}</p>}
         {people.length === 0 ? (
           <p className="text-[12px] text-slate-500">
             {isAdmin ? 'No colleagues have joined your company on Corprax yet. Everyone who joins starts as an employee.' : 'Only owners and administrators manage roles.'}
           </p>
         ) : (
-          <div className="rounded-lg border border-white/[0.07] divide-y divide-white/[0.05]">
+          <div className="rounded-lg border border-slate-200 divide-y divide-slate-100">
             {people.map((p) => (
               <div key={p.uid} className="flex items-center gap-3 px-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[12.5px] text-slate-200 truncate">{p.name}</div>
+                  <div className="text-[12.5px] text-slate-800 truncate">{p.name}</div>
                   {p.email && <div className="text-[11px] text-slate-500 truncate">{p.email}</div>}
                 </div>
                 {isAdmin && p.uid !== source.uid ? (
@@ -370,7 +370,7 @@ function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store
                     ))}
                   </select>
                 ) : (
-                  <span className="text-[12px] text-slate-400">{MAP_ROLES[roleOf(p.uid)].label}</span>
+                  <span className="text-[12px] text-slate-500">{MAP_ROLES[roleOf(p.uid)].label}</span>
                 )}
               </div>
             ))}
@@ -379,16 +379,16 @@ function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store
       </section>
       {EDITING_ROLES.includes(state.role) && (
         <section>
-          <h2 className="text-[13px] font-semibold text-slate-200">Mapping</h2>
-          <p className="mt-1 mb-2 text-[12px] text-slate-400">Add departments, people, systems and workflows step by step, or from documents.</p>
+          <h2 className="text-[13px] font-semibold text-slate-800">Mapping</h2>
+          <p className="mt-1 mb-2 text-[12px] text-slate-500">Add departments, people, systems and workflows step by step, or from documents.</p>
           <button className={ghostBtn} onClick={onMap}>
             Open the mapping wizard
           </button>
         </section>
       )}
       <section>
-        <h2 className="text-[13px] font-semibold text-slate-200">Your team</h2>
-        <button onClick={() => onGoTo('business-team')} className="mt-1 text-[12px] text-cyan-300 hover:underline">
+        <h2 className="text-[13px] font-semibold text-slate-800">Your team</h2>
+        <button onClick={() => onGoTo('business-team')} className="mt-1 text-[12px] text-blue-700 hover:underline">
           Invite and manage your team under Your team → Team →
         </button>
       </section>
@@ -401,16 +401,16 @@ function SettingsArea({ store, state, source, showDemo, onMap, onGoTo }: { store
 type ShowOnMap = (i: { view?: MapView; workflowId?: string; departmentId?: string; focusId?: string }) => void;
 
 const th = 'px-3 py-2 text-left text-[10.5px] font-semibold uppercase tracking-wider text-slate-500';
-const td = 'px-3 py-2 text-[12.5px] text-slate-300 align-top';
-const linkBtn = 'text-[12px] text-cyan-300 hover:underline whitespace-nowrap';
+const td = 'px-3 py-2 text-[12.5px] text-slate-700 align-top';
+const linkBtn = 'text-[12px] text-blue-700 hover:underline whitespace-nowrap';
 
 const Table: React.FC<{ head: string[]; children: React.ReactNode }> = ({ head, children }) => (
-  <div className="rounded-lg border border-white/[0.07] overflow-x-auto">
+  <div className="rounded-lg border border-slate-200 overflow-x-auto">
     <table className="w-full">
-      <thead className="bg-white/[0.02] border-b border-white/[0.07]">
+      <thead className="bg-slate-50 border-b border-slate-200">
         <tr>{head.map((h) => <th key={h} className={th}>{h}</th>)}</tr>
       </thead>
-      <tbody className="divide-y divide-white/[0.05]">{children}</tbody>
+      <tbody className="divide-y divide-slate-100">{children}</tbody>
     </table>
   </div>
 );
@@ -426,7 +426,7 @@ function DepartmentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap:
         return (
           <tr key={d.id}>
             <td className={td}>
-              <div className="text-slate-100 font-medium">{d.name}</div>
+              <div className="text-slate-900 font-medium">{d.name}</div>
               <div className="text-[11.5px] text-slate-500">{d.description}</div>
             </td>
             <td className={td}>{head?.name ?? '—'}</td>
@@ -461,7 +461,7 @@ function WorkflowsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: S
           return (
             <tr key={w.id}>
               <td className={td}>
-                <div className="text-slate-100 font-medium">{w.name}</div>
+                <div className="text-slate-900 font-medium">{w.name}</div>
                 <div className="text-[11.5px] text-slate-500">{w.description}</div>
               </td>
               <td className={td}>{nodeById(model, w.ownerId)?.name ?? '—'}</td>
@@ -469,7 +469,7 @@ function WorkflowsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: S
               <td className={td}>{actorNodes.filter((a) => a.kind === 'employee' || a.kind === 'role').length}</td>
               <td className={td}>{actorNodes.filter((a) => a.kind === 'agent').length}</td>
               <td className={td}>{steps.filter((s) => s.kind === 'approval').length}</td>
-              <td className={td}>{warnings ? <span className="text-amber-300">{warnings} to review</span> : <span className="text-slate-500">None</span>}</td>
+              <td className={td}>{warnings ? <span className="text-amber-700">{warnings} to review</span> : <span className="text-slate-500">None</span>}</td>
               <td className={td}>
                 <button className={linkBtn} onClick={() => showOnMap({ view: 'process', workflowId: w.id })}>
                   Open on map
@@ -498,7 +498,7 @@ function AgentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: Show
           return (
             <tr key={a.id}>
               <td className={`${td} min-w-[230px]`}>
-                <div className="flex items-center gap-1.5 text-slate-100 font-medium">
+                <div className="flex items-center gap-1.5 text-slate-900 font-medium">
                   <Bot className="w-3.5 h-3.5" style={{ color: CLASS_COLOURS.agent }} />
                   {a.name}
                 </div>
@@ -525,11 +525,11 @@ function AgentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: Show
               <td className={td}>
                 {p.scopes.map((s) => (
                   <div key={s.systemId + s.detail} className="text-[11.5px] whitespace-nowrap">
-                    <span className={s.access === 'write' ? 'text-amber-300' : 'text-emerald-300'}>{s.access}</span> {nodeById(model, s.systemId)?.name}
+                    <span className={s.access === 'write' ? 'text-amber-700' : 'text-emerald-700'}>{s.access}</span> {nodeById(model, s.systemId)?.name}
                   </div>
                 ))}
               </td>
-              <td className={td}>{nodeById(model, p.escalatesTo)?.name ?? <span className="text-amber-300">None</span>}</td>
+              <td className={td}>{nodeById(model, p.escalatesTo)?.name ?? <span className="text-amber-700">None</span>}</td>
               <td className={td}>{workflowsOf(a.id).join(', ') || '—'}</td>
               <td className={td}>
                 <span className="text-slate-500">None run</span>
@@ -545,21 +545,21 @@ function AgentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: Show
       </Table>
 
       <section>
-        <h2 className="text-[13px] font-semibold text-slate-200">Connecting agents</h2>
-        <p className="mt-1 mb-3 max-w-3xl text-[12px] leading-relaxed text-slate-400">
+        <h2 className="text-[13px] font-semibold text-slate-800">Connecting agents</h2>
+        <p className="mt-1 mb-3 max-w-3xl text-[12px] leading-relaxed text-slate-500">
           Corprax is provider-independent: an agent is an entity on the map with scopes, triggers and an escalation path, and an adapter does the talking. Any provider or
           external agent system plugs in through one of these. None are configured yet, so no agent here is connected or has been tested.
         </p>
         <div className="grid gap-3 md:grid-cols-3">
           {Object.values(ADAPTERS).map((ad) => (
-            <div key={ad.kind} className="rounded-lg border border-white/[0.07] bg-white/[0.015] p-3.5">
+            <div key={ad.kind} className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-semibold text-slate-100">{ad.label}</span>
+                <span className="text-[12.5px] font-semibold text-slate-900">{ad.label}</span>
                 <span className="text-[10.5px] text-slate-500">Phase {ad.phase === 3 ? '3–4' : ad.phase}</span>
               </div>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">{ad.blurb}</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{ad.blurb}</p>
               <div className="mt-2 text-[10.5px] uppercase tracking-wider text-slate-500">Server needs</div>
-              <ul className="mt-1 space-y-0.5 text-[11.5px] text-slate-400 list-disc pl-4">
+              <ul className="mt-1 space-y-0.5 text-[11.5px] text-slate-500 list-disc pl-4">
                 {ad.serverRequires.map((r) => (
                   <li key={r}>{r}</li>
                 ))}
@@ -581,17 +581,17 @@ function AgentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: Show
 
 function PlannedArea({ phase, plan, onGoTo }: { phase: number; plan: NonNullable<(typeof PLANNED)[Area]>; onGoTo: (t: AppTab) => void }) {
   return (
-    <div className="max-w-3xl rounded-lg border border-white/[0.07] bg-white/[0.015] p-5">
-      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-white/10 text-[11px] text-slate-400">
+    <div className="max-w-3xl rounded-lg border border-slate-200 bg-slate-50 p-5">
+      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-slate-200 text-[11px] text-slate-500">
         <ChartColumn className="w-3 h-3" /> Not built yet · Phase {phase}
       </div>
-      <ul className="mt-3 space-y-2 text-[12.5px] leading-relaxed text-slate-300 list-disc pl-5">
+      <ul className="mt-3 space-y-2 text-[12.5px] leading-relaxed text-slate-700 list-disc pl-5">
         {plan.what.map((w) => (
           <li key={w}>{w}</li>
         ))}
       </ul>
       {plan.today && (
-        <button onClick={() => onGoTo(plan.today!.tab)} className="mt-4 text-[12px] text-cyan-300 hover:underline">
+        <button onClick={() => onGoTo(plan.today!.tab)} className="mt-4 text-[12px] text-blue-700 hover:underline">
           {plan.today.label} →
         </button>
       )}

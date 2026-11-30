@@ -26,35 +26,35 @@ import type { NodeDraft, EdgeDraft } from '../../lib/modelChanges';
 import { KIND_ICONS, CLASS_COLOURS } from './mapTheme';
 
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; footer?: React.ReactNode }> = ({ title, onClose, children, wide, footer }) => (
-  <div className="absolute inset-0 z-40 flex items-start justify-center pt-10 pb-6 bg-black/50" onMouseDown={onClose}>
+  <div className="absolute inset-0 z-40 flex items-start justify-center pt-10 pb-6 bg-slate-900/25" onMouseDown={onClose}>
     <div
       role="dialog"
       aria-label={title}
-      className={`${wide ? 'w-[min(860px,94%)]' : 'w-[min(560px,94%)]'} max-h-full flex flex-col rounded-xl border border-white/10 bg-[#111723] shadow-2xl`}
+      className={`${wide ? 'w-[min(860px,94%)]' : 'w-[min(560px,94%)]'} max-h-full flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg`}
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}
     >
-      <div className="flex items-center justify-between px-4 h-11 border-b border-white/[0.07] shrink-0">
-        <h2 className="text-[13px] font-semibold text-slate-100">{title}</h2>
-        <button onClick={onClose} aria-label="Close" className="p-1 rounded text-slate-500 hover:text-white hover:bg-white/5">
+      <div className="flex items-center justify-between px-4 h-11 border-b border-slate-200 shrink-0">
+        <h2 className="text-[13px] font-semibold text-slate-900">{title}</h2>
+        <button onClick={onClose} aria-label="Close" className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100">
           <X className="w-4 h-4" />
         </button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3">{children}</div>
-      {footer && <div className="shrink-0 flex items-center justify-end gap-2 px-4 py-3 border-t border-white/[0.07]">{footer}</div>}
+      {footer && <div className="shrink-0 flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">{footer}</div>}
     </div>
   </div>
 );
 
-export const inputCls = 'w-full h-8 px-2 rounded-md bg-[#0b0f17] border border-white/[0.09] text-[12.5px] text-slate-100 placeholder:text-slate-600 outline-none focus:border-cyan-400/60';
-export const areaCls = 'w-full px-2 py-1.5 rounded-md bg-[#0b0f17] border border-white/[0.09] text-[12.5px] text-slate-100 placeholder:text-slate-600 outline-none focus:border-cyan-400/60';
-export const primaryBtn = 'h-8 px-3 rounded-md bg-cyan-500/90 hover:bg-cyan-400 text-[12.5px] font-semibold text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed';
-export const ghostBtn = 'h-8 px-3 rounded-md border border-white/10 text-[12.5px] text-slate-300 hover:text-white hover:bg-white/5 disabled:opacity-40';
-export const dangerBtn = 'h-8 px-3 rounded-md border border-red-400/30 text-[12.5px] text-red-300 hover:bg-red-400/10';
+export const inputCls = 'w-full h-8 px-2 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-400';
+export const areaCls = 'w-full px-2 py-1.5 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-400';
+export const primaryBtn = 'h-8 px-3 rounded-md bg-slate-900 hover:bg-slate-700 text-[12.5px] font-semibold text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed';
+export const ghostBtn = 'h-8 px-3 rounded-md border border-slate-200 text-[12.5px] text-slate-700 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40';
+export const dangerBtn = 'h-8 px-3 rounded-md border border-red-300 text-[12.5px] text-red-700 hover:bg-red-50';
 
 export const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode; className?: string }> = ({ label, hint, children, className }) => (
   <label className={`block ${className ?? ''}`}>
-    <span className="block mb-1 text-[11px] font-medium text-slate-400">{label}</span>
+    <span className="block mb-1 text-[11px] font-medium text-slate-500">{label}</span>
     {children}
     {hint && <span className="block mt-1 text-[10.5px] text-slate-500">{hint}</span>}
   </label>
@@ -114,7 +114,7 @@ export const PermissionsEditor: React.FC<{ value: Permissions; onChange: (p: Per
           const fixed = r === 'owner' || r === 'admin';
           return (
             <tr key={r}>
-              <td className="pr-4 py-0.5 text-slate-300">{MAP_ROLES[r as MapRole].label}</td>
+              <td className="pr-4 py-0.5 text-slate-700">{MAP_ROLES[r as MapRole].label}</td>
               {(['view', 'edit'] as const).map((w) => (
                 <td key={w} className="px-3 text-center">
                   <input type="checkbox" disabled={fixed} checked={fixed || value[w].includes(r)} onChange={() => flip(w, r)} aria-label={`${MAP_ROLES[r as MapRole].label} can ${w}`} />
@@ -200,7 +200,7 @@ export function EntityForm({
       wide={kind === 'agent'}
       footer={
         <>
-          {error && <span className="mr-auto text-[12px] text-red-300">{error}</span>}
+          {error && <span className="mr-auto text-[12px] text-red-700">{error}</span>}
           <button className={ghostBtn} onClick={onCancel}>
             Cancel
           </button>
@@ -213,7 +213,7 @@ export function EntityForm({
       <div className="space-y-3">
         {!initial && (
           <div>
-            <span className="block mb-1 text-[11px] font-medium text-slate-400">Type</span>
+            <span className="block mb-1 text-[11px] font-medium text-slate-500">Type</span>
             <div className="space-y-1.5">
               {classes.map((c) => (
                 <div key={c} className="flex flex-wrap items-center gap-1">
@@ -235,7 +235,7 @@ export function EntityForm({
                             if (!permsTouched) setPerms(DEFAULT_PERMISSIONS[k]);
                           }}
                           className="inline-flex items-center gap-1 h-6 px-2 rounded border text-[11.5px]"
-                          style={on ? { color: CLASS_COLOURS[c], borderColor: `${CLASS_COLOURS[c]}88`, background: `${CLASS_COLOURS[c]}18` } : { color: '#94a3b8', borderColor: 'rgba(255,255,255,0.08)' }}
+                          style={on ? { color: CLASS_COLOURS[c], borderColor: `${CLASS_COLOURS[c]}88`, background: `${CLASS_COLOURS[c]}18` } : { color: '#94a3b8', borderColor: '#e2e8f0' }}
                         >
                           <Icon className="w-3 h-3" />
                           {NODE_KINDS[k].label}
@@ -281,8 +281,8 @@ export function EntityForm({
         </div>
 
         {kind === 'agent' && (
-          <div className="rounded-lg border border-violet-400/20 bg-violet-400/[0.03] p-3 space-y-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-violet-300">AI agent</div>
+          <div className="rounded-lg border border-violet-200 bg-violet-50/60 p-3 space-y-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-violet-700">AI agent</div>
             <div className="grid grid-cols-4 gap-3">
               <Field label="Origin">
                 <select value={agent.origin} onChange={(e) => setAgent({ ...agent, origin: e.target.value as AgentProfile['origin'] })} className="w-full h-8 pl-2 text-[12.5px]">
@@ -322,8 +322,8 @@ export function EntityForm({
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-medium text-slate-400">Scopes: the most it may ever reach</span>
-                <button type="button" className="inline-flex items-center gap-1 text-[11.5px] text-cyan-300 hover:underline" onClick={() => setAgent({ ...agent, scopes: [...agent.scopes, { systemId: '', access: 'read', detail: '' }] })}>
+                <span className="text-[11px] font-medium text-slate-500">Scopes: the most it may ever reach</span>
+                <button type="button" className="inline-flex items-center gap-1 text-[11.5px] text-blue-700 hover:underline" onClick={() => setAgent({ ...agent, scopes: [...agent.scopes, { systemId: '', access: 'read', detail: '' }] })}>
                   <Plus className="w-3 h-3" /> Add scope
                 </button>
               </div>
@@ -343,7 +343,7 @@ export function EntityForm({
                     <option value="write">write</option>
                   </select>
                   <input aria-label="What exactly" className={inputCls} placeholder="What exactly, e.g. refunds up to £250" value={s.detail} onChange={(e) => setAgent({ ...agent, scopes: agent.scopes.map((x, j) => (j === i ? { ...x, detail: e.target.value } : x)) })} />
-                  <button type="button" aria-label="Remove scope" className="p-1.5 text-slate-500 hover:text-red-300" onClick={() => setAgent({ ...agent, scopes: agent.scopes.filter((_, j) => j !== i) })}>
+                  <button type="button" aria-label="Remove scope" className="p-1.5 text-slate-500 hover:text-red-700" onClick={() => setAgent({ ...agent, scopes: agent.scopes.filter((_, j) => j !== i) })}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -357,8 +357,8 @@ export function EntityForm({
           <textarea className={areaCls} rows={2} value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="e.g. Contains: personal data" />
         </Field>
         {canSetPermissions && (
-          <details className="rounded-md border border-white/[0.07] px-3 py-2" onToggle={() => setPermsTouched(true)}>
-            <summary className="text-[12px] text-slate-300 cursor-pointer">Who can view and edit it</summary>
+          <details className="rounded-md border border-slate-200 px-3 py-2" onToggle={() => setPermsTouched(true)}>
+            <summary className="text-[12px] text-slate-700 cursor-pointer">Who can view and edit it</summary>
             <div className="mt-2">
               <PermissionsEditor value={perms} onChange={(p) => (setPerms(p), setPermsTouched(true))} />
             </div>
@@ -424,7 +424,7 @@ export function EdgeForm({
       onClose={onCancel}
       footer={
         <>
-          {error && <span className="mr-auto text-[12px] text-red-300">{error}</span>}
+          {error && <span className="mr-auto text-[12px] text-red-700">{error}</span>}
           <button className={ghostBtn} onClick={onCancel}>
             Cancel
           </button>
@@ -435,12 +435,12 @@ export function EdgeForm({
       }
     >
       <div className="space-y-3">
-        <div className="flex items-center gap-2 text-[12.5px] text-slate-200">
+        <div className="flex items-center gap-2 text-[12.5px] text-slate-800">
           <span className="truncate">{name(ends.source)}</span>
           <span className="text-slate-500">→</span>
           <span className="truncate">{name(ends.target)}</span>
           {!initial && (
-            <button type="button" onClick={() => setEnds({ source: ends.target, target: ends.source })} className="ml-auto inline-flex items-center gap-1 text-[11.5px] text-cyan-300 hover:underline">
+            <button type="button" onClick={() => setEnds({ source: ends.target, target: ends.source })} className="ml-auto inline-flex items-center gap-1 text-[11.5px] text-blue-700 hover:underline">
               <ArrowLeftRight className="w-3 h-3" /> Swap direction
             </button>
           )}
@@ -490,8 +490,8 @@ export function EdgeForm({
           <textarea className={areaCls} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         {canSetPermissions && (
-          <details className="rounded-md border border-white/[0.07] px-3 py-2">
-            <summary className="text-[12px] text-slate-300 cursor-pointer">Who can view and edit it</summary>
+          <details className="rounded-md border border-slate-200 px-3 py-2">
+            <summary className="text-[12px] text-slate-700 cursor-pointer">Who can view and edit it</summary>
             <div className="mt-2">
               <PermissionsEditor value={perms} onChange={setPerms} />
             </div>
@@ -525,7 +525,7 @@ export function ConfirmDialog({ title, body, confirm, danger, onCancel, onConfir
       onClose={onCancel}
       footer={
         <>
-          {error && <span className="mr-auto text-[12px] text-red-300">{error}</span>}
+          {error && <span className="mr-auto text-[12px] text-red-700">{error}</span>}
           <button className={ghostBtn} onClick={onCancel}>
             Cancel
           </button>
@@ -548,7 +548,7 @@ export function ConfirmDialog({ title, body, confirm, danger, onCancel, onConfir
         </>
       }
     >
-      <div className="text-[12.5px] leading-relaxed text-slate-300">{body}</div>
+      <div className="text-[12.5px] leading-relaxed text-slate-700">{body}</div>
     </Modal>
   );
 }

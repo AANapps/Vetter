@@ -1,5 +1,5 @@
 // The Company Map's look: one colour per entity class, one line style per relationship, one icon per kind.
-// The map is always dark, whatever the site theme, so these are fixed values.
+// Light and restrained: muted category colours on white, grey links told apart by line style first and colour second.
 import {
   AppWindow,
   Bot,
@@ -24,12 +24,12 @@ import type { ComponentType, CSSProperties } from 'react';
 import type { ConnectionState, EdgeKind, EntityClass, NodeKind, NodeStatus, Verification } from '../../lib/companyModel';
 
 export const CLASS_COLOURS: Record<EntityClass, string> = {
-  org: '#94a3b8',
-  human: '#60a5fa',
-  agent: '#c084fc',
-  process: '#f5b84a',
-  system: '#34d399',
-  info: '#f472b6',
+  org: '#475569',
+  human: '#2f5fb3',
+  agent: '#6d4bb8',
+  process: '#a1620d',
+  system: '#1f7a6d',
+  info: '#a23d6b',
 };
 
 export const KIND_ICONS: Record<NodeKind, ComponentType<{ className?: string; style?: CSSProperties }>> = {
@@ -54,36 +54,36 @@ export const KIND_ICONS: Record<NodeKind, ComponentType<{ className?: string; st
 };
 
 export const EDGE_STYLES: Record<EdgeKind, { colour: string; dash?: string; width: number }> = {
-  reporting: { colour: '#64748b', width: 1.25 },
-  task: { colour: '#f97316', width: 1.5 },
-  control: { colour: '#e2e8f0', width: 1.75 },
-  data: { colour: '#22d3ee', dash: '6 4', width: 1.5 },
-  access: { colour: '#34d399', dash: '2 4', width: 1.25 },
-  assignment: { colour: '#94a3b8', dash: '5 5', width: 1 },
+  reporting: { colour: '#94a3b8', width: 1.25 },
+  task: { colour: '#c08a3e', width: 1.25 },
+  control: { colour: '#475569', width: 1.5 },
+  data: { colour: '#3b82a6', dash: '5 4', width: 1.25 },
+  access: { colour: '#4f9488', dash: '2 3', width: 1.25 },
+  assignment: { colour: '#b6bfcc', dash: '4 4', width: 1 },
 };
 
 export const VERIFICATION_COLOURS: Record<Verification, string> = {
-  confirmed: '#34d399',
-  inferred: '#fbbf24',
-  unverified: '#94a3b8',
-  outdated: '#f87171',
+  confirmed: '#15803d',
+  inferred: '#b45309',
+  unverified: '#64748b',
+  outdated: '#b91c1c',
 };
 
 export const STATUS_COLOURS: Record<NodeStatus, string> = {
-  active: '#34d399',
-  pilot: '#38bdf8',
-  planned: '#94a3b8',
-  degraded: '#fbbf24',
-  vacant: '#f87171',
+  active: '#15803d',
+  pilot: '#1d4ed8',
+  planned: '#64748b',
+  degraded: '#b45309',
+  vacant: '#b91c1c',
   retired: '#64748b',
 };
 
 export const CONNECTION_COLOURS: Record<ConnectionState, string> = {
-  'not-configured': '#64748b',
-  disconnected: '#94a3b8',
-  pending: '#fbbf24',
-  connected: '#34d399',
-  failed: '#f87171',
+  'not-configured': '#94a3b8',
+  disconnected: '#64748b',
+  pending: '#b45309',
+  connected: '#15803d',
+  failed: '#b91c1c',
 };
 
 export const initials = (name: string) =>
