@@ -24,7 +24,8 @@ import {
 } from 'lucide-react';
 import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
 import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
-import { SimulationsArea, useCollection } from './SimulationsArea';
+import { SimulationsArea } from './SimulationsArea';
+import { AgentStudio, ForecastingArea, IntegrationsArea, IntelligenceArea, ReportsArea } from './Phase4Areas';
 import { Field, Modal, inputCls } from './EntityForms';
 import { storeFor, useMapStore, type MapSource, type MapStore, type MapState } from '../../lib/modelStore';
 import { watchMemberRequests } from '../../lib/accounts';
@@ -45,15 +46,15 @@ const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: 
   { id: 'agents', label: 'AI Agents', icon: Bot, phase: 1 },
   { id: 'simulations', label: 'Simulations', icon: FlaskConical, phase: 1 },
   { id: 'assessments', label: 'Job Assessments', icon: ClipboardCheck, phase: 5 },
-  { id: 'integrations', label: 'Data & Integrations', icon: PlugZap, phase: 4 },
-  { id: 'intelligence', label: 'Intelligence', icon: Lightbulb, phase: 4 },
-  { id: 'forecasting', label: 'Forecasting', icon: TrendingUp, phase: 4 },
-  { id: 'reports', label: 'Reports', icon: FileChartColumn, phase: 4 },
+  { id: 'integrations', label: 'Data & Integrations', icon: PlugZap, phase: 1 },
+  { id: 'intelligence', label: 'Intelligence', icon: Lightbulb, phase: 1 },
+  { id: 'forecasting', label: 'Forecasting', icon: TrendingUp, phase: 1 },
+  { id: 'reports', label: 'Reports', icon: FileChartColumn, phase: 1 },
   { id: 'settings', label: 'Settings', icon: Settings, phase: 1 },
 ];
 
 // What each later area will do, honestly, and where Corprax already covers part of it
-const PLANNED: Partial<Record<Area | '_simulations', { what: string[]; today?: { label: string; tab: AppTab } }>> = {
+const PLANNED: Partial<Record<Area | `_${string}`, { what: string[]; today?: { label: string; tab: AppTab } }>> = {
   _simulations: {
     what: [
       'Open any workflow from the map in an isolated sandbox: each step runs as a task, decision, system call or human approval.',
@@ -69,23 +70,23 @@ const PLANNED: Partial<Record<Area | '_simulations', { what: string[]; today?: {
     ],
     today: { label: 'Corprax job simulations and tests are live today under Hiring → Jobs', tab: 'business-jobs' },
   },
-  integrations: {
+  _integrations: {
     what: [
       'Connect databases, business apps, APIs and external agent systems, read-only by default.',
       'Status, auth state, scopes, last sync, schemas and audit log per connection. Credentials stored and used on the server only.',
       'No connection is shown as connected until it really is.',
     ],
   },
-  intelligence: {
+  _intelligence: {
     what: [
       'Ask questions of the company model, workflows and simulation results.',
       'Recommendations (bottlenecks, duplicated systems, automation and agent opportunities) with evidence, benefit, cost, risk and uncertainty, and assumptions labelled.',
     ],
   },
-  forecasting: {
+  _forecasting: {
     what: ['Workload, capacity, staffing, cost and agent-usage scenarios: current team vs human-agent collaboration vs more automation, with assumptions, sources and uncertainty shown. Never presented as guaranteed.'],
   },
-  reports: {
+  _reports: {
     what: ['Operational health, workflow efficiency, AI readiness, agent performance, automation business cases, workforce forecasts and risk reports, each linking back to the nodes, sources and simulation runs behind it.'],
   },
 };
@@ -120,6 +121,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   const [onboarding, setOnboarding] = useState<null | 'Departments' | 'Documents'>(null);
   const [newWorkflow, setNewWorkflow] = useState(false);
   const [simAgent, setSimAgent] = useState<string | undefined>();
+  const [studio, setStudio] = useState<{ id?: string } | null>(null);
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
 
   useEffect(() => {
@@ -152,6 +154,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   };
 
   const current = AREAS.find((a) => a.id === area)!;
+  const p4 = { model, store, canEdit, commit, onSelectNode: (id: string) => showOnMap({ view: 'all', focusId: id }) };
   const companyName = source.kind === 'company' ? source.companyName : 'Your company';
   const empty = !state.loading && !state.error && !showDemo && model.nodes.length === 0;
 
@@ -254,7 +257,11 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
               </header>
               {area === 'departments' && <DepartmentsArea model={model} showOnMap={showOnMap} />}
               {area === 'workflows' && <WorkflowsArea model={model} showOnMap={showOnMap} canEdit={canEdit} onNew={() => setNewWorkflow(true)} onSimulate={() => setArea('simulations')} />}
-              {area === 'agents' && <AgentsArea model={model} showOnMap={showOnMap} onTest={(id) => (setSimAgent(id), setArea('simulations'))} />}
+              {area === 'agents' && <AgentsArea model={model} showOnMap={showOnMap} canEdit={canEdit} onStudio={(id) => setStudio({ id })} onTest={(id) => (setSimAgent(id), setArea('simulations'))} />}
+              {area === 'integrations' && <IntegrationsArea {...p4} />}
+              {area === 'intelligence' && <IntelligenceArea {...p4} />}
+              {area === 'forecasting' && <ForecastingArea {...p4} />}
+              {area === 'reports' && <ReportsArea {...p4} />}
               {area === 'simulations' && (
                 <SimulationsArea
                   key={`${showDemo}-${simAgent ?? ''}`}
@@ -273,6 +280,20 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
         )}
       </div>
 
+      {studio && (
+        <AgentStudio
+          {...p4}
+          role={state.role}
+          changes={isAdmin ? state.changes : []}
+          agentId={studio.id}
+          onClose={() => setStudio(null)}
+          onTest={(id) => {
+            setStudio(null);
+            setSimAgent(id);
+            setArea('simulations');
+          }}
+        />
+      )}
       {newWorkflow && (
         <NewWorkflowDialog
           model={model}
@@ -530,7 +551,7 @@ function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate }: { model
   );
 }
 
-function AgentsArea({ model, showOnMap, onTest }: { model: CompanyModel; showOnMap: ShowOnMap; onTest: (id: string) => void }) {
+function AgentsArea({ model, showOnMap, onTest, onStudio, canEdit }: { model: CompanyModel; showOnMap: ShowOnMap; onTest: (id: string) => void; onStudio: (id?: string) => void; canEdit: boolean }) {
   const agents = model.nodes.filter((n) => n.kind === 'agent' && n.agent);
   const workflowsOf = (id: string) => {
     const steps = model.edges.filter((e) => e.kind === 'task' && e.source === id).map((e) => nodeById(model, e.target)?.workflowId);
@@ -538,6 +559,14 @@ function AgentsArea({ model, showOnMap, onTest }: { model: CompanyModel; showOnM
   };
   return (
     <div className="space-y-8">
+      <div className="flex items-center gap-3 -mb-4">
+        {canEdit && (
+          <button className={primaryBtn} onClick={() => onStudio()}>
+            Create an agent
+          </button>
+        )}
+        <span className="text-[11.5px] text-slate-500">Agent Studio: define an agent, test it in the simulator, then an owner or administrator approves each version.</span>
+      </div>
       <Table head={['Agent', 'Origin · adapter', 'Provider · version', 'Status', 'Connection', 'Scopes', 'Escalates to', 'Workflows', 'Evaluations', '']}>
         {agents.map((a) => {
           const p = a.agent!;
@@ -561,6 +590,7 @@ function AgentsArea({ model, showOnMap, onTest }: { model: CompanyModel; showOnM
               </td>
               <td className={td}>
                 <span style={{ color: STATUS_COLOURS[a.status] }}>{a.status}</span>
+                {p.approval && <div className="text-[11px] text-slate-500">approval: {p.approval.state}</div>}
               </td>
               <td className={td}>
                 <span className="inline-flex items-center gap-1.5">
@@ -588,6 +618,9 @@ function AgentsArea({ model, showOnMap, onTest }: { model: CompanyModel; showOnM
               </td>
               <td className={td}>
                 <div className="flex flex-col items-start gap-0.5">
+                  <button className={linkBtn} onClick={() => onStudio(a.id)}>
+                    Studio
+                  </button>
                   <button className={linkBtn} onClick={() => onTest(a.id)}>
                     Test
                   </button>
@@ -605,7 +638,7 @@ function AgentsArea({ model, showOnMap, onTest }: { model: CompanyModel; showOnM
         <h2 className="text-[13px] font-semibold text-slate-800">Connecting agents</h2>
         <p className="mt-1 mb-3 max-w-3xl text-[12px] leading-relaxed text-slate-500">
           Corprax is provider-independent: an agent is an entity on the map with scopes, triggers and an escalation path, and an adapter does the talking. Any provider or
-          external agent system plugs in through one of these. None are configured yet, so no agent here is connected or has been tested.
+          external agent system plugs in through one of these. A connection only shows as connected after a real test (Data & Integrations), and test scores only come from simulated runs.
         </p>
         <div className="grid gap-3 md:grid-cols-3">
           {Object.values(ADAPTERS).map((ad) => (
