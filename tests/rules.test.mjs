@@ -4,7 +4,7 @@ import { runnerImport } from 'vite';
 const root = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const env = { VITE_FIREBASE_API_KEY: 'demo-key', VITE_FIREBASE_AUTH_DOMAIN: 'demo-vetter.firebaseapp.com', VITE_FIREBASE_PROJECT_ID: 'demo-vetter', VITE_FIREBASE_APP_ID: 'demo-app', VITE_FIREBASE_EMULATORS: 'true' };
 const define = Object.fromEntries(Object.entries(env).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)]));
-const { A, F, P, C, M, MC } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
+const { A, F, P, C, M, MC, AS } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
 const { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, collectionGroup, query, where, increment, addDoc, serverTimestamp, writeBatch } = (await runnerImport('firebase/firestore', { configFile: false, root, logLevel: 'silent' })).module;
 const PROJECT = 'demo-vetter';
 let pass = 0, fail = 0;
@@ -377,6 +377,37 @@ console.log('Company map');
 
   await A.signIn('cara@gmail.com', 'password123');
   await check('the Corprax team can read a company map (support)', () => getDocs(mapCol('mapNodes')), true);
+  await A.signOut();
+}
+
+console.log('Job assessments from the map');
+{
+  const base = { companyId: 'acme.io', companyName: 'Acme', title: 'Support simulation', roleName: '', workflowName: 'Refund', intro: '', steps: [], syntheticData: '', tasks: [{ id: 't1', kind: 'text', prompt: 'Do it' }], candidateLabel: 'Applicant', createdAt: new Date().toISOString(), status: 'open' };
+  const open = 'tokOpen_' + 'a'.repeat(28);
+  const old = 'tokExpired_' + 'b'.repeat(26);
+  const sub = { answers: { t1: 'My answer' }, candidateName: 'Sam', startedAt: new Date().toISOString(), submittedAt: new Date().toISOString() };
+  await A.signIn('alice@acme.io', 'password123');
+  await check('owner creates a candidate link', () => AS.saveSession({ ...base, id: open, createdBy: alice, expiresAtMs: Date.now() + 86400000 }), true);
+  await check('and an expired one', () => AS.saveSession({ ...base, id: old, createdBy: alice, expiresAtMs: Date.now() - 1000 }), true);
+  await check('a short, guessable link is refused', () => AS.saveSession({ ...base, id: 'short', createdBy: alice, expiresAtMs: Date.now() + 1000 }), false);
+  await check('cannot create one for another company', () => AS.saveSession({ ...base, companyId: 'evil.com', id: 'tokEvil_' + 'c'.repeat(28), createdBy: alice, expiresAtMs: Date.now() + 1000 }), false);
+  await A.signOut();
+  await check('a candidate with the link (no account) opens it', async () => { if (!(await AS.loadSession(open))) throw new Error('missing'); }, true);
+  await check('but cannot list a company\'s assessments', () => getDocs(query(collection(db, 'assessmentSessions'), where('companyId', '==', 'acme.io'))), false);
+  await check('hands in answers', () => AS.submit(open, sub), true);
+  await check('only once', () => AS.submit(open, { ...sub, answers: { t1: 'changed' } }), false);
+  await check('cannot read answers back', () => getDoc(doc(db, 'assessmentSessions', open, 'submission', 'main')), false);
+  await check('cannot hand in after the link expires', () => AS.submit(old, sub), false);
+  await check('cannot change the assessment', () => updateDoc(doc(db, 'assessmentSessions', open), { status: 'open', title: 'x' }), false);
+  await A.signIn('eve@evil.com', 'password123');
+  await check('another company cannot list them', () => getDocs(query(collection(db, 'assessmentSessions'), where('companyId', '==', 'acme.io'))), false);
+  await check('or review them', () => AS.reviewSession(open, { score: 0, notes: 'x', by: 'Eve', at: '' }), false);
+  await A.signOut();
+  await A.signIn('alice@acme.io', 'password123');
+  await check('the company lists its assessments', () => getDocs(query(collection(db, 'assessmentSessions'), where('companyId', '==', 'acme.io'))), true);
+  await check('reads the answers', async () => { if ((await AS.loadSubmission(open))?.answers.t1 !== 'My answer') throw new Error('no'); }, true);
+  await check('reviews and closes it', () => AS.reviewSession(open, { score: 80, notes: 'Good', by: 'Alice', at: new Date().toISOString() }, 'closed'), true);
+  await check('but cannot rewrite what the candidate was asked', () => updateDoc(doc(db, 'assessmentSessions', open), { title: 'Changed' }), false);
   await A.signOut();
 }
 

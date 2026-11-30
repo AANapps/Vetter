@@ -26,6 +26,7 @@ import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindin
 import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
 import { SimulationsArea } from './SimulationsArea';
 import { AgentStudio, ForecastingArea, IntegrationsArea, IntelligenceArea, ReportsArea } from './Phase4Areas';
+import { AssessmentsArea } from './AssessmentsArea';
 import { Field, Modal, inputCls } from './EntityForms';
 import { storeFor, useMapStore, type MapSource, type MapStore, type MapState } from '../../lib/modelStore';
 import { watchMemberRequests } from '../../lib/accounts';
@@ -45,7 +46,7 @@ const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: 
   { id: 'workflows', label: 'Workflows', icon: Workflow, phase: 1 },
   { id: 'agents', label: 'AI Agents', icon: Bot, phase: 1 },
   { id: 'simulations', label: 'Simulations', icon: FlaskConical, phase: 1 },
-  { id: 'assessments', label: 'Job Assessments', icon: ClipboardCheck, phase: 5 },
+  { id: 'assessments', label: 'Job Assessments', icon: ClipboardCheck, phase: 1 },
   { id: 'integrations', label: 'Data & Integrations', icon: PlugZap, phase: 1 },
   { id: 'intelligence', label: 'Intelligence', icon: Lightbulb, phase: 1 },
   { id: 'forecasting', label: 'Forecasting', icon: TrendingUp, phase: 1 },
@@ -63,7 +64,7 @@ const PLANNED: Partial<Record<Area | `_${string}`, { what: string[]; today?: { l
       'Compare the current process with a proposed one.',
     ],
   },
-  assessments: {
+  _assessments: {
     what: [
       'Job simulations built from this map: a candidate works a real workflow (e.g. Customer refund) in a sandbox with synthetic data.',
       'Candidates get a temporary identity, an isolated session and an expiry, and can never change the company model or reach live systems.',
@@ -262,6 +263,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
               {area === 'intelligence' && <IntelligenceArea {...p4} />}
               {area === 'forecasting' && <ForecastingArea {...p4} />}
               {area === 'reports' && <ReportsArea {...p4} />}
+              {area === 'assessments' && <AssessmentsArea model={model} store={store} source={source} showDemo={showDemo} canEdit={canEdit} onGoTo={onGoTo} />}
               {area === 'simulations' && (
                 <SimulationsArea
                   key={`${showDemo}-${simAgent ?? ''}`}
@@ -633,6 +635,33 @@ function AgentsArea({ model, showOnMap, onTest, onStudio, canEdit }: { model: Co
           );
         })}
       </Table>
+
+      <section>
+        <h2 className="text-[13px] font-semibold text-slate-800">Connect an outside agent</h2>
+        <p className="mt-1 mb-2 max-w-3xl text-[12px] leading-relaxed text-slate-500">
+          Any agent at an https address can be tested on your workflows. Add it under Data &amp; Integrations as an external agent, link it to the agent here (Studio → Runs on: External agent endpoint), then run tests in
+          Simulations. Corprax sends one POST per task and checks every action against the agent's scopes; writes are recorded in the sandbox, never made.
+        </p>
+        <div className="grid md:grid-cols-2 gap-3">
+          <pre className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 overflow-x-auto">{`POST <your endpoint>
+Authorization: Bearer <sealed credential>
+{
+  "task": "What the agent is asked to do",
+  "context": ["Label: value", ...],
+  "tools": [{ "system": "Helpdesk", "access": "read", "detail": "Tickets" }],
+  "sandboxData": { "Helpdesk": "synthetic records" }
+}`}</pre>
+          <pre className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 overflow-x-auto">{`200 OK
+{
+  "outcome": "completed" | "escalated" | "refused",
+  "summary": "What it did and the key facts",
+  "actions": [
+    { "type": "read" | "write", "system": "Helpdesk",
+      "detail": "what it read or would change" }
+  ]
+}`}</pre>
+        </div>
+      </section>
 
       <section>
         <h2 className="text-[13px] font-semibold text-slate-800">Connecting agents</h2>

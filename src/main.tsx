@@ -1,9 +1,13 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import {AdminPage} from './components/AdminPage.tsx';
+import {AssessmentPage} from './components/AssessmentPage.tsx';
 import './index.css';
 
 // /admin is the Corprax team's own page, separate from the app
 const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
 
-createRoot(document.getElementById('root')!).render(isAdminPath ? <AdminPage /> : <App />);
+// /assess/<link> is a candidate's job simulation from a company's map: standalone, no account, nothing else of the app
+const assessToken = window.location.pathname.match(/^\/assess\/([A-Za-z0-9_-]{24,})\/?$/)?.[1];
+
+createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : <App />);

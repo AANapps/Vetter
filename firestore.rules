@@ -505,5 +505,27 @@ service cloud.firestore {
           && changed().hasOnly(['status']) && request.resource.data.status in ['active', 'rejected'];
       }
     }
+
+    // Job assessments built from a company's map (src/lib/assessments.ts). The unguessable link is the candidate's
+    // temporary identity: they can read that one cleaned copy (no people's names, no live model, no credentials) and
+    // hand in answers once, before it expires. Only the company lists, reviews or closes its assessments.
+    match /assessmentSessions/{token} {
+      allow get: if true;
+      allow list: if signedIn() && (isAdmin() || worksAt(resource.data.companyId));
+      allow create: if worksAt(request.resource.data.companyId) && request.resource.data.createdBy == uid()
+        && request.resource.data.id == token && token.size() >= 24 && request.resource.data.status == 'open'
+        && request.resource.data.expiresAtMs is int;
+      allow update: if worksAt(resource.data.companyId) && changed().hasOnly(['review', 'status']);
+      allow delete: if isAdmin() || worksAt(resource.data.companyId);
+
+      match /submission/{id} {
+        function session() { return get(/databases/$(database)/documents/assessmentSessions/$(token)).data; }
+        allow get: if signedIn() && (isAdmin() || worksAt(session().companyId));
+        allow create: if id == 'main' && session().status == 'open' && request.time.toMillis() < session().expiresAtMs
+          && request.resource.data.keys().hasOnly(['answers', 'candidateName', 'startedAt', 'submittedAt'])
+          && request.resource.data.answers is map && request.resource.data.answers.size() <= 80
+          && request.resource.data.candidateName is string && request.resource.data.candidateName.size() <= 100;
+      }
+    }
   }
 }

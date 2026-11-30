@@ -4,3 +4,4 @@ export * as P from '../src/lib/profiles';
 export * as C from '../src/lib/cloud';
 export * as M from '../src/lib/modelStore';
 export * as MC from '../src/lib/modelChanges';
+export * as AS from '../src/lib/assessments';

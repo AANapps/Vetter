@@ -12,9 +12,9 @@ Summary (details of each phase below):
 |---|---|---|
 | 1 | Company Map: interactive graph, demo data, inspectors, search, filters, views, grouping; Departments / Workflows / AI Agents directories | **Built 2026-11-30** |
 | 2 | Each company's own model: saving, editing, history/undo, audit log, roles enforced on the server, onboarding wizard, AI document extraction | **Built 2026-11-30** (rules need deploying) |
-| 3 | Workflow builder, sandbox workflow simulator, agent simulator and evaluation | Not started (next) |
-| 4 | Data & integrations, Agent Creation Studio, Intelligence, Forecasting, Reports | Not started |
-| 5 | Candidate job simulations built from the map, external agent interfaces | Not started |
+| 3 | Workflow builder, sandbox workflow simulator, agent simulator and evaluation | **Built 2026-11-30** |
+| 4 | Data & integrations, Agent Creation Studio, Intelligence, Forecasting, Reports | **Built 2026-11-30** (needs CONNECTION_SECRET_KEY for stored credentials) |
+| 5 | Candidate job simulations built from the map, external agent interfaces | **Built 2026-11-30** |
 
 Restyled 2026-11-30 to a light, simple, slightly technical look (user: the dark/neon version looked like "AI slop").
 
@@ -47,7 +47,7 @@ Restyled 2026-11-30 to a light, simple, slightly technical look (user: the dark/
   the beta (user decision), rate-limited.
 - **To do: deploy `firestore.rules`** so saving works on the live site.
 
-### Phase 3: simulate workflows and test agents (next)
+### Phase 3: simulate workflows and test agents (built 2026-11-30)
 - Visual workflow builder: new processes with steps, decision branches, approvals, integration and agent steps.
 - Workflow simulator: pick a workflow on the map and run it in an isolated sandbox. Each step runs as a task,
   decision, system interaction or human approval. Test scenarios, synthetic data, exceptions, alternative paths and
@@ -60,7 +60,7 @@ Restyled 2026-11-30 to a light, simple, slightly technical look (user: the dark/
   tracking. Simulated results always labelled as simulated, never shown as production results.
 - Needs: a provider API key on the server for each agent provider.
 
-### Phase 4: connect, create, advise, forecast, report
+### Phase 4: connect, create, advise, forecast, report (built 2026-11-30)
 - Data & integrations: connect databases, business apps, APIs and external agent systems. Connection status, auth
   status, scopes, permissions, last sync, schemas, audit logs. Read-only by default. Credentials stored and used on
   the server only, never in the browser. Never shown as connected unless they really are.
@@ -82,7 +82,7 @@ Restyled 2026-11-30 to a light, simple, slightly technical look (user: the dark/
   approved before deployment. No pretending arbitrary software can be generated safely without validation.
 - Needs: secure secret storage on the server, and per-integration credentials from each company.
 
-### Phase 5: job simulations from the map, external agents
+### Phase 5: job simulations from the map, external agents (built 2026-11-30)
 - Candidate job simulations built from the company's own workflows, in a controlled sandbox with synthetic or
   specifically authorised data. Builds on the existing job-sim engine (desktop, work apps, AI overlay).
 - Candidates get a temporary identity, restricted permissions, an isolated session and an expiry. They work only on
@@ -91,6 +91,47 @@ Restyled 2026-11-30 to a light, simple, slightly technical look (user: the dark/
 - Employers see results and evidence, with human oversight.
 - External agent interfaces: outside agents connect to Corprax (endpoints, MCP) to be tested or to work within their
   granted scopes.
+
+### What was built for Phases 3–5 (2026-11-30)
+
+- **Workflow builder**: Workflows → New workflow, or Edit in builder; on the map in edit mode, select a step and add
+  the next task, decision or approval; drag between items to link who does each step.
+- **Workflow simulator** (`src/lib/simulation.ts`, Simulations → Workflow simulator): scenarios with synthetic data,
+  branch per decision, answer per approval, failing steps and assumed minutes; scripted or live agents; traces with
+  actors, inputs, outputs and would-be system calls (never sent); "Propose a change" copies a workflow to edit and
+  compare; side-by-side comparison of runs.
+- **Agent tests** (`src/lib/evaluation.ts`, `server/agentSim.ts`, Simulations → Agent tests): suites start with
+  routine / hand-over / missing-data / planted-instruction cases; every case runs the agent for real in a sandbox
+  (synthetic reads, recorded writes, refused writes without access); scored by fixed checks on what it did
+  (completion, accuracy, policy, reliability over repeats, tool use, escalation, security), plus latency and model
+  cost; compared across agents; results stored per agent version and config hash, labelled simulated. Adapters:
+  Anthropic (server key), OpenAI (OPENAI_API_KEY), external https endpoints (sealed credentials); others say not
+  configured.
+- **Data & Integrations** (`server/connections.ts`, `src/lib/integrations.ts`): REST API, MCP server, external agent;
+  read-only by default; credentials sealed on the server with AES-256-GCM (CONNECTION_SECRET_KEY) and never kept in
+  the browser; real tests (GET, MCP initialize + tools/list, ping) to public https addresses only; schemas; audit
+  log. Databases and other apps say they need a connector/API.
+- **Agent Studio** (AI Agents → Create an agent / Studio): purpose, instructions, provider and model or connection,
+  tools and data access, trigger, escalation, supervisor; drafts; version bump when changed after review; approval
+  only by owners/admins after the version has been tested (enforced in rules); configuration export. Running agents
+  live is not offered.
+- **Intelligence** (`server/mapIntel.ts`): questions answered only from what the person can see; recommendations with
+  evidence links, basis, benefit, cost, risk, dependencies and uncertainty.
+- **Forecasting** (`src/lib/forecast.ts`): current vs human-agent collaboration vs more automation from the company's
+  own volumes, minutes, costs and growth, with ranges.
+- **Reports** (`src/lib/reports.ts`): operational health, workflow efficiency, AI readiness, agent performance,
+  automation business case, workforce forecast, risk analysis; rule-built, basis labels, map links, Markdown and print.
+- **Job Assessments** (`src/lib/assessments.ts`, `/assess/<link>`): pick a workflow and role, Corprax builds the tasks
+  (do the step, choose the branch and say why, approve or reject and explain) with practice data; cleaned copy (no
+  people's names), unguessable link that expires, hand in once without an account; employers review and score.
+- **External agent interface**: the request/response an outside agent implements is shown under AI Agents.
+
+Server settings these use: ANTHROPIC_API_KEY (already set), CONNECTION_SECRET_KEY (new: 32 random bytes, base64),
+optional OPENAI_API_KEY, AGENT_SIM_MODEL, INTEL_MODEL, MAP_MODEL. All new data is covered by `firestore.rules`
+(181 emulator tests), which must be deployed.
+
+Not built (needs more than this app has): running agents live in production; direct database connectors; an inbound
+gateway where outside agents call Corprax (needs a server credential for Firestore); generating internal apps.
 
 ### Agent strategy (recommended 2026-11-30, not yet confirmed by the user)
 Simulator and evaluation first: testing any vendor's agent on a company's real workflows is what sets Corprax apart.
