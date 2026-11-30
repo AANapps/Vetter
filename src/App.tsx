@@ -70,6 +70,9 @@ import { CoursePage } from './components/CoursePage';
 import { COURSES, courseIdFromPath, coursePath, isLearnIndexPath, isUpskillIndexPath } from './data/courses';
 import { useCourseProgress } from './lib/courseProgress';
 import { BusinessHome } from './components/BusinessHome';
+import { canViewCompanyMap } from './lib/companyModel';
+// The Company Map pulls in the graph library: loaded only when a company opens it
+const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage').then((m) => ({ default: m.CompanyMapPage })));
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { WORKSPACES_OPEN } from './lib/features';
@@ -167,6 +170,7 @@ const TAB_PATHS: Record<AppTab, string> = {
   learn: '/learn/',
   upskill: '/upskill/',
   'business-home': '/business/',
+  'business-map': '/business/map/',
   'business-jobs': '/business/jobs/',
   'business-tests': '/business/tests/',
   'business-candidates': '/business/candidates/',
@@ -192,7 +196,7 @@ const businessCandidateIdFromPath = () => {
 // The pages each side has; companies is on both
 const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   candidate: ['home', 'tests', 'jobs', 'work', 'ranked', 'learn', 'upskill', 'profile', 'companies', 'guides'],
-  staff: ['business-home', 'business-jobs', 'business-tests', 'business-candidates', 'business-projects', 'business-training', 'business-team', 'companies', 'guides'],
+  staff: ['business-home', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-projects', 'business-training', 'business-team', 'companies', 'guides'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 
@@ -1770,7 +1774,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // A test page replaces the tab's own content
   const detailPage = testPageTest;
   // The company home: a chat that fills the window (src/components/BusinessHome.tsx)
-  const chatHome = !detailPage && activeRole !== 'candidate' && currentTab === 'business-home';
+  // Pages that fill the window, with no room below and no footer: the company home chat and the Company Map
+  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
   const candidateNotifications = notifications
@@ -2444,6 +2449,15 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onGoTo={goToTab}
               onOpenTraining={(id) => (setTrainingFocus(id), goToTab('business-training'))}
             />
+          )}
+
+          {!detailPage && currentTab === 'business-map' && canViewCompanyMap(activeRole) && (
+            // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
+            <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
+              <React.Suspense fallback={<div className="h-full grid place-items-center bg-[#0a0d14] text-sm text-slate-400">Loading the Company Map…</div>}>
+                <CompanyMapPage onGoTo={goToTab} />
+              </React.Suspense>
+            </div>
           )}
 
           {!detailPage && activeRole !== 'candidate' && currentTab === 'business-training' && (

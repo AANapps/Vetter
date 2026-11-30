@@ -1,5 +1,9 @@
 # Corprax architecture (agreed direction, 2026-11-26)
 
+> **2026-11-30: Corprax is evolving into an operating environment for businesses** (an interactive model of people,
+> AI agents, workflows, systems and data; see docs/company-model.md). The assessment architecture below stays and
+> becomes one use of that model: job simulations will be built from a company's own mapped workflows (Phase 5).
+
 The user's brief for the core architecture, kept here as the standard every build follows. Corprax measures what people
 can do through realistic workplace simulations, and becomes a capability intelligence layer for humans and, later, AI
 systems.

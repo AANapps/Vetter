@@ -2,6 +2,15 @@
 
 Kept up to date as work is asked for and finished. Newest items at the bottom of each section.
 
+## Corprax operating environment (user brief 2026-11-30; Phase 1 built)
+Full plan, phases and rules: docs/company-model.md.
+- [x] Phase 1: Company Map (business-map): graph, demo company, inspectors, search, filters, views, grouping, agent directory and adapter catalogue
+- [ ] Phase 2: save each company's own model in Firestore + rules; editing, version history, audit log; onboarding wizard (uploads → inferred → human confirms); server-enforced roles
+- [ ] Phase 3: workflow builder; sandbox workflow simulator; agent simulator + evaluation (suites, traces, scores, versions), via src/lib/agentAdapters.ts
+- [ ] Phase 4: Data & integrations with server-side secrets; Agent Creation Studio; Intelligence; Forecasting; Reports
+- [ ] Phase 5: candidate job simulations generated from the map (isolated, temporary identity, expiry); external agent interfaces
+- [ ] Decide: should the Company Map replace the AI-chat company home once Phase 2 lands?
+
 ## The 15 target roles (user, 2026-11-26; analysed, not started)
 Corprax is built for: Software Developer, Data Analyst, Cybersecurity Analyst, IT Support Specialist, Systems Analyst, Business Analyst, AI/ML Engineer, Cloud Engineer, UX/UI Designer, Project Manager, Financial Analyst, Accountant, Digital Marketing Specialist, Network Engineer, QA Engineer / Tester.
 "Done" = the Data Analyst shape: role sections, skills tests (2 question sets + 2 sim tasks, 20 min), a 40-min desktop job sim with the AI overlay.

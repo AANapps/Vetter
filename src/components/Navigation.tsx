@@ -4,7 +4,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -16,6 +16,7 @@ export type AppTab =
   | 'learn'
   | 'upskill'
   | 'business-home'
+  | 'business-map'
   | 'business-jobs'
   | 'business-tests'
   | 'business-candidates'
@@ -45,6 +46,8 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
   // the name menu in a new tab (STAFF_WORK_TAB)
   recruiter: [
     { id: 'business-home', label: 'Home', icon: House },
+    // The company's operating model: an interactive map of people, AI agents, workflows and systems (src/components/map)
+    { id: 'business-map', label: 'Company Map', icon: Network, group: 'Operations' },
     { id: 'business-jobs', label: 'Jobs', icon: Briefcase, group: 'Hiring' },
     { id: 'business-candidates', label: 'Candidates', icon: Users, group: 'Hiring' },
     { id: 'business-tests', label: 'Tests', icon: ClipboardCheck, group: 'Hiring' },
