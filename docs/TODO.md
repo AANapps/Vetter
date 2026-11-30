@@ -7,7 +7,7 @@ Full plan, phases and rules: docs/company-model.md.
 - [x] Phase 1: Company Map (business-map): graph, demo company, inspectors, search, filters, views, grouping, agent directory and adapter catalogue
 - [x] Phase 2 (2026-11-30): saved per company, editing, history/undo, audit log, roles enforced by rules, onboarding wizard, AI document extraction (free in beta)
 - [ ] Deploy firestore.rules (map rules) so saving works live
-- [ ] Phase 3 order agreed in chat: agent simulator first; a light agent studio later reuses its config; live agent hosting much later, if at all
+- [ ] Phase 3 order recommended in chat (not confirmed): agent simulator first; a light agent studio later reuses its config; live agent hosting much later, if at all
 - [ ] Phase 3: workflow builder; sandbox workflow simulator; agent simulator + evaluation (suites, traces, scores, versions), via src/lib/agentAdapters.ts
 - [ ] Phase 4: Data & integrations with server-side secrets; Agent Creation Studio; Intelligence; Forecasting; Reports
 - [ ] Phase 5: candidate job simulations generated from the map (isolated, temporary identity, expiry); external agent interfaces
