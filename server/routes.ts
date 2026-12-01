@@ -24,6 +24,8 @@ import { extractModel } from './extractModel.js';
 import { agentSim } from './agentSim.js';
 import { connections } from './connections.js';
 import { mapIntel } from './mapIntel.js';
+import { fillAction, mapAgent } from './mapAgent.js';
+import { connectors } from './connectors.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
 import { aiLeft, billingFor, buyPass, canTopUp, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
@@ -272,6 +274,18 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/map-intel': logged('map-intel', billed('map-intel', (body, env) => mapIntel(body, env.ANTHROPIC_API_KEY, env.INTEL_MODEL || 'claude-sonnet-5-5'))),
   // Company Map, Phase 4: sealing connection credentials (server key only) and testing connections for real
   '/api/connections': logged('connections', (body, env, meta) => connections(body, env, meta?.authorization)),
+  // Company Map prompt (prompt-first, 2026-12-01): one message builds, changes, automates or tests on the map; the
+  // company's credit. MAP_AGENT_MODEL sets another model
+  '/api/map-agent': logged('map-agent', billed('map-agent', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-5', { authorization: meta?.authorization }))),
+  // The first map, drafted from what the company says about itself at sign-up or on the empty map: free during the
+  // beta like document extraction (Corprax's cost), company accounts only, rate-limited
+  '/api/map-build': logged('map-build', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-5', { free: true, authorization: meta?.authorization })),
+  // An action's short form (send emails, reply to emails, update a sheet...) filled from what the person typed; the
+  // company's credit, on a quick model. FILL_MODEL sets another
+  '/api/fill-action': logged('fill-action', billed('fill-action', (body, env) => fillAction(body, env, env.FILL_MODEL || 'claude-haiku-5-5'))),
+  // One-click, read-only connections to the company's tools through Nango (NANGO_SECRET_KEY): sessions, a few recent
+  // records for replay, disconnecting
+  '/api/connectors': logged('connectors', (body, env, meta) => connectors(body, env, meta?.authorization)),
   // Marking a candidate's answers is Corprax's cost, not the company's credit
   '/api/grade-answers': logged('grade-answers', (body, env) => gradeAnswers(body, env.ANTHROPIC_API_KEY, env.GRADING_MODEL || testModel(env))),
 };

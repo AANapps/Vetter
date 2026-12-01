@@ -136,7 +136,9 @@ export async function simulateWorkflow(model: CompanyModel, scenario: Scenario, 
       ...dataOut.filter((e) => isSystem(nodeById(model, e.target))).map((e) => `Would send to ${describe(e, e.target)}: recorded, not sent`),
     ];
     const assumed = scenario.minutes[id] === undefined && node.metadata.Minutes === undefined;
-    let minutes = scenario.minutes[id] ?? (Number(node.metadata.Minutes) || (agents.length && !humans.length ? AGENT_MINUTES : DEFAULT_MINUTES[node.kind] ?? 5));
+    // A step run by a rule-based automation (metadata.Automation, from "Automate this") takes a minute and no one's time
+    const automated = !!node.metadata.Automation && !humans.length && !agents.length;
+    let minutes = scenario.minutes[id] ?? (Number(node.metadata.Minutes) || ((agents.length && !humans.length) || automated ? AGENT_MINUTES : DEFAULT_MINUTES[node.kind] ?? 5));
 
     const step: TraceStep = {
       stepId: id,
@@ -174,8 +176,9 @@ export async function simulateWorkflow(model: CompanyModel, scenario: Scenario, 
           break;
         }
       } else step.note = `${agents[0].name} completes the step (scripted: the agent isn't actually run).`;
-    } else if (node.kind === 'task') step.note = humans.length ? `${humans.map((h) => h.name).join(', ')} complete the step (simulated person).` : 'No one is linked to do this step.';
-    if (node.kind === 'task' && !actors.length) warnings.push(`"${node.name}" has no one assigned to do it.`);
+    } else if (automated) step.note = `Runs automatically: ${node.metadata.Automation}${node.metadata['Runs in'] ? ` in ${node.metadata['Runs in']}` : ''} (simulated).`;
+    else if (node.kind === 'task') step.note = humans.length ? `${humans.map((h) => h.name).join(', ')} complete the step (simulated person).` : 'No one is linked to do this step.';
+    if (node.kind === 'task' && !actors.length && !automated) warnings.push(`"${node.name}" has no one assigned to do it.`);
     if (actors.some((a) => a.status === 'vacant')) warnings.push(`"${node.name}" is assigned to a vacant role.`);
 
     const nexts = control(id);

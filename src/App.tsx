@@ -2471,7 +2471,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
               <React.Suspense fallback={<div className="h-full grid place-items-center bg-[#0a0d14] text-sm text-slate-400">Loading the Company Map…</div>}>
-                <CompanyMapPage source={mapSource} colleagues={mapColleagues} onGoTo={goToTab} />
+                <CompanyMapPage source={mapSource} colleagues={mapColleagues} onGoTo={goToTab} about={account?.companySetup?.about} />
               </React.Suspense>
             </div>
           )}

@@ -142,6 +142,7 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
   const [companyName, setCompanyName] = useState('');
   const [website, setWebsite] = useState('');
   const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
+  const [about, setAbout] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const free = isFreeEmail(user.email ?? '');
@@ -154,7 +155,7 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
       await createAccount(user, {
         role,
         name,
-        ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: free, ...(sector && { sector }) } }),
+        ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: free, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
       });
     } catch (err) {
       setError(accountError(err));
@@ -217,6 +218,12 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
                 <p className="text-[11px] text-slate-500 mt-1">Your jobs are listed under it for candidates. You can change it later, and for each job.</p>
               </div>
 )}
+          <div>
+            <label htmlFor="g-about" className="block text-xs font-semibold text-slate-700 mb-1">
+              Tell us about your company <span className="font-normal text-slate-500">(optional)</span>
+            </label>
+            <textarea id="g-about" rows={3} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Your teams, the tools you use and how work gets done. Corprax drafts your company map from this." className={inputClass} />
+          </div>
           {free && (
             <p className="text-[11px] text-slate-800">
               {user.email} is a personal address, so Corprax's team will check your company before you can post jobs. To skip that, sign in with your work

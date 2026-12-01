@@ -482,7 +482,7 @@ service cloud.firestore {
       // Work done on top of the map: scenarios, simulation and agent-test runs, test suites, forecasts, reports and
       // connections (sealed credentials only). People who can edit the map use them; runs are never changed once saved
       match /{coll}/{docId} {
-        function workColl() { return coll in ['mapScenarios', 'mapRuns', 'mapSuites', 'mapForecasts', 'mapReports', 'mapConnections']; }
+        function workColl() { return coll in ['mapScenarios', 'mapRuns', 'mapSuites', 'mapForecasts', 'mapReports', 'mapConnections', 'mapTools']; }
         allow read: if workColl() && (isAdmin() || mapEditor());
         allow create: if workColl() && mapEditor() && request.resource.data.id == docId && request.resource.data.createdBy == uid();
         allow update: if workColl() && coll != 'mapRuns' && mapEditor() && request.resource.data.createdBy == resource.data.createdBy

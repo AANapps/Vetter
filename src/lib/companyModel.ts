@@ -82,7 +82,8 @@ export type NodeStatus = 'active' | 'pilot' | 'planned' | 'degraded' | 'vacant' 
 
 // Where a fact came from. 'demo' is the made-up demonstration company and is always labelled as such.
 export interface Provenance {
-  kind: 'demo' | 'manual' | 'document' | 'integration';
+  // 'prompt': drafted by Corprax's AI from what someone typed (src/lib/mapAgent.ts), inferred until confirmed
+  kind: 'demo' | 'manual' | 'document' | 'integration' | 'prompt';
   label: string;
   // 0–1, only for facts a machine extracted (documents, integrations)
   confidence?: number;

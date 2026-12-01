@@ -21,6 +21,8 @@ import {
   FileUp,
   Loader2,
   Sparkles,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
 import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
@@ -37,20 +39,26 @@ import { ADAPTERS } from '../../lib/agentAdapters';
 import { MapCanvas, type ActivityEntry, type MapEditing, type MapIntent } from './MapCanvas';
 import { CLASS_COLOURS, CONNECTION_COLOURS, STATUS_COLOURS, VERIFICATION_COLOURS } from './mapTheme';
 import type { AppTab } from '../Navigation';
+import { PromptBar } from './PromptBar';
+import { ActionBuilder } from './ActionBuilder';
+import { ToolsPanel } from './ToolsPanel';
+import { askMap, replyToOps } from '../../lib/mapAgent';
 
 type Area = 'map' | 'departments' | 'workflows' | 'agents' | 'simulations' | 'assessments' | 'integrations' | 'intelligence' | 'forecasting' | 'reports' | 'settings';
 
-const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: string }>; phase: number }[] = [
+// Kept short (user, 2026-12-01: the map was too complicated): the map, its workflows and agents, connections and
+// settings; everything else sits under "More tools"
+const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: string }>; phase: number; more?: boolean }[] = [
   { id: 'map', label: 'Company Map', icon: Network, phase: 1 },
-  { id: 'departments', label: 'Departments', icon: Layers, phase: 1 },
   { id: 'workflows', label: 'Workflows', icon: Workflow, phase: 1 },
   { id: 'agents', label: 'AI Agents', icon: Bot, phase: 1 },
-  { id: 'simulations', label: 'Simulations', icon: FlaskConical, phase: 1 },
-  { id: 'assessments', label: 'Job Assessments', icon: ClipboardCheck, phase: 1 },
-  { id: 'integrations', label: 'Data & Integrations', icon: PlugZap, phase: 1 },
-  { id: 'intelligence', label: 'Intelligence', icon: Lightbulb, phase: 1 },
-  { id: 'forecasting', label: 'Forecasting', icon: TrendingUp, phase: 1 },
-  { id: 'reports', label: 'Reports', icon: FileChartColumn, phase: 1 },
+  { id: 'integrations', label: 'Connections', icon: PlugZap, phase: 1 },
+  { id: 'departments', label: 'Departments', icon: Layers, phase: 1, more: true },
+  { id: 'simulations', label: 'Simulations', icon: FlaskConical, phase: 1, more: true },
+  { id: 'assessments', label: 'Job Assessments', icon: ClipboardCheck, phase: 1, more: true },
+  { id: 'intelligence', label: 'Intelligence', icon: Lightbulb, phase: 1, more: true },
+  { id: 'forecasting', label: 'Forecasting', icon: TrendingUp, phase: 1, more: true },
+  { id: 'reports', label: 'Reports', icon: FileChartColumn, phase: 1, more: true },
   { id: 'settings', label: 'Settings', icon: Settings, phase: 1 },
 ];
 
@@ -93,6 +101,7 @@ const PLANNED: Partial<Record<Area | `_${string}`, { what: string[]; today?: { l
 };
 
 const COLLAPSE_KEY = 'corprax-map-nav-collapsed';
+const MORE_KEY = 'corprax-map-nav-more';
 
 interface Props {
   // The company's own map (Firestore), a map kept in this browser (no accounts), or only the demo (the Corprax team)
@@ -100,9 +109,11 @@ interface Props {
   // People to offer when mapping: the company's colleagues and team
   colleagues: Colleague[];
   onGoTo: (tab: AppTab) => void;
+  // What the company said about itself at sign-up, to draft its first map from
+  about?: string;
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, about }) => {
   const own = useMemo(() => storeFor(source), [source]);
   const demo = useMemo(() => storeFor({ kind: 'demo' }), []);
   const [showDemo, setShowDemo] = useState(source.kind === 'demo');
@@ -123,6 +134,15 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   const [newWorkflow, setNewWorkflow] = useState(false);
   const [simAgent, setSimAgent] = useState<string | undefined>();
   const [studio, setStudio] = useState<{ id?: string } | null>(null);
+  const [action, setAction] = useState<{ editId?: string; ownerId?: string } | null>(null);
+  const [preset, setPreset] = useState<{ text: string; nonce: number } | undefined>();
+  const [more, setMore] = useState(() => {
+    try {
+      return localStorage.getItem(MORE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
 
   useEffect(() => {
@@ -132,6 +152,13 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
       // Private mode: the choice just isn't kept
     }
   }, [collapsed]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(MORE_KEY, more ? '1' : '0');
+    } catch {
+      // Not kept
+    }
+  }, [more]);
 
   const showOnMap = (i: Omit<MapIntent, 'nonce'>) => {
     setIntent({ ...i, nonce: Date.now() });
@@ -152,6 +179,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
     saveLayout: (k, p) => store.saveLayout(k, p),
     commit,
     revert: (change) => store.commit(revertChangeSet(state.model, change, store.actor)),
+    onAction: (o) => setAction(o),
   };
 
   const current = AREAS.find((a) => a.id === area)!;
@@ -182,7 +210,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
           </div>
         )}
         <ul className="flex-1 overflow-y-auto py-1.5">
-          {AREAS.map((a) => {
+          {[...AREAS.filter((a) => !a.more && a.id !== 'settings'), ...(more || AREAS.find((a) => a.id === area)?.more ? AREAS.filter((a) => a.more) : []), AREAS.find((a) => a.id === 'settings')!].map((a, i) => {
             const Icon = a.icon;
             const on = a.id === area;
             return (
@@ -201,6 +229,12 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
                     </>
                   )}
                 </button>
+                {/* "More tools" sits after the core areas */}
+                {i === AREAS.filter((x) => !x.more && x.id !== 'settings').length - 1 && !collapsed && (
+                  <button onClick={() => setMore((m) => !m)} className="w-full flex items-center gap-1.5 h-7 px-3 mt-1 text-[11px] text-slate-400 hover:text-slate-700">
+                    {more ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />} More tools
+                  </button>
+                )}
               </li>
             );
           })}
@@ -243,9 +277,40 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
             </div>
           </div>
         ) : empty && area === 'map' ? (
-          <EmptyMap canEdit={canEdit} companyName={companyName} onStart={() => setOnboarding('Departments')} onUpload={() => setOnboarding('Documents')} onDemo={() => setShowDemo(true)} />
+          <EmptyMap
+            canEdit={canEdit}
+            companyName={companyName}
+            about={about}
+            onBuild={async (text) => {
+              const r = await askMap(text, model, companyName);
+              if ('error' in r) return r.error;
+              if (r.question) return r.question;
+              const ops = replyToOps(model, r, store.actor);
+              if (!ops.length) return r.reply || 'Corprax couldn’t find anything to add. Say a bit more about your teams, tools and processes.';
+              await commit(ops, 'Drafted the map from what the company said about itself');
+              log(`Drafted the map: ${ops.filter((o) => o.target === 'node').length} items`);
+              return null;
+            }}
+            onSteps={() => setOnboarding('Departments')}
+            onUpload={() => setOnboarding('Documents')}
+            onDemo={() => setShowDemo(true)}
+          />
         ) : area === 'map' ? (
-          <MapCanvas key={showDemo ? 'demo' : 'own'} model={model} intent={intent} log={log} activity={activity} editing={editing} />
+          <div className="relative flex-1 min-h-0 flex flex-col">
+            <MapCanvas key={showDemo ? 'demo' : 'own'} model={model} intent={intent} log={log} activity={activity} editing={editing} />
+            {!showDemo && (
+              <PromptBar
+                model={model}
+                store={store}
+                canEdit={canEdit}
+                companyName={companyName}
+                commit={(ops, summary) => commit(ops, summary)}
+                onAddAction={() => setAction({})}
+                showOnMap={showOnMap}
+                preset={preset}
+              />
+            )}
+          </div>
         ) : (
           <div className="flex-1 overflow-y-auto">
             <div className="max-w-6xl px-6 py-6">
@@ -257,9 +322,31 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
                 <h1 className="mt-1 text-[20px] font-semibold text-slate-900">{current.label}</h1>
               </header>
               {area === 'departments' && <DepartmentsArea model={model} showOnMap={showOnMap} />}
-              {area === 'workflows' && <WorkflowsArea model={model} showOnMap={showOnMap} canEdit={canEdit} onNew={() => setNewWorkflow(true)} onSimulate={() => setArea('simulations')} />}
+              {area === 'workflows' && (
+                <WorkflowsArea
+                  model={model}
+                  showOnMap={showOnMap}
+                  canEdit={canEdit && !showDemo}
+                  onNew={() => setNewWorkflow(true)}
+                  onSimulate={() => setArea('simulations')}
+                  onAutomate={(name) => {
+                    setPreset({ text: `How can we automate or improve "${name}"?`, nonce: Date.now() });
+                    setArea('map');
+                  }}
+                />
+              )}
               {area === 'agents' && <AgentsArea model={model} showOnMap={showOnMap} canEdit={canEdit} onStudio={(id) => setStudio({ id })} onTest={(id) => (setSimAgent(id), setArea('simulations'))} />}
-              {area === 'integrations' && <IntegrationsArea {...p4} />}
+              {area === 'integrations' && (
+                <div className="space-y-8">
+                  {!showDemo && <ToolsPanel store={store} companyName={companyName} />}
+                  <details className="group" open={showDemo}>
+                    <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">Advanced: your own APIs, MCP servers and agent endpoints</summary>
+                    <div className="mt-3">
+                      <IntegrationsArea {...p4} />
+                    </div>
+                  </details>
+                </div>
+              )}
               {area === 'intelligence' && <IntelligenceArea {...p4} />}
               {area === 'forecasting' && <ForecastingArea {...p4} />}
               {area === 'reports' && <ReportsArea {...p4} />}
@@ -296,6 +383,21 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
           }}
         />
       )}
+      {action && (
+        <ActionBuilder
+          model={model}
+          store={store}
+          companyName={companyName}
+          editId={action.editId}
+          ownerId={action.ownerId}
+          onClose={() => setAction(null)}
+          commit={async (ops, summary) => {
+            await commit(ops, summary);
+            log(summary);
+          }}
+          onPrompt={(text) => setPreset({ text, nonce: Date.now() })}
+        />
+      )}
       {newWorkflow && (
         <NewWorkflowDialog
           model={model}
@@ -329,33 +431,68 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo }) 
   );
 };
 
-function EmptyMap({ canEdit, companyName, onStart, onUpload, onDemo }: { canEdit: boolean; companyName: string; onStart: () => void; onUpload: () => void; onDemo: () => void }) {
-  return (
-    <div className="flex-1 grid place-items-center px-6">
-      <div className="max-w-lg text-center">
-        <Network className="mx-auto w-8 h-8 text-slate-400" />
-        <h1 className="mt-3 text-[18px] font-semibold text-slate-900">{canEdit ? `Map ${companyName}` : `${companyName} hasn't been mapped yet`}</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-          {canEdit
-            ? 'Lay out your departments, people, systems and workflows step by step, or upload documents and let Corprax propose them for you to check. Everything you type is confirmed; everything read from documents stays inferred until someone confirms it.'
-            : 'Ask an owner, administrator, manager or developer at your company to start the map. Meanwhile, explore the demo to see what it does.'}
-        </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {canEdit && (
-            <>
-              <button className={`${primaryBtn} inline-flex items-center gap-1.5`} onClick={onStart}>
-                <Sparkles className="w-3.5 h-3.5" /> Start mapping
-              </button>
-              <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={onUpload}>
-                <FileUp className="w-3.5 h-3.5" /> Upload documents
-              </button>
-            </>
-          )}
-          <button className={ghostBtn} onClick={onDemo}>
+// Prompt-first: the company says what it does, its teams, tools and processes in its own words (prefilled from
+// sign-up) and Corprax drafts the map in one go. Step-by-step and documents remain for those who prefer them
+function EmptyMap({ canEdit, companyName, about, onBuild, onSteps, onUpload, onDemo }: { canEdit: boolean; companyName: string; about?: string; onBuild: (text: string) => Promise<string | null>; onSteps: () => void; onUpload: () => void; onDemo: () => void }) {
+  const [text, setText] = useState(about ?? '');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  if (!canEdit)
+    return (
+      <div className="flex-1 grid place-items-center px-6">
+        <div className="max-w-lg text-center">
+          <Network className="mx-auto w-8 h-8 text-slate-400" />
+          <h1 className="mt-3 text-[18px] font-semibold text-slate-900">{companyName} hasn't been mapped yet</h1>
+          <p className="mt-2 text-[13px] text-slate-500">Ask an owner, administrator, manager or developer at your company to start the map.</p>
+          <button className={`${ghostBtn} mt-4`} onClick={onDemo}>
             Explore the demo company
           </button>
         </div>
       </div>
+    );
+  return (
+    <div className="flex-1 grid place-items-center px-6">
+      <form
+        className="w-full max-w-xl"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!text.trim()) return;
+          setBusy(true);
+          setNote('');
+          const msg = await onBuild(text);
+          setBusy(false);
+          if (msg) setNote(msg);
+        }}
+      >
+        <Network className="mx-auto w-8 h-8 text-slate-400" />
+        <h1 className="mt-3 text-center text-[18px] font-semibold text-slate-900">Tell Corprax about {companyName}</h1>
+        <p className="mt-1 text-center text-[13px] text-slate-500">Your teams, who does what, the tools you use and how work gets done. Corprax draws the map; you check it.</p>
+        <textarea
+          className="mt-4 w-full min-h-[9rem] px-3 py-2 rounded-xl border border-slate-300 bg-white text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="e.g. We're a 20-person accounting firm. Sales (2 people) bring in clients through HubSpot, Operations onboard them in monday.com, Finance sends invoices from Xero and chases late payers by email in Outlook…"
+          autoFocus
+        />
+        {note && <p className="mt-2 text-[12.5px] text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5">{note}</p>}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <button className={`${primaryBtn} h-9 inline-flex items-center gap-1.5`} disabled={busy || !text.trim()}>
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} {busy ? 'Drawing your map…' : 'Build my map'}
+          </button>
+          <button type="button" className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={onUpload}>
+            <FileUp className="w-3.5 h-3.5" /> Upload documents
+          </button>
+        </div>
+        <div className="mt-3 text-center text-[11.5px] text-slate-500">
+          <button type="button" className="hover:text-slate-800 underline-offset-2 hover:underline" onClick={onSteps}>
+            Set it up step by step
+          </button>
+          {' · '}
+          <button type="button" className="hover:text-slate-800 underline-offset-2 hover:underline" onClick={onDemo}>
+            Explore the demo
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -499,7 +636,7 @@ function DepartmentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap:
   );
 }
 
-function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate }: { model: CompanyModel; showOnMap: ShowOnMap; canEdit: boolean; onNew: () => void; onSimulate: () => void }) {
+function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate, onAutomate }: { model: CompanyModel; showOnMap: ShowOnMap; canEdit: boolean; onNew: () => void; onSimulate: () => void; onAutomate: (name: string) => void }) {
   const flows = model.nodes.filter((n) => n.kind === 'workflow');
   return (
     <>
@@ -538,6 +675,11 @@ function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate }: { model
                   <button className={linkBtn} onClick={() => showOnMap({ view: 'process', workflowId: w.id })}>
                     Open on map
                   </button>
+                  {canEdit && (
+                    <button className={linkBtn} onClick={() => onAutomate(w.name)}>
+                      Automate this
+                    </button>
+                  )}
                   {canEdit && (
                     <button className={linkBtn} onClick={() => showOnMap({ view: 'process', workflowId: w.id, focusId: w.id, edit: true })}>
                       Edit in builder

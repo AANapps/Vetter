@@ -14,6 +14,13 @@ Full plan, phases and rules: docs/company-model.md.
 - [ ] Phase 4: Data & integrations with server-side secrets; Agent Creation Studio; Intelligence; Forecasting; Reports
 - [ ] Phase 5: candidate job simulations generated from the map (isolated, temporary identity, expiry); external agent interfaces
 - [ ] Decide: should the Company Map replace the AI-chat company home once Phase 2 lands?
+- [x] Prompt-first map (2026-12-01): sign-up "Tell us about your company" box drafts the first map (free in beta); prompt bar on the map (build / change / automate / test / answer, "Looks right" + Undo); "Automate this" = planned proposal (keep person / automation / AI agent / agent + approval / remove) simulated against the current flow, new agents tested; Actions (Add action on a dept/person: send emails typed or from a sheet column, reply to emails, update a sheet, post a message, create a record, AI agent, something else) with a form the AI can fill and an email preview; menu cut to Map / Workflows / AI Agents / Connections / Settings + More tools
+- [x] One-click read-only connections via Nango (server/connectors.ts): Connect, Disconnect, access log, 90-day expiry, replay of real records (names in emails/phones/cards hidden) through a proposal's agents
+- [ ] Set NANGO_SECRET_KEY on Vercel and set up each tool in Nango under these ids: outlook, google-sheet, google-drive, monday, hubspot, zendesk, jira, slack, microsoft-teams, salesforce, notion, asana, airtable, xero, quickbooks, shopify (read-only scopes)
+- [ ] Untested live: map prompt, fill-action and Nango (sessions, ownership check, proxy recipes) have not been run against the real AI or a real Nango account
+- [ ] Actions don't run live yet: sending emails / writing rows needs write scopes, approval per action, an audit trail and a kill switch (next step after read-only replay); shadow mode after that
+- [ ] Gmail: held until Google's restricted-scope review + CASA assessment; Google Sheets "all files" needs the sensitive-scope review (the file-picker route avoids it)
+- [ ] Before connecting real customer data: data processing agreement and legal pages updated for connected tools
 
 ## The 15 target roles (user, 2026-11-26; analysed, not started)
 Corprax is built for: Software Developer, Data Analyst, Cybersecurity Analyst, IT Support Specialist, Systems Analyst, Business Analyst, AI/ML Engineer, Cloud Engineer, UX/UI Designer, Project Manager, Financial Analyst, Accountant, Digital Marketing Specialist, Network Engineer, QA Engineer / Tester.

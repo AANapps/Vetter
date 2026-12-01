@@ -93,16 +93,16 @@ export function toReview(model: CompanyModel, x: Extraction): { entities: Review
 export function resolveEnd(model: CompanyModel, entities: ReviewEntity[], newIds: Record<string, string>, end: string): string | undefined {
   const e = entities.find((x) => x.ref === end);
   if (e) return e.existingId ?? (e.include ? newIds[e.ref] : undefined);
-  return findByName(model, end)?.id;
+  return model.nodes.find((n) => n.id === end)?.id ?? findByName(model, end)?.id;
 }
 
-export function reviewToOps(model: CompanyModel, entities: ReviewEntity[], links: ReviewLink[], fileName: string, actor: Actor): ChangeOp[] {
+export function reviewToOps(model: CompanyModel, entities: ReviewEntity[], links: ReviewLink[], fileName: string, actor: Actor, from: 'document' | 'prompt' = 'document'): ChangeOp[] {
   const ops: ChangeOp[] = [];
   const newIds: Record<string, string> = {};
   const made: CompanyNode[] = [];
   const source = (confidence: number, evidence: string) => ({
     verification: 'inferred' as const,
-    provenance: { kind: 'document' as const, label: fileName, confidence, evidence: evidence || undefined },
+    provenance: { kind: from, label: fileName, confidence, evidence: evidence || undefined },
   });
   const toAdd = entities.filter((e) => e.include && !e.existingId);
   // Departments and workflows first, so members can point at them

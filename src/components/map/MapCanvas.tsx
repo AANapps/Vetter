@@ -95,6 +95,8 @@ export interface MapEditing {
   saveLayout: (key: string, positions: Positions) => Promise<void>;
   commit: (ops: ChangeOp[], summary?: string) => Promise<void>;
   revert: (change: ChangeSet) => Promise<void>;
+  // Opens the action builder for a department/team/role/person, or to edit an action
+  onAction?: (o: { ownerId?: string; editId?: string }) => void;
 }
 
 interface Props {
@@ -401,6 +403,11 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           onDelete: () => setForm({ type: 'delete', id: selection!.id, target: selection!.type }),
           onVerify: (v: Verification) =>
             tryTo(() => save(verifyOps(model, [selection!.id], v, ed.actor), `${v === 'confirmed' ? 'Confirmed' : 'Marked outdated'} ${selectedNode ? `"${selectedNode.name}"` : 'a link'}`)),
+          ...(ed.onAction && selectedNode && ['department', 'team', 'role', 'employee'].includes(selectedNode.kind)
+            ? { onAction: () => ed.onAction!({ ownerId: selectedNode.id }), actionLabel: 'Add action' }
+            : ed.onAction && selectedNode?.metadata.Action
+              ? { onAction: () => ed.onAction!({ editId: selectedNode.id }), actionLabel: 'Edit action' }
+              : {}),
         }
       : undefined;
 

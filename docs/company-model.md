@@ -142,6 +142,19 @@ until then a tested agent can be exported to run on the company's own platform.
 No fake AI outputs, scores, integrations or connections; demo data always labelled; inferred facts need a person to
 confirm them; permissions enforced on the server; every change auditable; restrained, professional look.
 
+### Prompt-first map, actions and one-click connections (built 2026-12-01)
+The user asked for the map to run mainly on prompts, with as little typing and box-ticking as possible.
+- **Sign-up**: companies can describe themselves (teams, tools, how work gets done). The empty map is prefilled with it, and one click ("Build my map") drafts the map (`/api/map-build`, free in beta, rate-limited). Step-by-step and documents remain as options.
+- **Prompt bar** on the map (`src/components/map/PromptBar.tsx`, `src/lib/mapAgent.ts`, `server/mapAgent.ts`, `/api/map-agent`, company credit). One message does one of: build, change, automate, test or answer. It asks one question only when it can't act. What it adds is marked inferred (provenance `prompt`). "Looks right" confirms it; Undo reverts it. The tools named get Connect buttons.
+- **Automate this** (also on each workflow in Workflows): every step gets one of: keep a person, automation (fixed rules, no AI), AI agent, agent + person approves, or remove. Corprax turns that into a planned copy of the workflow; the live one is untouched. New agents are drafts in the Agent Studio. The copy is simulated against the current flow; the agents can be tested on starter cases or replayed on real records from a connected tool.
+- **Actions** (`src/lib/actions.ts`, `ActionBuilder.tsx`): Add action on a department, team, role or person (from the inspector or the prompt bar's + Action). Choose one of: send emails, reply to emails, update a spreadsheet, post a message, create a record, AI agent, or something else (handed to the prompt). Then fill a short form, or type and the AI fills it (`/api/fill-action`, Haiku). Email recipients can be typed or taken from a sheet column, sent one by one or as one email. Templates use `{{Column}}`. A preview shows each email. On the map an action is an Integration node (status planned), owned by the person or team, linked to its tool. It doesn't run live yet: that needs write access.
+- **Connections** (`server/connectors.ts`, `src/lib/connectors.ts`, `ToolsPanel.tsx`) go through Nango (`NANGO_SECRET_KEY`), stored in `companies/{id}/mapTools`:
+  - Read-only, using fixed read recipes: HubSpot tickets, Zendesk tickets, monday items, Outlook emails, Google Sheet rows, Jira issues.
+  - Emails, phone numbers and card numbers are hidden on the server before anything leaves it.
+  - Each connection shows an access log. Disconnect deletes the token at Nango. Connections unused for 90 days are disconnected.
+  - Gmail is held until Google's review.
+- **Menu**: Map, Workflows, AI Agents, Connections, Settings. The rest is under "More tools".
+
 ## Where the code is
 
 - `src/lib/companyModel.ts`: the canonical model. 18 node kinds in 6 classes (org, human, agent, process, system,

@@ -32,6 +32,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   const [companyName, setCompanyName] = useState('');
   const [website, setWebsite] = useState('');
   const [noWorkEmail, setNoWorkEmail] = useState(false);
+  const [about, setAbout] = useState('');
   const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -71,7 +72,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
           name,
           email,
           password,
-          ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: noWorkEmail || freeEmail, ...(sector && { sector }) } }),
+          ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: noWorkEmail || freeEmail, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
         });
         if (role === 'candidate' && jobWanted) rememberSignUpRole(jobWanted);
         onClose();
@@ -95,7 +96,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
         await createAccount(user, {
           role,
           name: name.trim() || user.displayName || user.email!.split('@')[0],
-          ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: isFreeEmail(user.email ?? ''), ...(sector && { sector }) } }),
+          ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: isFreeEmail(user.email ?? ''), ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
         });
         if (role === 'candidate' && jobWanted) rememberSignUpRole(jobWanted);
         if (role === 'candidate' && !jobWanted) {
@@ -323,6 +324,19 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                 <p className="text-[11px] text-slate-500 mt-1">Your jobs are listed under it for candidates. You can change it later, and for each job.</p>
               </div>
 )}
+              <div>
+                <label htmlFor="auth-about" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tell us about your company <span className="font-normal text-slate-500">(optional)</span>
+                </label>
+                <textarea
+                  id="auth-about"
+                  rows={3}
+                  value={about}
+                  onChange={(e) => setAbout(e.target.value)}
+                  placeholder="Your teams, the tools you use (e.g. Outlook, monday.com, HubSpot) and how work gets done. Corprax drafts your company map from this."
+                  className={`${inputClass} h-auto py-2`}
+                />
+              </div>
               {freeEmail && (
                 <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
                   <input type="checkbox" checked={noWorkEmail} onChange={(e) => setNoWorkEmail(e.target.checked)} className="mt-0.5 accent-indigo-600" />

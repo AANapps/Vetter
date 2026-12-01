@@ -1,7 +1,7 @@
 // The right-hand inspector: everything the model knows about the selected node or relationship. Sections with no data
 // say so and say what will fill them; nothing here is estimated or made up.
 import React from 'react';
-import { ArrowRight, Check, CircleAlert, History, Info, Lock, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert, History, Info, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   CONNECTION_LABELS,
   EDGE_KINDS,
@@ -31,6 +31,9 @@ export interface InspectorActions {
   onEdit: () => void;
   onDelete: () => void;
   onVerify: (v: Verification) => void;
+  // "Add action" on a department, team, role or person; "Edit action" on an action (src/lib/actions.ts)
+  onAction?: () => void;
+  actionLabel?: string;
 }
 
 interface Props {
@@ -403,6 +406,11 @@ export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose
           {model.demo && <div className="mt-1 text-[10.5px] text-amber-700">Demo data · fictional</div>}
           {actions?.canEdit && (
             <div className="mt-2 flex flex-wrap gap-1.5">
+              {actions.onAction && (
+                <button onClick={actions.onAction} className="inline-flex items-center gap-1 h-6 px-2 rounded bg-indigo-600 text-[11px] text-white hover:bg-indigo-700">
+                  <Plus className="w-3 h-3" /> {actions.actionLabel}
+                </button>
+              )}
               <button onClick={actions.onEdit} className="inline-flex items-center gap-1 h-6 px-2 rounded border border-slate-200 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-100">
                 <Pencil className="w-3 h-3" /> Edit
               </button>

@@ -61,7 +61,7 @@ export interface MapStore {
   removeDoc(c: MapCollection, id: string): Promise<void>;
 }
 
-export type MapCollection = 'mapScenarios' | 'mapRuns' | 'mapSuites' | 'mapForecasts' | 'mapReports' | 'mapConnections';
+export type MapCollection = 'mapScenarios' | 'mapRuns' | 'mapSuites' | 'mapForecasts' | 'mapReports' | 'mapConnections' | 'mapTools';
 
 // For the browser-only and demo stores: the same collections kept in memory (and, for the local map, in this browser)
 function memoryCollections(persistKey?: string) {

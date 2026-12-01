@@ -21,6 +21,9 @@ export interface CompanySetup {
   noWorkEmail: boolean;
   // The sector it hires in
   sector?: SectorId;
+  // What the company does, its teams, tools and processes, in its own words: its first Company Map is drafted from
+  // this (prompt-first, 2026-12-01). Kept on the person's own account, which only they and the company owner can read
+  about?: string;
 }
 
 /**
