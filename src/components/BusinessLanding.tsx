@@ -186,10 +186,9 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <span />
           <span />
         </div>
-        <AppNetwork />
         {top}
         {/* Two products, one switch: Work first (projects, agents and the map), then Hire (job simulations) */}
-        <div className="relative flex justify-center pt-40 sm:pt-48 px-4">
+        <div className="relative flex justify-center pt-6 px-4">
           <div role="tablist" aria-label="Corprax products" className="grid grid-cols-2 p-1 rounded-2xl bg-white/80 backdrop-blur border border-slate-200 shadow-sm">
             {(
               [
@@ -259,7 +258,12 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </motion.div>
         </section>
         ) : (
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-20 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
+        <>
+        {/* Work only: workflows running, nodes and edges, fading into the hero */}
+        <div className="relative h-56 sm:h-72 lg:h-80 mt-4 -mb-6">
+          <AppNetwork />
+        </div>
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-2 sm:pt-4 pb-20 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
           <div className="text-center lg:text-left">
             <Reveal y={10}>
               <span className="ai-chip">
@@ -295,6 +299,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             <WorkChatDemo />
           </Reveal>
         </section>
+        </>
         )}
       </div>
 

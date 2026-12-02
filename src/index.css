@@ -1077,3 +1077,10 @@ html.dark .corprax-map {
   --map-card: #121a2b; --map-card-heading: #151f33; --map-card-border: #273246; --map-card-focus: #45526b; --map-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   --map-label-text: #aab3c1;
 }
+
+/* Work tab's workflow network (src/components/AppNetwork.tsx): dashes flowing along edges, round nodes pinging */
+.an-flow { animation: an-flow 1.4s linear infinite; }
+@keyframes an-flow { to { stroke-dashoffset: -24; } }
+.an-ping { transform-box: fill-box; transform-origin: center; animation: an-ping 3s ease-out infinite; }
+@keyframes an-ping { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(1.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .an-flow, .an-ping { animation: none; } }
