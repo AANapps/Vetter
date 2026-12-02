@@ -212,7 +212,7 @@ export const ProjectsPage: React.FC<{
             {naming === null ? (
               <button onClick={() => setNaming('')} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900">
                 <Plus className="w-4 h-4" />
-                New project
+                New workspace
               </button>
             ) : (
               <form
@@ -227,8 +227,8 @@ export const ProjectsPage: React.FC<{
                   value={naming}
                   onChange={(e) => setNaming(e.target.value)}
                   onKeyDown={(e) => e.key === 'Escape' && setNaming(null)}
-                  placeholder="Project name"
-                  aria-label="Project name"
+                  placeholder="Workspace name"
+                  aria-label="Workspace name"
                   className="flex-1 min-w-0 h-9 px-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
                 <button type="button" onClick={() => setNaming(null)} aria-label="Cancel" className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
