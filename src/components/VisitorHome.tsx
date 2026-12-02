@@ -35,7 +35,7 @@ const AudienceSwitch: React.FC<{ audience: HomeAudience; onChange: (a: HomeAudie
       {(
         [
           ['candidates', 'Looking for work'],
-          ['business', 'Hiring'],
+          ['business', 'For companies'],
         ] as const
       ).map(([id, label]) => (
         <button

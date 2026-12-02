@@ -154,7 +154,7 @@ const jobIdFromUrl = () => {
   return jobIdFromPath(window.location.pathname) ?? idFromHash('jobs');
 };
 
-const SITE_TITLE = 'Corprax - Skills-Based Hiring';
+const SITE_TITLE = 'Corprax - Company Map, AI Agent Testing and Skills-Based Hiring';
 
 // A company's link to a test carries ?ref=<business id>, like an affiliate link
 const refFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ref');

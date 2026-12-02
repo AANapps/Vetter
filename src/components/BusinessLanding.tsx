@@ -2,7 +2,15 @@ import React, { useEffect, useRef } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Bot,
   Briefcase,
+  Cable,
+  GraduationCap,
+  LineChart,
+  MessageSquareText,
+  Network,
+  PlayCircle,
+  Wand2,
   CheckCircle2,
   ChevronDown,
   ClipboardCheck,
@@ -22,6 +30,7 @@ import { RankDisc } from './RankDisc';
 import { PricingSection } from './PricingSection';
 import { Reveal, ScrollLine, WordsIn, motion, useParallax } from './Motion';
 import { AiTestWriterDemo, SkillsMarquee } from './AiDemos';
+import { AgentWorkflowDemo, CompanyTreeDemo } from './MapPreview';
 
 // An illustration of a job's leaderboard on the hero; the names are made up and it's labelled as an example
 const EXAMPLE_RANKING = [
@@ -50,6 +59,40 @@ const AI_DOES = [
   },
 ];
 
+// What Corprax does for a company beyond hiring: the Company Map and what runs on it (docs/company-model.md)
+const OPERATE = [
+  {
+    icon: MessageSquareText,
+    title: 'Map it from a prompt',
+    text: 'Describe your teams, tools and how work gets done, or upload documents. Corprax drafts the map; what it adds is marked inferred until someone confirms it.',
+  },
+  {
+    icon: Wand2,
+    title: 'Automate this',
+    text: 'For each step choose: keep a person, fixed rules, an AI agent, or an agent with a person approving. Corprax plans a copy; your live workflow is untouched.',
+  },
+  {
+    icon: Bot,
+    title: 'Test any AI agent',
+    text: 'Run Claude, OpenAI, your own endpoint or an MCP server on your own workflows in a sandbox. Scored on accuracy, policy, escalation, security and cost.',
+  },
+  {
+    icon: PlayCircle,
+    title: 'Simulate workflows',
+    text: 'Run a process with practice data, branches, approvals and failures. Compare today’s process with a proposed one, side by side.',
+  },
+  {
+    icon: Cable,
+    title: 'Connect your tools',
+    text: 'One-click, read-only connections to HubSpot, Zendesk, monday, Outlook, Google Sheets and Jira. Emails, phone and card numbers are hidden before data leaves the server.',
+  },
+  {
+    icon: LineChart,
+    title: 'Ask, forecast, report',
+    text: 'Ask questions of your map, find bottlenecks and automation opportunities, forecast cost and capacity, and get reports that link every conclusion to its evidence.',
+  },
+];
+
 const STEPS = [
   {
     icon: Briefcase,
@@ -75,14 +118,24 @@ const FEATURES = [
     text: 'Simulations put candidates in a working spreadsheet or SQL workbench with a brief, like their first week in the job.',
   },
   {
-    icon: Sparkles,
-    title: 'Fair, consistent marking',
-    text: 'Code, SQL and short answers are checked automatically, then reviewed by AI for partial credit. Typos don’t cost marks.',
-  },
-  {
     icon: Users,
     title: 'A pool of tested people',
     text: 'Candidates keep their scores. Search people who have already proved the skills you need.',
+  },
+  {
+    icon: Bot,
+    title: 'AI skills, scored apart',
+    text: 'Job simulations can include AI agents and assistants. Corprax scores how people use, check and supervise AI, kept separate from the job score.',
+  },
+  {
+    icon: Network,
+    title: 'Built from your workflows',
+    text: 'Turn a mapped workflow into a job assessment with practice data, so candidates do your real steps without touching anything live.',
+  },
+  {
+    icon: GraduationCap,
+    title: 'Train the team you have',
+    text: 'Coach-led training in the apps of the job, plus tutor-led sessions your team can book.',
   },
   {
     icon: Globe,
@@ -111,6 +164,18 @@ const INTEGRITY_SCALE = [
 ];
 
 const FAQ = [
+  {
+    q: 'What is the Company Map?',
+    a: 'A live model of your company: departments, people, AI agents, workflows, systems and data, and how they connect. You build it from a short description, documents or one-click connections, then automate, simulate, test agents and hire on top of it.',
+  },
+  {
+    q: 'Can Corprax change our live systems?',
+    a: 'No. Connections are read-only, simulations and agent tests run in a sandbox, and automation plans are copies until you approve them. Nothing is sent to your tools.',
+  },
+  {
+    q: 'Which AI agents can we test?',
+    a: 'Claude and OpenAI models, your own agent behind an https endpoint, or an MCP server. Each runs on the same cases from your workflows, so you can compare them fairly.',
+  },
   {
     q: 'When should candidates take the test?',
     a: 'At the start. Every applicant takes the job’s tests before their application reaches you, so you only read applications that come with a score, and you can interview the best people first.',
@@ -158,6 +223,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   const { ref: heroRef, y: heroY } = useParallax(-60);
   const stepsRef = useRef<HTMLOListElement>(null);
   const startFree = () => onJoin('Create a company account to post your first job. It’s free.');
+  const startMap = () => onJoin('Create a company account and describe your company. Corprax drafts your map from it.');
   const seePricing = () => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
   // Old #/pricing links open here at the plans
   useEffect(() => {
@@ -189,30 +255,30 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
                 <span className="ai-chip-dot">
                   <Sparkles className="w-3 h-3" />
                 </span>
-                AI-written, AI-marked hiring tests
+                Company Map · AI agent testing · skills-based hiring
               </span>
             </Reveal>
             <h1 className="mt-6 text-[2.6rem] sm:text-7xl font-semibold tracking-tighter text-slate-900 leading-[0.98]">
-              <WordsIn text={'Hire on skills,\nnot CVs'} highlight={['skills,']} delay={0.1} />
+              <WordsIn text={'Run your company\non one map'} highlight={['one', 'map']} delay={0.1} />
             </h1>
             <Reveal delay={0.45}>
               <p className="mt-6 text-lg text-slate-600 max-w-xl mx-auto lg:mx-0">
-                Paste a job description. Corprax’s AI writes a test and a 15-minute job simulation for it, marks every answer, and ranks
-                everyone by what they can actually do.
+                Describe your company and Corprax drafts a live map of your people, AI agents, workflows and systems. Then automate steps, test AI
+                agents safely in a sandbox, and hire people on simulations of the real work.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
                 <button
-                  onClick={startFree}
+                  onClick={startMap}
                   className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium"
                 >
-                  Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  Build your map free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
                 <button onClick={seePricing} className="px-6 py-3 rounded-full bg-white text-sm font-medium text-slate-800">
                   See pricing
                 </button>
               </div>
               <ul className="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-slate-500">
-                {['No card needed', 'Set up in minutes', 'Free for candidates'].map((t) => (
+                {['No card needed', 'Map building free in beta', 'Read-only connections'].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-slate-900" /> {t}
                   </li>
@@ -222,11 +288,89 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </div>
           <motion.div ref={heroRef} style={{ y: heroY }}>
             <Reveal delay={0.3} y={40}>
-              <AiTestWriterDemo />
+              <CompanyTreeDemo />
             </Reveal>
           </motion.div>
         </section>
       </div>
+
+      {/* Operations: what runs on the map */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+        <Reveal className="max-w-2xl">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Operations</p>
+          <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
+            One model of how <span className="ai-text">your company works</span>
+          </h2>
+          <p className="mt-3 text-slate-600">
+            People, AI agents, workflows, systems and data in one place, kept apart by type. Every change is audited, can be undone, and is limited by
+            each person’s role.
+          </p>
+        </Reveal>
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {OPERATE.map((f, i) => {
+            const Icon = f.icon;
+            return (
+              <Reveal key={f.title} delay={(i % 3) * 0.08} className="h-full">
+                <div className="h-full rounded-2xl bg-white border border-slate-200 p-6">
+                  <Icon className="w-5 h-5 text-slate-900" />
+                  <h3 className="mt-4 font-semibold tracking-tight text-slate-900">{f.title}</h3>
+                  <p className="mt-1.5 text-sm text-slate-600">{f.text}</p>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Agents: test before you trust, beside a workflow running */}
+      <section className="bg-slate-50/70 border-y border-slate-200/70">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-12 lg:grid-cols-2 items-center">
+          <Reveal>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">AI agents</p>
+            <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">Test before you trust</h2>
+            <p className="mt-3 text-slate-600">
+              Say what to automate in one line. Corprax plans who does each step, drafts the agents, and runs the whole workflow in a sandbox
+              against your current process.
+            </p>
+            <ul className="mt-6 space-y-3 text-sm text-slate-700">
+              {[
+                'Starter cases: routine, hand-over, missing data and planted instructions',
+                'Replay on real records from a connected tool, read-only',
+                'Every action, input and decision traced; nothing sent to live systems',
+                'Compare agents and versions side by side, labelled simulated',
+                'Agent Studio: instructions, tools, permissions, escalation, approval before use',
+              ].map((t) => (
+                <li key={t} className="flex gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+          <Reveal delay={0.15}>
+            <AgentWorkflowDemo />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Hiring: the pitch beside the AI turning a job description into a test */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-10 grid gap-12 lg:grid-cols-[1fr_1fr] items-center">
+        <Reveal>
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Hiring</p>
+          <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
+            Hire on skills, <span className="ai-text">not CVs</span>
+          </h2>
+          <p className="mt-3 text-slate-600">
+            Paste a job description, or pick a workflow from your map. Corprax writes a test and a job simulation for it, marks every answer, and
+            ranks everyone by what they can actually do, including how well they work with AI.
+          </p>
+          <button onClick={startFree} className="group mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium">
+            Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </Reveal>
+        <Reveal delay={0.15}>
+          <AiTestWriterDemo />
+        </Reveal>
+      </section>
 
       <Reveal className="pb-6">
         <SkillsMarquee />
@@ -336,7 +480,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 
       {/* Why Corprax */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, i) => {
             const Icon = f.icon;
             return (
@@ -556,16 +700,16 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             <span />
           </div>
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02]">
-            Bring <span className="ai-text">one open role</span>
+            Start with <span className="ai-text">one sentence</span>
           </h2>
           <p className="mt-4 text-slate-300 max-w-xl mx-auto">
-            Paste its job description, see the test Corprax would set, and send it to your applicants. Your first job is free.
+            Describe your company and see your map, or paste one job description and see the test Corprax would set. Your first job is free.
           </p>
           <button
             onClick={startFree}
             className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-900 text-sm font-medium"
           >
-            Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            Get started free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
           <p className="mt-3 text-xs text-slate-400">No card needed · Free for candidates</p>
         </div>
