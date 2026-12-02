@@ -4,7 +4,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Lightbulb } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -17,6 +17,8 @@ export type AppTab =
   | 'upskill'
   | 'business-home'
   | 'business-map'
+  | 'business-agents'
+  | 'business-insights'
   | 'business-jobs'
   | 'business-tests'
   | 'business-candidates'
@@ -41,18 +43,20 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
     { id: 'ranked', label: 'Ranked', icon: Trophy },
     { id: 'profile', label: 'Profile', icon: UserRound },
   ],
-  // The first is the AI chat (Create with AI); then two groups kept apart: hiring (jobs, candidates and the tests they
-  // take) and the company's own people (the team, training). Projects & CRM is a mode of its own (Work), opened from
-  // the name menu in a new tab (STAFF_WORK_TAB)
+  // One idea (user, 2026-12-02): hire the right person or agent. Hire comes first and companies land on Jobs; then
+  // Agentic AI (build, test and run agents); then the Company (the map of how work flows, the team, insights). Tests
+  // are the same simulations for people and agents (docs/architecture.md "Company menu"). business-home is the AI
+  // chat, opened by "Create with AI", not listed. Projects & CRM is Work mode, from the name menu (STAFF_WORK_TAB)
   recruiter: [
-    { id: 'business-home', label: 'Home', icon: House },
-    // The company's operating model: an interactive map of people, AI agents, workflows and systems (src/components/map)
-    { id: 'business-map', label: 'Company Map', icon: Network, group: 'Operations' },
-    { id: 'business-jobs', label: 'Jobs', icon: Briefcase, group: 'Hiring' },
-    { id: 'business-candidates', label: 'Candidates', icon: Users, group: 'Hiring' },
-    { id: 'business-tests', label: 'Tests', icon: ClipboardCheck, group: 'Hiring' },
-    { id: 'business-team', label: 'Team', icon: UsersRound, group: 'Your team' },
-    { id: 'business-training', label: 'Training', icon: GraduationCap, group: 'Your team' },
+    { id: 'business-jobs', label: 'Jobs', icon: Briefcase, group: 'Hire' },
+    { id: 'business-home', label: 'Create with AI', icon: House },
+    { id: 'business-candidates', label: 'Candidates', icon: Users, group: 'Hire' },
+    { id: 'business-tests', label: 'Tests', icon: ClipboardCheck, group: 'Hire' },
+    { id: 'business-agents', label: 'AI agents', icon: Bot, group: 'Agentic AI' },
+    { id: 'business-map', label: 'Company Map', icon: Network, group: 'Company' },
+    { id: 'business-team', label: 'Team', icon: UsersRound, group: 'Company' },
+    { id: 'business-training', label: 'Training', icon: GraduationCap, group: 'Company' },
+    { id: 'business-insights', label: 'Insights', icon: Lightbulb, group: 'Company' },
   ],
 };
 
@@ -193,7 +197,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mode</div>
                     {(
                       [
-                        { id: 'hiring', label: 'Hiring', blurb: 'Jobs, candidates, tests and your team', icon: Briefcase, active: !staffWork },
+                        { id: 'hiring', label: 'Hire', blurb: 'Hiring, AI agents and your company', icon: Briefcase, active: !staffWork },
                         { id: 'work', label: 'Work', blurb: 'Projects and CRM, in a new tab', icon: FolderKanban, active: staffWork },
                       ] as const
                     ).map((m) => (
@@ -205,7 +209,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                           setIsMeOpen(false);
                           if (m.active) return;
                           if (m.id === 'work') window.open('/business/projects/', '_blank', 'noopener');
-                          else onTabChange('business-home');
+                          else onTabChange('business-jobs');
                         }}
                         className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left border ${m.active ? 'border-indigo-300 bg-indigo-50' : 'border-transparent hover:bg-slate-100'}`}
                       >
@@ -702,8 +706,9 @@ const StaffNav: React.FC<{
     };
   }, [drawerOpen]);
 
-  // Home is the chat; the rest are the company's pages, then the shared ones
-  const pages = tabs.filter((t) => t.id !== tabs[0].id);
+  // The first is home (Jobs; Work mode's only page); the AI chat is opened by "Create with AI", not listed
+  const chatTab = tabs.find((t) => t.id === 'business-home')?.id ?? tabs[0].id;
+  const pages = tabs.filter((t) => t.id !== 'business-home');
   const extra: { id: AppTab; label: string; icon: TabIcon }[] = [{ id: 'guides', label: 'How-to guides', icon: BookOpen }];
   const item = (t: { id: AppTab; label: string; icon: TabIcon }, collapsed = false) => {
     const Icon = t.icon;
@@ -746,7 +751,7 @@ const StaffNav: React.FC<{
             <button
               onClick={() => {
                 onNewChat?.();
-                go(tabs[0].id);
+                go(chatTab);
               }}
               aria-label="Create with AI"
               title="Create with AI"
@@ -763,7 +768,7 @@ const StaffNav: React.FC<{
             <button
               onClick={() => {
                 onNewChat?.();
-                go(tabs[0].id);
+                go(chatTab);
               }}
               className="w-full h-10 flex items-center justify-center gap-2 px-3 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 shadow-sm whitespace-nowrap"
             >
@@ -844,7 +849,7 @@ const StaffNav: React.FC<{
         <button
           onClick={() => {
             onNewChat?.();
-            go(tabs[0].id);
+            go(chatTab);
           }}
           className="create-border px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:text-slate-900"
         >

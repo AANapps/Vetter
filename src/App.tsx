@@ -154,7 +154,7 @@ const jobIdFromUrl = () => {
   return jobIdFromPath(window.location.pathname) ?? idFromHash('jobs');
 };
 
-const SITE_TITLE = 'Corprax - Company Map, AI Agent Testing and Skills-Based Hiring';
+const SITE_TITLE = 'Corprax - Hire the Right Person or AI Agent';
 
 // A company's link to a test carries ?ref=<business id>, like an affiliate link
 const refFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ref');
@@ -172,6 +172,8 @@ const TAB_PATHS: Record<AppTab, string> = {
   upskill: '/upskill/',
   'business-home': '/business/',
   'business-map': '/business/map/',
+  'business-agents': '/business/agents/',
+  'business-insights': '/business/insights/',
   'business-jobs': '/business/jobs/',
   'business-tests': '/business/tests/',
   'business-candidates': '/business/candidates/',
@@ -197,7 +199,7 @@ const businessCandidateIdFromPath = () => {
 // The pages each side has; companies is on both
 const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   candidate: ['home', 'tests', 'jobs', 'work', 'ranked', 'learn', 'upskill', 'profile', 'companies', 'guides'],
-  staff: ['business-home', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-projects', 'business-training', 'business-team', 'companies', 'guides'],
+  staff: ['business-jobs', 'business-home', 'business-map', 'business-agents', 'business-insights', 'business-tests', 'business-candidates', 'business-projects', 'business-training', 'business-team', 'companies', 'guides'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 
@@ -1791,7 +1793,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const detailPage = testPageTest;
   // The company home: a chat that fills the window (src/components/BusinessHome.tsx)
   // Pages that fill the window, with no room below and no footer: the company home chat and the Company Map
-  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map');
+  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-insights');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
   const candidateNotifications = notifications
@@ -2467,11 +2469,19 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             />
           )}
 
-          {!detailPage && currentTab === 'business-map' && canViewCompanyMap(activeRole) && (
+          {/* Map, AI agents and Insights are the same operating environment, opened at a different area */}
+          {!detailPage && (currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-insights') && canViewCompanyMap(activeRole) && (
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
               <React.Suspense fallback={<div className="h-full grid place-items-center bg-[#0a0d14] text-sm text-slate-400">Loading the Company Map…</div>}>
-                <CompanyMapPage source={mapSource} colleagues={mapColleagues} onGoTo={goToTab} about={account?.companySetup?.about} />
+                <CompanyMapPage
+                  key={currentTab}
+                  initialArea={currentTab === 'business-agents' ? 'agents' : currentTab === 'business-insights' ? 'intelligence' : 'map'}
+                  source={mapSource}
+                  colleagues={mapColleagues}
+                  onGoTo={goToTab}
+                  about={account?.companySetup?.about}
+                />
               </React.Suspense>
             </div>
           )}

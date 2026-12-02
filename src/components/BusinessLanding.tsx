@@ -255,30 +255,30 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
                 <span className="ai-chip-dot">
                   <Sparkles className="w-3 h-3" />
                 </span>
-                Company Map · AI agent testing · skills-based hiring
+                Hire people and AI agents on real work
               </span>
             </Reveal>
             <h1 className="mt-6 text-[2.6rem] sm:text-7xl font-semibold tracking-tighter text-slate-900 leading-[0.98]">
-              <WordsIn text={'Run your company\non one map'} highlight={['one', 'map']} delay={0.1} />
+              <WordsIn text={'Hire the right\nperson or agent'} highlight={['person', 'agent']} delay={0.1} />
             </h1>
             <Reveal delay={0.45}>
               <p className="mt-6 text-lg text-slate-600 max-w-xl mx-auto lg:mx-0">
-                Describe your company and Corprax drafts a live map of your people, AI agents, workflows and systems. Then automate steps, test AI
-                agents safely in a sandbox, and hire people on simulations of the real work.
+                Corprax tests people and AI agents on simulations of your real work, so each job goes to whoever does it best. Then run your
+                agents, and see how your whole company works on one map.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
                 <button
-                  onClick={startMap}
+                  onClick={startFree}
                   className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium"
                 >
-                  Build your map free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
                 <button onClick={seePricing} className="px-6 py-3 rounded-full bg-white text-sm font-medium text-slate-800">
                   See pricing
                 </button>
               </div>
               <ul className="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-slate-500">
-                {['No card needed', 'Map building free in beta', 'Read-only connections'].map((t) => (
+                {['No card needed', 'First job free', 'Free for candidates'].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-slate-900" /> {t}
                   </li>
@@ -288,49 +288,25 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </div>
           <motion.div ref={heroRef} style={{ y: heroY }}>
             <Reveal delay={0.3} y={40}>
-              <CompanyTreeDemo />
+              <AiTestWriterDemo />
             </Reveal>
           </motion.div>
         </section>
       </div>
 
-      {/* Operations: what runs on the map */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
-        <Reveal className="max-w-2xl">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Operations</p>
-          <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
-            One model of how <span className="ai-text">your company works</span>
-          </h2>
-          <p className="mt-3 text-slate-600">
-            People, AI agents, workflows, systems and data in one place, kept apart by type. Every change is audited, can be undone, and is limited by
-            each person’s role.
-          </p>
-        </Reveal>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {OPERATE.map((f, i) => {
-            const Icon = f.icon;
-            return (
-              <Reveal key={f.title} delay={(i % 3) * 0.08} className="h-full">
-                <div className="h-full rounded-2xl bg-white border border-slate-200 p-6">
-                  <Icon className="w-5 h-5 text-slate-900" />
-                  <h3 className="mt-4 font-semibold tracking-tight text-slate-900">{f.title}</h3>
-                  <p className="mt-1.5 text-sm text-slate-600">{f.text}</p>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
+      <Reveal className="pb-6">
+        <SkillsMarquee />
+      </Reveal>
 
       {/* Agents: test before you trust, beside a workflow running */}
       <section className="bg-slate-50/70 border-y border-slate-200/70">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-12 lg:grid-cols-2 items-center">
           <Reveal>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">AI agents</p>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Agentic AI</p>
             <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">Test before you trust</h2>
             <p className="mt-3 text-slate-600">
-              Say what to automate in one line. Corprax plans who does each step, drafts the agents, and runs the whole workflow in a sandbox
-              against your current process.
+              Agents are tested like candidates. Say what to automate in one line: Corprax plans who does each step, drafts the agents, and runs
+              the whole workflow in a sandbox against your current process before anything goes live.
             </p>
             <ul className="mt-6 space-y-3 text-sm text-slate-700">
               {[
@@ -352,29 +328,41 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
         </div>
       </section>
 
-      {/* Hiring: the pitch beside the AI turning a job description into a test */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-10 grid gap-12 lg:grid-cols-[1fr_1fr] items-center">
-        <Reveal>
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Hiring</p>
+      {/* Company Map: what runs on it, after hiring and agents */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+        <div className="grid gap-12 lg:grid-cols-2 items-center">
+        <Reveal className="max-w-2xl">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Company Map</p>
           <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
-            Hire on skills, <span className="ai-text">not CVs</span>
+            One model of how <span className="ai-text">your company works</span>
           </h2>
           <p className="mt-3 text-slate-600">
-            Paste a job description, or pick a workflow from your map. Corprax writes a test and a job simulation for it, marks every answer, and
-            ranks everyone by what they can actually do, including how well they work with AI.
+            People, AI agents, workflows, systems and data in one place, kept apart by type. Every change is audited, can be undone, and is limited by
+            each person’s role.
           </p>
-          <button onClick={startFree} className="group mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium">
-            Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+          <button onClick={startMap} className="group mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-slate-200 text-slate-900 text-sm font-medium">
+            Build your map free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
         </Reveal>
         <Reveal delay={0.15}>
-          <AiTestWriterDemo />
+          <CompanyTreeDemo />
         </Reveal>
+        </div>
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {OPERATE.map((f, i) => {
+            const Icon = f.icon;
+            return (
+              <Reveal key={f.title} delay={(i % 3) * 0.08} className="h-full">
+                <div className="h-full rounded-2xl bg-white border border-slate-200 p-6">
+                  <Icon className="w-5 h-5 text-slate-900" />
+                  <h3 className="mt-4 font-semibold tracking-tight text-slate-900">{f.title}</h3>
+                  <p className="mt-1.5 text-sm text-slate-600">{f.text}</p>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
       </section>
-
-      <Reveal className="pb-6">
-        <SkillsMarquee />
-      </Reveal>
 
       {/* What it replaces */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
@@ -703,7 +691,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             Start with <span className="ai-text">one sentence</span>
           </h2>
           <p className="mt-4 text-slate-300 max-w-xl mx-auto">
-            Describe your company and see your map, or paste one job description and see the test Corprax would set. Your first job is free.
+            Paste one job description and see the test Corprax would set, or describe your company and see your map. Your first job is free.
           </p>
           <button
             onClick={startFree}

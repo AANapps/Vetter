@@ -74,7 +74,7 @@ export function AssessmentsArea({ model, store, source, showDemo, canEdit, onGoT
         Build a job simulation from one of your workflows. Candidates get a private link that expires; they work on a cleaned copy with practice data (no people's names, nothing live) and hand in once.
         People at your company review the answers. For Corprax's ready-made job simulations and tests, use{' '}
         <button className="text-indigo-700 hover:underline" onClick={() => onGoTo('business-jobs')}>
-          Hiring → Jobs
+          Hire → Jobs
         </button>
         .
       </p>

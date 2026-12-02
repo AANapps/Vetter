@@ -8,6 +8,19 @@ The user's brief for the core architecture, kept here as the standard every buil
 can do through realistic workplace simulations, and becomes a capability intelligence layer for humans and, later, AI
 systems.
 
+## How the product is organised (2026-12-02)
+
+One idea: **hire the right person or agent**. Both are judged by the same simulations of the company's real work.
+Agentic AI and the Company Map come after, as what a company does next.
+
+Company menu, in this order (src/components/Navigation.tsx `NAV_TABS.recruiter`):
+1. **Hire** (companies land on Jobs): Jobs, Candidates, Tests.
+2. **Agentic AI**: AI agents (build, test in the sandbox, run) at /business/agents/.
+3. **Company**: Company Map, Team, Training, Insights (/business/insights/).
+
+"Create with AI" (the home chat, /business/) sits above the menu. AI agents and Insights open the Company Map page at
+that area. The public company page follows the same order: hiring hero, then agents, then the map.
+
 ## The three systems (modular, reusable, connected)
 
 1. **Simulation Engine**: realistic work. Generates scenarios, data and tasks from a job description; simulated tools

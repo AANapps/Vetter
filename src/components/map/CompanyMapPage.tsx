@@ -44,7 +44,7 @@ import { ActionBuilder } from './ActionBuilder';
 import { ToolsPanel } from './ToolsPanel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
 
-type Area = 'map' | 'departments' | 'workflows' | 'agents' | 'simulations' | 'assessments' | 'integrations' | 'intelligence' | 'forecasting' | 'reports' | 'settings';
+export type Area = 'map' | 'departments' | 'workflows' | 'agents' | 'simulations' | 'assessments' | 'integrations' | 'intelligence' | 'forecasting' | 'reports' | 'settings';
 
 // Kept short (user, 2026-12-01: the map was too complicated): the map, its workflows and agents, connections and
 // settings; everything else sits under "More tools"
@@ -77,7 +77,7 @@ const PLANNED: Partial<Record<Area | `_${string}`, { what: string[]; today?: { l
       'Job simulations built from this map: a candidate works a real workflow (e.g. Customer refund) in a sandbox with synthetic data.',
       'Candidates get a temporary identity, an isolated session and an expiry, and can never change the company model or reach live systems.',
     ],
-    today: { label: 'Corprax job simulations and tests are live today under Hiring → Jobs', tab: 'business-jobs' },
+    today: { label: 'Corprax job simulations and tests are live today under Hire → Jobs', tab: 'business-jobs' },
   },
   _integrations: {
     what: [
@@ -111,16 +111,18 @@ interface Props {
   onGoTo: (tab: AppTab) => void;
   // What the company said about itself at sign-up, to draft its first map from
   about?: string;
+  // The area it opens at: the menu's Map, AI agents and Insights all open this page
+  initialArea?: Area;
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, about }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, about, initialArea = 'map' }) => {
   const own = useMemo(() => storeFor(source), [source]);
   const demo = useMemo(() => storeFor({ kind: 'demo' }), []);
   const [showDemo, setShowDemo] = useState(source.kind === 'demo');
   const store = showDemo ? demo : own;
   const state = useMapStore(store);
   const model = state.model;
-  const [area, setArea] = useState<Area>('map');
+  const [area, setArea] = useState<Area>(initialArea);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(COLLAPSE_KEY) === '1';
