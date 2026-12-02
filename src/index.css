@@ -1078,12 +1078,3 @@ html.dark .corprax-map {
   --map-label-text: #aab3c1;
 }
 
-/* Work tab's workflow network (src/components/AppNetwork.tsx): dashes flowing along edges, round nodes pinging */
-.an-flow { animation: an-flow 1.4s linear infinite; }
-@keyframes an-flow { to { stroke-dashoffset: -24; } }
-.an-ping { transform-box: fill-box; transform-origin: center; animation: an-ping 3s ease-out infinite; }
-@keyframes an-ping { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(1.8); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .an-flow, .an-ping { animation: none; } }
-.an-float { animation: an-float 5s ease-in-out infinite; }
-@keyframes an-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .an-float { animation: none; } }
