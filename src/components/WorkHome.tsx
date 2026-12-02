@@ -323,37 +323,39 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   ];
   // The cards that flow along the bottom: Work's animated cards, prompts to try, and insights, mixed
   const navCard = (c: (typeof STARTERS)[number]) => (
-    <button onClick={() => onGoTo(c.go)} className="group w-full h-full p-2.5 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col gap-2.5 text-left">
-      <StarterArt kind={c.art} />
+    <button onClick={() => onGoTo(c.go)} className="group w-full h-full p-2 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col gap-1.5 text-left">
+      <div style={{ zoom: 0.72 }}>
+        <StarterArt kind={c.art} />
+      </div>
       <span className="flex items-start gap-2.5 px-1">
-        <span className={`w-7 h-7 rounded-lg bg-gradient-to-br ${c.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
-          <c.icon className="w-3.5 h-3.5" />
+        <span className={`w-6 h-6 rounded-md bg-gradient-to-br ${c.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
+          <c.icon className="w-3 h-3" />
         </span>
         <span className="min-w-0">
-          <span className="flex items-center gap-1 text-sm font-bold text-slate-900 group-hover:text-indigo-700">
+          <span className="flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:text-indigo-700">
             {c.title}
             <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
           </span>
-          <span className="block text-[11px] text-slate-500 leading-snug line-clamp-2">{c.body}</span>
+          <span className="block text-[10.5px] text-slate-500 leading-snug line-clamp-2">{c.body}</span>
         </span>
       </span>
     </button>
   );
   const promptCard = (q: string) => (
-    <button onClick={() => ask(q)} className="group w-full h-full p-4 rounded-2xl border border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
-      <MessageSquareText className="w-5 h-5 text-indigo-500" />
-      <span className="mt-3 text-[15px] font-semibold text-slate-900 leading-snug">“{q}”</span>
+    <button onClick={() => ask(q)} className="group w-full h-full p-3 rounded-xl border border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
+      <MessageSquareText className="w-4 h-4 text-indigo-500" />
+      <span className="mt-2 text-[13px] font-semibold text-slate-900 leading-snug">“{q}”</span>
       <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
         Ask Corprax <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
     </button>
   );
   const insightCard = (x: (typeof insights)[number]) => (
-    <button onClick={() => ask(x.ask)} className="group w-full h-full p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
-      <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${x.tone}`}>
-        <x.icon className="w-4 h-4" />
+    <button onClick={() => ask(x.ask)} className="group w-full h-full p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
+      <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${x.tone}`}>
+        <x.icon className="w-3.5 h-3.5" />
       </span>
-      <span className="mt-3 text-2xl font-bold tabular-nums text-slate-900">{x.figure}</span>
+      <span className="mt-2 text-xl font-bold tabular-nums text-slate-900">{x.figure}</span>
       <span className="text-xs text-slate-500 leading-snug">{x.label}</span>
       <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
         Ask about it <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -448,7 +450,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           <div className="ai-marquee-mask overflow-hidden -mx-4 sm:-mx-6">
             <div className="ai-marquee work-marquee py-1" style={{ animationDuration: `${Math.max(40, cards.length * 7)}s` }}>
               {[...cards, ...cards].map((c, i) => (
-                <div key={i} className="shrink-0 w-[15.75rem] h-[13.5rem] pl-3" aria-hidden={i >= cards.length || undefined}>
+                <div key={i} className="shrink-0 w-[12.5rem] h-[10.5rem] pl-2.5" aria-hidden={i >= cards.length || undefined}>
                   {c}
                 </div>
               ))}
