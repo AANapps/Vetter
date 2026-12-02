@@ -680,11 +680,11 @@ const StaffNav: React.FC<{
   const chatTab: AppTab = work ? 'business-work' : 'business-home';
   const pages = tabs;
   const extra: { id: AppTab; label: string; icon: TabIcon }[] = [{ id: 'guides', label: 'How-to guides', icon: BookOpen }];
-  // The two products, side by side under the logo: Hire (people) and Work (running the company)
+  // The two products, side by side under the logo: Work (running the company, primary) and Hire (people)
   const switcher = (collapsed: boolean) => {
     const products = [
-      { id: 'hire', label: 'Hire', icon: Briefcase, home: 'business-home' as AppTab, on: !work },
       { id: 'work', label: 'Work', icon: Network, home: 'business-work' as AppTab, on: !!work },
+      { id: 'hire', label: 'Hire', icon: Briefcase, home: 'business-home' as AppTab, on: !work },
     ];
     return (
       <div role="radiogroup" aria-label="Product" className={collapsed ? 'space-y-1' : 'grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/60'}>

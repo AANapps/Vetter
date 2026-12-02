@@ -151,11 +151,12 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 }) => {
   const { ref: heroRef, y: heroY } = useParallax(-60);
   const stepsRef = useRef<HTMLOListElement>(null);
-  // Which product the page shows: Hire (the default) or Work, kept in the address (#/business or #/business/work)
-  const [product, setProduct] = useState<'hire' | 'work'>(() => (window.location.hash.startsWith('#/business/work') ? 'work' : 'hire'));
+  // Which product the page shows: Work first (user, 2026-12-02), Hire second; kept in the address (#/business for Work,
+  // #/business/hire for Hire; old #/pricing links open Hire at its plans)
+  const [product, setProduct] = useState<'hire' | 'work'>(() => (window.location.hash.startsWith('#/business/hire') || window.location.hash === '#/pricing' ? 'hire' : 'work'));
   const switchTo = (p: 'hire' | 'work') => {
     setProduct(p);
-    window.history.replaceState(window.history.state, '', p === 'work' ? '/#/business/work' : '/#/business');
+    window.history.replaceState(window.history.state, '', p === 'hire' ? '/#/business/hire' : '/#/business');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const startWork = () => onJoin('Create a company account to try Corprax Work. It’s free while it’s in beta.');
@@ -185,13 +186,13 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <span />
         </div>
         {top}
-        {/* Two products, one switch: Hire (job simulations) and Work (projects, agents and the map) */}
+        {/* Two products, one switch: Work first (projects, agents and the map), then Hire (job simulations) */}
         <div className="flex justify-center pt-6 px-4">
           <div role="tablist" aria-label="Corprax products" className="grid grid-cols-2 p-1 rounded-2xl bg-white/80 backdrop-blur border border-slate-200 shadow-sm">
             {(
               [
-                { id: 'hire', label: 'Hire', sub: 'Job simulations', icon: Briefcase },
                 { id: 'work', label: 'Work', sub: 'Projects, agents & map', icon: Network },
+                { id: 'hire', label: 'Hire', sub: 'Job simulations', icon: Briefcase },
               ] as const
             ).map((t) => (
               <button

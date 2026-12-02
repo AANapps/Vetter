@@ -155,7 +155,7 @@ const jobIdFromUrl = () => {
   return jobIdFromPath(window.location.pathname) ?? idFromHash('jobs');
 };
 
-const SITE_TITLE = 'Corprax - Skills-Based Hiring on Real Work Simulations';
+const SITE_TITLE = 'Corprax - Run Your Company’s Work, and Hire on Job Simulations';
 
 // A company's link to a test carries ?ref=<business id>, like an affiliate link
 const refFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ref');
@@ -203,13 +203,13 @@ const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
-// Companies open the product they used last: Hire (its chat) or Work (its chat)
+// Companies open the product they used last: Work (the primary product since 2026-12-02) unless they were last in Hire
 const PRODUCT_KEY = 'corprax-product';
 const staffHome = (): AppTab => {
   try {
-    return localStorage.getItem(PRODUCT_KEY) === 'work' ? 'business-work' : 'business-home';
+    return localStorage.getItem(PRODUCT_KEY) === 'hire' ? 'business-home' : 'business-work';
   } catch {
-    return 'business-home';
+    return 'business-work';
   }
 };
 const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : staffHome());
@@ -264,7 +264,7 @@ export default function App() {
     try {
       localStorage.setItem(PRODUCT_KEY, isWorkTab(currentTab) ? 'work' : 'hire');
     } catch {
-      // Private mode: Hire opens
+      // Private mode: Work opens
     }
   }, [currentTab]);
 
@@ -1120,7 +1120,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     window.scrollTo(0, 0);
   };
   const trainTeam = () => {
-    navigateTo('/#/business');
+    navigateTo('/#/business/hire');
     window.scrollTo(0, 0);
   };
 
