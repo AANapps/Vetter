@@ -14,7 +14,8 @@ import { buildSampleCandidates } from './data/sampleCandidates';
 import { RETAKE_DAYS, addTestResult, nextAttemptAt, removeTestResults } from './lib/results';
 import { getLeaderboard } from './lib/leaderboard';
 import { simulateAttempt, simulateJobTestStep } from './lib/liveActivity';
-import { Navigation, AppTab, NAV_TABS } from './components/Navigation';
+import { Navigation, AppTab, isWorkTab } from './components/Navigation';
+import { WorkHome } from './components/WorkHome';
 import { CandidatePortal, CandidateSection } from './components/CandidatePortal';
 import { bestProfileFor } from './lib/jobProfiles';
 import { RecruiterPortal, BusinessSection } from './components/RecruiterPortal';
@@ -154,7 +155,7 @@ const jobIdFromUrl = () => {
   return jobIdFromPath(window.location.pathname) ?? idFromHash('jobs');
 };
 
-const SITE_TITLE = 'Corprax - Hire the Right Person or AI Agent';
+const SITE_TITLE = 'Corprax - Skills-Based Hiring on Real Work Simulations';
 
 // A company's link to a test carries ?ref=<business id>, like an affiliate link
 const refFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ref');
@@ -173,6 +174,7 @@ const TAB_PATHS: Record<AppTab, string> = {
   'business-home': '/business/',
   'business-map': '/business/map/',
   'business-agents': '/business/agents/',
+  'business-work': '/business/work/',
   'business-jobs': '/business/jobs/',
   'business-tests': '/business/tests/',
   'business-candidates': '/business/candidates/',
@@ -198,9 +200,19 @@ const businessCandidateIdFromPath = () => {
 // The pages each side has; companies is on both
 const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   candidate: ['home', 'tests', 'jobs', 'work', 'ranked', 'learn', 'upskill', 'profile', 'companies', 'guides'],
-  staff: ['business-home', 'business-projects', 'business-agents', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
+  staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
+// Companies open the product they used last: Hire (its chat) or Work (its chat)
+const PRODUCT_KEY = 'corprax-product';
+const staffHome = (): AppTab => {
+  try {
+    return localStorage.getItem(PRODUCT_KEY) === 'work' ? 'business-work' : 'business-home';
+  } catch {
+    return 'business-home';
+  }
+};
+const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : staffHome());
 
 // The page the address is for. A test page sits under each side's Tests; a course opened from Upskill keeps Upskill
 const tabFromUrl = (role: UserRole, current?: AppTab): AppTab => {
@@ -246,6 +258,15 @@ export default function App() {
   roleRef.current = activeRole;
   const currentTabRef = useRef(currentTab);
   currentTabRef.current = currentTab;
+  // Remember which product a company was in (Hire or Work), to open it next time
+  useEffect(() => {
+    if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides') return;
+    try {
+      localStorage.setItem(PRODUCT_KEY, isWorkTab(currentTab) ? 'work' : 'hire');
+    } catch {
+      // Private mode: Hire opens
+    }
+  }, [currentTab]);
 
   // Core data: candidates, jobs, tests and companies, loaded from the store and saved on every change
   const [initialData] = useState(loadData);
@@ -426,6 +447,8 @@ export default function App() {
   const [coursePageId, setCoursePageId] = useState<string | null>(() => courseIdFromPath(window.location.pathname));
   // The home page's hiring side, at /#/business (and older #/pricing links): for companies, where candidates see theirs
   const [hiringHome, setHiringHome] = useState(isHiringHash);
+  // A question from Work's home chat, handed to the Company Map's assistant
+  const [workAsk, setWorkAsk] = useState<{ text: string; nonce: number } | undefined>();
   // A training item to open on the company's Training page (from the AI chat)
   const [trainingFocus, setTrainingFocus] = useState<string | null>(null);
   // Each guide has its own page at /guides/<slug>/
@@ -442,7 +465,7 @@ export default function App() {
     const tab = tabFromUrl(role, currentTabRef.current);
     // An address for the other side's page (e.g. back to Home after signing in as a company): your side's first page
     if (!SIDE_TABS[sideOf(role)].includes(tab)) {
-      const home = SIDE_TABS[sideOf(role)][0];
+      const home = sideHome(role);
       replacePage(TAB_PATHS[home]);
       setCurrentTab(home);
       return;
@@ -1196,7 +1219,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     const here = tabFromUrl(nextRole, currentTabRef.current);
     const onPage = window.location.pathname !== '/' || window.location.hash;
     if (onPage && SIDE_TABS[sideOf(nextRole)].includes(here)) syncPagesFromUrl();
-    else goToTab(NAV_TABS[nextRole === 'candidate' ? 'candidate' : 'recruiter'][0].id, true);
+    else goToTab(sideHome(nextRole), true);
   };
   // The business and Corprax team views share the same pages
   const staffUser = activeRole === 'admin' ? PRAXA_TEAM : recruiter;
@@ -1790,7 +1813,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const detailPage = testPageTest;
   // The company home: a chat that fills the window (src/components/BusinessHome.tsx)
   // Pages that fill the window, with no room below and no footer: the company home chat and the Company Map
-  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents');
+  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-work');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
   const candidateNotifications = notifications
@@ -2466,6 +2489,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             />
           )}
 
+          {!detailPage && activeRole !== 'candidate' && currentTab === 'business-work' && (
+            <WorkHome onGoTo={goToTab} onAsk={(text) => (setWorkAsk({ text, nonce: Date.now() }), goToTab('business-map'))} />
+          )}
+
           {/* Company Map and Agents are the same operating environment, opened at a different area */}
           {!detailPage && (currentTab === 'business-map' || currentTab === 'business-agents') && canViewCompanyMap(activeRole) && (
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
@@ -2474,6 +2501,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 <CompanyMapPage
                   key={currentTab}
                   initialArea={currentTab === 'business-agents' ? 'agents' : 'map'}
+                  ask={currentTab === 'business-map' ? workAsk : undefined}
                   source={mapSource}
                   colleagues={mapColleagues}
                   onGoTo={goToTab}

@@ -113,9 +113,11 @@ interface Props {
   about?: string;
   // The area it opens at: the menu's Map, AI agents and Insights all open this page
   initialArea?: Area;
+  // A question asked on Work's home chat, put to the map's assistant once the map has loaded
+  ask?: { text: string; nonce: number };
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, about, initialArea = 'map' }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, about, initialArea = 'map', ask }) => {
   const own = useMemo(() => storeFor(source), [source]);
   const demo = useMemo(() => storeFor({ kind: 'demo' }), []);
   const [showDemo, setShowDemo] = useState(source.kind === 'demo');
@@ -137,7 +139,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
   const [simAgent, setSimAgent] = useState<string | undefined>();
   const [studio, setStudio] = useState<{ id?: string } | null>(null);
   const [action, setAction] = useState<{ editId?: string; ownerId?: string } | null>(null);
-  const [preset, setPreset] = useState<{ text: string; nonce: number } | undefined>();
+  const [preset, setPreset] = useState<{ text: string; nonce: number; send?: boolean } | undefined>();
   const [more, setMore] = useState(() => {
     try {
       return localStorage.getItem(MORE_KEY) === '1';
@@ -145,6 +147,15 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
       return false;
     }
   });
+  // Asked from Work's home: sent once the map is ready (on the company's own map, never the demo)
+  const asked = React.useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!ask || asked.current === ask.nonce || state.loading) return;
+    asked.current = ask.nonce;
+    setShowDemo(false);
+    setArea('map');
+    setPreset({ text: ask.text, nonce: Date.now(), send: true });
+  }, [ask, state.loading]);
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
 
   useEffect(() => {
@@ -280,9 +291,11 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
           </div>
         ) : empty && area === 'map' ? (
           <EmptyMap
+            key={preset?.send ? preset.nonce : 'empty'}
             canEdit={canEdit}
             companyName={companyName}
-            about={about}
+            // A first ask from Work's home fills the description to draft the map from
+            about={preset?.send ? preset.text : about}
             onBuild={async (text) => {
               const r = await askMap(text, model, companyName);
               if ('error' in r) return r.error;

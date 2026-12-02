@@ -8,18 +8,19 @@ The user's brief for the core architecture, kept here as the standard every buil
 can do through realistic workplace simulations, and becomes a capability intelligence layer for humans and, later, AI
 systems.
 
-## How the product is organised (2026-12-02, revised same day)
+## How the product is organised (2026-12-02, final for now)
 
-Company menu (src/components/Navigation.tsx `NAV_TABS.recruiter`), kept short:
-1. **Home**: the AI chat, where companies land. Three animated starters: map your workflows, hire a person or an
-   agent (job simulation), create an AI agent.
-2. **Project manager**: projects and CRM (the monday-style workspace), open to every company.
-3. **Agents**: build, test in the sandbox, run (the Company Map page at its agents area).
-4. **Company Map**.
-5. At the foot: **Hiring ↗**, opening hiring mode in a new tab (`HIRING_TABS`: Jobs, Candidates, Tests, Team,
-   Training) with "Back to Home".
+Two products under one company account, never in one menu. A switcher under the logo (Hire | Work) moves between
+them; companies open the one they used last (localStorage `corprax-product`, Hire by default).
 
-People and AI agents are hired the same way: judged on job simulations of the real work.
+- **Corprax Hire** (people only; candidates connect only here). Home = the hiring chat (BusinessHome) with hiring
+  starters: create a job simulation, create a job and pick tests, find a candidate. Menu: Home, Jobs, Candidates,
+  Tests, then Your team (Team, Training). `NAV_TABS.recruiter`.
+- **Corprax Work** (running the company; beta on the public site). Home = Work's chat (WorkHome, /business/work/)
+  with its own starters (map your workflows, create an AI agent, plan a project) and quick asks; what's typed goes to
+  the Company Map's assistant. Menu: Home, Project manager, Agents, Company Map. `WORK_TABS`.
+- The one bridge: the map's Job Assessments area links to Hire → Jobs. Agent testing stays in Work.
+- Public company page leads with Hire; Work sits lower as its own beta product.
 
 ## The three systems (modular, reusable, connected)
 

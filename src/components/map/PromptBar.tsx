@@ -22,7 +22,8 @@ interface Props {
   onAddAction: () => void;
   showOnMap: (i: Omit<MapIntent, 'nonce'>) => void;
   // Text to put in the bar (e.g. "Automate Invoice approval" from the Workflows list), with a nonce to re-apply
-  preset?: { text: string; nonce: number };
+  // Text to put in the bar; with send, it's asked at once (from Work's home chat)
+  preset?: { text: string; nonce: number; send?: boolean };
 }
 
 interface Result {
@@ -47,13 +48,6 @@ export function PromptBar({ model, store, canEdit, companyName, commit, onAddAct
   const [open, setOpen] = useState(true);
   const tools = useTools(store);
   const actor = store.actor;
-
-  React.useEffect(() => {
-    if (preset) {
-      setText(preset.text);
-      setOpen(true);
-    }
-  }, [preset?.nonce]);
 
   const send = async (prompt = text) => {
     if (!prompt.trim() || busy) return;
@@ -100,6 +94,14 @@ export function PromptBar({ model, store, canEdit, companyName, commit, onAddAct
     if (canEdit && a?.agent && out.run.status === 'completed')
       await commit([updateNodeOp(m, a.id, { agent: { ...a.agent, evaluations: [...a.agent.evaluations, { suiteId: out.suite.id, runId: out.run.id, mode: 'simulated' as const, at: out.run.at }].slice(-50) } })], `Tested "${a.name}" (${out.suite.name}, simulated)`).catch(() => undefined);
   };
+
+  React.useEffect(() => {
+    if (!preset) return;
+    setText(preset.text);
+    setOpen(true);
+    if (preset.send) void send(preset.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset?.nonce]);
 
   const runTest = async (agentId: string, m: CompanyModel) => {
     const agent = nodeById(m, agentId)!;

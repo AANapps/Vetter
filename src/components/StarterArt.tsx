@@ -6,7 +6,7 @@ import React from 'react';
  * line up at any card width. Purely decorative, so hidden from screen readers.
  */
 
-export type StarterArtKind = 'sim' | 'job' | 'find' | 'train' | 'live' | 'library' | 'map' | 'hire' | 'agent';
+export type StarterArtKind = 'sim' | 'job' | 'find' | 'train' | 'live' | 'library' | 'map' | 'hire' | 'agent' | 'board';
 
 type Css = React.CSSProperties & Record<'--d', string>;
 const at = (s: number): Css => ({ '--d': `${s}s` });
@@ -288,7 +288,25 @@ const Agent = () => (
   </>
 );
 
-const SCENES: Record<StarterArtKind, React.FC> = { sim: Sim, job: Job, find: Find, train: Train, live: Live, library: Library, map: MapTree, hire: Hire, agent: Agent };
+// A project board: three columns, and a card moves across them to Done
+const Board = () => (
+  <>
+    {[0, 1, 2].map((c) => (
+      <div key={c} className="sa-panel absolute p-1.5 space-y-1" style={box(10 + c * 68, 10, 64, 92)}>
+        <span className={`block h-1.5 w-8 rounded-full ${['sa-warm', 'sa-ink', 'sa-ok'][c]}`} />
+        {[0, 1].map((r) => (
+          <div key={r} className="rounded sa-soft h-4" style={{ opacity: c === 2 && r === 1 ? 0 : 0.7 }} />
+        ))}
+      </div>
+    ))}
+    <div className="sa-a sa-move absolute sa-panel flex items-center gap-1 px-1 shadow-md" style={{ ...box(0, 0, 54, 16), ...at(0) }}>
+      <span className="sa-dot sa-ink-2 w-2 h-2 shrink-0" />
+      <div className="sa-line flex-1" />
+    </div>
+  </>
+);
+
+const SCENES: Record<StarterArtKind, React.FC> = { sim: Sim, job: Job, find: Find, train: Train, live: Live, library: Library, map: MapTree, hire: Hire, agent: Agent, board: Board };
 
 export const StarterArt: React.FC<{ kind: StarterArtKind }> = ({ kind }) => {
   const Scene = SCENES[kind];

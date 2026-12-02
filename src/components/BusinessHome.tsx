@@ -4,7 +4,7 @@ import { TRAINING, asksForTraining, searchTraining } from '../data/trainingCatal
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AiMark, BrandWordmark } from './Brand';
-import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, Monitor, Network, Bot, Pencil, Plus, Send, Square, UserSearch, Wand2, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, Monitor, Pencil, Plus, Send, Square, UserSearch, Wand2, X } from 'lucide-react';
 import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, levelName } from '../types';
 import { Pic } from './Pic';
 import { StarterArt, StarterArtKind } from './StarterArt';
@@ -62,7 +62,7 @@ interface BusinessHomeProps {
   onCreateOwn: () => void;
   onSeePlans: () => void;
   onOpenTest: (testId: string) => void;
-  onGoTo: (tab: 'business-jobs' | 'business-tests' | 'business-candidates' | 'business-map' | 'business-agents') => void;
+  onGoTo: (tab: 'business-jobs' | 'business-tests' | 'business-candidates') => void;
   // Opens an item of the live training catalogue on the Training page, to read and book
   onOpenTraining?: (id: string) => void;
   // Everyone on Corprax, for the chat to suggest when the company asks to see candidates
@@ -93,11 +93,11 @@ type Starter = {
   tone: string;
   title: string;
   body: string;
-} & ({ ask: string } | { go: 'business-map' | 'business-agents' });
+} & ({ ask: string } | { go: 'business-tests' });
 const STARTERS: Starter[] = [
-  { id: 'map', art: 'map', icon: Network, tone: 'from-indigo-500 to-sky-500', title: 'Map your company’s workflows', body: 'Describe how work flows. Corprax draws the map of your people, agents and systems.', go: 'business-map' },
-  { id: 'hire', art: 'hire', icon: Briefcase, tone: 'from-emerald-500 to-teal-500', title: 'Hire a person or an agent', body: 'A job simulation of the real work. People and AI agents sit it, and the best one gets the job.', ask: 'I want to create a job simulation to hire for a role.' },
-  { id: 'agent', art: 'agent', icon: Bot, tone: 'from-violet-500 to-fuchsia-500', title: 'Create an AI agent', body: 'Give it a job, its tools and its limits, then test it in a sandbox before it goes live.', go: 'business-agents' },
+  { id: 'sim', art: 'sim', icon: Monitor, tone: 'from-indigo-500 to-violet-500', title: 'Create a job simulation', body: 'A day in the role on a real desktop: email, files, the apps they’d use. Built with AI for your job.', ask: 'I want to create a job simulation.' },
+  { id: 'job', art: 'job', icon: Briefcase, tone: 'from-sky-500 to-indigo-500', title: 'Create a job and pick the perfect tests', body: 'Tell Corprax the role or paste the description; it picks the tests that prove it, ready to post.', ask: 'I want to create a job. Help me pick the perfect tests for it.' },
+  { id: 'find', art: 'find', icon: UserSearch, tone: 'from-emerald-500 to-teal-500', title: 'Find the perfect candidate', body: 'Describe who you need. Corprax ranks people by the skills they’ve proven in tests.', ask: 'I’m looking for the perfect candidate. Help me find them.' },
 ];
 
 
@@ -326,7 +326,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
               <div className="space-y-2">
                 <BrandWordmark size="lg" className="mx-auto w-fit" />
                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">What do you want to do?</h1>
-                <p className="text-sm text-slate-500 max-w-md mx-auto">Ask Corprax anything, or pick one to start.</p>
+                <p className="text-sm text-slate-500 max-w-md mx-auto">Paste your job ad below and Corprax sets up the tests and a link to send. Or pick one to start.</p>
               </div>
               {/* The three starters, side by side */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">

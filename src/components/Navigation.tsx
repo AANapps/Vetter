@@ -17,6 +17,7 @@ export type AppTab =
   | 'upskill'
   | 'business-home'
   | 'business-map'
+  | 'business-work'
   | 'business-agents'
   | 'business-jobs'
   | 'business-tests'
@@ -42,25 +43,26 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
     { id: 'ranked', label: 'Ranked', icon: Trophy },
     { id: 'profile', label: 'Profile', icon: UserRound },
   ],
-  // Companies (user, 2026-12-02): the AI chat is home; then the Project manager (projects and CRM), Agents and the
-  // Company Map. Hiring is a mode of its own (HIRING_TABS), opened from the foot of the menu in a new tab
+  // Companies have two products (user, 2026-12-02), never in one menu: Hire (this list) and Work (WORK_TABS). Each
+  // has its own AI chat home with its own suggestions; the switcher by the logo moves between them
   recruiter: [
     { id: 'business-home', label: 'Home', icon: House },
-    { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
-    { id: 'business-agents', label: 'Agents', icon: Bot },
-    { id: 'business-map', label: 'Company Map', icon: Network },
+    { id: 'business-jobs', label: 'Jobs', icon: Briefcase },
+    { id: 'business-candidates', label: 'Candidates', icon: Users },
+    { id: 'business-tests', label: 'Tests', icon: ClipboardCheck },
+    { id: 'business-team', label: 'Team', icon: UsersRound, group: 'Your team' },
+    { id: 'business-training', label: 'Training', icon: GraduationCap, group: 'Your team' },
   ],
 };
 
-// A company's hiring mode, in its own browser tab: jobs, candidates, the tests they take, and the team they join
-export const HIRING_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
-  { id: 'business-jobs', label: 'Jobs', icon: Briefcase, group: 'Hiring' },
-  { id: 'business-candidates', label: 'Candidates', icon: Users, group: 'Hiring' },
-  { id: 'business-tests', label: 'Tests', icon: ClipboardCheck, group: 'Hiring' },
-  { id: 'business-team', label: 'Team', icon: UsersRound, group: 'Your team' },
-  { id: 'business-training', label: 'Training', icon: GraduationCap, group: 'Your team' },
+// Corprax Work: running the company. Its own chat home, the Project manager (projects and CRM), AI agents and the map
+export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
+  { id: 'business-work', label: 'Home', icon: House },
+  { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
+  { id: 'business-agents', label: 'Agents', icon: Bot },
+  { id: 'business-map', label: 'Company Map', icon: Network },
 ];
-const isHiringTab = (t: AppTab) => HIRING_TABS.some((h) => h.id === t);
+export const isWorkTab = (t: AppTab) => WORK_TABS.some((w) => w.id === t);
 
 // A candidate's other pages, under More: still a click away, never in the way
 export const MORE_TABS: { id: AppTab; label: string; icon: TabIcon; blurb: string }[] = [
@@ -299,8 +301,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   if (!pending && !visitor && activeRole !== 'candidate')
     return (
       <StaffNav
-        tabs={isHiringTab(currentTab) ? HIRING_TABS : tabs}
-        hiring={isHiringTab(currentTab)}
+        tabs={isWorkTab(currentTab) ? WORK_TABS : tabs}
+        work={isWorkTab(currentTab)}
         currentTab={currentTab}
         onTabChange={onTabChange}
         onNewChat={onNewChat}
@@ -637,9 +639,9 @@ const StaffNav: React.FC<{
   isMeOpen: boolean;
   setIsMeOpen: (open: boolean | ((o: boolean) => boolean)) => void;
   meRef: React.RefObject<HTMLDivElement | null>;
-  // In hiring mode (its own browser tab): the menu is hiring's, with a way back home
-  hiring?: boolean;
-}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, hiring }) => {
+  // In Corprax Work: its menu, and "Create with AI" opens Work's chat
+  work?: boolean;
+}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Wide screens: a rail of icons that slides open over the page while the pointer (or keyboard focus) is on it
   const [railOpen, setRailOpen] = useState(false);
@@ -674,40 +676,39 @@ const StaffNav: React.FC<{
     };
   }, [drawerOpen]);
 
-  // "Create with AI" starts a new chat on Home, in either mode
-  const chatTab: AppTab = 'business-home';
+  // "Create with AI" starts a new chat on this product's home
+  const chatTab: AppTab = work ? 'business-work' : 'business-home';
   const pages = tabs;
   const extra: { id: AppTab; label: string; icon: TabIcon }[] = [{ id: 'guides', label: 'How-to guides', icon: BookOpen }];
-  // The foot of the menu: Hiring opens in a new tab; from hiring, back to Home
-  const modeLink = (collapsed: boolean) =>
-    hiring ? (
-      <button
-        onClick={() => go('business-home')}
-        aria-label={collapsed ? 'Back to Home' : undefined}
-        title={collapsed ? 'Back to Home' : undefined}
-        className="w-full h-9 flex items-center gap-3 px-3 rounded-lg text-sm text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
-      >
-        <House className="w-4 h-4 shrink-0 text-slate-400" />
-        {!collapsed && <span className="truncate whitespace-nowrap">Back to Home</span>}
-      </button>
-    ) : (
-      <a
-        href="/business/jobs/"
-        target="_blank"
-        rel="noopener"
-        aria-label={collapsed ? 'Hiring (opens in a new tab)' : undefined}
-        title={collapsed ? 'Hiring (opens in a new tab)' : undefined}
-        className="w-full h-9 flex items-center gap-3 px-3 rounded-lg text-sm text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
-      >
-        <Briefcase className="w-4 h-4 shrink-0 text-slate-400" />
-        {!collapsed && (
-          <>
-            <span className="flex-1 truncate whitespace-nowrap">Hiring</span>
-            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-          </>
-        )}
-      </a>
+  // The two products, side by side under the logo: Hire (people) and Work (running the company)
+  const switcher = (collapsed: boolean) => {
+    const products = [
+      { id: 'hire', label: 'Hire', icon: Briefcase, home: 'business-home' as AppTab, on: !work },
+      { id: 'work', label: 'Work', icon: Network, home: 'business-work' as AppTab, on: !!work },
+    ];
+    return (
+      <div role="radiogroup" aria-label="Product" className={collapsed ? 'space-y-1' : 'grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/60'}>
+        {products.map((p) => (
+          <button
+            key={p.id}
+            role="radio"
+            aria-checked={p.on}
+            onClick={() => !p.on && go(p.home)}
+            title={collapsed ? `Corprax ${p.label}` : undefined}
+            aria-label={collapsed ? `Corprax ${p.label}` : undefined}
+            className={
+              collapsed
+                ? `w-10 h-10 flex items-center justify-center rounded-lg ${p.on ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400 hover:bg-slate-200/60 hover:text-slate-900'}`
+                : `h-8 flex items-center justify-center gap-1.5 rounded-lg text-sm font-semibold ${p.on ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900'}`
+            }
+          >
+            <p.icon className={`w-4 h-4 ${p.on ? 'text-indigo-600' : ''}`} />
+            {!collapsed && p.label}
+          </button>
+        ))}
+      </div>
     );
+  };
   const item = (t: { id: AppTab; label: string; icon: TabIcon }, collapsed = false) => {
     const Icon = t.icon;
     const active = currentTab === t.id;
@@ -744,11 +745,12 @@ const StaffNav: React.FC<{
       </div>
 
       <div className="px-3 space-y-2 shrink-0">
+        {switcher(collapsed)}
         {collapsed ? (
           <>
             <button
               onClick={() => {
-                onNewChat?.();
+                if (!work) onNewChat?.();
                 go(chatTab);
               }}
               aria-label="Create with AI"
@@ -765,7 +767,7 @@ const StaffNav: React.FC<{
           <>
             <button
               onClick={() => {
-                onNewChat?.();
+                if (!work) onNewChat?.();
                 go(chatTab);
               }}
               className="w-full h-10 flex items-center justify-center gap-2 px-3 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 shadow-sm whitespace-nowrap"
@@ -790,7 +792,6 @@ const StaffNav: React.FC<{
         {collapsed ? <div className="my-3 mx-2 border-t border-slate-200" /> : <div className="pt-4 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">More</div>}
         {extra.map((t) => item(t, collapsed))}
       </nav>
-      <div className="px-3 pb-2 shrink-0">{modeLink(collapsed)}</div>
 
       {/* The account, its menu opening upwards */}
       <div ref={collapsed ? undefined : meRef} className="relative p-3 border-t border-slate-200 shrink-0">
@@ -847,7 +848,7 @@ const StaffNav: React.FC<{
         </div>
         <button
           onClick={() => {
-            onNewChat?.();
+            if (!work) onNewChat?.();
             go(chatTab);
           }}
           className="create-border px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-700 hover:text-slate-900"
