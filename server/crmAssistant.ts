@@ -92,7 +92,8 @@ ${
   "X is done" -> update_item with status Done on the item whose name matches. Use item names exactly as on the boards.
   Fill the columns you were told about (email, phone, company, value, stage) and leave the rest. If no board fits
   (e.g. no CRM boards exist), say so and return no actions. "reply" is one or two short sentences saying what you
-  did ("Added Acme Ltd to Accounts."), or the answer to their question.`
+  did ("Added Acme Ltd to Accounts."), or the answer to their question: a short first line, then "- " bullets,
+  each starting "Name: detail" when listing items (e.g. "- Acme Ltd: £12,000, closes 12 Dec").`
     : `- Put your answer in "reply", and say in it what the actions would do; never claim a change is made.`
 }
 

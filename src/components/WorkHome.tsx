@@ -4,9 +4,10 @@
 // edited, on its board, with the board's headers, and can be undone. Deleting still asks first.
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowUp, Bot, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUp, Bot, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
 import { Business, Project, ProjectColumn, ProjectTask } from '../types';
 import { AiMark } from './Brand';
+import { StarterArt, StarterArtKind } from './StarterArt';
 import type { AppTab } from './Navigation';
 import { aiFetch } from '../lib/aiRequest';
 import { CrmAction, applyActions, describeAction } from '../lib/crmActions';
@@ -40,6 +41,71 @@ const QUIPS = [
   'You’re on mute. Just kidding. Probably.',
   'Every great company started with someone ticking one small task off. Your turn.',
 ];
+
+// The animated cards at the top: the rest of Work, one click away
+const STARTERS: { art: StarterArtKind; icon: React.ComponentType<{ className?: string }>; tone: string; title: string; body: string; go: AppTab }[] = [
+  { art: 'board', icon: FolderKanban, tone: 'from-amber-500 to-orange-500', title: 'Project manager', body: 'Boards, owners and deadlines, with your CRM beside them.', go: 'business-projects' },
+  { art: 'agent', icon: Bot, tone: 'from-violet-500 to-fuchsia-500', title: 'Create an AI agent', body: 'Give it a job, tools and limits, then test it in a sandbox.', go: 'business-agents' },
+  { art: 'map', icon: Network, tone: 'from-indigo-500 to-sky-500', title: 'Map your workflows', body: 'See how work flows between people, agents and systems.', go: 'business-map' },
+];
+
+// The AI's reply laid out: paragraphs, bullet and numbered lists, and "Heading:" lines in bold. Stray markdown
+// (**, #, backticks) is taken out
+const ReplyText: React.FC<{ text: string; struck?: boolean }> = ({ text, struck }) => {
+  const clean = text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#{1,6}\s+/gm, '');
+  const blocks: ({ kind: 'p'; text: string } | { kind: 'ul' | 'ol'; items: string[] })[] = [];
+  for (const raw of clean.split('\n')) {
+    const line = raw.trim();
+    const bullet = line.match(/^[-•*]\s+(.*)$/);
+    const num = line.match(/^\d+[.)]\s+(.*)$/);
+    const last = blocks[blocks.length - 1];
+    if (!line) blocks.push({ kind: 'p', text: '' });
+    else if (bullet || num) {
+      const kind = bullet ? 'ul' : 'ol';
+      const item = (bullet ?? num)![1];
+      if (last && last.kind === kind) last.items.push(item);
+      else blocks.push({ kind, items: [item] });
+    } else if (last && last.kind === 'p' && last.text) last.text += ` ${line}`;
+    else blocks.push({ kind: 'p', text: line });
+  }
+  const lead = (t: string) => {
+    const m = t.match(/^([^:]{2,40}):\s+(.*)$/);
+    return m ? (
+      <>
+        <span className="font-semibold text-slate-900">{m[1]}:</span> {m[2]}
+      </>
+    ) : (
+      t
+    );
+  };
+  return (
+    <div className={`space-y-2 text-sm leading-relaxed ${struck ? 'line-through text-slate-400' : 'text-slate-700'}`}>
+      {blocks.map((b, i) =>
+        b.kind === 'p' ? (
+          b.text ? <p key={i}>{/:$/.test(b.text) ? <span className="font-semibold text-slate-900">{b.text}</span> : lead(b.text)}</p> : null
+        ) : b.kind === 'ul' ? (
+          <ul key={i} className="space-y-1 pl-1">
+            {b.items.map((it, k) => (
+              <li key={k} className="flex gap-2">
+                <span className="mt-2 w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" />
+                <span>{lead(it)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ol key={i} className="space-y-1 pl-1">
+            {b.items.map((it, k) => (
+              <li key={k} className="flex gap-2">
+                <span className="w-5 shrink-0 text-right font-semibold text-indigo-600 tabular-nums">{k + 1}.</span>
+                <span>{lead(it)}</span>
+              </li>
+            ))}
+          </ol>
+        )
+      )}
+    </div>
+  );
+};
 
 const CRM_KINDS = ['leads', 'contacts', 'accounts', 'deals'];
 const isCrm = (p?: Project) => !!p?.kind && CRM_KINDS.includes(p.kind);
@@ -250,6 +316,31 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           </div>
         </header>
 
+        {/* The rest of Work, as animated cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {STARTERS.map((c) => (
+            <button
+              key={c.go}
+              onClick={() => onGoTo(c.go)}
+              className="group ai-glass p-2.5 rounded-2xl border border-white/80 bg-white shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300 transition-all flex flex-col gap-2.5 text-left"
+            >
+              <StarterArt kind={c.art} />
+              <span className="flex items-start gap-2.5 px-1 pb-1">
+                <span className={`w-8 h-8 rounded-lg bg-gradient-to-br ${c.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
+                  <c.icon className="w-4 h-4" />
+                </span>
+                <span className="space-y-0.5 min-w-0 flex-1">
+                  <span className="flex items-center gap-1 text-sm font-bold text-slate-900 group-hover:text-indigo-700 leading-snug">
+                    {c.title}
+                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </span>
+                  <span className="block text-xs text-slate-500 leading-relaxed">{c.body}</span>
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+
         {/* The numbers */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {stats.map((s) => (
@@ -288,22 +379,13 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           </section>
         </div>
 
-        {/* Shortcuts into Work, and what has no date */}
+        {/* What has no date */}
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {undated.length > 0 && (
             <button onClick={() => onGoTo('business-projects')} className="mr-auto text-xs text-slate-500 hover:text-indigo-700">
               {undated.length} open {undated.length === 1 ? 'task has' : 'tasks have'} no due date <ChevronRight className="inline w-3 h-3" />
             </button>
           )}
-          {[
-            { tab: 'business-projects' as AppTab, label: 'Project manager', icon: FolderKanban },
-            { tab: 'business-agents' as AppTab, label: 'Agents', icon: Bot },
-            { tab: 'business-map' as AppTab, label: 'Company Map', icon: Network },
-          ].map((l) => (
-            <button key={l.tab} onClick={() => onGoTo(l.tab)} className="h-8 px-3 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 inline-flex items-center gap-1.5 text-xs font-semibold">
-              <l.icon className="w-3.5 h-3.5" /> {l.label}
-            </button>
-          ))}
         </div>
         {!hasCrm && business && (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 flex flex-wrap items-center gap-3 text-sm">
@@ -330,17 +412,21 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
                   </div>
                 ) : (
                   <div key={i} className="space-y-2">
-                    <p className="text-sm text-slate-800 whitespace-pre-wrap flex gap-2">
-                      <AiMark bare className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span className={t.undone ? 'line-through text-slate-400' : ''}>{t.text}</span>
-                    </p>
+                    <div className="flex gap-2.5">
+                      <span className="w-6 h-6 shrink-0 rounded-lg bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-center">
+                        <AiMark bare className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="flex-1 min-w-0 pt-0.5">
+                        <ReplyText text={t.text} struck={t.undone} />
+                      </div>
+                    </div>
                     {t.changes?.map((c, k) => <RecordPreview key={k} change={c} names={names} all={tasks} undone={t.undone} />)}
                     {t.notes?.map((n) => (
-                      <p key={n} className="text-xs text-slate-600 pl-6">• {n}</p>
+                      <p key={n} className="text-xs text-slate-600 pl-8">• {n}</p>
                     ))}
-                    {t.skipped && t.skipped.length > 0 && <p className="text-xs text-amber-700 pl-6">Couldn’t do: {t.skipped.join('; ')}</p>}
+                    {t.skipped && t.skipped.length > 0 && <p className="text-xs text-amber-700 pl-8">Couldn’t do: {t.skipped.join('; ')}</p>}
                     {t.pending && (
-                      <div className="ml-6 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 space-y-2">
+                      <div className="ml-8 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 space-y-2">
                         {t.pending.map((a) => (
                           <div key={describeAction(a)}>{describeAction(a)}</div>
                         ))}
@@ -355,7 +441,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
                       </div>
                     )}
                     {t.undo && !t.undone && (t.changes?.length || t.notes?.length) ? (
-                      <button onClick={() => undo(i)} className="ml-6 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900">
+                      <button onClick={() => undo(i)} className="ml-8 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900">
                         <Undo2 className="w-3.5 h-3.5" /> Undo
                       </button>
                     ) : null}
@@ -424,7 +510,7 @@ const RecordPreview: React.FC<{ change: Change; names: Record<string, string>; a
   const shownCols = cols.filter((c, i) => i === 0 || c.text(t) || (before && after && c.text(before) !== c.text(after))).slice(0, 7);
   const tone = !before ? 'border-emerald-200' : !after ? 'border-rose-200' : 'border-amber-200';
   return (
-    <div className={`ml-6 rounded-lg border ${tone} bg-white overflow-hidden ${undone ? 'opacity-50' : ''}`}>
+    <div className={`ml-8 rounded-lg border ${tone} bg-white overflow-hidden ${undone ? 'opacity-50' : ''}`}>
       <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[11px] text-slate-500 flex items-center gap-1">
         <span className={`font-semibold ${!before ? 'text-emerald-700' : !after ? 'text-rose-700' : 'text-amber-700'}`}>{undone ? 'Undone:' : kind}</span>
         <span>{area}</span>
