@@ -108,7 +108,7 @@ interface NavigationProps {
   notifications?: NavNotification[];
   onOpenNotification?: (id: string) => void;
   // Signed-out visitors get a plain website header instead of the app's
-  visitor?: { onSignIn: () => void; onJoin: () => void };
+  visitor?: { onSignIn: () => void; onJoin: () => void; side?: 'candidates' | 'business'; onSide?: (side: 'candidates' | 'business') => void };
   // The search box, rendered in the bar (and full width on phones)
   renderSearch: (mobile: { onClose: () => void } | null) => React.ReactNode;
   // Companies: start a fresh chat with Corprax on the home page
@@ -554,12 +554,23 @@ export const Navigation: React.FC<NavigationProps> = ({
 };
 
 // Signed out, Corprax is a website: the name, what's on it, and signing in or joining
-const VisitorHeader: React.FC<{ currentTab: AppTab; onTabChange: (tab: AppTab) => void; onSignIn: () => void; onJoin: () => void }> = ({
-  currentTab,
-  onTabChange,
-  onSignIn,
-  onJoin,
-}) => {
+const VisitorHeader: React.FC<{
+  currentTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
+  onSignIn: () => void;
+  onJoin: () => void;
+  // Which side of the site this is, switched from a small menu beside Join (the sides move to their own subdomains)
+  side?: 'candidates' | 'business';
+  onSide?: (side: 'candidates' | 'business') => void;
+}> = ({ currentTab, onTabChange, onSignIn, onJoin, side, onSide }) => {
+  const [sideOpen, setSideOpen] = useState(false);
+  const sideRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sideOpen) return;
+    const close = (e: MouseEvent) => !sideRef.current?.contains(e.target as Node) && setSideOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [sideOpen]);
   const links: { id: AppTab; label: string }[] = [
     // Only what a newcomer needs; Leaderboards and Courses are in the footer
     { id: 'tests', label: 'Tests' },
@@ -606,6 +617,43 @@ const VisitorHeader: React.FC<{ currentTab: AppTab; onTabChange: (tab: AppTab) =
           <button onClick={onJoin} className="px-4 py-1.5 text-sm font-medium text-white bg-slate-900 rounded-full">
             Join free
           </button>
+          {side && onSide && (
+            <div ref={sideRef} className="relative">
+              <button
+                onClick={() => setSideOpen((o) => !o)}
+                aria-haspopup="menu"
+                aria-expanded={sideOpen}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-full border border-slate-200 bg-white/60"
+              >
+                {side === 'business' ? 'For companies' : 'Looking for work'}
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sideOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {sideOpen && (
+                <div role="menu" className="absolute right-0 mt-1.5 w-48 menu-panel p-1 z-50">
+                  {(
+                    [
+                      ['candidates', 'Looking for work', 'Tests, jobs and your profile'],
+                      ['business', 'For companies', 'Work and Hire'],
+                    ] as const
+                  ).map(([id, label, blurb]) => (
+                    <button
+                      key={id}
+                      role="menuitemradio"
+                      aria-checked={side === id}
+                      onClick={() => {
+                        setSideOpen(false);
+                        if (side !== id) onSide(id);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 ${side === id ? 'bg-slate-50' : ''}`}
+                    >
+                      <span className="block text-sm font-semibold text-slate-900">{label}</span>
+                      <span className="block text-[11px] text-slate-500">{blurb}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
       {/* Phones: the same links in a row under the bar */}

@@ -24,6 +24,7 @@ import { AiTestWriterDemo, SkillsMarquee } from './AiDemos';
 import { IntegrationsMarquee } from './IntegrationsMarquee';
 import { AgentWorkflowDemo, CompanyTreeDemo } from './MapPreview';
 import { WorkChatDemo } from './WorkDemo';
+import { AppNetwork } from './AppNetwork';
 
 // What Corprax does for a company beyond hiring: the Company Map and what runs on it (docs/company-model.md)
 const OPERATE = [
@@ -185,9 +186,10 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <span />
           <span />
         </div>
+        <AppNetwork />
         {top}
         {/* Two products, one switch: Work first (projects, agents and the map), then Hire (job simulations) */}
-        <div className="flex justify-center pt-6 px-4">
+        <div className="relative flex justify-center pt-40 sm:pt-48 px-4">
           <div role="tablist" aria-label="Corprax products" className="grid grid-cols-2 p-1 rounded-2xl bg-white/80 backdrop-blur border border-slate-200 shadow-sm">
             {(
               [
@@ -339,6 +341,11 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               the marks are on the simulation, so you see how they’d actually work.
             </p>
           </Reveal>
+          <Reveal>
+          <button onClick={() => switchTo('work')} className="mt-6 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Could an AI agent do part of this role? Test agents on the same workflows in Corprax Work. <span className="font-medium text-indigo-600">See Work →</span>
+          </button>
+          </Reveal>
           <Reveal className="mt-10">
             <TestTypeCards />
           </Reveal>
@@ -396,6 +403,12 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             <span className="text-slate-900 font-medium">See every answer</span>
           </div>
         </Reveal>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 -mt-10 pb-16 text-center">
+          <button onClick={() => switchTo('work')} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Map how your company works, then build job simulations from your real workflows. <span className="font-medium text-indigo-600">Company Map →</span>
+          </button>
       </section>
 
       {/* Anti-cheat */}
@@ -524,6 +537,9 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               </li>
             ))}
           </ul>
+          <button onClick={() => switchTo('hire')} className="mt-6 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Growing the team? Hire on job simulations of the work in these workspaces. <span className="font-medium text-indigo-600">Corprax Hire →</span>
+          </button>
         </Reveal>
         <Reveal delay={0.15} className="grid gap-3 sm:grid-cols-2">
           {[
@@ -584,6 +600,9 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
                 </li>
               ))}
             </ul>
+            <button onClick={() => switchTo('hire')} className="mt-6 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 text-left">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" /> Need a person for a step instead? Corprax Hire tests them on the same workflow. <span className="font-medium text-indigo-600 whitespace-nowrap">See Hire →</span>
+            </button>
           </Reveal>
           <Reveal delay={0.15}>
             <AgentWorkflowDemo />

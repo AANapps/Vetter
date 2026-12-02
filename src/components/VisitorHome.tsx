@@ -29,31 +29,6 @@ interface VisitorHomeProps {
   onOpenGuide: (slug: string | null) => void;
 }
 
-// The switch at the top of the home page between its two sides: a glass pill whose dark thumb slides between them
-const AudienceSwitch: React.FC<{ audience: HomeAudience; onChange: (a: HomeAudience) => void }> = ({ audience, onChange }) => (
-  <div className="pt-8 sm:pt-10 flex justify-center px-4 relative z-10">
-    <div role="tablist" aria-label="Who Corprax is for" className="ai-chip !p-1 !gap-0 text-sm font-medium">
-      {(
-        [
-          ['candidates', 'Looking for work'],
-          ['business', 'For companies'],
-        ] as const
-      ).map(([id, label]) => (
-        <button
-          key={id}
-          role="tab"
-          aria-selected={audience === id}
-          onClick={() => onChange(id)}
-          className={`relative px-4 sm:px-5 py-1.5 rounded-full transition-colors ${audience === id ? 'text-white' : 'text-slate-600 hover:text-slate-900'}`}
-        >
-          {audience === id && <motion.span layoutId="audience-thumb" className="absolute inset-0 rounded-full bg-slate-900" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
-          <span className="relative">{label}</span>
-        </button>
-      ))}
-    </div>
-  </div>
-);
-
 const STEPS = [
   { icon: ClipboardCheck, title: 'Take a free test', text: 'Short tests and job simulations, 10 to 25 minutes, in the skills jobs actually ask for.' },
   { icon: Sparkles, title: 'AI marks every answer', text: 'Code and SQL are run and checked; written answers are marked by AI with partial credit and feedback. Typos don’t cost marks.' },
@@ -105,7 +80,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
     return (
       <div className="overflow-x-clip">
         <ScrollProgress />
-        <BusinessLanding top={<AudienceSwitch audience={audience} onChange={onAudienceChange} />} onJoin={onJoin} onOpenGuide={onOpenGuide} />
+        <BusinessLanding onJoin={onJoin} onOpenGuide={onOpenGuide} />
       </div>
     );
   }
@@ -134,7 +109,6 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
           <span />
           <span />
         </div>
-        <AudienceSwitch audience={audience} onChange={onAudienceChange} />
 
         {/* Hero: what Corprax is for people looking for work, beside the AI marking a written answer */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-20 grid gap-12 lg:grid-cols-[1.15fr_1fr] items-center">

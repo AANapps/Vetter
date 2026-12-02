@@ -1991,6 +1991,15 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 onSignIn: () => setAuthDialog({ mode: 'sign-in' }),
                 // From the home page's hiring side, sign-up starts as a company
                 onJoin: () => setAuthDialog({ mode: 'sign-up', role: hiringHome ? 'recruiter' : undefined }),
+                // Looking for work / For companies, from a small menu beside Join (each side gets its own subdomain later)
+                side: hiringHome ? 'business' : 'candidates',
+                onSide: (a: 'candidates' | 'business') => {
+                  // Once each side has its own subdomain (VITE_COMPANY_SITE / VITE_TALENT_SITE, e.g. https://work.domain),
+                  // the menu goes there; until then both sides live on this site
+                  const site = a === 'business' ? import.meta.env.VITE_COMPANY_SITE : import.meta.env.VITE_TALENT_SITE;
+                  if (site && !window.location.origin.startsWith(site)) window.location.href = site;
+                  else navigateTo(a === 'business' ? '/#/business' : '/');
+                },
               }
             : undefined
         }
