@@ -962,6 +962,8 @@ html.dark .sa-stage { background: linear-gradient(160deg, #0f172a, #1e1b4b); bor
 .sa-cursor { animation-name: sa-cursor; animation-timing-function: ease-in-out; }
 .sa-wave { animation: sa-wave 0.9s ease-in-out infinite; animation-delay: var(--d, 0s); transform-origin: bottom; }
 .sa-lift { animation-name: sa-lift; }
+.sa-drop { animation-name: sa-grow; transform-origin: top; }
+.sa-flow { animation-name: sa-flow; animation-timing-function: ease-in-out; }
 
 /* In at --d, held, out together near the end of the loop */
 @keyframes sa-pop { 0% { opacity: 0; transform: scale(0.6) translateY(4px); } 8% { opacity: 1; transform: scale(1.04); } 12%, 82% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: scale(0.96); } }
@@ -970,6 +972,7 @@ html.dark .sa-stage { background: linear-gradient(160deg, #0f172a, #1e1b4b); bor
 @keyframes sa-fill { 0%, 5% { transform: scaleX(0); } 30%, 85% { transform: scaleX(1); } 95%, 100% { transform: scaleX(0); } }
 @keyframes sa-slide { 0% { opacity: 0; transform: translateY(-10px); } 10%, 85% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
 @keyframes sa-blink { 50% { opacity: 0; } }
+@keyframes sa-flow { 0% { opacity: 0; transform: translate(106px, 14px); } 8% { opacity: 1; } 25% { transform: translate(46px, 52px); } 40% { transform: translate(28px, 82px); } 55% { transform: translate(80px, 82px); } 70%, 80% { opacity: 1; transform: translate(150px, 82px); } 90%, 100% { opacity: 0; transform: translate(150px, 82px); } }
 @keyframes sa-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.45); } 50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0); } }
 @keyframes sa-lift { 0%, 30% { box-shadow: none; transform: none; } 42%, 85% { box-shadow: 0 0 0 2px #6366f1, 0 6px 14px rgba(99, 102, 241, 0.25); transform: translateX(4px); } 95%, 100% { box-shadow: none; transform: none; } }
 /* The magnifier passes down the candidates and stops on the third */

@@ -6,7 +6,7 @@ import React from 'react';
  * line up at any card width. Purely decorative, so hidden from screen readers.
  */
 
-export type StarterArtKind = 'sim' | 'job' | 'find' | 'train' | 'live' | 'library';
+export type StarterArtKind = 'sim' | 'job' | 'find' | 'train' | 'live' | 'library' | 'map' | 'hire' | 'agent';
 
 type Css = React.CSSProperties & Record<'--d', string>;
 const at = (s: number): Css => ({ '--d': `${s}s` });
@@ -181,7 +181,114 @@ const Library = () => (
   </div>
 );
 
-const SCENES: Record<StarterArtKind, React.FC> = { sim: Sim, job: Job, find: Find, train: Train, live: Live, library: Library };
+// A workflow map: the company at the top, teams below, then the steps, each joined as it appears; one step is an agent
+const MapTree = () => {
+  const node = (left: number, top: number, w: number, d: number, tone: string, ai = false) => (
+    <div className={`sa-a sa-pop sa-panel absolute flex items-center gap-1 px-1.5 ${ai ? 'ring-1 ring-violet-400' : ''}`} style={{ ...box(left, top, w, 18), ...at(d) }}>
+      <span className={`sa-dot w-2.5 h-2.5 shrink-0 ${tone}`} style={ai ? { borderRadius: 3 } : undefined} />
+      <div className="sa-line flex-1" />
+    </div>
+  );
+  const vline = (left: number, top: number, h: number, d: number) => <span className="sa-a sa-drop absolute w-px bg-slate-300" style={{ ...box(left, top, 1, h), ...at(d) }} />;
+  const hline = (left: number, top: number, w: number, d: number) => <span className="sa-a sa-fill absolute h-px bg-slate-300" style={{ ...box(left, top, w, 1), ...at(d) }} />;
+  return (
+    <>
+      {node(80, 8, 60, 0.1, 'sa-ink')}
+      {vline(110, 26, 10, 0.5)}
+      {hline(50, 36, 120, 0.7)}
+      {vline(50, 36, 10, 0.9)}
+      {vline(170, 36, 10, 0.9)}
+      {node(22, 46, 56, 1.1, 'sa-ink-2')}
+      {node(142, 46, 56, 1.1, 'sa-ink-2')}
+      {vline(50, 64, 12, 1.5)}
+      {vline(170, 64, 12, 1.5)}
+      {node(10, 76, 46, 1.8, 'sa-ok')}
+      {node(62, 76, 46, 2.0, 'sa-ink-2', true)}
+      {node(130, 76, 46, 2.2, 'sa-ok')}
+      {hline(56, 85, 6, 2.1)}
+      {/* Work moving through the steps */}
+      <span className="sa-a sa-flow absolute sa-dot sa-warm w-2 h-2" style={{ left: 0, top: 0, ...at(2.4) }} />
+    </>
+  );
+};
+
+// Hiring on a job simulation: a person and an AI agent sit the same task; their scores fill and the better one is picked
+const Hire = () => (
+  <>
+    <div className="sa-panel absolute" style={box(10, 10, 78, 92)}>
+      <div className="flex gap-1 px-1.5 pt-1.5">
+        <span className="sa-dot sa-rose w-1.5 h-1.5" />
+        <span className="sa-dot sa-warm w-1.5 h-1.5" />
+        <span className="sa-dot sa-ok w-1.5 h-1.5" />
+      </div>
+      <div className="px-1.5 pt-2 space-y-1.5">
+        <div className="sa-line sa-ink" style={{ width: '60%' }} />
+        <div className="sa-line" style={{ width: '90%' }} />
+        <div className="sa-line" style={{ width: '75%' }} />
+        <div className="grid grid-cols-3 gap-0.5 pt-1">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="sa-a sa-fill h-2 rounded-sm" style={{ ...at(0.3 + i * 0.12), background: i % 3 === 2 ? '#10b981' : '#c7d2fe' }} />
+          ))}
+        </div>
+      </div>
+    </div>
+    <div className="absolute space-y-2" style={box(96, 18, 114, 80)}>
+      {[
+        { ai: false, score: 88, win: true },
+        { ai: true, score: 72, win: false },
+      ].map((r, i) => (
+        <div key={i} className={`sa-panel flex items-center gap-1.5 px-1.5 h-[30px] ${r.win ? 'sa-a sa-lift' : ''}`} style={r.win ? at(0) : undefined}>
+          {r.ai ? (
+            <span className="w-4 h-4 shrink-0 rounded-[4px] ring-1 ring-violet-400 sa-ink-2 text-[6px] font-bold text-white flex items-center justify-center">AI</span>
+          ) : (
+            <span className="sa-dot sa-soft w-4 h-4 shrink-0" />
+          )}
+          <div className="flex-1 space-y-1">
+            <div className="sa-line" style={{ width: '50%' }} />
+            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(148,163,184,0.2)' }}>
+              <div className={`sa-a sa-fill h-full rounded-full ${r.win ? 'sa-ok' : 'sa-ink-2'}`} style={{ width: `${r.score}%`, ...at(1 + i * 0.2) }} />
+            </div>
+          </div>
+          {r.win && (
+            <span className="sa-a sa-pop sa-dot sa-ok w-3 h-3 flex items-center justify-center text-[7px] text-white leading-none" style={at(2.4)}>
+              ✓
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  </>
+);
+
+// Creating an agent: its name is typed, its tools snap on, then a sandbox run passes
+const Agent = () => (
+  <>
+    <div className="sa-panel absolute p-2" style={box(10, 10, 200, 92)}>
+      <div className="flex items-center gap-1.5">
+        <span className="w-5 h-5 shrink-0 rounded-md ring-1 ring-violet-400 sa-ink-2 text-[7px] font-bold text-white flex items-center justify-center">AI</span>
+        <div className="relative flex-1 h-1.5">
+          <div className="sa-a sa-type sa-line sa-ink absolute inset-y-0 left-0 origin-left" style={{ width: '55%', ...at(0) }} />
+        </div>
+        <span className="sa-blink w-px h-3 bg-slate-500" />
+      </div>
+      <div className="flex flex-wrap gap-1 mt-2.5">
+        {[34, 44, 28, 38].map((w, i) => (
+          <span key={i} className="sa-a sa-pop sa-soft rounded-full h-3.5" style={{ width: w, ...at(1.2 + i * 0.25) }} />
+        ))}
+      </div>
+      <div className="mt-2.5 flex items-center gap-1.5">
+        <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(148,163,184,0.2)' }}>
+          <div className="sa-a sa-fill sa-ok h-full w-full rounded-full" style={at(2.4)} />
+        </div>
+        <span className="sa-a sa-pop px-1 rounded text-[7px] font-bold text-white sa-ok leading-[11px]" style={at(3.4)}>
+          PASSED
+        </span>
+      </div>
+    </div>
+  </>
+);
+
+const SCENES: Record<StarterArtKind, React.FC> = { sim: Sim, job: Job, find: Find, train: Train, live: Live, library: Library, map: MapTree, hire: Hire, agent: Agent };
 
 export const StarterArt: React.FC<{ kind: StarterArtKind }> = ({ kind }) => {
   const Scene = SCENES[kind];

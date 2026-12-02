@@ -173,7 +173,6 @@ const TAB_PATHS: Record<AppTab, string> = {
   'business-home': '/business/',
   'business-map': '/business/map/',
   'business-agents': '/business/agents/',
-  'business-insights': '/business/insights/',
   'business-jobs': '/business/jobs/',
   'business-tests': '/business/tests/',
   'business-candidates': '/business/candidates/',
@@ -199,7 +198,7 @@ const businessCandidateIdFromPath = () => {
 // The pages each side has; companies is on both
 const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   candidate: ['home', 'tests', 'jobs', 'work', 'ranked', 'learn', 'upskill', 'profile', 'companies', 'guides'],
-  staff: ['business-jobs', 'business-home', 'business-map', 'business-agents', 'business-insights', 'business-tests', 'business-candidates', 'business-projects', 'business-training', 'business-team', 'companies', 'guides'],
+  staff: ['business-home', 'business-projects', 'business-agents', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 
@@ -968,10 +967,8 @@ export default function App() {
   const workspacesOn = WORKSPACES_OPEN || isPraxaAdmin;
   // Home's way to their team: the workspace in a new tab, or (in beta) the team page here
   const openWork = () => (workspacesOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
-  // An old link to the company's workspace goes to its home while workspaces are in beta
-  useEffect(() => {
-    if (!workspacesOn && activeRole !== 'candidate' && currentTab === 'business-projects') goToTab('business-home', true);
-  }, [workspacesOn, activeRole, currentTab]);
+  // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
+  // stays in beta
   const startTest = (test: AssessmentTest) =>
     isPraxaAdmin
       ? setAdminRun(test)
@@ -1793,7 +1790,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const detailPage = testPageTest;
   // The company home: a chat that fills the window (src/components/BusinessHome.tsx)
   // Pages that fill the window, with no room below and no footer: the company home chat and the Company Map
-  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-insights');
+  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
   const candidateNotifications = notifications
@@ -2469,14 +2466,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             />
           )}
 
-          {/* Map, AI agents and Insights are the same operating environment, opened at a different area */}
-          {!detailPage && (currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-insights') && canViewCompanyMap(activeRole) && (
+          {/* Company Map and Agents are the same operating environment, opened at a different area */}
+          {!detailPage && (currentTab === 'business-map' || currentTab === 'business-agents') && canViewCompanyMap(activeRole) && (
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
               <React.Suspense fallback={<div className="h-full grid place-items-center bg-[#0a0d14] text-sm text-slate-400">Loading the Company Map…</div>}>
                 <CompanyMapPage
                   key={currentTab}
-                  initialArea={currentTab === 'business-agents' ? 'agents' : currentTab === 'business-insights' ? 'intelligence' : 'map'}
+                  initialArea={currentTab === 'business-agents' ? 'agents' : 'map'}
                   source={mapSource}
                   colleagues={mapColleagues}
                   onGoTo={goToTab}
@@ -2496,7 +2493,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             </div>
           )}
 
-          {!detailPage && activeRole !== 'candidate' && currentTab === 'business-projects' && workspacesOn && (
+          {!detailPage && activeRole !== 'candidate' && currentTab === 'business-projects' && (
             // The workspace uses the whole screen, as a CRM does
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
               {recruiterBusiness ? (

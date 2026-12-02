@@ -4,7 +4,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Lightbulb } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -18,7 +18,6 @@ export type AppTab =
   | 'business-home'
   | 'business-map'
   | 'business-agents'
-  | 'business-insights'
   | 'business-jobs'
   | 'business-tests'
   | 'business-candidates'
@@ -43,25 +42,25 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
     { id: 'ranked', label: 'Ranked', icon: Trophy },
     { id: 'profile', label: 'Profile', icon: UserRound },
   ],
-  // One idea (user, 2026-12-02): hire the right person or agent. Hire comes first and companies land on Jobs; then
-  // Agentic AI (build, test and run agents); then the Company (the map of how work flows, the team, insights). Tests
-  // are the same simulations for people and agents (docs/architecture.md "Company menu"). business-home is the AI
-  // chat, opened by "Create with AI", not listed. Projects & CRM is Work mode, from the name menu (STAFF_WORK_TAB)
+  // Companies (user, 2026-12-02): the AI chat is home; then the Project manager (projects and CRM), Agents and the
+  // Company Map. Hiring is a mode of its own (HIRING_TABS), opened from the foot of the menu in a new tab
   recruiter: [
-    { id: 'business-jobs', label: 'Jobs', icon: Briefcase, group: 'Hire' },
-    { id: 'business-home', label: 'Create with AI', icon: House },
-    { id: 'business-candidates', label: 'Candidates', icon: Users, group: 'Hire' },
-    { id: 'business-tests', label: 'Tests', icon: ClipboardCheck, group: 'Hire' },
-    { id: 'business-agents', label: 'AI agents', icon: Bot, group: 'Agentic AI' },
-    { id: 'business-map', label: 'Company Map', icon: Network, group: 'Company' },
-    { id: 'business-team', label: 'Team', icon: UsersRound, group: 'Company' },
-    { id: 'business-training', label: 'Training', icon: GraduationCap, group: 'Company' },
-    { id: 'business-insights', label: 'Insights', icon: Lightbulb, group: 'Company' },
+    { id: 'business-home', label: 'Home', icon: House },
+    { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
+    { id: 'business-agents', label: 'Agents', icon: Bot },
+    { id: 'business-map', label: 'Company Map', icon: Network },
   ],
 };
 
-// A company's Work mode: its projects and CRM, kept apart from hiring
-const STAFF_WORK_TAB: { id: AppTab; label: string; icon: TabIcon; group?: string } = { id: 'business-projects', label: 'Projects & CRM', icon: FolderKanban };
+// A company's hiring mode, in its own browser tab: jobs, candidates, the tests they take, and the team they join
+export const HIRING_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
+  { id: 'business-jobs', label: 'Jobs', icon: Briefcase, group: 'Hiring' },
+  { id: 'business-candidates', label: 'Candidates', icon: Users, group: 'Hiring' },
+  { id: 'business-tests', label: 'Tests', icon: ClipboardCheck, group: 'Hiring' },
+  { id: 'business-team', label: 'Team', icon: UsersRound, group: 'Your team' },
+  { id: 'business-training', label: 'Training', icon: GraduationCap, group: 'Your team' },
+];
+const isHiringTab = (t: AppTab) => HIRING_TABS.some((h) => h.id === t);
 
 // A candidate's other pages, under More: still a click away, never in the way
 export const MORE_TABS: { id: AppTab; label: string; icon: TabIcon; blurb: string }[] = [
@@ -150,8 +149,6 @@ export const Navigation: React.FC<NavigationProps> = ({
   const tabs = NAV_TABS[activeRole === 'candidate' ? 'candidate' : 'recruiter'];
   // A candidate in Work mode: the bar shows the mode instead of the job-seeking tabs
   const inWork = workspaces && activeRole === 'candidate' && currentTab === 'work';
-  // A company in Work mode (Projects & CRM): the menu shows only that
-  const staffWork = workspaces && activeRole !== 'candidate' && currentTab === 'business-projects';
   const [isMeOpen, setIsMeOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -190,38 +187,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                   >
                     View profile
                   </button>
-                )}
-                {/* A company's two modes: hiring, and Work (projects and the CRM), which opens in its own tab */}
-                {workspaces && activeRole !== 'candidate' && (
-                  <div className="space-y-1">
-                    <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mode</div>
-                    {(
-                      [
-                        { id: 'hiring', label: 'Hire', blurb: 'Hiring, AI agents and your company', icon: Briefcase, active: !staffWork },
-                        { id: 'work', label: 'Work', blurb: 'Projects and CRM, in a new tab', icon: FolderKanban, active: staffWork },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        role="menuitemradio"
-                        aria-checked={m.active}
-                        onClick={() => {
-                          setIsMeOpen(false);
-                          if (m.active) return;
-                          if (m.id === 'work') window.open('/business/projects/', '_blank', 'noopener');
-                          else onTabChange('business-jobs');
-                        }}
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left border ${m.active ? 'border-indigo-300 bg-indigo-50' : 'border-transparent hover:bg-slate-100'}`}
-                      >
-                        <m.icon className={`w-4 h-4 shrink-0 ${m.active ? 'text-indigo-600' : 'text-slate-400'}`} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-slate-900">{m.label}</span>
-                          <span className="block text-[11px] text-slate-500">{m.blurb}</span>
-                        </span>
-                        {m.active ? <span className="w-2 h-2 rounded-full bg-indigo-600" /> : m.id === 'work' && <ExternalLink className="w-3.5 h-3.5 text-slate-400" />}
-                      </button>
-                    ))}
-                  </div>
                 )}
                 {/* Two modes: looking for work, and Work (what their teams send them) */}
                 {workspaces && activeRole === 'candidate' && (
@@ -334,7 +299,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   if (!pending && !visitor && activeRole !== 'candidate')
     return (
       <StaffNav
-        tabs={staffWork ? [STAFF_WORK_TAB] : tabs}
+        tabs={isHiringTab(currentTab) ? HIRING_TABS : tabs}
+        hiring={isHiringTab(currentTab)}
         currentTab={currentTab}
         onTabChange={onTabChange}
         onNewChat={onNewChat}
@@ -671,7 +637,9 @@ const StaffNav: React.FC<{
   isMeOpen: boolean;
   setIsMeOpen: (open: boolean | ((o: boolean) => boolean)) => void;
   meRef: React.RefObject<HTMLDivElement | null>;
-}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef }) => {
+  // In hiring mode (its own browser tab): the menu is hiring's, with a way back home
+  hiring?: boolean;
+}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, hiring }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Wide screens: a rail of icons that slides open over the page while the pointer (or keyboard focus) is on it
   const [railOpen, setRailOpen] = useState(false);
@@ -706,10 +674,40 @@ const StaffNav: React.FC<{
     };
   }, [drawerOpen]);
 
-  // The first is home (Jobs; Work mode's only page); the AI chat is opened by "Create with AI", not listed
-  const chatTab = tabs.find((t) => t.id === 'business-home')?.id ?? tabs[0].id;
-  const pages = tabs.filter((t) => t.id !== 'business-home');
+  // "Create with AI" starts a new chat on Home, in either mode
+  const chatTab: AppTab = 'business-home';
+  const pages = tabs;
   const extra: { id: AppTab; label: string; icon: TabIcon }[] = [{ id: 'guides', label: 'How-to guides', icon: BookOpen }];
+  // The foot of the menu: Hiring opens in a new tab; from hiring, back to Home
+  const modeLink = (collapsed: boolean) =>
+    hiring ? (
+      <button
+        onClick={() => go('business-home')}
+        aria-label={collapsed ? 'Back to Home' : undefined}
+        title={collapsed ? 'Back to Home' : undefined}
+        className="w-full h-9 flex items-center gap-3 px-3 rounded-lg text-sm text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
+      >
+        <House className="w-4 h-4 shrink-0 text-slate-400" />
+        {!collapsed && <span className="truncate whitespace-nowrap">Back to Home</span>}
+      </button>
+    ) : (
+      <a
+        href="/business/jobs/"
+        target="_blank"
+        rel="noopener"
+        aria-label={collapsed ? 'Hiring (opens in a new tab)' : undefined}
+        title={collapsed ? 'Hiring (opens in a new tab)' : undefined}
+        className="w-full h-9 flex items-center gap-3 px-3 rounded-lg text-sm text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
+      >
+        <Briefcase className="w-4 h-4 shrink-0 text-slate-400" />
+        {!collapsed && (
+          <>
+            <span className="flex-1 truncate whitespace-nowrap">Hiring</span>
+            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+          </>
+        )}
+      </a>
+    );
   const item = (t: { id: AppTab; label: string; icon: TabIcon }, collapsed = false) => {
     const Icon = t.icon;
     const active = currentTab === t.id;
@@ -792,6 +790,7 @@ const StaffNav: React.FC<{
         {collapsed ? <div className="my-3 mx-2 border-t border-slate-200" /> : <div className="pt-4 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">More</div>}
         {extra.map((t) => item(t, collapsed))}
       </nav>
+      <div className="px-3 pb-2 shrink-0">{modeLink(collapsed)}</div>
 
       {/* The account, its menu opening upwards */}
       <div ref={collapsed ? undefined : meRef} className="relative p-3 border-t border-slate-200 shrink-0">

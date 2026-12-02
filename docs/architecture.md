@@ -8,18 +8,18 @@ The user's brief for the core architecture, kept here as the standard every buil
 can do through realistic workplace simulations, and becomes a capability intelligence layer for humans and, later, AI
 systems.
 
-## How the product is organised (2026-12-02)
+## How the product is organised (2026-12-02, revised same day)
 
-One idea: **hire the right person or agent**. Both are judged by the same simulations of the company's real work.
-Agentic AI and the Company Map come after, as what a company does next.
+Company menu (src/components/Navigation.tsx `NAV_TABS.recruiter`), kept short:
+1. **Home**: the AI chat, where companies land. Three animated starters: map your workflows, hire a person or an
+   agent (job simulation), create an AI agent.
+2. **Project manager**: projects and CRM (the monday-style workspace), open to every company.
+3. **Agents**: build, test in the sandbox, run (the Company Map page at its agents area).
+4. **Company Map**.
+5. At the foot: **Hiring ↗**, opening hiring mode in a new tab (`HIRING_TABS`: Jobs, Candidates, Tests, Team,
+   Training) with "Back to Home".
 
-Company menu, in this order (src/components/Navigation.tsx `NAV_TABS.recruiter`):
-1. **Hire** (companies land on Jobs): Jobs, Candidates, Tests.
-2. **Agentic AI**: AI agents (build, test in the sandbox, run) at /business/agents/.
-3. **Company**: Company Map, Team, Training, Insights (/business/insights/).
-
-"Create with AI" (the home chat, /business/) sits above the menu. AI agents and Insights open the Company Map page at
-that area. The public company page follows the same order: hiring hero, then agents, then the map.
+People and AI agents are hired the same way: judged on job simulations of the real work.
 
 ## The three systems (modular, reusable, connected)
 
