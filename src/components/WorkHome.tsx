@@ -4,7 +4,7 @@
 // edited, on its board, with the board's headers, and can be undone. Deleting still asks first.
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, ArrowUp, Bot, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
 import { Business, Project, ProjectColumn, ProjectTask } from '../types';
 import { AiMark } from './Brand';
 import { StarterArt, StarterArtKind } from './StarterArt';
@@ -289,6 +289,84 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     );
   };
 
+  // Insights from the boards, worked out here (no AI, so free)
+  const crmBoard = (k: string) => projects.find((p) => p.kind === k);
+  const dealsBoard = crmBoard('deals');
+  const leadsBoard = crmBoard('leads');
+  const deals = dealsBoard ? tasks.filter((t) => t.projectId === dealsBoard.id) : [];
+  const openDeals = deals.filter((t) => !['won', 'lost'].includes(String(t.values?.stage ?? '')));
+  const pipeline = openDeals.reduce((n, t) => n + (Number(t.values?.value) || 0), 0);
+  const currency = dealsBoard?.columns?.find((c) => c.id === 'value')?.currency ?? '£';
+  const closing = openDeals.filter((t) => {
+    const d = String(t.values?.close ?? '');
+    return d >= today && d <= week;
+  });
+  const newLeads = leadsBoard ? tasks.filter((t) => t.projectId === leadsBoard.id && t.createdAt >= addDays(-7)) : [];
+  const stuck = work.filter((t) => t.status === 'stuck');
+  const load = new Map<string, number>();
+  work.filter((t) => t.status !== 'done').forEach((t) => t.ownerUids.forEach((u) => load.set(u, (load.get(u) ?? 0) + 1)));
+  const busiest = [...load.entries()].sort((a, b) => b[1] - a[1])[0];
+  const insights: { icon: React.ComponentType<{ className?: string }>; tone: string; figure: string; label: string; ask: string }[] = [
+    ...(dealsBoard ? [{ icon: TrendingUp, tone: 'text-emerald-600 bg-emerald-50', figure: money(pipeline, currency) || `${currency}0`, label: `Open pipeline across ${openDeals.length} ${openDeals.length === 1 ? 'deal' : 'deals'}`, ask: 'Summarise my open pipeline: the biggest deals and what each needs next.' }] : []),
+    ...(dealsBoard ? [{ icon: CalendarClock, tone: 'text-indigo-600 bg-indigo-50', figure: String(closing.length), label: `${closing.length === 1 ? 'Deal closes' : 'Deals close'} in the next 7 days`, ask: 'Which deals close this week, and what do they need to get over the line?' }] : []),
+    ...(leadsBoard ? [{ icon: TrendingUp, tone: 'text-sky-600 bg-sky-50', figure: String(newLeads.length), label: `New ${newLeads.length === 1 ? 'lead' : 'leads'} this week`, ask: 'Summarise the leads that came in this week and which to follow up first.' }] : []),
+    { icon: AlertTriangle, tone: 'text-rose-600 bg-rose-50', figure: String(stuck.length), label: `${stuck.length === 1 ? 'Task is' : 'Tasks are'} stuck`, ask: 'Which tasks are stuck, and what could unblock each one?' },
+    ...(busiest ? [{ icon: Users, tone: 'text-violet-600 bg-violet-50', figure: String(busiest[1]), label: `Open tasks with ${names[busiest[0]] ?? 'someone'}, the busiest`, ask: 'How is work spread across the team? Who could take something off the busiest person?' }] : []),
+  ];
+  const PROMPTS = [
+    'What are my overdue tasks today?',
+    'What should I focus on first today?',
+    'Which deals close this week?',
+    'Who has the most on their plate?',
+    'Summarise this week’s new leads',
+    'What did the team finish this week?',
+  ];
+  // The cards that flow along the bottom: Work's animated cards, prompts to try, and insights, mixed
+  const navCard = (c: (typeof STARTERS)[number]) => (
+    <button onClick={() => onGoTo(c.go)} className="group w-full h-full p-2.5 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col gap-2.5 text-left">
+      <StarterArt kind={c.art} />
+      <span className="flex items-start gap-2.5 px-1">
+        <span className={`w-7 h-7 rounded-lg bg-gradient-to-br ${c.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
+          <c.icon className="w-3.5 h-3.5" />
+        </span>
+        <span className="min-w-0">
+          <span className="flex items-center gap-1 text-sm font-bold text-slate-900 group-hover:text-indigo-700">
+            {c.title}
+            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </span>
+          <span className="block text-[11px] text-slate-500 leading-snug line-clamp-2">{c.body}</span>
+        </span>
+      </span>
+    </button>
+  );
+  const promptCard = (q: string) => (
+    <button onClick={() => ask(q)} className="group w-full h-full p-4 rounded-2xl border border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
+      <MessageSquareText className="w-5 h-5 text-indigo-500" />
+      <span className="mt-3 text-[15px] font-semibold text-slate-900 leading-snug">“{q}”</span>
+      <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
+        Ask Corprax <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </button>
+  );
+  const insightCard = (x: (typeof insights)[number]) => (
+    <button onClick={() => ask(x.ask)} className="group w-full h-full p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
+      <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${x.tone}`}>
+        <x.icon className="w-4 h-4" />
+      </span>
+      <span className="mt-3 text-2xl font-bold tabular-nums text-slate-900">{x.figure}</span>
+      <span className="text-xs text-slate-500 leading-snug">{x.label}</span>
+      <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
+        Ask about it <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </button>
+  );
+  const cards: React.ReactNode[] = [];
+  const queues = [STARTERS.map(navCard), PROMPTS.map(promptCard), insights.map(insightCard)];
+  for (let i = 0; queues.some((q) => q.length); i++) {
+    const q = queues[i % 3];
+    if (q.length) cards.push(q.shift());
+  }
+
   const stats = [
     { label: 'Overdue', n: overdue.length, tone: 'text-rose-600' },
     { label: 'Due today', n: dueToday.length, tone: 'text-amber-600' },
@@ -315,31 +393,6 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
             ))}
           </div>
         </header>
-
-        {/* The rest of Work, as animated cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {STARTERS.map((c) => (
-            <button
-              key={c.go}
-              onClick={() => onGoTo(c.go)}
-              className="group ai-glass p-2.5 rounded-2xl border border-white/80 bg-white shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300 transition-all flex flex-col gap-2.5 text-left"
-            >
-              <StarterArt kind={c.art} />
-              <span className="flex items-start gap-2.5 px-1 pb-1">
-                <span className={`w-8 h-8 rounded-lg bg-gradient-to-br ${c.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
-                  <c.icon className="w-4 h-4" />
-                </span>
-                <span className="space-y-0.5 min-w-0 flex-1">
-                  <span className="flex items-center gap-1 text-sm font-bold text-slate-900 group-hover:text-indigo-700 leading-snug">
-                    {c.title}
-                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </span>
-                  <span className="block text-xs text-slate-500 leading-relaxed">{c.body}</span>
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
 
         {/* The numbers */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -387,6 +440,22 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
             </button>
           )}
         </div>
+        {/* Ideas, prompts and insights, flowing right to left; paused while the pointer is on them */}
+        <section aria-label="Ideas and insights" className="pt-2">
+          <h2 className="mb-3 text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <Lightbulb className="w-4 h-4 text-amber-500" /> Ideas and insights
+          </h2>
+          <div className="ai-marquee-mask overflow-hidden -mx-4 sm:-mx-6">
+            <div className="ai-marquee work-marquee py-1" style={{ animationDuration: `${Math.max(40, cards.length * 7)}s` }}>
+              {[...cards, ...cards].map((c, i) => (
+                <div key={i} className="shrink-0 w-[15.75rem] h-[13.5rem] pl-3" aria-hidden={i >= cards.length || undefined}>
+                  {c}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {!hasCrm && business && (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="flex-1 text-slate-600">No CRM yet. Set one up so the chat can add clients, leads and deals for you.</span>

@@ -152,6 +152,7 @@
 @keyframes ai-marquee { to { transform: translateX(-50%); } }
 .ai-marquee { display: flex; width: max-content; animation: ai-marquee 40s linear infinite; }
 .ai-marquee[data-paused='true'] { animation-play-state: paused; }
+.work-marquee:hover, .work-marquee:focus-within { animation-play-state: paused; }
 /* The AI mark standing still: the same colours without the turning that repaints it every frame */
 .ai-mark-still { background: conic-gradient(from 200deg, #4f8bf5, #9b6cf6, #ec6fae, #4f8bf5); }
 .ai-marquee-mask {
