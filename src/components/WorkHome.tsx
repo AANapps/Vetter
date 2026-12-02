@@ -3,7 +3,7 @@
 // in" adds them to Accounts; "the website copy is done" completes that task. Each change shows the record it made or
 // edited, on its board, with the board's headers, and can be undone. Deleting still asks first.
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
 import { Business, Project, ProjectColumn, ProjectTask } from '../types';
 import { AiMark } from './Brand';
@@ -306,12 +306,12 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const load = new Map<string, number>();
   work.filter((t) => t.status !== 'done').forEach((t) => t.ownerUids.forEach((u) => load.set(u, (load.get(u) ?? 0) + 1)));
   const busiest = [...load.entries()].sort((a, b) => b[1] - a[1])[0];
-  const insights: { icon: React.ComponentType<{ className?: string }>; tone: string; figure: string; label: string; ask: string }[] = [
-    ...(dealsBoard ? [{ icon: TrendingUp, tone: 'text-emerald-600 bg-emerald-50', figure: money(pipeline, currency) || `${currency}0`, label: `Open pipeline across ${openDeals.length} ${openDeals.length === 1 ? 'deal' : 'deals'}`, ask: 'Summarise my open pipeline: the biggest deals and what each needs next.' }] : []),
-    ...(dealsBoard ? [{ icon: CalendarClock, tone: 'text-indigo-600 bg-indigo-50', figure: String(closing.length), label: `${closing.length === 1 ? 'Deal closes' : 'Deals close'} in the next 7 days`, ask: 'Which deals close this week, and what do they need to get over the line?' }] : []),
-    ...(leadsBoard ? [{ icon: TrendingUp, tone: 'text-sky-600 bg-sky-50', figure: String(newLeads.length), label: `New ${newLeads.length === 1 ? 'lead' : 'leads'} this week`, ask: 'Summarise the leads that came in this week and which to follow up first.' }] : []),
-    { icon: AlertTriangle, tone: 'text-rose-600 bg-rose-50', figure: String(stuck.length), label: `${stuck.length === 1 ? 'Task is' : 'Tasks are'} stuck`, ask: 'Which tasks are stuck, and what could unblock each one?' },
-    ...(busiest ? [{ icon: Users, tone: 'text-violet-600 bg-violet-50', figure: String(busiest[1]), label: `Open tasks with ${names[busiest[0]] ?? 'someone'}, the busiest`, ask: 'How is work spread across the team? Who could take something off the busiest person?' }] : []),
+  const insights: { icon: React.ComponentType<{ className?: string }>; tone: string; bar?: string; figure: string; label: string; ask: string }[] = [
+    ...(dealsBoard ? [{ icon: TrendingUp, tone: 'text-emerald-600 bg-emerald-50', bar: 'bg-emerald-500', figure: money(pipeline, currency) || `${currency}0`, label: `Open pipeline across ${openDeals.length} ${openDeals.length === 1 ? 'deal' : 'deals'}`, ask: 'Summarise my open pipeline: the biggest deals and what each needs next.' }] : []),
+    ...(dealsBoard ? [{ icon: CalendarClock, tone: 'text-indigo-600 bg-indigo-50', bar: 'bg-indigo-500', figure: String(closing.length), label: `${closing.length === 1 ? 'Deal closes' : 'Deals close'} in the next 7 days`, ask: 'Which deals close this week, and what do they need to get over the line?' }] : []),
+    ...(leadsBoard ? [{ icon: TrendingUp, tone: 'text-sky-600 bg-sky-50', bar: 'bg-sky-500', figure: String(newLeads.length), label: `New ${newLeads.length === 1 ? 'lead' : 'leads'} this week`, ask: 'Summarise the leads that came in this week and which to follow up first.' }] : []),
+    { icon: AlertTriangle, tone: 'text-rose-600 bg-rose-50', bar: 'bg-rose-500', figure: String(stuck.length), label: `${stuck.length === 1 ? 'Task is' : 'Tasks are'} stuck`, ask: 'Which tasks are stuck, and what could unblock each one?' },
+    ...(busiest ? [{ icon: Users, tone: 'text-violet-600 bg-violet-50', bar: 'bg-violet-500', figure: String(busiest[1]), label: `Open tasks with ${names[busiest[0]] ?? 'someone'}, the busiest`, ask: 'How is work spread across the team? Who could take something off the busiest person?' }] : []),
   ];
   const PROMPTS = [
     'What are my overdue tasks today?',
@@ -343,7 +343,15 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   );
   const promptCard = (q: string) => (
     <button onClick={() => ask(q)} className="group w-full h-full p-3 rounded-xl border border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
-      <MessageSquareText className="w-4 h-4 text-indigo-500" />
+      <span className="flex items-center gap-1.5">
+        <MessageSquareText className="w-4 h-4 text-indigo-500" />
+        {/* Corprax "typing", so the card moves like the others */}
+        <span className="inline-flex items-end gap-0.5 h-3" aria-hidden>
+          {[0, 0.15, 0.3].map((d) => (
+            <span key={d} className="w-1 h-1 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: `${d}s` }} />
+          ))}
+        </span>
+      </span>
       <span className="mt-2 text-[13px] font-semibold text-slate-900 leading-snug">“{q}”</span>
       <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
         Ask Corprax <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -352,8 +360,16 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   );
   const insightCard = (x: (typeof insights)[number]) => (
     <button onClick={() => ask(x.ask)} className="group w-full h-full p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
-      <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${x.tone}`}>
-        <x.icon className="w-3.5 h-3.5" />
+      <span className="flex items-start justify-between">
+        <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${x.tone}`}>
+          <x.icon className="w-3.5 h-3.5" />
+        </span>
+        {/* A small chart that grows on a loop */}
+        <span className="flex items-end gap-0.5 h-7" style={{ ['--t' as string]: '5s' }} aria-hidden>
+          {[35, 60, 45, 80, 100].map((h, k) => (
+            <span key={k} className={`sa-a sa-grow w-1.5 rounded-t-sm ${k === 4 ? x.bar : 'bg-slate-200'}`} style={{ height: `${h}%`, ['--d' as string]: `${k * 0.15}s` }} />
+          ))}
+        </span>
       </span>
       <span className="mt-2 text-xl font-bold tabular-nums text-slate-900">{x.figure}</span>
       <span className="text-xs text-slate-500 leading-snug">{x.label}</span>
@@ -447,15 +463,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           <h2 className="mb-3 text-sm font-semibold text-slate-900 flex items-center gap-2">
             <Lightbulb className="w-4 h-4 text-amber-500" /> Ideas and insights
           </h2>
-          <div className="ai-marquee-mask overflow-hidden -mx-4 sm:-mx-6">
-            <div className="ai-marquee work-marquee py-1" style={{ animationDuration: `${Math.max(40, cards.length * 7)}s` }}>
-              {[...cards, ...cards].map((c, i) => (
-                <div key={i} className="shrink-0 w-[12.5rem] h-[10.5rem] pl-2.5" aria-hidden={i >= cards.length || undefined}>
-                  {c}
-                </div>
-              ))}
-            </div>
-          </div>
+          <FlowStrip items={cards} />
         </section>
 
         {!hasCrm && business && (
@@ -621,6 +629,62 @@ const RecordPreview: React.FC<{ change: Change; names: Record<string, string>; a
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+};
+
+// The strip of cards along the bottom: flows right to left on its own, and can be scrolled by hand (wheel, trackpad,
+// drag on touch). It stops while the pointer is on it or someone is scrolling, then carries on from there. The cards
+// are there twice, so it loops without a jump
+const FlowStrip: React.FC<{ items: React.ReactNode[] }> = ({ items }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  const idleAt = useRef(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    let last = performance.now();
+    let pos = el.scrollLeft;
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const half = el.scrollWidth / 2;
+      if (!held.current && now > idleAt.current) {
+        pos += dt * 0.03;
+        if (pos >= half) pos -= half;
+        el.scrollLeft = pos;
+      } else {
+        pos = el.scrollLeft;
+        // Scrolled past either copy's end by hand: back into the loop
+        if (pos >= half) el.scrollLeft = pos -= half;
+        else if (pos <= 0 && half) el.scrollLeft = pos += half;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [items.length]);
+  const pause = () => (idleAt.current = performance.now() + 1500);
+  return (
+    <div
+      ref={ref}
+      onMouseEnter={() => (held.current = true)}
+      onMouseLeave={() => ((held.current = false), pause())}
+      onWheel={pause}
+      onTouchStart={() => (held.current = true)}
+      onTouchEnd={() => ((held.current = false), pause())}
+      onFocus={() => (held.current = true)}
+      onBlur={() => (held.current = false)}
+      className="ai-marquee-mask -mx-4 sm:-mx-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      <div className="flex w-max py-1">
+        {[...items, ...items].map((c, i) => (
+          <div key={i} className="shrink-0 w-[12.5rem] h-[10.5rem] pl-2.5" inert={i >= items.length || undefined}>
+            {c}
+          </div>
+        ))}
       </div>
     </div>
   );
