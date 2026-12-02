@@ -4,6 +4,7 @@ import { Pic } from './Pic';
 import { ArrowRight, BadgeCheck, Briefcase, Check, ClipboardCheck, Clock, Sparkles, Trophy } from 'lucide-react';
 import { Reveal, ScrollLine, ScrollProgress, WordsIn, useParallax } from './Motion';
 import { AiMarkingDemo, SkillsMarquee } from './AiDemos';
+import { CANDIDATE_TOOLS, IntegrationsMarquee } from './IntegrationsMarquee';
 import { AssessmentTest, JobPosting, isPublic, levelName } from '../types';
 import { AppTab } from './Navigation';
 import { TestTypeCards } from './TestTypeCards';
@@ -199,6 +200,21 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
       <Reveal className="pb-6">
         <SkillsMarquee />
       </Reveal>
+
+      {/* The tools the tests cover, flowing by: names in look-alike fonts, not logos */}
+      <section className="py-14">
+        <Reveal className="max-w-2xl mx-auto px-4 text-center">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Skills employers hire for</p>
+          <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">Prove you can use the tools</h2>
+          <p className="mt-3 text-sm text-slate-600">Take free tests on the tools in real job ads, and stand out with a score companies can see.</p>
+        </Reveal>
+        <div className="mt-8">
+          <IntegrationsMarquee tools={CANDIDATE_TOOLS} lead="Tests cover" />
+        </div>
+        <p className="mt-5 px-4 text-center text-[11px] text-slate-400">
+          All product names are trademarks of their respective owners. Use does not imply endorsement or partnership.
+        </p>
+      </section>
 
       <HowItWorks />
 

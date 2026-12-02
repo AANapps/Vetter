@@ -4,7 +4,9 @@
 import React, { useEffect, useRef } from 'react';
 import { useInView } from 'motion/react';
 
-const TOOLS: { name: string; font: string; weight: number; tracking?: string; lower?: boolean }[] = [
+type Tool = { name: string; font: string; weight: number; tracking?: string; lower?: boolean };
+
+const TOOLS: Tool[] = [
   { name: 'HubSpot', font: "'Lexend Deca'", weight: 600 },
   { name: 'Slack', font: "'Lato'", weight: 900, tracking: '-0.02em' },
   { name: 'Google Sheets', font: "'Product Sans', 'Google Sans', 'Poppins'", weight: 500 },
@@ -23,11 +25,24 @@ const TOOLS: { name: string; font: string; weight: number; tracking?: string; lo
   { name: 'Google Drive', font: "'Product Sans', 'Google Sans', 'Poppins'", weight: 500 },
 ];
 
+// The candidate page's strip: tools Corprax's tests cover (src/data), in the same style
+export const CANDIDATE_TOOLS: Tool[] = [
+  { name: 'Excel', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600 },
+  { name: 'SQL', font: "'JetBrains Mono'", weight: 600 },
+  { name: 'Python', font: "'Nunito'", weight: 700 },
+  { name: 'Power BI', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600 },
+  { name: 'JavaScript', font: "'JetBrains Mono'", weight: 600 },
+  { name: 'Tableau', font: "'Montserrat'", weight: 600 },
+  { name: 'React', font: "'Inter'", weight: 700 },
+  { name: 'Git', font: "'Roboto'", weight: 700 },
+  { name: 'Word', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600 },
+];
+
 // The look-alike fonts, loaded only on this page
 const FONTS_URL =
   'https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@600&family=Lato:wght@900&family=Poppins:wght@500;600&family=Open+Sans:wght@600&family=Nunito+Sans:wght@700&family=Inter:wght@600;700&family=Work+Sans:wght@700&family=Montserrat:wght@600&family=DM+Sans:wght@600&family=Roboto:wght@700&family=Nunito:wght@700&display=swap';
 
-export const IntegrationsMarquee: React.FC = () => {
+export const IntegrationsMarquee: React.FC<{ tools?: Tool[]; lead?: string }> = ({ tools = TOOLS, lead = 'Connects with' }) => {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   useEffect(() => {
@@ -39,9 +54,11 @@ export const IntegrationsMarquee: React.FC = () => {
   }, []);
   return (
     <div ref={ref} className="ai-marquee-mask overflow-hidden">
-      <p className="sr-only">Connects with {TOOLS.map((t) => t.name).join(', ')}.</p>
-      <div className="ai-marquee items-center py-2" data-paused={!inView} style={{ animationDuration: '55s' }} aria-hidden="true">
-        {[...TOOLS, ...TOOLS].map((t, i) => (
+      <p className="sr-only">
+        {lead} {tools.map((t) => t.name).join(', ')}.
+      </p>
+      <div className="ai-marquee items-center py-2" data-paused={!inView} style={{ animationDuration: `${Math.max(30, tools.length * 3.5)}s` }} aria-hidden="true">
+        {[...tools, ...tools].map((t, i) => (
           <span
             key={i}
             className="shrink-0 px-7 text-2xl sm:text-[1.7rem] text-slate-400 hover:text-slate-700 transition-colors whitespace-nowrap"
