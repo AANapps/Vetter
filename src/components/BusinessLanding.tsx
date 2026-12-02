@@ -30,6 +30,7 @@ import { RankDisc } from './RankDisc';
 import { PricingSection } from './PricingSection';
 import { Reveal, ScrollLine, WordsIn, motion, useParallax } from './Motion';
 import { AiTestWriterDemo, SkillsMarquee } from './AiDemos';
+import { IntegrationsMarquee } from './IntegrationsMarquee';
 import { AgentWorkflowDemo, CompanyTreeDemo } from './MapPreview';
 
 // An illustration of a job's leaderboard on the hero; the names are made up and it's labelled as an example
@@ -594,6 +595,21 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       </section>
 
       <PricingSection onChoosePlan={choosePlan} />
+
+      {/* Corprax Work's connections: tool names flowing by (names, not logos; read-only, in beta) */}
+      <section className="py-16">
+        <Reveal className="max-w-2xl mx-auto px-4 text-center">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Corprax Work · connections in beta</p>
+          <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">Works with the tools you already use</h2>
+          <p className="mt-3 text-sm text-slate-600">Read-only connections, so Corprax can map your workflows and test agents on real records without changing anything.</p>
+        </Reveal>
+        <div className="mt-10">
+          <IntegrationsMarquee />
+        </div>
+        <p className="mt-6 px-4 text-center text-[11px] text-slate-400">
+          All product names are trademarks of their respective owners. Use does not imply endorsement or partnership.
+        </p>
+      </section>
 
       {/* Agents: test before you trust, beside a workflow running */}
       <section className="bg-slate-50/70 border-y border-slate-200/70">
