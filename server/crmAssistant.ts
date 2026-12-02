@@ -15,6 +15,8 @@ interface CrmRequest {
   // The other boards in full (set-up and items), so changes can be suggested on them too
   others?: string[];
   messages: { role: 'user' | 'assistant'; text: string }[];
+  // From Corprax Work's home chat: what they say happened is turned straight into changes, made at once
+  home?: boolean;
 }
 
 // What Ask AI can suggest changing; the page shows each one and makes them only when the person presses Apply
@@ -35,6 +37,8 @@ const actionSchema = {
     },
     owner: { type: 'string' },
     due: { type: 'string' },
+    status: { type: 'string', enum: ['Not started', 'Working on it', 'Stuck', 'Done'] },
+    priority: { type: 'string', enum: ['Low', 'Medium', 'High', 'Critical'] },
     why: { type: 'string' },
   },
   required: ['op', 'board', 'why'],
@@ -70,7 +74,8 @@ What you do:
   it's clearly wanted; for plain questions return no actions. Each action names its board, and items, columns, groups
   and labels by their exact names as shown. The ops:
   add_item (board, title, group optional, values optional as column name + value, owner and due YYYY-MM-DD optional),
-  update_item (board, item = its current name, then any of: title for a new name, group to move it, values, owner, due),
+  update_item (board, item = its current name, then any of: title for a new name, group to move it, values, owner, due,
+  status = Not started / Working on it / Stuck / Done, priority = Low / Medium / High / Critical; add_item takes them too),
   delete_item (board, item), add_column (board, title, columnType, values optional: for a label column, each value is
   a label), remove_column (board, column), add_group (board, title), remove_group (board, group), add_label (board,
   column, title). A formula column (columnType formula) also gives "formula", worked out per item: {Column name}
@@ -78,7 +83,18 @@ What you do:
   ISBLANK, SUM, ROUND, MIN, MAX, CONCATENATE, LEFT, LEN, CONTAINS, TODAY(), DAYS(end, start), WORKDAYS, ADD_DAYS,
   FORMAT_DATE; dates are 'YYYY-MM-DD'; built-in fields {Name}, {Status}, {Priority}, {Owner}, {Due date}. For label columns give the label's name as the value; for connect columns the linked item's name;
   for people a person's name; for checkboxes "yes". Give each a short "why". Keep it to what was asked; at most 25.
-- Put your answer in "reply", and say in it what the actions would do; never claim a change is made.
+${
+  req.home
+    ? `- THEY'RE ON THE HOME CHAT, not a board, and changes are made AT ONCE (they can undo). When they say something
+  happened or needs doing, turn it straight into actions on the right board, without asking first unless something
+  essential is missing: a new client, customer or company -> Accounts (and Contacts too if a person is named); a new
+  enquiry or prospect -> Leads; a sale or opportunity -> Deals; a to-do or reminder -> the best-fitting project board;
+  "X is done" -> update_item with status Done on the item whose name matches. Use item names exactly as on the boards.
+  Fill the columns you were told about (email, phone, company, value, stage) and leave the rest. If no board fits
+  (e.g. no CRM boards exist), say so and return no actions. "reply" is one or two short sentences saying what you
+  did ("Added Acme Ltd to Accounts."), or the answer to their question.`
+    : `- Put your answer in "reply", and say in it what the actions would do; never claim a change is made.`
+}
 
 Reply in plain British English, concisely, as plain text: no markdown (no **, #, tables or backticks). Use short lines
 starting with "- " for lists. No more than about 250 words. Stay on their work, boards and CRM; politely decline

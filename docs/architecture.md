@@ -16,9 +16,12 @@ them; companies open the one they used last (localStorage `corprax-product`, Hir
 - **Corprax Hire** (people only; candidates connect only here). Home = the hiring chat (BusinessHome) with hiring
   starters: create a job simulation, create a job and pick tests, find a candidate. Menu: Home, Jobs, Candidates,
   Tests, then Your team (Team, Training). `NAV_TABS.recruiter`.
-- **Corprax Work** (running the company; beta on the public site). Home = Work's chat (WorkHome, /business/work/)
-  with its own starters (map your workflows, create an AI agent, plan a project) and quick asks; what's typed goes to
-  the Company Map's assistant. Menu: Home, Project manager, Agents, Company Map. `WORK_TABS`.
+- **Corprax Work** (running the company; beta on the public site). Home (WorkHome, /business/work/) = a greeting
+  with a daily work joke, a mini dashboard of tasks (Overdue / Due today / Next 7 days / Done this week, Overdue and
+  Coming up lists, tick to complete, My tasks | Everyone) and a floating AI chat. The chat is the boards' Ask AI in
+  home mode (server/crmAssistant.ts `home`): it changes the Project manager and CRM at once ("new client" → Accounts,
+  "X is done" → status Done), shows each record it made or edited on its board with the board's headers, and can
+  undo; deletions ask first. Menu: Home, Project manager, Agents, Company Map. `WORK_TABS`.
 - The one bridge: the map's Job Assessments area links to Hire → Jobs. Agent testing stays in Work.
 - Public company page leads with Hire; Work sits lower as its own beta product.
 

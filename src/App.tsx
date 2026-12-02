@@ -447,8 +447,6 @@ export default function App() {
   const [coursePageId, setCoursePageId] = useState<string | null>(() => courseIdFromPath(window.location.pathname));
   // The home page's hiring side, at /#/business (and older #/pricing links): for companies, where candidates see theirs
   const [hiringHome, setHiringHome] = useState(isHiringHash);
-  // A question from Work's home chat, handed to the Company Map's assistant
-  const [workAsk, setWorkAsk] = useState<{ text: string; nonce: number } | undefined>();
   // A training item to open on the company's Training page (from the AI chat)
   const [trainingFocus, setTrainingFocus] = useState<string | null>(null);
   // Each guide has its own page at /guides/<slug>/
@@ -1224,6 +1222,20 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // The business and Corprax team views share the same pages
   const staffUser = activeRole === 'admin' ? PRAXA_TEAM : recruiter;
   // The company's Team page: on its own and inside the workspace's sidebar
+  // The company's people and board savers, shared by the Project manager and Work's home
+  const boardMe = () => ({ uid: account?.uid ?? staffUser.id, name: staffUser.name, pic: staffUser.avatarUrl });
+  const boardPeople = () => [
+    { uid: account?.uid ?? staffUser.id, name: `${staffUser.name} (you)`, pic: staffUser.avatarUrl },
+    ...ourTeam
+      .filter((m) => m.status === 'active' && m.uid && m.uid !== (account?.uid ?? staffUser.id))
+      .map((m) => {
+        const p = allCandidates.find((c) => c.id === m.uid);
+        return { uid: m.uid!, name: p?.name ?? m.name, pic: p?.avatarUrl };
+      }),
+  ];
+  const saveBoard = (pr: Project) => setProjects((prev) => (prev.some((x) => x.id === pr.id) ? prev.map((x) => (x.id === pr.id ? pr : x)) : [...prev, pr]));
+  const saveBoardTask = (t: ProjectTask) => setProjectTasks((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t]));
+  const deleteBoardTask = (t: ProjectTask) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id));
   const teamPageFor = (b: Business) => (
     <TeamPage
       business={b}
@@ -2490,7 +2502,17 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           )}
 
           {!detailPage && activeRole !== 'candidate' && currentTab === 'business-work' && (
-            <WorkHome onGoTo={goToTab} onAsk={(text) => (setWorkAsk({ text, nonce: Date.now() }), goToTab('business-map'))} />
+            <WorkHome
+              business={recruiterBusiness}
+              me={boardMe()}
+              people={boardPeople()}
+              projects={recruiterBusiness ? projects.filter((pr) => pr.businessId === recruiterBusiness.id) : []}
+              tasks={recruiterBusiness ? projectTasks.filter((t) => t.businessId === recruiterBusiness.id) : []}
+              onSaveProject={saveBoard}
+              onSaveTask={saveBoardTask}
+              onDeleteTask={deleteBoardTask}
+              onGoTo={goToTab}
+            />
           )}
 
           {/* Company Map and Agents are the same operating environment, opened at a different area */}
@@ -2501,7 +2523,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 <CompanyMapPage
                   key={currentTab}
                   initialArea={currentTab === 'business-agents' ? 'agents' : 'map'}
-                  ask={currentTab === 'business-map' ? workAsk : undefined}
                   source={mapSource}
                   colleagues={mapColleagues}
                   onGoTo={goToTab}

@@ -1,5 +1,5 @@
 import { Project, ProjectColumn, ProjectColumnType, ProjectTask } from '../types';
-import { withLog } from './projectAutomations';
+import { PRIORITY_LABEL, STATUS_LABEL, runAutomations, withLog } from './projectAutomations';
 
 /**
  * The changes Ask AI suggests on the project and CRM boards (server/crmAssistant.ts), made only when the person presses
@@ -21,6 +21,9 @@ export interface CrmAction {
   values?: { column: string; value: string }[];
   owner?: string;
   due?: string;
+  // The built-in Status and Priority, by their labels (Not started, Working on it, Stuck, Done; Low…Critical)
+  status?: string;
+  priority?: string;
   why: string;
 }
 
@@ -37,6 +40,8 @@ interface Ctx {
 }
 
 const id = (p: string) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+const statusOf = (s?: string) => (s ? (Object.keys(STATUS_LABEL) as ProjectTask['status'][]).find((k) => norm(STATUS_LABEL[k]) === norm(s) || k === norm(s) || (k === 'todo' && /^to ?do$/.test(norm(s)))) : undefined);
+const priorityOf = (s?: string) => (s ? (Object.keys(PRIORITY_LABEL) as NonNullable<ProjectTask['priority']>[]).find((k) => norm(PRIORITY_LABEL[k]) === norm(s)) : undefined);
 const norm = (s = '') => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const find = <T>(list: T[], name: string | undefined, nameOf: (x: T) => string) => {
   if (!name) return undefined;
@@ -51,7 +56,7 @@ export function describeAction(a: CrmAction): string {
     case 'add_item':
       return `Add "${a.title}"${a.group ? ` to ${a.group}` : ''}${on}${a.values?.length ? ` (${a.values.map((v) => `${v.column}: ${v.value}`).join(', ')})` : ''}`;
     case 'update_item': {
-      const parts = [a.title && `rename to "${a.title}"`, a.group && `move to ${a.group}`, ...(a.values ?? []).map((v) => `${v.column}: ${v.value}`), a.owner && `owner ${a.owner}`, a.due && `due ${a.due}`].filter(Boolean);
+      const parts = [a.title && `rename to "${a.title}"`, a.status && `status ${a.status}`, a.priority && `priority ${a.priority}`, a.group && `move to ${a.group}`, ...(a.values ?? []).map((v) => `${v.column}: ${v.value}`), a.owner && `owner ${a.owner}`, a.due && `due ${a.due}`].filter(Boolean);
       return `Change "${a.item}"${on}: ${parts.join(', ') || 'no change'}`;
     }
     case 'delete_item':
@@ -162,7 +167,8 @@ export function applyActions(actions: CrmAction[], ctx: Ctx): { done: number; sk
           projectId: b.id,
           groupId: g.id,
           title: a.title.trim(),
-          status: 'todo',
+          status: statusOf(a.status) ?? 'todo',
+          ...(priorityOf(a.priority) && { priority: priorityOf(a.priority) }),
           ownerUids: owner ? [owner.uid] : [],
           ...(a.due && /^\d{4}-\d{2}-\d{2}$/.test(a.due) && { dueDate: a.due }),
           createdAt: new Date().toISOString(),
@@ -195,10 +201,13 @@ export function applyActions(actions: CrmAction[], ctx: Ctx): { done: number; sk
           ...(g && { groupId: g.id }),
           ...(owner && !t.ownerUids.includes(owner.uid) && { ownerUids: [...t.ownerUids, owner.uid] }),
           ...(a.due && /^\d{4}-\d{2}-\d{2}$/.test(a.due) && { dueDate: a.due }),
+          ...(statusOf(a.status) && { status: statusOf(a.status)! }),
+          ...(priorityOf(a.priority) && { priority: priorityOf(a.priority) }),
           updatedAt: new Date().toISOString(),
         };
         if (r.board !== b) putBoard(r.board);
-        putTask(withLog(next, ctx.by, 'changed it with Ask AI'));
+        // The board's own automations run as they would by hand (e.g. Done moves it to Completed)
+        putTask(withLog(runAutomations(r.board, t, next), ctx.by, 'changed it with Ask AI'));
         if (r.missing.length) skipped.push(`${describeAction(a)}: no column called ${r.missing.join(', ')}`);
         done++;
         break;

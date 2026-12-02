@@ -1,93 +1,469 @@
-// Corprax Work's home (user, 2026-12-02): its own AI chat, apart from hiring. What's typed goes to the Company Map's
-// assistant (src/lib/mapAgent.ts), which builds, changes, explains or automates the map; the starters open the rest of
-// Work: the map, agents and the Project manager
-import React, { useState } from 'react';
-import { ArrowRight, ArrowUp, Bot, FolderKanban, Network } from 'lucide-react';
-import { BrandWordmark } from './Brand';
-import { StarterArt, StarterArtKind } from './StarterArt';
+// Corprax Work's home (user, 2026-12-02): a mini dashboard of what needs doing (overdue, due today, coming up), a
+// work joke, and a floating AI chat that acts on the Project manager and CRM straight away. "A new client just came
+// in" adds them to Accounts; "the website copy is done" completes that task. Each change shows the record it made or
+// edited, on its board, with the board's headers, and can be undone. Deleting still asks first.
+// The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
+import React, { useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowUp, Bot, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
+import { Business, Project, ProjectColumn, ProjectTask } from '../types';
+import { AiMark } from './Brand';
 import type { AppTab } from './Navigation';
+import { aiFetch } from '../lib/aiRequest';
+import { CrmAction, applyActions, describeAction } from '../lib/crmActions';
+import { boardForAi, money, setupCrm } from '../lib/crm';
+import { STATUS_LABEL, runAutomations, withLog } from '../lib/projectAutomations';
 
-const STARTERS: { id: string; art: StarterArtKind; icon: React.ComponentType<{ className?: string }>; tone: string; title: string; body: string; go: AppTab }[] = [
-  { id: 'map', art: 'map', icon: Network, tone: 'from-indigo-500 to-sky-500', title: 'Map your workflows', body: 'Describe how work flows. Corprax draws your people, agents and systems.', go: 'business-map' },
-  { id: 'agent', art: 'agent', icon: Bot, tone: 'from-violet-500 to-fuchsia-500', title: 'Create an AI agent', body: 'Give it a job, tools and limits, then test it in a sandbox before it goes live.', go: 'business-agents' },
-  { id: 'board', art: 'board', icon: FolderKanban, tone: 'from-amber-500 to-orange-500', title: 'Plan a project', body: 'Boards, owners and deadlines for your team, with a CRM beside them.', go: 'business-projects' },
+type Person = { uid: string; name: string; pic?: string };
+
+interface Props {
+  business?: Business;
+  me: Person;
+  people: Person[];
+  projects: Project[];
+  tasks: ProjectTask[];
+  onSaveProject: (p: Project) => void;
+  onSaveTask: (t: ProjectTask) => void;
+  onDeleteTask: (t: ProjectTask) => void;
+  onGoTo: (tab: AppTab) => void;
+}
+
+// A light work joke, a different one each day
+const QUIPS = [
+  'Today’s forecast: 80% chance of meetings that could have been emails.',
+  'The coffee machine has been told you’re here. It’s preparing itself.',
+  'Your to-do list missed you. Mostly the overdue bits.',
+  'Reply-all is a choice. Choose wisely.',
+  'Deadlines are like buses: none for ages, then three at once.',
+  'Somewhere a spreadsheet is waiting for its formula. Be its hero.',
+  'Inbox zero is a myth. Task zero, though? Let’s have a go.',
+  'Remember: “quick call” is never quick, and rarely just a call.',
+  'You’re on mute. Just kidding. Probably.',
+  'Every great company started with someone ticking one small task off. Your turn.',
 ];
 
-// Quick asks, sent straight to the map's assistant
-const ASKS = ['Draft how our sales process works', 'Which steps could an AI agent take over?', 'Where does work get stuck?', 'Add a customer support team'];
+const CRM_KINDS = ['leads', 'contacts', 'accounts', 'deals'];
+const isCrm = (p?: Project) => !!p?.kind && CRM_KINDS.includes(p.kind);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const addDays = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return iso(d);
+};
+const dueLabel = (due: string, today: string) => {
+  if (due === today) return 'Today';
+  if (due === addDays(1)) return 'Tomorrow';
+  const days = Math.round((Date.parse(due) - Date.parse(today)) / 86400000);
+  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} late`;
+  return new Date(due).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+};
 
-export const WorkHome: React.FC<{ onGoTo: (tab: AppTab) => void; onAsk: (text: string) => void }> = ({ onGoTo, onAsk }) => {
-  const [text, setText] = useState('');
-  const send = (t = text) => t.trim() && onAsk(t.trim());
+// A cell as the board shows it
+const cellText = (col: ProjectColumn, t: ProjectTask, names: Record<string, string>, all: ProjectTask[]) => {
+  const v = t.values?.[col.id];
+  if (v === undefined || v === '') return '';
+  if (col.type === 'label') return col.options?.find((o) => o.id === v)?.label ?? '';
+  if (col.type === 'people') return (v as string[]).map((u) => names[u] ?? 'someone').join(', ');
+  if (col.type === 'connect') return (v as string[]).map((i) => all.find((x) => x.id === i)?.title ?? '').filter(Boolean).join(', ');
+  if (col.type === 'money') return money(v as number, col.currency);
+  if (col.type === 'checkbox') return v ? '✓' : '';
+  return String(v);
+};
+
+type Change = { board: Project; after?: ProjectTask; before?: ProjectTask };
+type Turn = {
+  role: 'user' | 'assistant';
+  text: string;
+  changes?: Change[];
+  notes?: string[];
+  skipped?: string[];
+  undo?: () => void;
+  undone?: boolean;
+  // Deletions wait for a yes
+  pending?: CrmAction[];
+};
+
+export const WorkHome: React.FC<Props> = ({ business, me, people, projects, tasks, onSaveProject, onSaveTask, onDeleteTask, onGoTo }) => {
+  const today = iso(new Date());
+  const week = addDays(7);
+  const names = useMemo(() => Object.fromEntries(people.map((p) => [p.uid, p.name.replace(/ \(you\)$/, '')])), [people]);
+  const boardOf = (id: string) => projects.find((p) => p.id === id);
+  const first = me.name.split(' ')[0];
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const quip = QUIPS[Math.floor(Date.now() / 86400000) % QUIPS.length];
+  const hasCrm = projects.some(isCrm);
+
+  // Tasks on project boards (CRM records aren't to-dos): theirs, or everyone's when none are theirs
+  const work = tasks.filter((t) => !isCrm(boardOf(t.projectId)) && boardOf(t.projectId));
+  const mineAll = work.filter((t) => t.ownerUids.includes(me.uid));
+  const [scope, setScope] = useState<'mine' | 'all'>(mineAll.some((t) => t.status !== 'done') ? 'mine' : 'all');
+  const list = scope === 'mine' ? mineAll : work;
+  const open = list.filter((t) => t.status !== 'done');
+  const overdue = open.filter((t) => t.dueDate && t.dueDate < today).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
+  const dueToday = open.filter((t) => t.dueDate === today);
+  const upcoming = open.filter((t) => t.dueDate && t.dueDate > today && t.dueDate <= week).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
+  const undated = open.filter((t) => !t.dueDate);
+  const doneWeek = list.filter((t) => t.status === 'done' && (t.updatedAt ?? t.createdAt) >= addDays(-7));
+
+  const complete = (t: ProjectTask) => {
+    const b = boardOf(t.projectId);
+    if (!b) return;
+    const next = { ...t, status: 'done' as const, updatedAt: new Date().toISOString() };
+    onSaveTask(withLog(runAutomations(b, t, next, names), me.name, 'marked it done from Home'));
+  };
+
+  // The chat
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [shown, setShown] = useState(true);
+  const endRef = useRef<HTMLDivElement>(null);
+  const scrollEnd = () => setTimeout(() => endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 50);
+
+  const ctx = (save: { saveProject: (p: Project) => void; saveTask: (t: ProjectTask) => void; deleteTask: (t: ProjectTask) => void }) => ({
+    boards: projects,
+    tasks,
+    people,
+    by: me.name,
+    current: projects[0],
+    ...save,
+  });
+  // Makes the changes, and collects each record as it was and is now, to show
+  const run = (actions: CrmAction[]) => {
+    const changes = new Map<string, Change>();
+    const boards = new Map<string, Project>();
+    const r = applyActions(
+      actions,
+      ctx({
+        saveProject: (p) => {
+          boards.set(p.id, p);
+          onSaveProject(p);
+        },
+        saveTask: (t) => {
+          changes.set(t.id, { board: boardOf(t.projectId)!, after: t, before: tasks.find((x) => x.id === t.id) });
+          onSaveTask(t);
+        },
+        deleteTask: (t) => {
+          changes.set(t.id, { board: boardOf(t.projectId)!, before: t });
+          onDeleteTask(t);
+        },
+      })
+    );
+    const list = [...changes.values()].filter((c) => c.board).map((c) => ({ ...c, board: boards.get(c.board.id) ?? c.board }));
+    const notes = actions.filter((a) => !['add_item', 'update_item', 'delete_item'].includes(a.op)).map(describeAction);
+    return { changes: list, notes, skipped: r.skipped, undo: r.undo };
+  };
+
+  const ask = async (q: string) => {
+    if (!q.trim() || busy) return;
+    const next: Turn[] = [...turns, { role: 'user', text: q.trim() }];
+    setTurns(next);
+    setInput('');
+    setShown(true);
+    setBusy(true);
+    setError('');
+    scrollEnd();
+    try {
+      const res = await aiFetch('/api/crm-assistant', {
+        company: business?.name,
+        home: true,
+        board: `No board open: they're on Corprax Work's home. Today is ${today}. They are ${me.name}. Team: ${people.map((p) => names[p.uid]).join(', ')}.`,
+        boards: projects.map((p) => p.name),
+        others: projects.slice(0, 14).map((b) => boardForAi(b, tasks.filter((t) => t.projectId === b.id).slice(0, 80), tasks, names)),
+        messages: next.slice(-12).map(({ role, text }) => ({ role, text })),
+      });
+      const body = (await res.json().catch(() => ({}))) as { reply?: string; actions?: CrmAction[]; error?: string };
+      if (res.status === 402) setError('Your AI credit has run out. Top it up in Hire’s chat to keep going.');
+      else if (!res.ok || typeof body.reply !== 'string') setError(body.error === 'not-configured' ? 'Corprax’s AI isn’t switched on here yet.' : body.error || 'The AI couldn’t answer. Try again.');
+      else {
+        const actions = (Array.isArray(body.actions) ? body.actions : []).filter((a) => a && typeof a.op === 'string');
+        const risky = actions.filter((a) => a.op === 'delete_item' || a.op === 'remove_column' || a.op === 'remove_group');
+        const safe = actions.filter((a) => !risky.includes(a));
+        const made = safe.length ? run(safe) : undefined;
+        setTurns([...next, { role: 'assistant', text: body.reply || 'Done.', ...made, ...(risky.length && { pending: risky }) }]);
+      }
+    } catch {
+      setError('The AI couldn’t be reached. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+      scrollEnd();
+    }
+  };
+  const confirmPending = (i: number) => {
+    const t = turns[i];
+    if (!t.pending) return;
+    const made = run(t.pending);
+    const merged: Turn = { ...t, pending: undefined, changes: [...(t.changes ?? []), ...made.changes], notes: [...(t.notes ?? []), ...made.notes], skipped: [...(t.skipped ?? []), ...made.skipped], undo: () => (made.undo(), t.undo?.()) };
+    setTurns(turns.map((x, j) => (j === i ? merged : x)));
+  };
+  const undo = (i: number) => {
+    turns[i].undo?.();
+    setTurns(turns.map((x, j) => (j === i ? { ...x, undone: true } : x)));
+  };
+
+  const taskRow = (t: ProjectTask, tone: 'late' | 'soon') => {
+    const b = boardOf(t.projectId);
+    return (
+      <li key={t.id} className="group flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50">
+        <button onClick={() => complete(t)} aria-label={`Mark "${t.title}" done`} className="w-5 h-5 shrink-0 rounded-full border-2 border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex items-center justify-center">
+          <Check className="w-3 h-3 text-emerald-600 opacity-0 group-hover:opacity-100" />
+        </button>
+        <button onClick={() => onGoTo('business-projects')} className="flex-1 min-w-0 text-left">
+          <span className="block text-sm text-slate-900 truncate">{t.title}</span>
+          <span className="block text-[11px] text-slate-500 truncate">
+            {b?.name}
+            {scope === 'all' && t.ownerUids.length > 0 && ` · ${t.ownerUids.map((u) => names[u] ?? 'someone').join(', ')}`}
+          </span>
+        </button>
+        <span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${tone === 'late' ? 'bg-rose-50 text-rose-700' : t.dueDate === today ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>
+          {dueLabel(t.dueDate!, today)}
+        </span>
+      </li>
+    );
+  };
+
+  const stats = [
+    { label: 'Overdue', n: overdue.length, tone: 'text-rose-600' },
+    { label: 'Due today', n: dueToday.length, tone: 'text-amber-600' },
+    { label: 'Next 7 days', n: upcoming.length, tone: 'text-indigo-600' },
+    { label: 'Done this week', n: doneWeek.length, tone: 'text-emerald-600' },
+  ];
+
   return (
-    <div className="relative isolate h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto">
-      <div className="ai-aurora" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
+    <div className="relative h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto bg-slate-50">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-64 space-y-6">
+        {/* Hello, and the joke of the day */}
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              {hello}, {first}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">{quip}</p>
+          </div>
+          <div role="radiogroup" aria-label="Whose tasks" className="grid grid-cols-2 p-0.5 rounded-lg bg-slate-200/70 text-xs font-semibold">
+            {(['mine', 'all'] as const).map((s) => (
+              <button key={s} role="radio" aria-checked={scope === s} onClick={() => setScope(s)} className={`h-7 px-3 rounded-md ${scope === s ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>
+                {s === 'mine' ? 'My tasks' : 'Everyone'}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        {/* The numbers */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {stats.map((s) => (
+            <div key={s.label} className="rounded-xl bg-white border border-slate-200 px-4 py-3">
+              <div className={`text-2xl font-bold tabular-nums ${s.n ? s.tone : 'text-slate-300'}`}>{s.n}</div>
+              <div className="text-xs text-slate-500">{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Overdue, and what's coming up */}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+            <h2 className="px-4 py-3 border-b border-slate-100 text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-500" /> Overdue
+              <span className="ml-auto text-xs font-normal text-slate-400">{overdue.length}</span>
+            </h2>
+            {overdue.length ? (
+              <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">{overdue.map((t) => taskRow(t, 'late'))}</ul>
+            ) : (
+              <p className="px-4 py-6 text-sm text-slate-500 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Nothing late. Lovely.
+              </p>
+            )}
+          </section>
+          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+            <h2 className="px-4 py-3 border-b border-slate-100 text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-indigo-500" /> Coming up
+              <span className="ml-auto text-xs font-normal text-slate-400">today and the next 7 days</span>
+            </h2>
+            {dueToday.length + upcoming.length ? (
+              <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">{[...dueToday, ...upcoming].map((t) => taskRow(t, 'soon'))}</ul>
+            ) : (
+              <p className="px-4 py-6 text-sm text-slate-500">Nothing due this week. Ask below to add a task.</p>
+            )}
+          </section>
+        </div>
+
+        {/* Shortcuts into Work, and what has no date */}
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {undated.length > 0 && (
+            <button onClick={() => onGoTo('business-projects')} className="mr-auto text-xs text-slate-500 hover:text-indigo-700">
+              {undated.length} open {undated.length === 1 ? 'task has' : 'tasks have'} no due date <ChevronRight className="inline w-3 h-3" />
+            </button>
+          )}
+          {[
+            { tab: 'business-projects' as AppTab, label: 'Project manager', icon: FolderKanban },
+            { tab: 'business-agents' as AppTab, label: 'Agents', icon: Bot },
+            { tab: 'business-map' as AppTab, label: 'Company Map', icon: Network },
+          ].map((l) => (
+            <button key={l.tab} onClick={() => onGoTo(l.tab)} className="h-8 px-3 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 inline-flex items-center gap-1.5 text-xs font-semibold">
+              <l.icon className="w-3.5 h-3.5" /> {l.label}
+            </button>
+          ))}
+        </div>
+        {!hasCrm && business && (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 flex flex-wrap items-center gap-3 text-sm">
+            <span className="flex-1 text-slate-600">No CRM yet. Set one up so the chat can add clients, leads and deals for you.</span>
+            <button onClick={() => setupCrm(business.id).forEach(onSaveProject)} className="h-8 px-3 rounded-lg bg-slate-900 text-white text-xs font-semibold">
+              Set up CRM
+            </button>
+          </div>
+        )}
       </div>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-10 space-y-6 text-center">
-        <div className="space-y-2">
-          <BrandWordmark size="lg" className="mx-auto w-fit" />
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">How should your company run?</h1>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">Ask about your workflows, agents or projects. Or pick one to start.</p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
-          {STARTERS.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => onGoTo(s.go)}
-              className="group ai-glass p-2.5 rounded-2xl border border-white/80 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300 transition-all flex flex-col gap-2.5"
-            >
-              <StarterArt kind={s.art} />
-              <span className="flex items-start gap-2.5 px-1">
-                <span className={`w-8 h-8 rounded-lg bg-gradient-to-br ${s.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
-                  <s.icon className="w-4 h-4" />
-                </span>
-                <span className="space-y-0.5 min-w-0">
-                  <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700 leading-snug">{s.title}</span>
-                  <span className="block text-xs text-slate-500 leading-relaxed">{s.body}</span>
-                </span>
-              </span>
-              <span className="mt-auto px-1 pb-1 text-xs font-semibold text-indigo-600 inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-                Open <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap justify-center gap-2 max-w-3xl mx-auto">
-          {ASKS.map((a) => (
-            <button key={a} onClick={() => send(a)} className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-full hover:border-indigo-300 hover:text-indigo-700">
-              {a}
-            </button>
-          ))}
-        </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-          className="max-w-3xl mx-auto flex items-end gap-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-sm text-left"
-        >
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
+
+      {/* The floating chat: what was said and done above the box */}
+      <div className="fixed bottom-0 left-0 right-0 lg:left-16 z-30 px-4 pb-4 sm:pb-6 pointer-events-none">
+        <div className="max-w-2xl mx-auto space-y-2 pointer-events-auto">
+          {shown && (turns.length > 0 || busy || error) && (
+            <div className="relative rounded-2xl bg-white/95 backdrop-blur border border-slate-200 shadow-xl max-h-[55vh] overflow-y-auto p-4 space-y-3">
+              <button onClick={() => setShown(false)} aria-label="Hide the conversation" className="sticky top-0 float-right p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                <X className="w-4 h-4" />
+              </button>
+              {turns.map((t, i) =>
+                t.role === 'user' ? (
+                  <div key={i} className="flex justify-end">
+                    <p className="max-w-[85%] px-3 py-2 bg-indigo-600 text-white text-sm rounded-2xl rounded-br-md whitespace-pre-wrap">{t.text}</p>
+                  </div>
+                ) : (
+                  <div key={i} className="space-y-2">
+                    <p className="text-sm text-slate-800 whitespace-pre-wrap flex gap-2">
+                      <AiMark bare className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span className={t.undone ? 'line-through text-slate-400' : ''}>{t.text}</span>
+                    </p>
+                    {t.changes?.map((c, k) => <RecordPreview key={k} change={c} names={names} all={tasks} undone={t.undone} />)}
+                    {t.notes?.map((n) => (
+                      <p key={n} className="text-xs text-slate-600 pl-6">• {n}</p>
+                    ))}
+                    {t.skipped && t.skipped.length > 0 && <p className="text-xs text-amber-700 pl-6">Couldn’t do: {t.skipped.join('; ')}</p>}
+                    {t.pending && (
+                      <div className="ml-6 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 space-y-2">
+                        {t.pending.map((a) => (
+                          <div key={describeAction(a)}>{describeAction(a)}</div>
+                        ))}
+                        <div className="flex gap-2">
+                          <button onClick={() => confirmPending(i)} className="h-7 px-3 rounded-md bg-rose-600 text-white font-semibold">
+                            Yes, do it
+                          </button>
+                          <button onClick={() => setTurns(turns.map((x, j) => (j === i ? { ...x, pending: undefined } : x)))} className="h-7 px-3 rounded-md bg-white border border-rose-200 font-semibold">
+                            Keep it
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {t.undo && !t.undone && (t.changes?.length || t.notes?.length) ? (
+                      <button onClick={() => undo(i)} className="ml-6 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900">
+                        <Undo2 className="w-3.5 h-3.5" /> Undo
+                      </button>
+                    ) : null}
+                  </div>
+                )
+              )}
+              {busy && (
+                <p className="text-sm text-slate-500 flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Working on it…
+                </p>
+              )}
+              {error && <p className="text-sm text-rose-600">{error}</p>}
+              <div ref={endRef} />
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(input);
             }}
-            rows={2}
-            placeholder="e.g. We're a 20-person agency: sales, delivery and finance. Map how we work."
-            aria-label="Ask Corprax about your company"
-            className="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-          />
-          <button type="submit" disabled={!text.trim()} aria-label="Send" className="w-9 h-9 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center disabled:opacity-30">
-            <ArrowUp className="w-4 h-4" />
-          </button>
-        </form>
+            className="flex items-end gap-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-900/10"
+          >
+            <AiMark bare className="w-5 h-5 shrink-0 mb-2 ml-1" />
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onFocus={() => setShown(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  ask(input);
+                }
+              }}
+              rows={1}
+              placeholder="e.g. New client: Acme Ltd, Jo Smith, jo@acme.com  ·  The website copy is done"
+              aria-label="Tell Corprax what happened or what to do"
+              className="flex-1 resize-none bg-transparent px-1 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none max-h-32"
+            />
+            <button type="submit" disabled={!input.trim() || busy} aria-label="Send" className="w-9 h-9 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center disabled:opacity-30">
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUp className="w-4 h-4" />}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// One record as it lands: where it goes (board › group), the board's headers, and the row, with changed cells marked
+const RecordPreview: React.FC<{ change: Change; names: Record<string, string>; all: ProjectTask[]; undone?: boolean }> = ({ change, names, all, undone }) => {
+  const { board, after, before } = change;
+  const t = after ?? before!;
+  const kind = !before ? 'Added to' : !after ? 'Deleted from' : 'Updated on';
+  const group = board.groups.find((g) => g.id === t.groupId)?.name;
+  const area = isCrm(board) ? 'CRM' : 'Projects';
+  const hidden = board.hidden ?? [];
+  type Col = { key: string; title: string; text: (x: ProjectTask) => string };
+  const cols: Col[] = [
+    { key: 'name', title: board.itemName ?? 'Name', text: (x) => x.title },
+    ...(!hidden.includes('status') ? [{ key: 'status', title: 'Status', text: (x: ProjectTask) => STATUS_LABEL[x.status] }] : []),
+    ...(!hidden.includes('owner') ? [{ key: 'owner', title: 'Owner', text: (x: ProjectTask) => x.ownerUids.map((u) => names[u] ?? 'someone').join(', ') }] : []),
+    ...(!hidden.includes('due') ? [{ key: 'due', title: 'Due', text: (x: ProjectTask) => x.dueDate ?? '' }] : []),
+    ...(board.columns ?? []).filter((c) => c.type !== 'formula').map((c) => ({ key: c.id, title: c.title, text: (x: ProjectTask) => cellText(c, x, names, all) })),
+  ];
+  // Kept to what matters: the name, then columns with something in them, up to 7
+  const shownCols = cols.filter((c, i) => i === 0 || c.text(t) || (before && after && c.text(before) !== c.text(after))).slice(0, 7);
+  const tone = !before ? 'border-emerald-200' : !after ? 'border-rose-200' : 'border-amber-200';
+  return (
+    <div className={`ml-6 rounded-lg border ${tone} bg-white overflow-hidden ${undone ? 'opacity-50' : ''}`}>
+      <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[11px] text-slate-500 flex items-center gap-1">
+        <span className={`font-semibold ${!before ? 'text-emerald-700' : !after ? 'text-rose-700' : 'text-amber-700'}`}>{undone ? 'Undone:' : kind}</span>
+        <span>{area}</span>
+        <ChevronRight className="w-3 h-3" />
+        <span className="font-semibold text-slate-700">{board.name}</span>
+        {group && (
+          <>
+            <ChevronRight className="w-3 h-3" />
+            <span>{group}</span>
+          </>
+        )}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-left text-slate-500">
+              {shownCols.map((c) => (
+                <th key={c.key} className="px-3 py-1.5 font-semibold whitespace-nowrap border-b border-slate-100">
+                  {c.title}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className={!after ? 'line-through text-slate-400' : 'text-slate-800'}>
+              {shownCols.map((c) => {
+                const now = c.text(t);
+                const was = before && after ? c.text(before) : now;
+                const changed = before && after && was !== now;
+                return (
+                  <td key={c.key} className={`px-3 py-1.5 whitespace-nowrap ${changed ? 'bg-amber-50' : ''}`}>
+                    {changed && was && <span className="mr-1 line-through text-slate-400">{was}</span>}
+                    <span className={changed ? 'font-semibold text-amber-800' : ''}>{now || '–'}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   );
