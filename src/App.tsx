@@ -218,7 +218,7 @@ const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : st
 const tabFromUrl = (role: UserRole, current?: AppTab): AppTab => {
   const { pathname, hash } = window.location;
   // The home page's hiring side, and older links to the business page and its pricing
-  if (hash === '#/business' || hash === '#/pricing') return 'home';
+  if (hash.startsWith('#/business') || hash === '#/pricing') return 'home';
   if (idFromHash('tests')) return role === 'candidate' ? 'tests' : 'business-tests';
   if (jobIdFromUrl() || isJobsIndexPath(pathname)) return role === 'candidate' ? 'jobs' : 'business-jobs';
   if (courseIdFromPath(pathname)) return current === 'upskill' ? 'upskill' : 'learn';
@@ -231,7 +231,7 @@ const tabFromUrl = (role: UserRole, current?: AppTab): AppTab => {
   return (Object.entries(TAB_PATHS).find(([, p]) => p === path)?.[0] as AppTab | undefined) ?? 'home';
 };
 const initialTab = (): AppTab => tabFromUrl('candidate');
-const isHiringHash = () => window.location.hash === '#/business' || window.location.hash === '#/pricing';
+const isHiringHash = () => window.location.hash.startsWith('#/business') || window.location.hash === '#/pricing';
 
 // The AI test builder as it's opened: for a job, from a saved draft, a first message, a saved test to change, or the plan
 // agreed in the home chat to build

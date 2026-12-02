@@ -718,7 +718,7 @@ function AgentsArea({ model, showOnMap, onTest, onStudio, canEdit }: { model: Co
   };
   return (
     <div className="space-y-8">
-      <div className="flex items-center gap-3 -mb-4">
+      <div className="flex flex-wrap items-center gap-3 mb-4!">
         {canEdit && (
           <button className={primaryBtn} onClick={() => onStudio()}>
             Create an agent

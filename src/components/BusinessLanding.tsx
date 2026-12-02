@@ -1,11 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  BookOpen,
   Bot,
   Briefcase,
   Cable,
-  GraduationCap,
   LineChart,
   MessageSquareText,
   Network,
@@ -14,51 +12,18 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardCheck,
-  Database,
   Eye,
-  Globe,
-  Layers,
   ShieldCheck,
   Sparkles,
   Trophy,
-  Users,
 } from 'lucide-react';
-import { GUIDES } from '../data/guides';
 import { TestTypeCards } from './TestTypeCards';
-import { useCurrency } from '../lib/currency';
-import { RankDisc } from './RankDisc';
 import { PricingSection } from './PricingSection';
 import { Reveal, ScrollLine, WordsIn, motion, useParallax } from './Motion';
 import { AiTestWriterDemo, SkillsMarquee } from './AiDemos';
 import { IntegrationsMarquee } from './IntegrationsMarquee';
 import { AgentWorkflowDemo, CompanyTreeDemo } from './MapPreview';
-
-// An illustration of a job's leaderboard on the hero; the names are made up and it's labelled as an example
-const EXAMPLE_RANKING = [
-  { name: 'Amara O.', title: 'Data Analyst', score: 94 },
-  { name: 'Tom W.', title: 'BI Analyst', score: 89 },
-  { name: 'Leah K.', title: 'Junior Analyst', score: 86 },
-  { name: 'Sam P.', title: 'Analyst', score: 78 },
-];
-
-// What the AI does across a hire, the three things it takes off a hiring team's plate
-const AI_DOES = [
-  {
-    icon: Sparkles,
-    title: 'Writes the test',
-    text: 'Paste a job description. Corprax’s AI plans the skills the hire needs, then writes the questions and a job simulation, new for each role.',
-  },
-  {
-    icon: ClipboardCheck,
-    title: 'Marks every answer',
-    text: 'Code, SQL and spreadsheets are run and checked; written answers are marked by AI with partial credit. You can open every mark.',
-  },
-  {
-    icon: Trophy,
-    title: 'Ranks the shortlist',
-    text: 'Everyone lands on one leaderboard by what they can do, split into tiers, with an integrity label on every application.',
-  },
-];
+import { WorkChatDemo } from './WorkDemo';
 
 // What Corprax does for a company beyond hiring: the Company Map and what runs on it (docs/company-model.md)
 const OPERATE = [
@@ -102,46 +67,13 @@ const STEPS = [
   },
   {
     icon: ClipboardCheck,
-    title: 'Send tests that fit',
-    text: 'Pick from Corprax’s library, or have AI write a test and a 15-minute job simulation from your job description.',
+    title: 'Send a job simulation',
+    text: 'Pick a ready simulation for the role, or paste your job description and Corprax builds one: a working day on a desktop with the tools of the job.',
   },
   {
     icon: Trophy,
     title: 'Hire from the leaderboard',
     text: 'Every answer is marked for you. Candidates are ranked by what they can do, with every answer there to review.',
-  },
-];
-
-const FEATURES = [
-  {
-    icon: Database,
-    title: 'Real work, not trivia',
-    text: 'Simulations put candidates in a working spreadsheet or SQL workbench with a brief, like their first week in the job.',
-  },
-  {
-    icon: Users,
-    title: 'A pool of tested people',
-    text: 'Candidates keep their scores. Search people who have already proved the skills you need.',
-  },
-  {
-    icon: Bot,
-    title: 'AI skills, scored apart',
-    text: 'Job simulations can include AI agents and assistants. Corprax scores how people use, check and supervise AI, kept separate from the job score.',
-  },
-  {
-    icon: Network,
-    title: 'Built from your workflows',
-    text: 'Turn a mapped workflow into a job assessment with practice data, so candidates do your real steps without touching anything live.',
-  },
-  {
-    icon: GraduationCap,
-    title: 'Train the team you have',
-    text: 'Coach-led training in the apps of the job, plus tutor-led sessions your team can book.',
-  },
-  {
-    icon: Globe,
-    title: 'Free for candidates',
-    text: 'No paywall in front of your applicants, so good people don’t drop out before they’ve shown what they can do.',
   },
 ];
 
@@ -211,18 +143,22 @@ const FAQ = [
   },
 ];
 
-// Guides shown on the landing page
-const FEATURED_GUIDES = ['get-started', 'create-a-test-from-a-job-description', 'anti-cheat-integrity-label', 'review-candidates-and-shortlist'];
-
 // What companies see before signing up: what Corprax does for hiring, how it works, and the plans
 export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?: string) => void; onOpenGuide: (slug: string | null) => void }> = ({
   top,
   onJoin,
   onOpenGuide,
 }) => {
-  const { money } = useCurrency();
   const { ref: heroRef, y: heroY } = useParallax(-60);
   const stepsRef = useRef<HTMLOListElement>(null);
+  // Which product the page shows: Hire (the default) or Work, kept in the address (#/business or #/business/work)
+  const [product, setProduct] = useState<'hire' | 'work'>(() => (window.location.hash.startsWith('#/business/work') ? 'work' : 'hire'));
+  const switchTo = (p: 'hire' | 'work') => {
+    setProduct(p);
+    window.history.replaceState(window.history.state, '', p === 'work' ? '/#/business/work' : '/#/business');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const startWork = () => onJoin('Create a company account to try Corprax Work. It’s free while it’s in beta.');
   const startFree = () => onJoin('Create a company account to post your first job. It’s free.');
   const startMap = () => onJoin('Create a company account and describe your company. Corprax drafts your map from it.');
   const seePricing = () => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
@@ -249,6 +185,32 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <span />
         </div>
         {top}
+        {/* Two products, one switch: Hire (job simulations) and Work (projects, agents and the map) */}
+        <div className="flex justify-center pt-6 px-4">
+          <div role="tablist" aria-label="Corprax products" className="grid grid-cols-2 p-1 rounded-2xl bg-white/80 backdrop-blur border border-slate-200 shadow-sm">
+            {(
+              [
+                { id: 'hire', label: 'Hire', sub: 'Job simulations', icon: Briefcase },
+                { id: 'work', label: 'Work', sub: 'Projects, agents & map', icon: Network },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={product === t.id}
+                onClick={() => switchTo(t.id)}
+                className={`px-5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors ${product === t.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                <t.icon className="w-4 h-4 shrink-0" />
+                <span>
+                  <span className="block text-sm font-semibold leading-tight">{t.label}</span>
+                  <span className={`block text-[11px] leading-tight ${product === t.id ? 'text-slate-300' : 'text-slate-400'}`}>{t.sub}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {product === 'hire' ? (
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-20 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
           <div className="text-center lg:text-left">
             <Reveal y={10}>
@@ -256,16 +218,16 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
                 <span className="ai-chip-dot">
                   <Sparkles className="w-3 h-3" />
                 </span>
-                Corprax Hire · skills-based hiring
+                Corprax Hire · job simulations
               </span>
             </Reveal>
             <h1 className="mt-6 text-[2.6rem] sm:text-7xl font-semibold tracking-tighter text-slate-900 leading-[0.98]">
-              <WordsIn text={'Hire the right\nperson, on real work'} highlight={['real', 'work']} delay={0.1} />
+              <WordsIn text={'Hire on job\nsimulations, not CVs'} highlight={['job', 'simulations,']} delay={0.1} />
             </h1>
             <Reveal delay={0.45}>
               <p className="mt-6 text-lg text-slate-600 max-w-xl mx-auto lg:mx-0">
-                Paste a job description. Corprax builds a simulation of the real work, marks every answer, and ranks everyone by what they can
-                actually do.
+                Candidates do the real job on a simulated work desktop: the emails, files, spreadsheets and tools of the role. Corprax builds the
+                simulation from your job description, marks every step, and ranks everyone by what they can actually do.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
                 <button
@@ -293,87 +255,51 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             </Reveal>
           </motion.div>
         </section>
+        ) : (
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-20 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
+          <div className="text-center lg:text-left">
+            <Reveal y={10}>
+              <span className="ai-chip">
+                <span className="ai-chip-dot">
+                  <Sparkles className="w-3 h-3" />
+                </span>
+                Corprax Work · beta
+              </span>
+            </Reveal>
+            <h1 className="mt-6 text-[2.6rem] sm:text-7xl font-semibold tracking-tighter text-slate-900 leading-[0.98]">
+              <WordsIn text={'Run your company’s\nwork in one place'} highlight={['one', 'place']} delay={0.1} />
+            </h1>
+            <Reveal delay={0.45}>
+              <p className="mt-6 text-lg text-slate-600 max-w-xl mx-auto lg:mx-0">
+                Workspaces for your tasks, clients and everything else, built from a sentence. An AI chat that updates them as you work, AI agents you
+                test before you trust, and a map of how your company runs.
+              </p>
+              <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
+                <button onClick={startWork} className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium">
+                  Try Corprax Work free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </button>
+              </div>
+              <ul className="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-slate-500">
+                {['No card needed', 'Free in beta', 'Read-only connections'].map((t) => (
+                  <li key={t} className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-slate-900" /> {t}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+          <Reveal delay={0.3} y={40}>
+            <WorkChatDemo />
+          </Reveal>
+        </section>
+        )}
       </div>
 
+      {product === 'hire' ? (
+        <>
       <Reveal className="pb-6">
         <SkillsMarquee />
       </Reveal>
-
-      {/* What it replaces */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-        <Reveal className="grid gap-px rounded-2xl overflow-hidden bg-slate-200 ring-1 ring-slate-200 sm:grid-cols-3">
-          {[
-            { figure: `${money(5000, 'GBP', { compact: true })}–${money(15000, 'GBP', { compact: true })}`, label: 'a typical agency fee per hire' },
-            { figure: `${money(100)}–${money(400)}`, label: 'a typical job ad, with no screening' },
-            { figure: `From ${money(0)}`, label: 'a job on Corprax, with every candidate tested by AI' },
-          ].map((s, i) => (
-            <div key={s.label} className="bg-white px-6 py-8 text-center">
-              <div className={`text-4xl font-semibold tracking-tighter tabular-nums ${i === 2 ? 'ai-text' : 'text-slate-900'}`}>{s.figure}</div>
-              <div className="mt-2 text-sm text-slate-500">{s.label}</div>
-            </div>
-          ))}
-        </Reveal>
-      </section>
-
-      {/* What the AI does, beside the leaderboard it ends on */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
-        <Reveal className="max-w-2xl">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">AI at every step</p>
-          <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
-            The screening work, <span className="ai-text">done for you</span>
-          </h2>
-        </Reveal>
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {AI_DOES.map((f, i) => {
-            const Icon = f.icon;
-            return (
-              <Reveal key={f.title} delay={i * 0.1} className="h-full">
-                <div className="group h-full rounded-2xl bg-white border border-slate-200 p-6 transition-transform duration-300 hover:-translate-y-1">
-                  <span className="w-10 h-10 rounded-xl ai-gradient text-white flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
-                  </span>
-                  <h3 className="mt-5 text-lg font-semibold tracking-tight text-slate-900">{f.title}</h3>
-                  <p className="mt-1.5 text-sm text-slate-600">{f.text}</p>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
-        <Reveal delay={0.1} className="mt-4">
-          <div className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold text-slate-900">Data Analyst · Leaderboard</div>
-                <div className="text-xs text-slate-500">SQL and spreadsheet simulation</div>
-              </div>
-              <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Example</span>
-            </div>
-            <ol className="mt-5 grid gap-x-10 gap-y-4 md:grid-cols-2">
-              {EXAMPLE_RANKING.map((c, i) => (
-                <li key={c.name} className="grid grid-cols-[1.75rem_1fr_auto] items-center gap-3">
-                  <RankDisc rank={i + 1} />
-                  <div className="min-w-0">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-900 truncate">{c.name}</span>
-                      <span className="text-[11px] text-slate-500 truncate">{c.title}</span>
-                    </div>
-                    <div className="mt-1.5 h-1 rounded-full bg-slate-100 overflow-hidden">
-                      <motion.div
-                        className="h-full rounded-full ai-gradient"
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${c.score}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 1.1, delay: 0.15 * i, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                    </div>
-                  </div>
-                  <span className="font-mono font-semibold tabular-nums text-sm text-slate-900">{c.score}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </Reveal>
-      </section>
 
       {/* How it works */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-12 lg:grid-cols-[1fr_1.3fr]">
@@ -401,34 +327,15 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
         </ol>
       </section>
 
-      {/* Why Corprax */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f, i) => {
-            const Icon = f.icon;
-            return (
-              <Reveal key={f.title} delay={(i % 2) * 0.08} className="h-full">
-                <div className="h-full rounded-2xl bg-white border border-slate-200 p-6 flex gap-4">
-                  <Icon className="w-5 h-5 text-slate-900 shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="font-semibold tracking-tight text-slate-900">{f.title}</h3>
-                    <p className="mt-1 text-sm text-slate-600">{f.text}</p>
-                  </div>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
-
       {/* Formats */}
       <section className="bg-slate-50/70 border-y border-slate-200/70">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24">
           <Reveal className="max-w-2xl">
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">What candidates do</p>
-            <h2 className="mt-2 text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02] text-slate-900">See the work, not the CV</h2>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Job simulations</p>
+            <h2 className="mt-2 text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02] text-slate-900">A day in the job, simulated</h2>
             <p className="mt-3 text-slate-600">
-              Mix question types in one test. Hands-on tasks give candidates the tools of the job, so you see how they’d actually work.
+              A briefing, the core work, a curveball and a report back, on a desktop with the apps of the role. Short questions come first; most of
+              the marks are on the simulation, so you see how they’d actually work.
             </p>
           </Reveal>
           <Reveal className="mt-10">
@@ -538,68 +445,110 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
         </div>
       </section>
 
-      {/* Library */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-10 lg:grid-cols-[1fr_1.2fr] items-center">
-        <Reveal>
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Ready-made tests</p>
-          <h2 className="mt-2 text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02] text-slate-900">A library to start from</h2>
-          <p className="mt-3 text-slate-600">
-            Tests for engineering, data, analysis, QA, finance, marketing, sales, healthcare, consulting and more, browsable by industry and
-            role. Most come at four levels, each covering the ones below it.
-          </p>
-          <p className="mt-3 text-slate-600">
-            Need something specific? Paste your job description and Corprax writes a test for it. Share your best tests in the public library once
-            the Corprax team approves them.
-          </p>
-        </Reveal>
-        <Reveal className="grid gap-3 sm:grid-cols-2">
-          {[
-            { icon: Layers, title: 'Four levels', text: 'From entry level to senior, so the test matches the job.' },
-            { icon: Sparkles, title: 'Written from your job', text: 'AI plans what the hire needs, then writes the questions.' },
-            { icon: ClipboardCheck, title: 'Try it first', text: 'Sit any test as a candidate before you send it.' },
-            { icon: Users, title: 'Shared by companies', text: 'Use tests other companies have shared, or share yours.' },
-          ].map((f) => {
-            const Icon = f.icon;
-            return (
-              <div key={f.title} className="rounded-2xl bg-white border border-slate-200 p-5">
-                <Icon className="w-5 h-5 text-slate-900" />
-                <h3 className="mt-3 font-semibold tracking-tight text-slate-900">{f.title}</h3>
-                <p className="mt-1 text-sm text-slate-600">{f.text}</p>
-              </div>
-            );
-          })}
-        </Reveal>
-      </section>
-
-      {/* Guides */}
-      <section className="bg-slate-50/70 border-y border-slate-200/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-          <Reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Get started easily</p>
-              <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tighter text-slate-900">Step-by-step guides</h2>
-            </div>
-            <button onClick={() => onOpenGuide(null)} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-900">
-              <BookOpen className="w-4 h-4" /> All guides
-            </button>
-          </Reveal>
-          <Reveal className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURED_GUIDES.map((slug) => GUIDES.find((g) => g.slug === slug)!).map((g) => (
-              <button key={g.slug} onClick={() => onOpenGuide(g.slug)} className="group text-left rounded-2xl bg-white border border-slate-200 p-5 transition-transform duration-300 hover:-translate-y-1">
-                <h3 className="font-semibold tracking-tight text-slate-900 ">{g.title}</h3>
-                <p className="mt-1.5 text-sm text-slate-600">{g.summary}</p>
-              </button>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
       <PricingSection onChoosePlan={choosePlan} />
+
+      {/* FAQ */}
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-24">
+        <Reveal><h2 className="text-3xl sm:text-4xl font-semibold tracking-tighter text-slate-900 text-center">Questions companies ask</h2></Reveal>
+        <Reveal className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900">
+                {f.q}
+                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="mt-2 text-sm text-slate-600">{f.a}</p>
+            </details>
+          ))}
+        </Reveal>
+      </section>
+
+      {/* Closing */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-24">
+        <Reveal>
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-20 sm:px-12 text-center text-white">
+          <div className="ai-grid ai-grid-dark" />
+          <div className="ai-aurora ai-aurora-still">
+            <span />
+            <span />
+            <span />
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02]">
+            Try it on <span className="ai-text">your next hire</span>
+          </h2>
+          <p className="mt-4 text-slate-300 max-w-xl mx-auto">
+            Paste one job description and see the job simulation Corprax would build. Your first job is free.
+          </p>
+          <button
+            onClick={startFree}
+            className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-900 text-sm font-medium"
+          >
+            Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
+          <p className="mt-3 text-xs text-slate-400">No card needed · Free for candidates</p>
+        </div>
+        </Reveal>
+      </section>
+
+      {/* The other product, one line */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+        <button onClick={() => switchTo('work')} className="group w-full rounded-2xl border border-slate-200 bg-white px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-left hover:border-slate-300">
+          <span>
+            <span className="block text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Also from Corprax</span>
+            <span className="mt-1 block text-lg font-semibold tracking-tight text-slate-900">Corprax Work</span>
+            <span className="block text-sm text-slate-600">Projects, clients and tasks, an AI chat that updates them, and AI agents you can test.</span>
+          </span>
+          <ArrowRight className="w-5 h-5 text-slate-400 transition-transform group-hover:translate-x-1" />
+        </button>
+      </section>
+
+        </>
+      ) : (
+        <>
+      {/* Workspaces from a sentence: what the Project manager's set-up makes */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-10 lg:grid-cols-2 items-center">
+        <Reveal>
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Project manager</p>
+          <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
+            Workspaces from <span className="ai-text">one sentence</span>
+          </h2>
+          <p className="mt-3 text-slate-600">
+            Say what your business does. Corprax sets up the workspaces you need, with the right columns and stages: tasks and clients always,
+            then stock, deliveries, orders or whatever you track. Then tell the chat what happened and it updates them.
+          </p>
+          <ul className="mt-6 space-y-3 text-sm text-slate-700">
+            {['“New client came in” adds them to Clients', '“The website copy is done” ticks off the task', 'Overdue and coming-up tasks on one dashboard', 'Boards, kanban, automations and a CRM when you need one'].map((t) => (
+              <li key={t} className="flex gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+        <Reveal delay={0.15} className="grid gap-3 sm:grid-cols-2">
+          {[
+            { name: 'Tasks', cols: ['Owner', 'Status', 'Due date', 'Priority'] },
+            { name: 'Clients', cols: ['Contact name', 'Email', 'Phone', 'Client status'] },
+            { name: 'Inventory', cols: ['SKU', 'Stock level', 'Reorder point', 'Supplier'] },
+            { name: 'Deliveries', cols: ['Address', 'Driver', 'Vehicle', 'Delivery date'] },
+          ].map((w) => (
+            <div key={w.name} className="rounded-2xl bg-white border border-slate-200 p-4">
+              <div className="text-sm font-semibold text-slate-900">{w.name}</div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {w.cols.map((c) => (
+                  <span key={c} className="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] text-slate-600">
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </Reveal>
+      </section>
 
       {/* Corprax Work's connections: tool names flowing by (names, not logos; read-only, in beta) */}
       <section className="py-16">
         <Reveal className="max-w-2xl mx-auto px-4 text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Corprax Work · connections in beta</p>
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Connections · beta</p>
           <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">Works with the tools you already use</h2>
           <p className="mt-3 text-sm text-slate-600">Read-only connections, so Corprax can map your workflows and test agents on real records without changing anything.</p>
         </Reveal>
@@ -615,11 +564,11 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       <section className="bg-slate-50/70 border-y border-slate-200/70">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-12 lg:grid-cols-2 items-center">
           <Reveal>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Corprax Work · beta</p>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">AI agents</p>
             <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">Test before you trust</h2>
             <p className="mt-3 text-slate-600">
-              A separate product for running your company: map your workflows, plan projects, and build AI agents. Say what to automate in one
-              line; Corprax drafts the agents and tests the whole workflow in a sandbox before anything goes live.
+              Say what to automate in one line. Corprax drafts the agents and tests the whole workflow in a sandbox, against your current process,
+              before anything goes live.
             </p>
             <ul className="mt-6 space-y-3 text-sm text-slate-700">
               {[
@@ -645,7 +594,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
         <div className="grid gap-12 lg:grid-cols-2 items-center">
         <Reveal className="max-w-2xl">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Corprax Work · Company Map</p>
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Company Map</p>
           <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
             One model of how <span className="ai-text">your company works</span>
           </h2>
@@ -677,22 +626,6 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-24">
-        <Reveal><h2 className="text-3xl sm:text-4xl font-semibold tracking-tighter text-slate-900 text-center">Questions companies ask</h2></Reveal>
-        <Reveal className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-          {FAQ.map((f) => (
-            <details key={f.q} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900">
-                {f.q}
-                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
-              </summary>
-              <p className="mt-2 text-sm text-slate-600">{f.a}</p>
-            </details>
-          ))}
-        </Reveal>
-      </section>
-
       {/* Closing */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-24">
         <Reveal>
@@ -704,21 +637,36 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             <span />
           </div>
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02]">
-            Start with <span className="ai-text">one sentence</span>
+            Describe your business <span className="ai-text">in one sentence</span>
           </h2>
           <p className="mt-4 text-slate-300 max-w-xl mx-auto">
-            Paste one job description and see the test Corprax would set, or describe your company and see your map. Your first job is free.
+            Corprax builds your workspaces, and the AI chat keeps them up to date. Free while Corprax Work is in beta.
           </p>
           <button
-            onClick={startFree}
+            onClick={startWork}
             className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-900 text-sm font-medium"
           >
-            Get started free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            Try Corprax Work free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
-          <p className="mt-3 text-xs text-slate-400">No card needed · Free for candidates</p>
+          <p className="mt-3 text-xs text-slate-400">No card needed · Free in beta</p>
         </div>
         </Reveal>
       </section>
+
+      {/* The other product, one line */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+        <button onClick={() => switchTo('hire')} className="group w-full rounded-2xl border border-slate-200 bg-white px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-left hover:border-slate-300">
+          <span>
+            <span className="block text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Also from Corprax</span>
+            <span className="mt-1 block text-lg font-semibold tracking-tight text-slate-900">Corprax Hire</span>
+            <span className="block text-sm text-slate-600">Hire on job simulations of the real work, not CVs.</span>
+          </span>
+          <ArrowRight className="w-5 h-5 text-slate-400 transition-transform group-hover:translate-x-1" />
+        </button>
+      </section>
+
+        </>
+      )}
 
       {/* Plain pages for reading (and for search engines): resources, the test library, pricing, about */}
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 pb-12 text-sm text-slate-500 flex flex-wrap gap-x-6 gap-y-2 justify-center">
