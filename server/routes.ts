@@ -13,6 +13,7 @@ import { suggestTests } from './suggestTests.js';
 import { taskAssistant } from './taskAssistant.js';
 import { deskAgent } from './deskAgent.js';
 import { crmAssistant } from './crmAssistant.js';
+import { workspaceSetup } from './workspaceSetup.js';
 import { writeFormula } from './writeFormula.js';
 import { fitApp } from './fitApp.js';
 import { editApp } from './editApp.js';
@@ -259,6 +260,8 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/run-code': logged('run-code', (body, env, meta) => runCode(body, env, meta?.authorization)),
   // Ask AI on the company's project and CRM boards: questions about the board and the process; the company's credit
   '/api/crm-assistant': logged('crm-assistant', billed('crm-assistant', (body, env) => crmAssistant(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
+  // The Project manager's first-run set-up: workspaces designed from what the company does; the company's credit
+  '/api/workspace-setup': logged('workspace-setup', billed('workspace-setup', (body, env) => workspaceSetup(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
   // A board's formula column written from what the person says it should do; the company's credit
   '/api/write-formula': logged('write-formula', billed('write-formula', (body, env) => writeFormula(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
   // A candidate's CV read into their profile, for them to check: Corprax's cost, signed-in people only, a few an hour

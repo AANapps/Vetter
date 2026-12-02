@@ -157,10 +157,12 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const quip = QUIPS[Math.floor(Date.now() / 86400000) % QUIPS.length];
-  const hasCrm = projects.some(isCrm);
+  // A CRM, or a Clients board from the Project manager's set-up, is somewhere for the chat to put clients
+  const hasCrm = projects.some((p) => isCrm(p) || p.kind === 'records');
 
   // Tasks on project boards (CRM records aren't to-dos): theirs, or everyone's when none are theirs
-  const work = tasks.filter((t) => !isCrm(boardOf(t.projectId)) && boardOf(t.projectId));
+  const isTodoBoard = (b?: Project) => !!b && (!b.kind || b.kind === 'project');
+  const work = tasks.filter((t) => isTodoBoard(boardOf(t.projectId)));
   const mineAll = work.filter((t) => t.ownerUids.includes(me.uid));
   const [scope, setScope] = useState<'mine' | 'all'>(mineAll.some((t) => t.status !== 'done') ? 'mine' : 'all');
   const list = scope === 'mine' ? mineAll : work;

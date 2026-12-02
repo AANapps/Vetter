@@ -87,7 +87,8 @@ ${
   req.home
     ? `- THEY'RE ON THE HOME CHAT, not a board, and changes are made AT ONCE (they can undo). When they say something
   happened or needs doing, turn it straight into actions on the right board, without asking first unless something
-  essential is missing: a new client, customer or company -> Accounts (and Contacts too if a person is named); a new
+  essential is missing: a new client, customer or company -> the Clients board (or Accounts, and Contacts too if a person is named, when
+  there's a CRM); a new
   enquiry or prospect -> Leads; a sale or opportunity -> Deals; a to-do or reminder -> the best-fitting project board;
   "X is done" -> update_item with status Done on the item whose name matches. Use item names exactly as on the boards.
   Fill the columns you were told about (email, phone, company, value, stage) and leave the rest. If no board fits

@@ -148,6 +148,7 @@ export const STEP_NAMES: Record<string, string> = {
   'generate-test': 'Writing a test',
   'crm-assistant': 'Ask AI on a board',
   'write-formula': 'Writing a formula column',
+  'workspace-setup': 'Setting up your workspaces',
   'fit-app': 'Fitting a library app to the test',
   'edit-app': 'Changing an app in the test',
   'change-plan': 'Reading your message',

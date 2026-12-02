@@ -850,7 +850,8 @@ export interface Project {
   views?: ProjectView[];
   automations?: ProjectAutomation[];
   // A CRM board (made by Set up CRM, linked to the others) or an ordinary project
-  kind?: 'leads' | 'contacts' | 'accounts' | 'deals' | 'project';
+  // records: a board of things rather than to-dos (clients, stock, deliveries), from the Project manager's set-up
+  kind?: 'leads' | 'contacts' | 'accounts' | 'deals' | 'project' | 'records';
   // What one item is called on the board: Lead, Contact, Deal… (Task when unset)
   itemName?: string;
   createdAt: string; // ISO timestamp

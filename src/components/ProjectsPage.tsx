@@ -3,6 +3,7 @@ import { Briefcase, Building2, ContactRound, FolderKanban, Handshake, ListTodo, 
 import { Business, Project, ProjectTask } from '../types';
 import { BoardPerson, GROUP_COLOURS, ProjectBoard, TASK_STATUS, newProject } from './ProjectBoard';
 import { setupCrm } from '../lib/crm';
+import { WorkspaceSetupDialog } from './WorkspaceSetupDialog';
 
 /**
  * Project Manager → Projects: the company's workspace, laid out like monday CRM. A sidebar lists the CRM's boards
@@ -149,7 +150,7 @@ export const ProjectsPage: React.FC<{
         </div>
       )}
       <div className="space-y-3">
-        <h2 className="text-sm font-bold text-slate-900">Start a project</h2>
+        <h2 className="text-sm font-bold text-slate-900">Start a workspace</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {TEMPLATES.map((t) => (
             <button key={t.name} onClick={() => create(fromTemplate(business.id, t.name, t.groups))} className="p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-left space-y-2">
@@ -169,8 +170,21 @@ export const ProjectsPage: React.FC<{
     </section>
   );
 
+  // First time in: the set-up pop-up, until the company has workspaces (a team member never sees it)
+  const firstRun = projects.length === 0 && !member && !noBoards;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[232px_minmax(0,1fr)] gap-6 items-start">
+      {firstRun && (
+        <WorkspaceSetupDialog
+          businessId={business.id}
+          companyName={business.name}
+          onCreate={(boards) => {
+            boards.forEach(onSaveProject);
+            if (boards[0]) setOpenId(boards[0].id);
+          }}
+        />
+      )}
       {/* The workspace: CRM boards, then projects */}
       <aside className="lg:sticky lg:top-6 space-y-4">
         <div>
@@ -206,7 +220,7 @@ export const ProjectsPage: React.FC<{
           <div className="space-y-0.5">
             <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <FolderKanban className="w-3 h-3" />
-              Projects
+              Workspaces
             </div>
             {others.filter(match).map(boardButton)}
             {naming === null ? (
