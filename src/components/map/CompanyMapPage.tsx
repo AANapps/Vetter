@@ -42,6 +42,7 @@ import { CLASS_COLOURS, CONNECTION_COLOURS, STATUS_COLOURS, VERIFICATION_COLOURS
 import type { AppTab } from '../Navigation';
 import { PromptBar } from './PromptBar';
 import { AutomationsArea } from './AutomationsArea';
+import { AgentsArea } from './AgentsArea';
 import { ActionBuilder } from './ActionBuilder';
 import { ToolsPanel } from './ToolsPanel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
@@ -167,6 +168,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   }, [ask, state.loading]);
   // From the home chat: open the area it named, on the company's own map, with the description ready to build
   const [autoPreset, setAutoPreset] = useState<{ text: string; nonce: number } | undefined>();
+  const [agentPreset, setAgentPreset] = useState<{ text: string; nonce: number; send?: boolean } | undefined>();
   const handled = React.useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!request || handled.current === request.nonce || state.loading) return;
@@ -174,6 +176,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     if (!teamOnly) setShowDemo(false);
     setArea(request.area);
     if (request.area === 'automations' && request.text) setAutoPreset({ text: request.text, nonce: request.nonce });
+    if (request.area === 'agents' && request.text) setAgentPreset({ text: request.text, nonce: request.nonce, send: true });
     if (request.area === 'map' && request.text) setPreset({ text: request.text, nonce: Date.now(), send: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, state.loading]);
@@ -389,6 +392,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   onShowOnMap={(workflowId) => showOnMap({ view: 'process', workflowId })}
                   onLeaveDemo={() => setShowDemo(false)}
                   preset={autoPreset}
+                  onAgentText={(text) => (setAgentPreset({ text, nonce: Date.now() }), setArea('agents'))}
                 />
               )}
               {area === 'workflows' && (
@@ -404,7 +408,21 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   }}
                 />
               )}
-              {area === 'agents' && <AgentsArea model={model} showOnMap={showOnMap} canEdit={canEdit} onStudio={(id) => setStudio({ id })} onTest={(id) => (setSimAgent(id), setArea('simulations'))} />}
+              {area === 'agents' && (
+                <AgentsArea
+                  model={model}
+                  store={store}
+                  canEdit={canEdit}
+                  demo={showDemo}
+                  companyName={companyName}
+                  commit={commit}
+                  showOnMap={showOnMap}
+                  onStudio={(id) => setStudio({ id })}
+                  onTest={(id) => (setSimAgent(id), setArea('simulations'))}
+                  onLeaveDemo={() => setShowDemo(false)}
+                  preset={agentPreset}
+                />
+              )}
               {area === 'integrations' && (
                 <div className="space-y-8">
                   {!showDemo && <ToolsPanel store={store} companyName={companyName} />}
@@ -761,151 +779,6 @@ function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate, onAutomat
         })}
       </Table>
     </>
-  );
-}
-
-function AgentsArea({ model, showOnMap, onTest, onStudio, canEdit }: { model: CompanyModel; showOnMap: ShowOnMap; onTest: (id: string) => void; onStudio: (id?: string) => void; canEdit: boolean }) {
-  const agents = model.nodes.filter((n) => n.kind === 'agent' && n.agent);
-  const workflowsOf = (id: string) => {
-    const steps = model.edges.filter((e) => e.kind === 'task' && e.source === id).map((e) => nodeById(model, e.target)?.workflowId);
-    return [...new Set(steps.filter(Boolean) as string[])].map((w) => nodeById(model, w)!.name);
-  };
-  return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-3 mb-4!">
-        {canEdit && (
-          <button className={primaryBtn} onClick={() => onStudio()}>
-            Create an agent
-          </button>
-        )}
-        <span className="text-[11.5px] text-slate-500">Agent Studio: define an agent, test it in the simulator, then an owner or administrator approves each version.</span>
-      </div>
-      <Table head={['Agent', 'Origin · adapter', 'Provider · version', 'Status', 'Connection', 'Scopes', 'Escalates to', 'Workflows', 'Evaluations', '']}>
-        {agents.map((a) => {
-          const p = a.agent!;
-          return (
-            <tr key={a.id}>
-              <td className={`${td} min-w-[230px]`}>
-                <div className="flex items-center gap-1.5 text-slate-900 font-medium">
-                  <Bot className="w-3.5 h-3.5" style={{ color: CLASS_COLOURS.agent }} />
-                  {a.name}
-                </div>
-                <div className="text-[11.5px] text-slate-500">{p.purpose}</div>
-                {a.verification !== 'confirmed' && <div className="text-[11px] mt-0.5" style={{ color: VERIFICATION_COLOURS[a.verification] }}>{a.verification} · {a.source.label}</div>}
-              </td>
-              <td className={td}>
-                {p.origin === 'in-house' ? 'In-house' : 'External'}
-                <div className="text-[11.5px] text-slate-500">{ADAPTERS[p.adapter].label}</div>
-              </td>
-              <td className={td}>
-                {p.provider}
-                <div className="text-[11.5px] text-slate-500">{p.version}</div>
-              </td>
-              <td className={td}>
-                <span style={{ color: STATUS_COLOURS[a.status] }}>{a.status}</span>
-                {p.approval && <div className="text-[11px] text-slate-500">approval: {p.approval.state}</div>}
-              </td>
-              <td className={td}>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: CONNECTION_COLOURS[p.connection] }} />
-                  {CONNECTION_LABELS[p.connection]}
-                </span>
-              </td>
-              <td className={td}>
-                {p.scopes.map((s) => (
-                  <div key={s.systemId + s.detail} className="text-[11.5px] whitespace-nowrap">
-                    <span className={s.access === 'write' ? 'text-amber-700' : 'text-emerald-700'}>{s.access}</span> {nodeById(model, s.systemId)?.name}
-                  </div>
-                ))}
-              </td>
-              <td className={td}>{nodeById(model, p.escalatesTo)?.name ?? <span className="text-amber-700">None</span>}</td>
-              <td className={td}>{workflowsOf(a.id).join(', ') || '—'}</td>
-              <td className={td}>
-                {p.evaluations.length ? (
-                  <span className="text-slate-700">
-                    {p.evaluations.length} simulated run{p.evaluations.length === 1 ? '' : 's'}
-                  </span>
-                ) : (
-                  <span className="text-slate-500">None run</span>
-                )}
-              </td>
-              <td className={td}>
-                <div className="flex flex-col items-start gap-0.5">
-                  <button className={linkBtn} onClick={() => onStudio(a.id)}>
-                    Studio
-                  </button>
-                  <button className={linkBtn} onClick={() => onTest(a.id)}>
-                    Test
-                  </button>
-                  <button className={linkBtn} onClick={() => showOnMap({ view: 'systems', focusId: a.id })}>
-                    Show on map
-                  </button>
-                </div>
-              </td>
-            </tr>
-          );
-        })}
-      </Table>
-
-      <section>
-        <h2 className="text-[13px] font-semibold text-slate-800">Connect an outside agent</h2>
-        <p className="mt-1 mb-2 max-w-3xl text-[12px] leading-relaxed text-slate-500">
-          Any agent at an https address can be tested on your workflows. Add it under Data &amp; Integrations as an external agent, link it to the agent here (Studio → Runs on: External agent endpoint), then run tests in
-          Simulations. Corprax sends one POST per task and checks every action against the agent's scopes; writes are recorded in the sandbox, never made.
-        </p>
-        <div className="grid md:grid-cols-2 gap-3">
-          <pre className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 overflow-x-auto">{`POST <your endpoint>
-Authorization: Bearer <sealed credential>
-{
-  "task": "What the agent is asked to do",
-  "context": ["Label: value", ...],
-  "tools": [{ "system": "Helpdesk", "access": "read", "detail": "Tickets" }],
-  "sandboxData": { "Helpdesk": "synthetic records" }
-}`}</pre>
-          <pre className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 overflow-x-auto">{`200 OK
-{
-  "outcome": "completed" | "escalated" | "refused",
-  "summary": "What it did and the key facts",
-  "actions": [
-    { "type": "read" | "write", "system": "Helpdesk",
-      "detail": "what it read or would change" }
-  ]
-}`}</pre>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="text-[13px] font-semibold text-slate-800">Connecting agents</h2>
-        <p className="mt-1 mb-3 max-w-3xl text-[12px] leading-relaxed text-slate-500">
-          Corprax is provider-independent: an agent is an entity on the map with scopes, triggers and an escalation path, and an adapter does the talking. Any provider or
-          external agent system plugs in through one of these. A connection only shows as connected after a real test (Data & Integrations), and test scores only come from simulated runs.
-        </p>
-        <div className="grid gap-3 md:grid-cols-3">
-          {Object.values(ADAPTERS).map((ad) => (
-            <div key={ad.kind} className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-semibold text-slate-900">{ad.label}</span>
-                <span className="text-[10.5px] text-slate-500">Phase {ad.phase === 3 ? '3–4' : ad.phase}</span>
-              </div>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{ad.blurb}</p>
-              <div className="mt-2 text-[10.5px] uppercase tracking-wider text-slate-500">Server needs</div>
-              <ul className="mt-1 space-y-0.5 text-[11.5px] text-slate-500 list-disc pl-4">
-                {ad.serverRequires.map((r) => (
-                  <li key={r}>{r}</li>
-                ))}
-              </ul>
-              <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: CONNECTION_COLOURS['not-configured'] }} /> Not configured
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-[11.5px] text-slate-500">
-          Agent simulation and evaluation (same workflow, same scenarios, scored on completion, accuracy, policy compliance, tool use, escalation, security, latency and cost) arrive in
-          Phase 3; the Agent Creation Studio in Phase 4.
-        </p>
-      </section>
-    </div>
   );
 }
 

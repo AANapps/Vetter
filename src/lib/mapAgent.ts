@@ -16,6 +16,7 @@ import { agentRequest, configHash, emptySuite, scoreCase, starterCases, summaris
 import { runAgentSim } from './agentClient';
 import { digest } from './intelligence';
 import { aiFetch } from './aiRequest';
+import { withAgentProfiles } from './workflowLanes';
 
 export type Recommendation = 'keep-human' | 'automation' | 'agent' | 'agent-with-approval' | 'remove';
 
@@ -119,7 +120,7 @@ export function replyToOps(model: CompanyModel, r: MapAgentReply, actor: Actor):
     ops.push(...more);
     m = applyOps(m, more);
   }
-  return compactOps(ops);
+  return withAgentProfiles(compactOps(ops));
 }
 
 // What was added by an op list (to confirm with "Looks right")

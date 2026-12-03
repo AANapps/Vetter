@@ -67,3 +67,30 @@ describe('automations onto the map', () => {
     expect(f2.when).toBe('daily');
   });
 });
+
+import { agentToOps, withAgentProfiles } from './workflowLanes';
+import { AGENT_LIBRARY } from '../data/agentLibrary';
+import { addEdgeOp, addNodeOp, createEdge, createNode } from './modelChanges';
+
+describe('example agents onto the map', () => {
+  const actor = { uid: 'u', name: 'Tester' };
+  const ex = AGENT_LIBRARY.find((a) => a.id === 'ag-invoices')!;
+  it('adds a draft agent with its systems, scopes and hand-over, reusing what the map has', () => {
+    const base = applyOps(emptyModel('c', 'Co'), [addNodeOp(createNode({ kind: 'application', name: 'xero', description: '' }, actor))]);
+    const { ops, agentId } = agentToOps(base, ex, { write: { Outlook: false }, approves: true }, actor);
+    const m = applyOps(base, ops);
+    const agent = m.nodes.find((n) => n.id === agentId)!;
+    expect(agent.agent?.approval?.state).toBe('draft');
+    expect(m.nodes.filter((n) => n.name.toLowerCase() === 'xero')).toHaveLength(1);
+    expect(agent.agent!.scopes.map((s) => s.access)).toEqual(['read', 'read']);
+    expect(m.nodes.find((n) => n.id === agent.agent!.escalatesTo)?.name).toBe('Finance manager');
+    expect(agent.agent!.instructions).toContain('approves before');
+  });
+  it('gives agents the map AI adds a profile, so they are listed', () => {
+    const a = createNode({ kind: 'agent', name: 'Triage bot', description: 'Sorts tickets' }, actor);
+    const sys = createNode({ kind: 'application', name: 'Zendesk', description: '' }, actor);
+    const ops = withAgentProfiles([addNodeOp(a), addNodeOp(sys), addEdgeOp(createEdge({ source: a.id, target: sys.id, kind: 'access', access: 'read' }, actor))]);
+    const m = applyOps(emptyModel('c', 'Co'), ops);
+    expect(m.nodes.find((n) => n.id === a.id)!.agent?.scopes).toEqual([{ systemId: sys.id, access: 'read', detail: '' }]);
+  });
+});

@@ -4,7 +4,8 @@
  * department, with who does each step (a person, an AI agent, a person approving) and the main tool it uses, read
  * from the model's edges. Pure, so it's tested without a browser.
  */
-import type { CompanyModel, CompanyNode } from './companyModel';
+import type { CompanyEdge, CompanyModel, CompanyNode } from './companyModel';
+import type { AgentExample } from '../data/agentLibrary';
 import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, updateEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
 import type { Flow, Step, Who } from '../components/WorkflowExplorer';
 
@@ -121,7 +122,7 @@ export interface Schedule {
 const scheduleText = (s: Schedule) =>
   s.when === 'daily' ? `Every day at ${s.time}` : s.when === 'weekly' ? `Every Monday at ${s.time}` : s.when === 'every' ? `Every ${s.days} days at ${s.time}` : '';
 
-const BLANK_AGENT = (purpose: string, triggers: string[]) => ({
+export const BLANK_AGENT = (purpose: string, triggers: string[]) => ({
   origin: 'in-house' as const,
   adapter: 'model-provider' as const,
   provider: 'Anthropic',
@@ -255,3 +256,55 @@ export function whoChangeOps(model: CompanyModel, flow: Flow, who: Record<string
 // The workflows that are automations: marked so, or with at least one step an agent does or drafts
 export const automationsOf = (model: CompanyModel): Flow[] =>
   flowsFromModel(model).filter((f) => model.nodes.find((n) => n.id === f.id)?.metadata.Automation === 'Yes' || f.steps.some((s) => s.who === 'agent' || s.who === 'approve'));
+
+/**
+ * An example agent (src/data/agentLibrary.ts) onto the map as a draft: its team, systems and hand-over role reused by
+ * name when the map has them, the agent with its instructions and scopes, and its access and hand-over links. Which
+ * systems it may change, and whether a person approves, are the person's choices from the example card.
+ */
+export function agentToOps(model: CompanyModel, ex: AgentExample, choice: { write: Record<string, boolean>; approves: boolean }, actor: Actor): { ops: ChangeOp[]; agentId: string } {
+  const ops: ChangeOp[] = [];
+  const nodes = [...model.nodes];
+  const add = (n: CompanyNode) => (ops.push(addNodeOp(n)), nodes.push(n), n);
+  const find = (name: string, kinds: (k: string) => boolean) => nodes.find((n) => kinds(n.kind) && n.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const dept = find(ex.team, (k) => k === 'department') ?? add(createNode({ kind: 'department', name: ex.team, description: `${ex.team} (added with the "${ex.name}" agent)` }, actor));
+  const lead = find(ex.escalatesTo, (k) => k === 'role' || k === 'employee') ?? add(createNode({ kind: 'role', name: ex.escalatesTo, description: `${ex.escalatesTo} (added with the "${ex.name}" agent)`, departmentId: dept.id }, actor));
+  const scopes = ex.systems.map((s) => {
+    const sys = find(s.name, (k) => SYSTEM_KINDS.has(k)) ?? add(createNode({ kind: 'application', name: s.name, description: `${s.name} (added with the "${ex.name}" agent)` }, actor));
+    return { systemId: sys.id, access: (choice.write[s.name] ?? s.access === 'write') ? ('write' as const) : ('read' as const), detail: s.detail };
+  });
+  const approval = choice.approves ? ` A person (${ex.escalatesTo}) approves before anything is sent or changed.` : '';
+  const agent = add(
+    createNode(
+      {
+        kind: 'agent',
+        name: ex.name,
+        description: ex.purpose,
+        departmentId: dept.id,
+        status: 'planned',
+        agent: { ...BLANK_AGENT(ex.purpose, [ex.trigger]), instructions: ex.instructions + approval, scopes, escalatesTo: lead.id },
+      },
+      actor
+    )
+  );
+  for (const s of scopes) ops.push(addEdgeOp(createEdge({ source: agent.id, target: s.systemId, kind: 'access', access: s.access, label: s.access === 'write' ? 'writes' : 'reads' }, actor)));
+  ops.push(addEdgeOp(createEdge({ source: agent.id, target: lead.id, kind: 'reporting', label: choice.approves ? 'approved by' : 'hands over to' }, actor)));
+  return { ops, agentId: agent.id };
+}
+
+/**
+ * Agents the map's AI adds come as plain map items; give each new one an agent profile (a draft, never approved by
+ * this) from its description, its access links and the person or role it reports to, so it is listed with the
+ * company's agents and can be opened in the Agent Studio and tested.
+ */
+export function withAgentProfiles(ops: ChangeOp[]): ChangeOp[] {
+  const edges = ops.map((o) => (o.target === 'edge' && !o.before && o.after ? (o.after as CompanyEdge) : null)).filter(Boolean) as CompanyEdge[];
+  return ops.map((o) => {
+    const n = o.target === 'node' && !o.before && o.after ? (o.after as CompanyNode) : null;
+    if (!n || n.kind !== 'agent' || n.agent) return o;
+    const mine = edges.filter((e) => e.source === n.id);
+    const scopes = mine.filter((e) => e.kind === 'access').map((e) => ({ systemId: e.target, access: e.access === 'read' ? ('read' as const) : ('write' as const), detail: e.label ?? '' }));
+    const escalatesTo = mine.find((e) => e.kind === 'reporting')?.target;
+    return { ...o, after: { ...n, status: n.status ?? 'planned', agent: { ...BLANK_AGENT(n.description || n.name, []), instructions: n.description, scopes, ...(escalatesTo && { escalatesTo }) } } };
+  });
+}

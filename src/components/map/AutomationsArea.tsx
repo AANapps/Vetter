@@ -3,15 +3,15 @@
 // to the map; the company's own automations, changeable the same way; and a library from simple to complex. Every
 // change is a normal map change (audited, undoable), so new workflows and draft agents appear on the Company Map.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2, Map as MapIcon, Sparkles, X } from 'lucide-react';
+import { Check, Loader2, Map as MapIcon, Sparkles, X, Zap } from 'lucide-react';
 import type { CompanyModel } from '../../lib/companyModel';
 import { addedIds, askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, describeOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { automationsOf, flowToOps, flowsFromModel, whoChangeOps, type Schedule } from '../../lib/workflowLanes';
-import { AUTOMATION_LIBRARY } from '../../data/automationLibrary';
 import { WorkflowExplorer, type Flow, type Who } from '../WorkflowExplorer';
 import { ghostBtn, primaryBtn } from './EntityForms';
+import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
 
 interface Props {
   model: CompanyModel;
@@ -24,6 +24,8 @@ interface Props {
   onLeaveDemo: () => void;
   // A description from the home chat: typed in and built straight away
   preset?: { text: string; nonce: number };
+  // An example agent's "Describe my own version": opens the AI Agents area with it typed in
+  onAgentText: (text: string) => void;
 }
 
 // What the AI is asked: a new workflow on the map, in the shape the lane view reads
@@ -42,7 +44,7 @@ const brief = (text: string, hasMap: boolean) =>
     .filter(Boolean)
     .join(' ');
 
-export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset }: Props) {
+export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,12 +53,10 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
   const [done, setDone] = useState<{ text: string; workflowId?: string } | null>(null);
   const mine = useMemo(() => automationsOf(model), [model]);
   const canApply = canEdit && !demo;
-  const [view, setView] = useState<'draft' | 'mine' | 'library'>(mine.length ? 'mine' : 'library');
-  const tabs = [
-    ...(draft?.flows.length ? [{ id: 'draft' as const, label: 'New draft', about: 'What Corprax built from your description. Try it, change any step, then apply it to your map.' }] : []),
-    { id: 'mine' as const, label: `${demo ? 'Demo company’s' : 'Your'} automations${mine.length ? ` (${mine.length})` : ''}`, about: 'Automations on your map. Change who does a step or when it runs, then save.' },
-    { id: 'library' as const, label: 'Library', about: 'Ready-made automations, simple to complex. Try one, change it, then add it to your map.' },
-  ];
+  // The automation open below the list: the new draft, or one of the company's own
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = mine.find((f) => f.id === openId) ?? (openId === 'draft' ? null : mine[0]);
+  const [examples, setExamples] = useState<{ tab: ExamplesTab; focusId?: string } | null>(null);
   const started = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!preset || started.current === preset.nonce) return;
@@ -88,7 +88,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
       const all = flowsFromModel(preview);
       const flows = all.filter((f) => added.has(f.id)).length ? all.filter((f) => added.has(f.id)) : all.filter((f) => f.steps.some((s) => added.has(s.id)));
       setDraft({ ops, flows, preview, reply: r.reply });
-      if (flows.length) setView('draft');
+      if (flows.length) setOpenId('draft');
     } finally {
       setBusy(false);
     }
@@ -103,18 +103,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
       setDone({ text: `Added “${flow?.title ?? 'the automation'}” to your map. Its agents start as drafts until someone approves them.`, workflowId: flow?.id });
       setDraft(null);
       setText('');
-      setView('mine');
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-
-  const addFromLibrary = async (flow: Flow, who: Record<string, Who>, schedule: Schedule) => {
-    try {
-      const { ops, workflowId } = flowToOps(model, flow, who, schedule, store.actor);
-      await commit(ops, `Added the "${flow.title}" automation from the library`);
-      setView('mine');
-      setDone({ text: `Added “${flow.title}” to your map, with ${ops.filter((o) => o.after && 'kind' in o.after && o.after.kind === 'agent').length} draft agent(s).`, workflowId });
+      setOpenId(flow?.id ?? null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -145,10 +134,15 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
     <div className="space-y-8">
       {/* Create: the main way in */}
       <section ref={top} className="rounded-xl border border-slate-200 bg-white p-5 scroll-mt-4">
-        <h2 className="text-[15px] font-semibold text-slate-900">Create an automation</h2>
-        <p className="mt-0.5 text-[12.5px] text-slate-500">
-          Say what should happen. Corprax builds it around how your company already works, you try it, then apply it to your map. Leave it empty and Corprax suggests one.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-[15px] font-semibold text-slate-900">Create an automation</h2>
+            <p className="mt-0.5 max-w-2xl text-[12.5px] text-slate-500">An automation is a workflow that runs by itself: something starts it, then each step is done by a person, an AI agent or both. Say what should happen and Corprax builds it around how you work.</p>
+          </div>
+          <button type="button" className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => setExamples({ tab: 'automations' })}>
+            <Sparkles className="w-3.5 h-3.5" /> Examples
+          </button>
+        </div>
         <form
           className="mt-3"
           onSubmit={(e) => {
@@ -206,50 +200,78 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
         )}
       </section>
 
-      {/* One viewer: the new draft, the company's own, or the library, picked by the tabs above it */}
+      {/* The new draft, waiting to be tried and applied */}
+      {draft && draft.flows.length > 0 && openId === 'draft' && (
+        <section>
+          <h2 className="mb-2 text-[13px] font-semibold text-slate-800">New draft</h2>
+          {draft.reply && <p className="mb-2 text-[13px] text-slate-700">{draft.reply}</p>}
+          <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setDraft(null), setOpenId(null))}>
+              <X className="w-3.5 h-3.5" /> Discard
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Every automation the company has, one open at a time */}
       <section>
-        <div role="tablist" aria-label="Which automations" className="flex items-end gap-5 border-b border-slate-200">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={view === t.id}
-              onClick={() => setView(t.id)}
-              className={`-mb-px pb-2 text-[13.5px] border-b-2 ${view === t.id ? 'border-slate-900 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 mb-3 text-[12.5px] text-slate-500">{tabs.find((t) => t.id === view)?.about}</p>
-        {view === 'draft' && draft?.flows.length ? (
+        <h2 className="text-[13px] font-semibold text-slate-800">
+          {demo ? 'Demo company’s' : 'Your'} automations ({mine.length})
+        </h2>
+        {mine.length ? (
           <>
-            {draft.reply && <p className="mb-2 text-[13px] text-slate-700">{draft.reply}</p>}
-            <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" />
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setDraft(null), setView(mine.length ? 'mine' : 'library'))}>
-                <X className="w-3.5 h-3.5" /> Discard
-              </button>
-              <button className={ghostBtn} onClick={() => void create()} disabled={busy}>
-                Try again
-              </button>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {mine.map((f) => {
+                const agents = f.steps.filter((st) => st.who === 'agent' || st.who === 'approve').length;
+                const on = opened?.id === f.id && openId !== 'draft';
+                return (
+                  <button key={f.id} onClick={() => setOpenId(f.id)} aria-pressed={on} className={`text-left rounded-lg border bg-white p-3 transition-colors ${on ? 'border-slate-900 ring-1 ring-slate-900' : 'border-slate-200 hover:border-slate-400'}`}>
+                    <div className="flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 shrink-0 text-sky-600" />
+                      <span className="text-[13px] font-semibold text-slate-900 truncate">{f.title}</span>
+                    </div>
+                    <p className="mt-1 text-[11.5px] text-slate-500">
+                      {f.steps.length - 1} step{f.steps.length === 2 ? '' : 's'} · {agents ? `${agents} by AI agent${agents === 1 ? '' : 's'}` : 'no AI agents yet'}
+                      {f.when && f.when !== 'event' ? ' · scheduled' : ''}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
+            {opened && openId !== 'draft' && (
+              <div className="mt-3">
+                <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" />
+              </div>
+            )}
           </>
-        ) : view === 'mine' && mine.length ? (
-          <WorkflowExplorer key={`mine-${model.version}`} flows={mine} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" />
-        ) : view === 'mine' ? (
-          <p className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">
-            No automations yet. Describe one above, or{' '}
-            <button className="font-medium text-slate-900 underline underline-offset-2" onClick={() => setView('library')}>
-              pick one from the library
-            </button>
-            .
-          </p>
         ) : (
-          <WorkflowExplorer key="library" flows={AUTOMATION_LIBRARY} initialFlowId="lib-enquiry" tag="" resetLabel="Reset" onUse={canApply ? (f, who, sch) => void addFromLibrary(f, who, sch) : undefined} />
+          <p className="mt-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">No automations yet. Describe one above, or start from an example below.</p>
         )}
-        {demoNote}
       </section>
+
+      <ExampleStrip tab="automations" onOpen={(tab, focusId) => setExamples({ tab, focusId })} />
+
+      {examples && (
+        <ExamplesDialog
+          tab={examples.tab}
+          focusId={examples.focusId}
+          canApply={canApply}
+          demoNote={demoNote}
+          onAddFlow={async (flow, who, schedule) => {
+            const r = await addFlowExample(model, store, commit, flow, who, schedule);
+            setDone(r);
+            setOpenId(r.workflowId ?? null);
+            setExamples(null);
+          }}
+          onAddAgent={async (ex, choice) => {
+            setDone(await addAgentExample(model, store, commit, ex, choice));
+            setExamples(null);
+          }}
+          onChangeAgent={(t) => (setExamples(null), onAgentText(t))}
+          onClose={() => setExamples(null)}
+        />
+      )}
     </div>
   );
 }
