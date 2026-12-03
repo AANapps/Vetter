@@ -626,7 +626,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             See how work <span className="ai-text">flows through your company</span>
           </h2>
           <p className="mt-3 text-slate-600">
-            Pick a workflow, watch a case move from team to team, and choose which steps an AI agent takes on. Then describe your own and Corprax maps it.
+            Pick a workflow and watch a case move from team to team. Just say what to change, or click a step to do it by hand. Then describe your own and Corprax maps it.
           </p>
         </Reveal>
         <Reveal delay={0.1} className="mt-10">

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'motion/react';
-import { ArrowRight, Bot, RotateCcw, Sparkles, User, UserCheck, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUp, Bot, Check, MessageSquareText, RotateCcw, Sparkles, Undo2, User, UserCheck, Zap } from 'lucide-react';
+import { Change, Reply, When, interpret, whenText } from '../lib/workflowTalk';
 
 // The public Work page's big, hands-on workflow demo: pick a small, medium or large example workflow, watch a case
 // flow through it lane by lane, click any step to give it to a person, an AI agent with a person approving, or an AI
@@ -41,7 +42,7 @@ export const FLOWS: Flow[] = [
     perMonth: 300,
     steps: [
       { id: 't', name: 'Ticket arrives', lane: 0, col: 0, tool: 'Zendesk', minutes: 0, who: 'trigger', next: ['check'] },
-      { id: 'check', name: 'Check order & policy', lane: 0, col: 1, tool: 'Shopify', minutes: 6, who: 'person', suggest: 'agent', next: ['decide'] },
+      { id: 'check', name: 'Check the order', lane: 0, col: 1, tool: 'Shopify', minutes: 6, who: 'person', suggest: 'agent', next: ['decide'] },
       { id: 'decide', name: 'Decide the refund', lane: 0, col: 2, tool: 'Policy doc', minutes: 3, who: 'person', suggest: 'approve', next: ['refund'] },
       { id: 'refund', name: 'Issue the refund', lane: 1, col: 3, tool: 'Stripe', minutes: 4, who: 'person', suggest: 'approve', next: ['reply'] },
       { id: 'reply', name: 'Reply to customer', lane: 0, col: 4, tool: 'Zendesk', minutes: 5, who: 'person', suggest: 'agent' },
@@ -147,9 +148,14 @@ const describe = (flow: Flow, who: Record<string, Who>, start: string) => {
 };
 
 // When the workflow starts: when something happens in a tool, or on a schedule
-type When = 'event' | 'daily' | 'weekly' | 'every';
-const WHEN_LABEL = (w: When, days: number, event: string) =>
-  w === 'event' ? event : w === 'daily' ? 'Every day at 9:00' : w === 'weekly' ? 'Every Monday at 9:00' : `Every ${days} days at 9:00`;
+const WHEN_LABEL = (w: When, days: number, event: string, time = '9:00') => (w === 'event' ? event : whenText(w, days, time).replace(/^e/, 'E'));
+
+// Ideas under the talk bar, for each example
+const IDEAS: Record<string, string[]> = {
+  small: ['Let AI handle refunds, I approve them', 'Automate the replies to customers', 'Run it every morning at 8'],
+  medium: ['Every 3 days, chase payment. I approve first', 'Automate invoices and the welcome email', 'Let AI take over'],
+  large: ['Automate everything you can', 'Fraud checks: AI flags, I approve', 'Run it every day at 7am'],
+};
 
 export const DRAFT_KEY = 'corprax.workflowDraft';
 
@@ -164,7 +170,41 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
   const [edited, setEdited] = useState(false);
   const [when, setWhen] = useState<When>('event');
   const [days, setDays] = useState(3);
-  const startLabel = WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`);
+  const [time, setTime] = useState('9:00');
+  const startLabel = WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`, time);
+  // Talking to it: what was said, the reply (a plan to confirm, a question, or help) and what Undo goes back to
+  const [said, setSaid] = useState('');
+  const [input, setInput] = useState('');
+  const [reply, setReply] = useState<Reply | { kind: 'done'; lines: string[] } | null>(null);
+  const [undo, setUndo] = useState<Change | null>(null);
+  const ask = (text: string) => {
+    if (!text.trim()) return;
+    setSaid(text.trim());
+    setInput('');
+    setReply(interpret(text, FLOWS, { flowId, who, when, days, time }));
+  };
+  const apply = (c: Change) => {
+    setUndo({ flowId, who, when, days, time, lines: [] });
+    if (c.flowId !== flowId) setEdited(false);
+    setFlowId(c.flowId);
+    setWho(c.who);
+    setWhen(c.when);
+    setDays(c.days);
+    setTime(c.time);
+    setPicked(null);
+    setReply({ kind: 'done', lines: c.lines });
+  };
+  const goBack = () => {
+    if (!undo) return;
+    setFlowId(undo.flowId);
+    setWho(undo.who);
+    setWhen(undo.when);
+    setDays(undo.days);
+    setTime(undo.time);
+    setUndo(null);
+    setReply(null);
+    setSaid('');
+  };
   useEffect(() => {
     if (!edited) setDraft(describe(flow, who, startLabel));
   }, [flow, who, edited, startLabel]);
@@ -237,6 +277,8 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
                 setPicked(null);
                 setWhen('event');
                 setEdited(false);
+                setReply(null);
+                setSaid('');
               }}
               className={`px-3 sm:px-4 py-1.5 rounded-lg text-left transition-colors ${f.id === flowId ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
             >
@@ -254,6 +296,99 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
           </button>
           <span className="hidden sm:inline text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400 ml-1">Example</span>
         </div>
+      </div>
+
+      {/* Just say it: the talk-first way; clicking steps below is the by-hand way */}
+      <div className="px-4 sm:px-5 py-4 border-b border-slate-100 bg-slate-50/60">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(input);
+          }}
+          className="flex items-center gap-2 rounded-xl bg-white border border-slate-200 pl-3 pr-1.5 py-1.5 focus-within:border-slate-400"
+        >
+          <MessageSquareText className="w-4 h-4 text-slate-400 shrink-0" />
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            aria-label="Say what to change in this workflow"
+            placeholder="Just say it, e.g. “Every Monday, chase late payments. I approve first.”"
+            className="flex-1 min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none py-1"
+          />
+          <button type="submit" aria-label="Send" disabled={!input.trim()} className="w-8 h-8 rounded-lg bg-slate-900 text-white grid place-items-center disabled:bg-slate-300">
+            <ArrowUp className="w-4 h-4" />
+          </button>
+        </form>
+        {!reply || reply.kind === 'help' ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {reply?.kind === 'help' && <p className="w-full text-xs text-slate-600">{reply.text}</p>}
+            <span className="text-[11px] text-slate-400">Try:</span>
+            {IDEAS[flowId].map((i) => (
+              <button key={i} onClick={() => ask(i)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 hover:border-slate-300 hover:text-slate-900">
+                {i}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-col gap-2 text-sm">
+            <p className="self-end max-w-[85%] rounded-2xl rounded-br-md bg-slate-900 text-white px-3 py-1.5 text-[13px]">{said}</p>
+            <div className="self-start max-w-[92%] rounded-2xl rounded-bl-md bg-white border border-slate-200 px-3.5 py-2.5">
+              {reply.kind === 'ask' && (
+                <>
+                  <p className="text-[13px] text-slate-800">{reply.text}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {reply.options.map((o) => (
+                      <button key={o.label} onClick={() => setReply({ kind: 'plan', change: o.change })} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400">
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {reply.kind === 'plan' && (
+                <>
+                  <p className="text-[13px] text-slate-800">{reply.change.lines.length ? 'Here’s the change. Look right?' : 'That’s already how it works.'}</p>
+                  {reply.change.lines.length > 0 && (
+                    <ul className="mt-1.5 space-y-0.5 text-[13px] text-slate-600">
+                      {reply.change.lines.map((l) => (
+                        <li key={l} className="flex gap-1.5">
+                          <span className="text-slate-400">•</span> {l}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {reply.change.lines.length > 0 && (
+                      <button onClick={() => apply(reply.change)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+                        <Check className="w-3.5 h-3.5" /> Looks right
+                      </button>
+                    )}
+                    <button onClick={() => setReply(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
+                      {reply.change.lines.length ? 'Not quite' : 'OK'}
+                    </button>
+                  </div>
+                </>
+              )}
+              {reply.kind === 'done' && (
+                <>
+                  <p className="text-[13px] text-slate-800 inline-flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-600" /> Done. Watch the case run through it below.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {undo && (
+                      <button onClick={goBack} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
+                        <Undo2 className="w-3.5 h-3.5" /> Undo
+                      </button>
+                    )}
+                    <button onClick={() => setReply(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
+                      Say something else
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* The flow, lane by lane */}
@@ -340,7 +475,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
                       <Icon className="w-3 h-3 shrink-0" /> {meta.short}
                     </div>
                     <div className="text-[13px] font-medium leading-tight text-slate-900 truncate mt-0.5">{isTrigger && when !== 'event' ? `Scheduled · ${s.tool}` : s.name}</div>
-                    <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '') : s.tool}</div>
+                    <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '', time) : s.tool}</div>
                   </div>
                 </foreignObject>
                 {state === 'run' && (
@@ -416,7 +551,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
             </>
           ) : (
             <p className="text-sm text-slate-600">
-              <span className="font-semibold text-slate-900">Click any step</span> to choose who does it, or the first step to set when it runs: a person, an AI agent with a person approving, or an AI agent.
+              <span className="font-semibold text-slate-900">Or do it by hand:</span> click any step to choose who does it, or the first step to set when it runs: a person, an AI agent with a person approving, or an AI agent.
               The case running through shows how the flow changes.
             </p>
           )}
