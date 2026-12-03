@@ -61,7 +61,7 @@ import { AuthDialog, AuthMode } from './components/AuthDialog';
 import { HireCheckIns, OutcomeSummary } from './components/HireCheckIns';
 import { guestCanTake, guestVersion, peekGuestResult, saveGuestResult, takeGuestResult } from './lib/guestResult';
 import { AccountGate, CompanyReview, TeamRequests } from './components/AccountScreens';
-import { Pulse } from './components/Pulse';
+import { LoadingScreen, Pulse } from './components/Pulse';
 import { VisitorHome } from './components/VisitorHome';
 import { isJobsIndexPath, jobIdFromPath, jobPageTitle, jobPath } from './lib/jobSeo';
 import { LearnPage } from './components/LearnPage';
@@ -978,9 +978,7 @@ export default function App() {
       !cloud ||
       (candidateAccountUid && profileSync?.uid !== candidateAccountUid) ||
       (user?.emailVerified && account?.role === 'recruiter' && account.status === 'active' && company?.status !== 'active')) ? (
-      <div className="flex justify-center py-16">
-        <Pulse label="Loading" />
-      </div>
+      <LoadingScreen />
     ) : firebaseEnabled && user && (!user.emailVerified || !account || account.status !== 'active') ? (
       <AccountGate user={user} account={account} company={company} />
     ) : null;
@@ -2554,7 +2552,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {!detailPage && (currentTab === 'business-map' || currentTab === 'business-agents') && canViewCompanyMap(activeRole) && (
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
-              <React.Suspense fallback={<div className="h-full grid place-items-center bg-[#0a0d14] text-sm text-slate-400">Loading the Company Map…</div>}>
+              <React.Suspense fallback={<div className="h-full grid place-items-center"><Pulse label="Loading the Company Map" /></div>}>
                 <CompanyMapPage
                   key={currentTab}
                   initialArea={currentTab === 'business-agents' ? 'agents' : 'map'}

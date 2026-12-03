@@ -36,7 +36,7 @@ import {
 } from "../lib/accounts";
 import { CourseSignup, listCourseSignups } from "../lib/courseSignups";
 import { GoogleMark } from "./AuthDialog";
-import { Pulse } from "./Pulse";
+import { LoadingScreen } from "./Pulse";
 import { SimulationLibraryAdmin } from "./SimulationLibraryAdmin";
 import { LibraryVisibilityAdmin } from "./LibraryVisibilityAdmin";
 import { AdminTestLab } from "./AdminTestLab";
@@ -563,11 +563,7 @@ export const AdminPage: React.FC = () => {
     );
   if (loading)
     return (
-      <Shell>
-        <div className="flex justify-center">
-          <Pulse label="Loading" />
-        </div>
-      </Shell>
+      <LoadingScreen />
     );
   if (!user)
     return (

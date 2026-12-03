@@ -1104,3 +1104,9 @@ html.dark .wf-edge-on { stroke: #94a3b8; }
 html.dark .wf-trail { stroke: #64748b; }
 html.dark .wf-trail-on, html.dark .wf-dot { stroke: #e2e8f0; }
 html.dark .wf-dot { fill: #e2e8f0; stroke: none; }
+
+/* While a pop-up is open, nothing behind it is blurred or animated. A blurred, see-through header (backdrop-filter)
+   under the pop-up's dimmed backdrop, re-drawn for every frame of the map's moving edges, flickered and flashed when
+   the page was zoomed: Chrome re-rasterises those layers at each zoom step */
+html:has([role='dialog']) * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:has([role='dialog']) .react-flow *, html:has([role='dialog']) .react-flow *::before, html:has([role='dialog']) .react-flow *::after { animation-play-state: paused !important; }

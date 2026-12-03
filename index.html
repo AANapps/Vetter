@@ -20,8 +20,32 @@
         if (t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>
+    <!-- The loading screen (Corprax mark between two map nodes, data flowing fast), shown from the first paint until the
+         app has loaded, so the page never flashes unstyled text. The same classes draw the in-app loader (src/components/Pulse.tsx) -->
+    <style>
+      #boot, .cx-screen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #fff; transition: opacity .2s ease; }
+      html.dark #boot, html.dark .cx-screen { background: #0b1120; }
+      #boot.gone { opacity: 0; pointer-events: none; }
+      .cx-node { fill: #fff; stroke: #94a3b8; stroke-width: 1.4; }
+      .cx-bar { fill: #94a3b8; }
+      .cx-hub { fill: #fff; stroke: #cbd5e1; stroke-width: 1.4; filter: drop-shadow(0 4px 10px rgba(99,102,241,.18)); }
+      .cx-edge { fill: none; stroke: #818cf8; stroke-width: 2; stroke-dasharray: 3 5; animation: cx-dash .45s linear infinite; }
+      .cx-dot { animation: cx-move .7s linear infinite; }
+      .cx-in { fill: #3b6fe0; } .cx-out { fill: #db5a9e; }
+      .cx-late { animation-delay: .35s; }
+      .cx-ping { animation: cx-ping .7s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+      html.dark .cx-node, html.dark .cx-hub { fill: #131a2b; stroke: #2a3550; }
+      html.dark .cx-bar { fill: #334155; }
+      html.dark .cx-edge { stroke: #6366f1; }
+      @keyframes cx-dash { to { stroke-dashoffset: -16; } }
+      @keyframes cx-move { 0% { transform: translateX(0); opacity: 0; } 15%, 80% { opacity: 1; } 100% { transform: translateX(42px); opacity: 0; } }
+      @keyframes cx-ping { 0%, 55% { stroke: #94a3b8; } 75% { stroke: #6366f1; } 100% { stroke: #94a3b8; } }
+      @media (prefers-reduced-motion: reduce) { .cx-edge { animation: none; } .cx-dot { animation-duration: 2s; } .cx-ping { animation: none; } }
+    </style>
   </head>
   <body class="bg-white text-slate-900 font-sans antialiased min-h-screen">
+    <div id="boot"><svg viewBox="0 0 220 64" width="250" height="73" style="overflow:visible" role="img" aria-label="Loading Corprax"><defs><linearGradient id="cxg" x1="1" y1="20" x2="23" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b6fe0"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#db5a9e"/></linearGradient></defs><path class="cx-edge" d="M44 32H86"/><path class="cx-edge" d="M134 32H176"/><circle class="cx-dot cx-in" cx="44" cy="32" r="3.4"/><circle class="cx-dot cx-in cx-late" cx="44" cy="32" r="3.4"/><circle class="cx-dot cx-out" cx="134" cy="32" r="3.4"/><circle class="cx-dot cx-out cx-late" cx="134" cy="32" r="3.4"/><rect class="cx-node" x="4" y="18" width="40" height="28" rx="8"/><rect class="cx-bar" x="12" y="27" width="18" height="3" rx="1.5"/><rect class="cx-bar" x="12" y="34" width="24" height="3" rx="1.5" opacity=".6"/><rect class="cx-node cx-ping" x="176" y="18" width="40" height="28" rx="8"/><rect class="cx-bar" x="184" y="27" width="18" height="3" rx="1.5"/><rect class="cx-bar" x="184" y="34" width="24" height="3" rx="1.5" opacity=".6"/><rect class="cx-hub" x="86" y="8" width="48" height="48" rx="13"/><g transform="translate(98 20)"><path fill="url(#cxg)" d="M9 1.5H23.2C22 5 19.6 8.3 16 8.3H9C4.9 8.3 1.6 11.1 0.6 14.6C0.4 13.9 0.3 12.9 0.3 12C0.3 6.2 4.2 1.5 9 1.5Z"/><path fill="url(#cxg)" opacity=".92" d="M0.6 15.2H16C19.2 15.2 22 18.6 23.6 22.5H9C4.9 22.5 1.6 19.4 0.6 15.2Z"/></g></svg></div>
+    <noscript><style>#boot { display: none; }</style></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

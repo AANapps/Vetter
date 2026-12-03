@@ -11,3 +11,13 @@ const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
 const assessToken = window.location.pathname.match(/^\/assess\/([A-Za-z0-9_-]{24,})\/?$/)?.[1];
 
 createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : <App />);
+
+// The boot screen (index.html) fades once the app has drawn: by then it shows the same loader, or the page itself
+const boot = document.getElementById('boot');
+if (boot)
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      boot.classList.add('gone');
+      setTimeout(() => boot.remove(), 250);
+    })
+  );
