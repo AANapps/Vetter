@@ -424,7 +424,7 @@ function DocReviewCard({ doc, model, onChange, onRemove }: { doc: DocReview; mod
               <div key={e.ref} className="grid grid-cols-[auto_9rem_1fr_auto] items-start gap-2">
                 <input type="checkbox" className="mt-2" aria-label={`Add ${e.name}`} disabled={!!e.existingId} checked={e.include} onChange={() => onChange({ ...doc, entities: doc.entities.map((x, j) => (j === i ? { ...x, include: !x.include } : x)) })} />
                 <select aria-label="Type" value={e.kind} disabled={!!e.existingId} onChange={(ev) => onChange({ ...doc, entities: doc.entities.map((x, j) => (j === i ? { ...x, kind: ev.target.value as NodeKind } : x)) })} className="h-8 pl-2 text-[12px]">
-                  {(Object.keys(NODE_KINDS) as NodeKind[]).map((k) => (
+                  {(Object.keys(NODE_KINDS) as NodeKind[]).filter((k) => k !== 'board').map((k) => (
                     <option key={k} value={k}>
                       {NODE_KINDS[k].label}
                     </option>

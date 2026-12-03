@@ -62,7 +62,7 @@ export function FitPanel({ model, rows, fit, setFit }: { model: CompanyModel; ro
   const depts = departmentsOf(model);
   const people = peopleOf(model);
   const tools = toolsOf(model);
-  const toolName = (n: (typeof tools)[number]) => (n.kind === 'board' ? `Board: ${n.name}` : n.kind === 'group' ? `Board group: ${n.metadata.Board ?? ''} › ${n.name}` : n.name);
+  const toolName = (n: (typeof tools)[number]) => (n.kind === 'board' ? `Board: ${n.name}` : n.name);
   const heads: Record<FitGroup, string> = { departments: 'Departments', people: 'People', tools: 'Tools and boards' };
   return (
     <div className="space-y-3">
@@ -98,12 +98,12 @@ export function FitPanel({ model, rows, fit, setFit }: { model: CompanyModel; ro
                       </select>
                       <span className={`shrink-0 rounded px-1.5 py-px text-[10.5px] font-medium ${v ? 'bg-emerald-50 text-emerald-700' : g === 'people' ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700'}`}>{v ? 'Yours' : g === 'people' ? 'None' : 'New'}</span>
                     </span>
-                    {g === 'tools' && nodeById(model, v)?.kind !== 'group' && (
-                      // The table, sheet, list or group in it: a board's groups are in the list above
+                    {g === 'tools' && (
+                      // The table, sheet, list or group in it
                       <input
                         value={fit.detail?.[r.key] ?? ''}
                         onChange={(e) => setFit({ ...fit, detail: { ...fit.detail, [r.key]: e.target.value } })}
-                        placeholder={nodeById(model, v)?.kind === 'board' ? 'Which group? Pick it above, or type it' : 'Which table, sheet or list? e.g. Deals'}
+                        placeholder={nodeById(model, v)?.kind === 'board' ? 'Which group on the board? e.g. Won' : 'Which table, sheet or list? e.g. Deals'}
                         aria-label={`Which table, sheet or list in ${r.name}`}
                         className="col-start-2 h-7 rounded-md border border-slate-200 bg-white px-2 text-[12px] text-slate-900 placeholder:text-slate-400"
                       />

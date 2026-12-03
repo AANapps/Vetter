@@ -854,9 +854,8 @@ export interface Project {
   kind?: 'leads' | 'contacts' | 'accounts' | 'deals' | 'project' | 'records';
   // What one item is called on the board: Lead, Contact, Deal… (Task when unset)
   itemName?: string;
-  // The company map (src/lib/boardsOnMap.ts): false once someone deletes the board from the map; groups deleted from it
+  // The company map (src/lib/boardsOnMap.ts): false once someone deletes the board from the map
   onMap?: boolean;
-  offMapGroups?: string[];
   createdAt: string; // ISO timestamp
 }
 

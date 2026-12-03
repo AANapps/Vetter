@@ -1470,6 +1470,20 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     return { kind: 'company', companyId, companyName, uid, userName, ownerUid };
   }, [mapSourceKey]);
   const mapColleagues = useMemo(() => ourTeam.filter((m) => m.status === 'active').map((m) => ({ name: m.name })), [ourTeam]);
+  // The company map keeps one person per team account, and links people to the boards they own tasks on
+  const mapMembersKey = JSON.stringify(recruiterBusiness ? boardPeople().map((p) => [p.uid, p.name.replace(/ \(you\)$/, '')]) : null);
+  const mapMembers = useMemo(() => (JSON.parse(mapMembersKey) as [string, string][] | null)?.map(([uid, name]) => ({ uid, name })), [mapMembersKey]);
+  const mapOwnersKey = JSON.stringify(
+    recruiterBusiness
+      ? Object.fromEntries(
+          projects
+            .filter((pr) => pr.businessId === recruiterBusiness.id)
+            .map((pr) => [pr.id, [...new Set(projectTasks.filter((t) => t.projectId === pr.id).flatMap((t) => t.ownerUids))].sort()])
+        )
+      : {}
+  );
+  const mapBoards = useMemo(() => (recruiterBusiness ? projects.filter((pr) => pr.businessId === recruiterBusiness.id) : undefined), [projects, recruiterBusiness]);
+  const mapBoardOwners = useMemo(() => JSON.parse(mapOwnersKey) as Record<string, string[]>, [mapOwnersKey]);
 
   const ourAssignments = recruiterBusiness ? assignments.filter((a) => a.businessId === recruiterBusiness.id) : [];
   const inviteToTeam = (invitee: { uid: string; name: string } | { email: string }) => {
@@ -2549,16 +2563,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onGoTo={goToTab}
                   about={account?.companySetup?.about}
                   request={mapRequest}
-                  boards={recruiterBusiness ? projects.filter((pr) => pr.businessId === recruiterBusiness.id) : undefined}
-                  onBoardsOffMap={(items) =>
-                    setProjects((prev) =>
-                      prev.map((pr) => {
-                        const mine = items.filter((i) => i.boardId === pr.id);
-                        if (!mine.length) return pr;
-                        return mine.some((i) => !i.groupId) ? { ...pr, onMap: false } : { ...pr, offMapGroups: [...new Set([...(pr.offMapGroups ?? []), ...mine.map((i) => i.groupId!)])] };
-                      })
-                    )
-                  }
+                  boards={mapBoards}
+                  members={mapMembers}
+                  boardOwners={mapBoardOwners}
+                  onBoardsOffMap={(ids) => setProjects((prev) => prev.map((pr) => (ids.includes(pr.id) ? { ...pr, onMap: false } : pr)))}
                 />
               </React.Suspense>
             </div>

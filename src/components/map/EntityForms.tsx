@@ -225,7 +225,7 @@ export function EntityForm({
                     {CLASS_LABELS[c]}
                   </span>
                   {(Object.keys(NODE_KINDS) as NodeKind[])
-                    .filter((k) => NODE_KINDS[k].cls === c)
+                    .filter((k) => NODE_KINDS[k].cls === c && k !== 'board')
                     .map((k) => {
                       const Icon = KIND_ICONS[k];
                       const on = k === kind;

@@ -32,9 +32,8 @@ export type NodeKind =
   | 'document'
   | 'event'
   | 'kpi'
-  // A Project manager board and one of its groups, synced onto the map (src/lib/boardsOnMap.ts)
-  | 'board'
-  | 'group';
+  // A Project manager board, synced onto the map (src/lib/boardsOnMap.ts)
+  | 'board';
 
 // The broad class of an entity. Humans, agents and systems are always told apart on screen.
 export type EntityClass = 'org' | 'human' | 'agent' | 'process' | 'system' | 'info';
@@ -59,7 +58,6 @@ export const NODE_KINDS: Record<NodeKind, { label: string; plural: string; cls: 
   document: { label: 'Document', plural: 'Documents', cls: 'info' },
   kpi: { label: 'KPI', plural: 'KPIs', cls: 'info' },
   board: { label: 'Board', plural: 'Boards', cls: 'system' },
-  group: { label: 'Board group', plural: 'Board groups', cls: 'system' },
 };
 
 export const CLASS_LABELS: Record<EntityClass, string> = {
@@ -287,7 +285,6 @@ export const DEFAULT_PERMISSIONS: Record<NodeKind, Permissions> = {
   document: PERMS.process,
   kpi: PERMS.finance,
   board: PERMS.process,
-  group: PERMS.process,
 };
 
 export const DEFAULT_EDGE_PERMISSIONS: Record<EdgeKind, Permissions> = {

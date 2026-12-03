@@ -8,7 +8,7 @@ import type { CompanyModel, CompanyNode } from './companyModel';
 import type { Flow } from '../components/WorkflowExplorer';
 import type { AgentExample } from '../data/agentLibrary';
 
-export const SYSTEM_KINDS = new Set(['application', 'database', 'api', 'integration', 'external', 'board', 'group']);
+export const SYSTEM_KINDS = new Set(['application', 'database', 'api', 'integration', 'external', 'board']);
 const PEOPLE_KINDS = new Set(['employee', 'role', 'team']);
 
 // Words that mean the same department or tool, so "Support" finds "Customer Service" and "People" finds "HR"

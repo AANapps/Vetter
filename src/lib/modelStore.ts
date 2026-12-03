@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 import { FieldPath, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, setDoc, where, writeBatch, type Unsubscribe } from 'firebase/firestore';
 import { db } from './firebase';
 import { fromFirestore, toFirestore } from './firestoreSafe';
-import type { CompanyEdge, CompanyModel, CompanyNode, MapRole } from './companyModel';
+import { NODE_KINDS, type CompanyEdge, type CompanyModel, type CompanyNode, type MapRole } from './companyModel';
 import { applyOps, emptyModel, type ChangeSet } from './modelChanges';
 import { DEMO_COMPANY } from '../data/demoCompany';
 
@@ -138,7 +138,8 @@ function firestoreStore(src: Extract<MapSource, { kind: 'company' }>): MapStore 
         onChange({
           loading: !role || !ready.nodes || !ready.edges || !ready.meta,
           error,
-          model: { id: src.companyId, name: src.companyName, demo: false, version, updatedAt, nodes, edges },
+          // Links to items of a kind no longer used (board groups, 2026-12-03) are left out with them
+          model: { id: src.companyId, name: src.companyName, demo: false, version, updatedAt, nodes, edges: edges.filter((e) => !e.source.startsWith('gp-') && !e.target.startsWith('gp-')) },
           changes,
           layout,
           role: role ?? 'employee',
@@ -157,7 +158,7 @@ function firestoreStore(src: Extract<MapSource, { kind: 'company' }>): MapStore 
         const seeAll = r === 'owner' || r === 'admin';
         const visible = (name: string) => (seeAll ? col(name) : query(col(name), where('permissions.view', 'array-contains', r)));
         inner = [
-          onSnapshot(visible('mapNodes'), (s) => ((nodes = s.docs.map((d) => fromFirestore(d.data()) as CompanyNode)), (ready.nodes = true), emit()), fail('the map')),
+          onSnapshot(visible('mapNodes'), (s) => ((nodes = s.docs.map((d) => fromFirestore(d.data()) as CompanyNode).filter((n) => n.kind in NODE_KINDS)), (ready.nodes = true), emit()), fail('the map')),
           onSnapshot(visible('mapEdges'), (s) => ((edges = s.docs.map((d) => fromFirestore(d.data()) as CompanyEdge)), (ready.edges = true), emit()), fail('the map')),
           onSnapshot(
             ref('mapMeta', 'model'),
@@ -260,7 +261,13 @@ function localStore(userName: string): MapStore {
   const read = (): LocalData => {
     try {
       const raw = localStorage.getItem(LOCAL_KEY);
-      if (raw) return JSON.parse(raw) as LocalData;
+      if (raw) {
+        const d = JSON.parse(raw) as LocalData;
+        // Items of a kind no longer used (board groups, 2026-12-03) are dropped with their links
+        const nodes = d.model.nodes.filter((n) => n.kind in NODE_KINDS);
+        const ids = new Set(nodes.map((n) => n.id));
+        return { ...d, model: { ...d.model, nodes, edges: d.model.edges.filter((e) => ids.has(e.source) && ids.has(e.target)) } };
+      }
     } catch {
       // Unreadable: start again
     }

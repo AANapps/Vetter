@@ -1826,8 +1826,8 @@ export const ProjectBoard: React.FC<{
         {onDeleteProject && (
           // The company map shows every board; one taken off it comes back from here
           <button
-            onClick={() => onSaveProject(project.onMap === false ? { ...project, onMap: true, offMapGroups: [] } : { ...project, onMap: false })}
-            title={project.onMap === false ? 'Show this board and its groups on the company map' : 'On the company map. Click to take it off the map (the board keeps working)'}
+            onClick={() => onSaveProject(project.onMap === false ? { ...project, onMap: true } : { ...project, onMap: false })}
+            title={project.onMap === false ? 'Show this board on the company map' : 'On the company map. Click to take it off the map (the board keeps working)'}
             className={`h-9 px-3 rounded-lg border text-sm font-semibold inline-flex items-center gap-1.5 ${project.onMap === false ? 'border-dashed border-slate-300 text-slate-500 hover:bg-slate-50' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
           >
             <Network className="w-4 h-4 text-indigo-500" />
