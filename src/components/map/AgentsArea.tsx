@@ -4,13 +4,14 @@
 // owner or administrator in the Agent Studio. Connecting someone else's agent sits at the bottom, folded away.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, Check, ChevronRight, Loader2, Sparkles, X } from 'lucide-react';
-import { CONNECTION_LABELS, nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
+import { nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
 import { askMap, replyToOps } from '../../lib/mapAgent';
-import { applyOps, deleteNodeOps, type ChangeOp } from '../../lib/modelChanges';
+import { applyOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { CONNECTION_COLOURS } from './mapTheme';
 import { ghostBtn, primaryBtn } from './EntityForms';
+import { NotWorking } from './Popup';
 import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type Added, type ExamplesTab } from './ExamplesDialog';
 
 type ShowOnMap = (i: { view?: MapView; workflowId?: string; focusId?: string }) => void;
@@ -28,6 +29,7 @@ interface Props {
   onLeaveDemo: () => void;
   // A draft agent was just made: open it in the Agent Studio
   onMade: (id: string) => void;
+  broken: Map<string, string[]>;
   // A description from elsewhere (the home chat, an example's "Describe my own version"): typed in, ready to create
   preset?: { text: string; nonce: number; send?: boolean };
 }
@@ -47,83 +49,30 @@ const APPROVAL: Record<string, { label: string; cls: string }> = {
   rejected: { label: 'Rejected', cls: 'bg-rose-50 text-rose-700' },
 };
 
-function AgentCard({ model, a, onStudio, onTest, showOnMap, onDelete, isNew }: { model: CompanyModel; a: CompanyNode; onStudio?: (id: string) => void; onTest?: (id: string) => void; showOnMap?: ShowOnMap; onDelete?: (a: CompanyNode) => Promise<void>; isNew?: boolean }) {
-  const [confirm, setConfirm] = useState(false);
+function AgentCard({ model, a, onView, missing = [], isNew }: { model: CompanyModel; a: CompanyNode; onView?: (id: string) => void; missing?: string[]; isNew?: boolean }) {
   const p = a.agent!;
   const ap = APPROVAL[p.approval?.state ?? 'draft'];
-  const workflows = [...new Set(model.edges.filter((e) => e.kind === 'task' && e.source === a.id).map((e) => nodeById(model, e.target)?.workflowId).filter(Boolean) as string[])].map((w) => nodeById(model, w)?.name).filter(Boolean);
   return (
-    <div className={`rounded-lg border bg-white p-3.5 ${isNew ? 'border-violet-300' : 'border-slate-200'}`}>
-      <div className="flex items-center gap-2">
-        <Bot className="w-4 h-4 shrink-0 text-violet-600" />
-        <span className="text-[13.5px] font-semibold text-slate-900 truncate">{a.name}</span>
-        <span className={`ml-auto shrink-0 rounded px-1.5 py-px text-[10.5px] font-medium ${ap.cls}`}>{ap.label}</span>
+    <div className={`flex items-center gap-3 rounded-lg border bg-white p-3 ${isNew ? 'border-violet-300' : 'border-slate-200'}`}>
+      <Bot className="w-4 h-4 shrink-0 text-violet-600" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[13px] font-semibold text-slate-900 truncate">{a.name}</span>
+          <span className={`shrink-0 rounded px-1.5 py-px text-[10.5px] font-medium ${ap.cls}`}>{ap.label}</span>
+          {missing.length > 0 && <NotWorking names={missing} short />}
+        </div>
+        <p className="text-[11.5px] text-slate-500 truncate">{p.purpose || a.description || nodeById(model, a.departmentId)?.name}</p>
       </div>
-      <p className="mt-1 text-[12px] leading-snug text-slate-600 line-clamp-2">{p.purpose || a.description}</p>
-      <dl className="mt-2 space-y-0.5 text-[11.5px] text-slate-500">
-        <div>
-          <dt className="inline">Uses: </dt>
-          <dd className="inline text-slate-700">{p.scopes.length ? p.scopes.map((s) => `${nodeById(model, s.systemId)?.name ?? 'a system'} (${s.access === 'write' ? 'changes' : 'reads'})`).join(', ') : 'nothing yet'}</dd>
-        </div>
-        <div>
-          <dt className="inline">Hands over to: </dt>
-          <dd className={`inline ${p.escalatesTo ? 'text-slate-700' : 'text-amber-700'}`}>{nodeById(model, p.escalatesTo)?.name ?? 'nobody yet'}</dd>
-        </div>
-        {workflows.length > 0 && (
-          <div>
-            <dt className="inline">In: </dt>
-            <dd className="inline text-slate-700">{workflows.join(', ')}</dd>
-          </div>
-        )}
-        <div>
-          <dt className="inline">Runs on: </dt>
-          <dd className="inline text-slate-700">
-            {p.provider} · {CONNECTION_LABELS[p.connection]} · {p.evaluations.length ? `${p.evaluations.length} test run${p.evaluations.length === 1 ? '' : 's'}` : 'not tested'}
-          </dd>
-        </div>
-      </dl>
-      {(onStudio || onTest || showOnMap) && (
-        <div className="mt-2.5 flex flex-wrap gap-3 text-[12px] font-medium">
-          {onStudio && (
-            <button className="text-slate-700 hover:text-slate-900 hover:underline" onClick={() => onStudio(a.id)}>
-              Open
-            </button>
-          )}
-          {onTest && (
-            <button className="text-slate-700 hover:text-slate-900 hover:underline" onClick={() => onTest(a.id)}>
-              Test
-            </button>
-          )}
-          {showOnMap && (
-            <button className="text-slate-700 hover:text-slate-900 hover:underline" onClick={() => showOnMap({ view: 'systems', focusId: a.id })}>
-              Show on map
-            </button>
-          )}
-          {onDelete && !confirm && (
-            <button className="ml-auto text-slate-400 hover:text-rose-700 hover:underline" onClick={() => setConfirm(true)}>
-              Delete
-            </button>
-          )}
-        </div>
-      )}
-      {confirm && onDelete && (
-        <div className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-2 text-[12px] text-rose-900">
-          Delete “{a.name}”? It’s removed from your map with its links; any steps it did go back to having nobody.
-          <div className="mt-1.5 flex gap-2">
-            <button className="h-7 px-2.5 rounded-md bg-rose-600 hover:bg-rose-700 font-semibold text-white" onClick={() => void onDelete(a)}>
-              Delete
-            </button>
-            <button className="h-7 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700" onClick={() => setConfirm(false)}>
-              Keep it
-            </button>
-          </div>
-        </div>
+      {onView && (
+        <button className={`${ghostBtn} shrink-0`} onClick={() => onView(a.id)}>
+          View
+        </button>
       )}
     </div>
   );
 }
 
-export function AgentsArea({ model, store, canEdit, demo, companyName, commit, showOnMap, onStudio, onTest, onLeaveDemo, onMade, preset }: Props) {
+export function AgentsArea({ model, store, canEdit, demo, companyName, commit, showOnMap, onStudio, onTest, onLeaveDemo, onMade, broken, preset }: Props) {
   const agents = useMemo(() => model.nodes.filter((n) => n.kind === 'agent' && n.agent), [model]);
   const canApply = canEdit && !demo;
   const [text, setText] = useState('');
@@ -281,29 +230,9 @@ export function AgentsArea({ model, store, canEdit, demo, companyName, commit, s
           {demo ? 'Demo company’s' : 'Your'} agents ({agents.length})
         </h2>
         {agents.length ? (
-          <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {agents.map((a) => (
-              <AgentCard
-                key={a.id}
-                model={model}
-                a={a}
-                onStudio={onStudio}
-                onTest={onTest}
-                showOnMap={showOnMap}
-                onDelete={
-                  canApply
-                    ? async (x) => {
-                        try {
-                          await commit(deleteNodeOps(model, x.id), `Deleted the agent "${x.name}"`);
-                          setDone({ text: `Deleted “${x.name}” and removed it from your map.` });
-                        } catch (e) {
-                          setError((e as Error).message);
-                        }
-                      }
-                    : undefined
-                }
-                isNew={a.id === done?.agentId}
-              />
+              <AgentCard key={a.id} model={model} a={a} onView={onStudio} missing={broken.get(a.id)} isNew={a.id === done?.agentId} />
             ))}
           </div>
         ) : (

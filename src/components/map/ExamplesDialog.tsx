@@ -9,7 +9,8 @@ import { departmentsOf, flowPeopleSteps, flowTools, peopleOf, suggestAgentFit, s
 import type { ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { agentToOps, flowToOps, type Schedule } from '../../lib/workflowLanes';
-import { AUTOMATION_LIBRARY } from '../../data/automationLibrary';
+import { AUTOMATION_LIBRARY, LIBRARY_CATEGORIES } from '../../data/automationLibrary';
+import { Popup } from './Popup';
 import { AGENT_LIBRARY, type AgentExample } from '../../data/agentLibrary';
 import { WorkflowExplorer, type Flow, type Who } from '../WorkflowExplorer';
 import { ghostBtn, primaryBtn } from './EntityForms';
@@ -134,8 +135,8 @@ const fitNote = 'Matched to what’s already on your Company Map: pick the tool 
 const LEVEL = { Simple: 'text-emerald-700 bg-emerald-50', Medium: 'text-amber-700 bg-amber-50', Advanced: 'text-violet-700 bg-violet-50' } as const;
 
 // One example agent: what it does, its worked example run step by step, and the choices before adding it
-export function AgentExampleCard({ ex, model, canAdd, onAdd, onChange, onOpen, startOpen }: { ex: AgentExample; model: CompanyModel; canAdd: boolean; onAdd?: (ex: AgentExample, choice: AgentChoice) => Promise<void>; onChange?: (text: string) => void; onOpen?: OpenMine; startOpen?: boolean }) {
-  const [open, setOpen] = useState(!!startOpen);
+export function AgentExampleCard({ ex, model, canAdd, onAdd, onChange, onOpen, startOpen, detail }: { ex: AgentExample; model: CompanyModel; canAdd: boolean; onAdd?: (ex: AgentExample, choice: AgentChoice) => Promise<void>; onChange?: (text: string) => void; onOpen?: OpenMine; startOpen?: boolean; detail?: boolean }) {
+  const [open, setOpen] = useState(!!startOpen || !!detail);
   const [write, setWrite] = useState<Record<string, boolean>>(() => Object.fromEntries(ex.systems.map((s) => [s.name, s.access === 'write'])));
   const [approves, setApproves] = useState(ex.approves);
   const [run, setRun] = useState(-1);
@@ -174,9 +175,11 @@ export function AgentExampleCard({ ex, model, canAdd, onAdd, onChange, onOpen, s
           </div>
           <p className="mt-0.5 text-[12.5px] text-slate-600">{ex.purpose}</p>
         </div>
-        <button onClick={() => setOpen(false)} aria-label="Close" className="ml-auto p-1 rounded text-slate-400 hover:text-slate-900">
-          <X className="w-4 h-4" />
-        </button>
+        {!detail && (
+          <button onClick={() => setOpen(false)} aria-label="Close" className="ml-auto p-1 rounded text-slate-400 hover:text-slate-900">
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       <div className="mt-3 grid gap-4 md:grid-cols-2">
@@ -302,7 +305,10 @@ interface Props {
 
 export function ExamplesDialog({ model, tab: start, focusId, canApply, demoNote, onAddFlow, onAddAgent, onChangeAgent, onOpen, onClose }: Props) {
   const [tab, setTab] = useState<ExamplesTab>(start);
-  // An example automation on its way to the map: where it fits first
+  const [category, setCategory] = useState<string>('All');
+  // The one being looked at (detail view), or the library's cards
+  const [sel, setSel] = useState<string | null>(focusId ?? null);
+  // A library automation on its way to the map: where it fits first
   const [pending, setPending] = useState<{ flow: Flow; who: Record<string, Who>; schedule: Schedule; fit: Fit } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -312,52 +318,61 @@ export function ExamplesDialog({ model, tab: start, focusId, canApply, demoNote,
     if (pending) fitBox.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [pending]);
   const rows = useMemo(() => (pending ? flowFitRows(pending.flow, pending.who) : []), [pending]);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
-  const tabs: { id: ExamplesTab; label: string; icon: React.ElementType }[] = [
-    { id: 'automations', label: `Automations (${AUTOMATION_LIBRARY.length})`, icon: Zap },
-    { id: 'agents', label: `AI agents (${AGENT_LIBRARY.length})`, icon: Bot },
-  ];
+
+  const items =
+    tab === 'automations'
+      ? AUTOMATION_LIBRARY.map((f) => ({ id: f.id, name: f.title, level: f.size, about: f.blurb, category: f.category ?? 'Operations', have: !!haveFlow(model, f) }))
+      : AGENT_LIBRARY.map((a) => ({ id: a.id, name: a.name, level: a.level, about: a.purpose, category: a.category, have: !!haveAgent(model, a) }));
+  const count = (c: string) => items.filter((it) => c === 'All' || it.category === c).length;
+  const shown = items.filter((it) => category === 'All' || it.category === category);
+  const flow = tab === 'automations' ? AUTOMATION_LIBRARY.find((f) => f.id === sel) : undefined;
+  const agent = tab === 'agents' ? AGENT_LIBRARY.find((a) => a.id === sel) : undefined;
+  const back = () => (setSel(null), setPending(null), setAlready(null), setError(''));
+  const Icon = tab === 'automations' ? Zap : Bot;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-8 bg-[rgba(8,12,22,0.45)]" onMouseDown={onClose}>
-      <div role="dialog" aria-label="Library" className="w-full max-w-5xl max-h-full flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-4 px-5 pt-4 border-b border-slate-200 shrink-0">
-          <div className="pb-3">
-            <h2 className="text-[15px] font-semibold text-slate-900">{tab === 'automations' ? 'Automation library' : 'Agent library'}</h2>
-            <p className="text-[12px] text-slate-500">Try one, change it, then add it. Nothing changes on your map until you add it.</p>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="ml-auto mb-3 p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100">
-            <X className="w-4 h-4" />
+    <Popup
+      title={tab === 'automations' ? 'Automation library' : 'Agent library'}
+      sub="Try one, change it, then add it. Nothing changes on your map until you add it."
+      onClose={onClose}
+      width="max-w-6xl"
+    >
+      <div role="tablist" className="-mt-2 mb-4 flex gap-5 border-b border-slate-200">
+        {(['automations', 'agents'] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => (setTab(t), back(), setCategory('All'))} className={`-mb-px py-2.5 inline-flex items-center gap-1.5 text-[13px] border-b-2 ${tab === t ? 'border-slate-900 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+            {t === 'automations' ? <Zap className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />} {t === 'automations' ? `Automations (${AUTOMATION_LIBRARY.length})` : `AI agents (${AGENT_LIBRARY.length})`}
           </button>
-        </div>
-        <div role="tablist" className="flex gap-5 px-5 border-b border-slate-200 shrink-0">
-          {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px py-2.5 inline-flex items-center gap-1.5 text-[13px] border-b-2 ${tab === t.id ? 'border-slate-900 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
-              <t.icon className="w-3.5 h-3.5" /> {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto p-5">
-          {demoNote}
-          {tab === 'automations' ? (
+        ))}
+      </div>
+      {demoNote}
+
+      {sel && (flow || agent) ? (
+        // One of them, in full
+        <div>
+          <button onClick={back} className="mb-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900">
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to the library
+          </button>
+          {flow && (
             <>
-              <p className="mb-3 text-[12.5px] text-slate-500">Pick one along the top. Click a step to change who does it, or say what to change.</p>
+              <div className="mb-3">
+                <h3 className="text-[15px] font-semibold text-slate-900">{flow.title}</h3>
+                <p className="text-[12.5px] text-slate-500">
+                  {flow.category} · {flow.size} · {flow.blurb}
+                </p>
+              </div>
               <WorkflowExplorer
-                flows={AUTOMATION_LIBRARY}
-                initialFlowId={focusId && AUTOMATION_LIBRARY.some((f) => f.id === focusId) ? focusId : 'lib-enquiry'}
+                key={flow.id}
+                flows={[flow]}
                 tag=""
                 resetLabel="Reset"
                 onUse={
                   canApply
-                    ? (flow, who, schedule) => {
+                    ? (f, who, schedule) => {
                         setError('');
-                        const mine = haveFlow(model, flow);
-                        if (mine) return setPending(null), setAlready({ id: mine.id, name: flow.title });
+                        const mine = haveFlow(model, f);
+                        if (mine) return setPending(null), setAlready({ id: mine.id, name: f.title });
                         setAlready(null);
-                        setPending({ flow, who, schedule, fit: suggestFlowFit(model, flow, who) });
+                        setPending({ flow: f, who, schedule, fit: suggestFlowFit(model, f, who) });
                       }
                     : undefined
                 }
@@ -366,7 +381,7 @@ export function ExamplesDialog({ model, tab: start, focusId, canApply, demoNote,
               {already && <AlreadyHave name={already.name} kind="automations" onOpen={() => onOpen('automation', already.id)} onClose={() => setAlready(null)} />}
               {pending && (
                 <div ref={fitBox} className="mt-4 rounded-lg border border-slate-300 bg-slate-50 p-4">
-                  <h3 className="text-[13.5px] font-semibold text-slate-900">Fits into your company: {pending.flow.title}</h3>
+                  <h3 className="text-[13.5px] font-semibold text-slate-900">Fits into your company</h3>
                   <p className="mt-0.5 mb-3 text-[12px] text-slate-500">{fitNote}</p>
                   <FitPanel model={model} rows={rows} fit={pending.fit} setFit={(fit) => setPending({ ...pending, fit })} />
                   {error && <p className="mt-2 text-[12px] text-rose-700">{error}</p>}
@@ -395,19 +410,43 @@ export function ExamplesDialog({ model, tab: start, focusId, canApply, demoNote,
                 </div>
               )}
             </>
-          ) : (
-            <>
-              <p className="mb-3 text-[12.5px] text-slate-500">Open one to see it work on an example, choose what it may change, then add it.</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {AGENT_LIBRARY.map((ex) => (
-                  <AgentExampleCard key={ex.id} ex={ex} model={model} onOpen={onOpen} startOpen={ex.id === focusId} canAdd={canApply} onAdd={onAddAgent} onChange={onChangeAgent} />
-                ))}
-              </div>
-            </>
           )}
+          {agent && <AgentExampleCard key={agent.id} ex={agent} model={model} onOpen={onOpen} detail canAdd={canApply} onAdd={onAddAgent} onChange={onChangeAgent} />}
         </div>
-      </div>
-    </div>
+      ) : (
+        // The library: categories down the side, cards for the rest
+        <div className="grid gap-5 md:grid-cols-[11rem_minmax(0,1fr)]">
+          <nav aria-label="Categories" className="flex md:flex-col gap-1 overflow-x-auto">
+            {['All', ...LIBRARY_CATEGORIES].filter((c) => count(c) > 0).map((c) => (
+              <button key={c} onClick={() => setCategory(c)} className={`shrink-0 flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-[12.5px] ${category === c ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}`}>
+                {c}
+                <span className={`text-[11px] ${category === c ? 'text-slate-300' : 'text-slate-400'}`}>{count(c)}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 content-start">
+            {shown.map((it) => (
+              <div key={it.id} className="flex flex-col rounded-lg border border-slate-200 bg-white p-3">
+                <div className="flex items-center gap-1.5">
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${tab === 'automations' ? 'text-sky-600' : 'text-violet-600'}`} />
+                  <span className="text-[13px] font-semibold text-slate-900 truncate">{it.name}</span>
+                </div>
+                <p className="mt-1 flex-1 text-[12px] leading-snug text-slate-500 line-clamp-2">{it.about}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-[10.5px] text-slate-400">
+                    {it.category} · {it.level}
+                  </span>
+                  {it.have && <span className="rounded px-1.5 py-px text-[10.5px] font-medium bg-emerald-50 text-emerald-700">You have it</span>}
+                  <button className={`${ghostBtn} ml-auto h-7`} onClick={() => setSel(it.id)}>
+                    View
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Popup>
   );
 }
 

@@ -11,6 +11,9 @@ import type { MapStore } from '../../lib/modelStore';
 import { agentsOnlyIn, automationsOf, deleteAutomationOps, flowsFromModel, whoChangeOps, type Schedule } from '../../lib/workflowLanes';
 import { WorkflowExplorer, type Flow, type Who } from '../WorkflowExplorer';
 import { ghostBtn, primaryBtn } from './EntityForms';
+import { Popup, NotWorking } from './Popup';
+import { toolsUsed } from '../../lib/flowHealth';
+import { nodeById } from '../../lib/companyModel';
 import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
 
 interface Props {
@@ -30,6 +33,9 @@ interface Props {
   onAgentOpen: (id: string) => void;
   // A draft agent was just added from the library: open it in the Agent Studio
   onAgentMade: (id: string) => void;
+  // Workflows and agents that can't work (a tool they use isn't connected), with the missing tools; and where to connect
+  broken: Map<string, string[]>;
+  onConnect: () => void;
 }
 
 // What the AI is asked: a new workflow on the map, in the shape the lane view reads
@@ -48,7 +54,7 @@ const brief = (text: string, hasMap: boolean) =>
     .filter(Boolean)
     .join(' ');
 
-export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen, onAgentMade }: Props) {
+export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen, onAgentMade, broken, onConnect }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -57,9 +63,9 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
   const [done, setDone] = useState<{ text: string; workflowId?: string } | null>(null);
   const mine = useMemo(() => automationsOf(model), [model]);
   const canApply = canEdit && !demo;
-  // The automation open below the list: the new draft, or one of the company's own
+  // The automation open in the pop-up: the new draft, or one of the company's own
   const [openId, setOpenId] = useState<string | null>(null);
-  const opened = mine.find((f) => f.id === openId) ?? (openId === 'draft' ? null : mine[0]);
+  const opened = mine.find((f) => f.id === openId);
   const [examples, setExamples] = useState<{ tab: ExamplesTab; focusId?: string } | null>(null);
   // Deleting the open automation: asked first, with its own agents going too unless unticked
   const [deleting, setDeleting] = useState<{ id: string; withAgents: boolean } | null>(null);
@@ -218,78 +224,104 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
         )}
       </section>
 
-      {/* The new draft, waiting to be tried and applied */}
-      {draft && draft.flows.length > 0 && openId === 'draft' && (
-        <section>
-          <h2 className="mb-2 text-[13px] font-semibold text-slate-800">New draft</h2>
-          {draft.reply && <p className="mb-2 text-[13px] text-slate-700">{draft.reply}</p>}
-          <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" />
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setDraft(null), setOpenId(null))}>
-              <X className="w-3.5 h-3.5" /> Discard
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Every automation the company has, one open at a time */}
+      {/* Every automation the company has: a card each, View opens it */}
       <section>
         <h2 className="text-[13px] font-semibold text-slate-800">
           {demo ? 'Demo company’s' : 'Your'} automations ({mine.length})
         </h2>
         {mine.length ? (
-          <>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {mine.map((f) => {
-                const agents = f.steps.filter((st) => st.who === 'agent' || st.who === 'approve').length;
-                const on = opened?.id === f.id && openId !== 'draft';
-                return (
-                  <button key={f.id} onClick={() => setOpenId(f.id)} aria-pressed={on} className={`text-left rounded-lg border bg-white p-3 transition-colors ${on ? 'border-slate-900 ring-1 ring-slate-900' : 'border-slate-200 hover:border-slate-400'}`}>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {mine.map((f) => {
+              const agents = f.steps.filter((st) => st.who === 'agent' || st.who === 'approve').length;
+              const missing = broken.get(f.id) ?? [];
+              return (
+                <div key={f.id} className={`flex items-center gap-3 rounded-lg border bg-white p-3 ${done?.workflowId === f.id ? 'border-sky-300' : 'border-slate-200'}`}>
+                  <Zap className="w-4 h-4 shrink-0 text-sky-600" />
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 shrink-0 text-sky-600" />
                       <span className="text-[13px] font-semibold text-slate-900 truncate">{f.title}</span>
+                      {missing.length > 0 && <NotWorking names={missing} short />}
                     </div>
-                    <p className="mt-1 text-[11.5px] text-slate-500">
-                      {f.steps.length - 1} step{f.steps.length === 2 ? '' : 's'} · {agents ? `${agents} by AI agent${agents === 1 ? '' : 's'}` : 'no AI agents yet'}
+                    <p className="text-[11.5px] text-slate-500 truncate">
+                      {f.steps.length - 1} step{f.steps.length === 2 ? '' : 's'} · {agents ? `${agents} by AI` : 'no AI yet'}
                       {f.when && f.when !== 'event' ? ' · scheduled' : ''}
                     </p>
-                  </button>
-                );
-              })}
-            </div>
-            {opened && openId !== 'draft' && (
-              <div className="mt-3">
-                <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" />
-                {canApply && (deleting?.id === opened.id ? (
-                  <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-900">
-                    <p>Delete “{opened.title}”? Its trigger and steps are removed from your map. Departments, people and tools stay.</p>
-                    {agentsOnlyIn(model, opened.id).length > 0 && (
-                      <label className="mt-1.5 flex items-center gap-2 text-[12.5px]">
-                        <input type="checkbox" checked={deleting.withAgents} onChange={(e) => setDeleting({ ...deleting, withAgents: e.target.checked })} />
-                        Also delete its {agentsOnlyIn(model, opened.id).length} AI agent{agentsOnlyIn(model, opened.id).length === 1 ? '' : 's'} ({agentsOnlyIn(model, opened.id).map((a) => a.name).join(', ')}), which work only on it
-                      </label>
-                    )}
-                    <div className="mt-2 flex gap-2">
-                      <button className="h-8 px-3 rounded-md bg-rose-600 hover:bg-rose-700 text-[12.5px] font-semibold text-white" onClick={() => void remove()}>
-                        Delete
-                      </button>
-                      <button className={ghostBtn} onClick={() => setDeleting(null)}>
-                        Keep it
-                      </button>
-                    </div>
                   </div>
-                ) : (
-                  <button className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-slate-500 hover:text-rose-700" onClick={() => setDeleting({ id: opened.id, withAgents: true })}>
-                    <Trash2 className="w-3.5 h-3.5" /> Delete this automation
+                  <button className={`${ghostBtn} shrink-0`} onClick={() => setOpenId(f.id)}>
+                    View
                   </button>
-                ))}
-              </div>
-            )}
-          </>
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <p className="mt-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">No automations yet. Describe one above, or start from the library below.</p>
         )}
       </section>
+
+      {/* The new draft, to try and apply */}
+      {draft && draft.flows.length > 0 && openId === 'draft' && (
+        <Popup
+          title={draft.flows[0].title}
+          sub={draft.reply || 'What Corprax built from your description. Try it, change any step, then apply it to your map.'}
+          badge={<span className="rounded px-1.5 py-px text-[10.5px] font-medium bg-violet-50 text-violet-700">New draft</span>}
+          onClose={() => setOpenId(null)}
+          footer={
+            <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setDraft(null), setOpenId(null))}>
+              <X className="w-3.5 h-3.5" /> Discard
+            </button>
+          }
+        >
+          <AutomationFacts model={draft.preview} flowId={draft.flows[0].id} />
+          <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" />
+        </Popup>
+      )}
+
+      {/* One of the company's own: everything about it, change it, delete it */}
+      {opened && (
+        <Popup
+          title={opened.title}
+          sub={opened.blurb}
+          badge={(broken.get(opened.id) ?? []).length > 0 ? <NotWorking names={broken.get(opened.id)!} /> : <span className="rounded px-1.5 py-px text-[10.5px] font-medium bg-emerald-50 text-emerald-700">Every tool connected</span>}
+          onClose={() => (setOpenId(null), setDeleting(null))}
+          footer={
+            <>
+              <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setOpenId(null), onShowOnMap(opened.id))}>
+                <MapIcon className="w-3.5 h-3.5" /> See it on the map
+              </button>
+              {(broken.get(opened.id) ?? []).length > 0 && (
+                <button className={ghostBtn} onClick={() => (setOpenId(null), onConnect())}>
+                  Connect {broken.get(opened.id)!.length === 1 ? broken.get(opened.id)![0] : 'the tools'}
+                </button>
+              )}
+              {canApply &&
+                (deleting?.id === opened.id ? (
+                  <span className="ml-auto flex flex-wrap items-center gap-2 text-[12.5px] text-rose-900">
+                    {agentsOnlyIn(model, opened.id).length > 0 && (
+                      <label className="flex items-center gap-1.5">
+                        <input type="checkbox" checked={deleting.withAgents} onChange={(e) => setDeleting({ ...deleting, withAgents: e.target.checked })} />
+                        Also delete its {agentsOnlyIn(model, opened.id).length} AI agent{agentsOnlyIn(model, opened.id).length === 1 ? '' : 's'}
+                      </label>
+                    )}
+                    <button className="h-8 px-3 rounded-md bg-rose-600 hover:bg-rose-700 text-[12.5px] font-semibold text-white" onClick={() => void remove()}>
+                      Delete it
+                    </button>
+                    <button className={ghostBtn} onClick={() => setDeleting(null)}>
+                      Keep it
+                    </button>
+                  </span>
+                ) : (
+                  <button className="ml-auto inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 hover:text-rose-700" onClick={() => setDeleting({ id: opened.id, withAgents: true })}>
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </button>
+                ))}
+            </>
+          }
+        >
+          <AutomationFacts model={model} flowId={opened.id} missing={broken.get(opened.id)} />
+          <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" />
+        </Popup>
+      )}
 
       <ExampleStrip tab="automations" onOpen={(tab, focusId) => setExamples({ tab, focusId })} />
 
@@ -318,5 +350,47 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
         />
       )}
     </div>
+  );
+}
+
+// What an automation is made of, from the map: its trigger and schedule, teams, who does the steps, the AI agents
+// and the tools, each tool marked when it isn't connected
+function AutomationFacts({ model, flowId, missing = [] }: { model: CompanyModel; flowId: string; missing?: string[] }) {
+  const wf = nodeById(model, flowId);
+  if (!wf) return null;
+  const steps = model.nodes.filter((n) => n.workflowId === flowId);
+  const trigger = steps.find((n) => n.kind === 'event');
+  const doers = model.edges.filter((e) => e.kind === 'task' && steps.some((st) => st.id === e.target)).map((e) => nodeById(model, e.source)).filter(Boolean) as CompanyModel['nodes'];
+  const agents = [...new Map(doers.filter((d) => d.kind === 'agent').map((d) => [d.id, d])).values()];
+  const people = [...new Map(doers.filter((d) => d.kind !== 'agent').map((d) => [d.id, d])).values()];
+  const depts = [...new Set(steps.map((st) => st.departmentId).filter(Boolean) as string[])].map((d) => nodeById(model, d)?.name).filter(Boolean);
+  const tools = toolsUsed(model, flowId);
+  const Fact = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div>
+      <dt className="text-[10.5px] uppercase tracking-wider text-slate-400">{label}</dt>
+      <dd className="mt-0.5 text-[12.5px] text-slate-800">{children}</dd>
+    </div>
+  );
+  return (
+    <dl className="mb-4 grid gap-x-6 gap-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <Fact label="Starts when">{[trigger?.name, wf.metadata.Runs ?? trigger?.metadata.Schedule].filter(Boolean).join(' · ') || '—'}</Fact>
+      <Fact label="Teams">{depts.join(', ') || '—'}</Fact>
+      <Fact label="Steps">{steps.filter((st) => st.kind !== 'event').length}</Fact>
+      <Fact label="AI agents">{agents.length ? agents.map((a) => `${a.name} (${a.agent?.approval?.state ?? 'draft'})`).join(', ') : 'None'}</Fact>
+      <Fact label="People">{people.map((p) => p.name).join(', ') || 'Nobody linked yet'}</Fact>
+      <Fact label="Tools">
+        {tools.length
+          ? tools.map((t, i) => (
+              <span key={t.id}>
+                {i > 0 && ', '}
+                <span className={missing.includes(t.name) ? 'text-rose-700 font-medium' : ''} title={missing.includes(t.name) ? 'Not connected' : 'Connected'}>
+                  {t.name}
+                  {missing.includes(t.name) ? ' (not connected)' : ''}
+                </span>
+              </span>
+            ))
+          : '—'}
+      </Fact>
+    </dl>
   );
 }

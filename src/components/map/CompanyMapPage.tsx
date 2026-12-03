@@ -27,7 +27,9 @@ import {
 } from 'lucide-react';
 import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
 import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
-import { SimulationsArea } from './SimulationsArea';
+import { SimulationsArea, useCollection } from './SimulationsArea';
+import { brokenItems, connectedTools } from '../../lib/flowHealth';
+import type { Connection } from '../../lib/integrations';
 import { AgentStudio, ForecastingArea, IntegrationsArea, IntelligenceArea, ReportsArea } from './Phase4Areas';
 import { AssessmentsArea } from './AssessmentsArea';
 import { Field, Modal, inputCls } from './EntityForms';
@@ -143,6 +145,9 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   const state = useMapStore(store);
   const model = state.model;
   const [area, setArea] = useState<Area>(initialArea);
+  // What can't work: workflows and agents using a tool with no tested connection (red marks on the map and lists)
+  const connections = useCollection<Connection>(store, 'mapConnections');
+  const broken = useMemo(() => brokenItems(model, connectedTools(model, connections)), [model, connections]);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(COLLAPSE_KEY) === '1';
@@ -389,7 +394,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
             </div>
             {(
               <div className="relative flex-1 min-h-0 flex flex-col">
-                <MapCanvas key={showDemo ? 'demo' : 'own'} model={model} intent={intent} log={log} activity={activity} editing={editing} />
+                <MapCanvas key={showDemo ? 'demo' : 'own'} model={model} intent={intent} log={log} activity={activity} editing={editing} broken={broken} />
                 {!showDemo && (
                   <PromptBar
                     model={model}
@@ -429,6 +434,8 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   preset={autoPreset}
                   onAgentOpen={(id) => setStudio({ id })}
                   onAgentMade={(id) => setStudio({ id, justMade: true })}
+                  broken={broken}
+                  onConnect={() => setArea('integrations')}
                   onAgentText={(text) => (setAgentPreset({ text, nonce: Date.now() }), setArea('agents'))}
                 />
               )}
@@ -456,6 +463,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   showOnMap={showOnMap}
                   onStudio={(id) => setStudio({ id })}
                   onMade={(id) => setStudio({ id, justMade: true })}
+                  broken={broken}
                   onTest={(id) => (setSimAgent(id), setArea('simulations'))}
                   onLeaveDemo={() => setShowDemo(false)}
                   preset={agentPreset}
@@ -500,6 +508,9 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
           key={studio.id ?? 'new'}
           justMade={studio.justMade}
           onCreated={(id) => setStudio({ id, justMade: true })}
+          missing={studio.id ? broken.get(studio.id) : undefined}
+          onShowOnMap={(id) => (setStudio(null), showOnMap({ view: 'systems', focusId: id }))}
+          onConnect={() => (setStudio(null), setArea('integrations'))}
           {...p4}
           role={state.role}
           changes={isAdmin ? state.changes : []}

@@ -8,6 +8,8 @@ export interface AgentExample {
   id: string;
   name: string;
   level: 'Simple' | 'Medium' | 'Advanced';
+  // The library's category (src/data/automationLibrary.ts LIBRARY_CATEGORIES)
+  category: string;
   team: string;
   purpose: string;
   instructions: string;
@@ -22,6 +24,7 @@ export interface AgentExample {
 export const AGENT_LIBRARY: AgentExample[] = [
   {
     id: 'ag-inbox',
+    category: 'Customer service',
     name: 'Inbox sorter',
     level: 'Simple',
     team: 'Support',
@@ -42,6 +45,7 @@ export const AGENT_LIBRARY: AgentExample[] = [
   },
   {
     id: 'ag-notes',
+    category: 'Operations',
     name: 'Meeting notes writer',
     level: 'Simple',
     team: 'Operations',
@@ -62,6 +66,7 @@ export const AGENT_LIBRARY: AgentExample[] = [
   },
   {
     id: 'ag-leads',
+    category: 'Sales',
     name: 'Lead qualifier',
     level: 'Medium',
     team: 'Sales',
@@ -82,6 +87,7 @@ export const AGENT_LIBRARY: AgentExample[] = [
   },
   {
     id: 'ag-invoices',
+    category: 'Finance',
     name: 'Invoice chaser',
     level: 'Medium',
     team: 'Finance',
@@ -102,6 +108,7 @@ export const AGENT_LIBRARY: AgentExample[] = [
   },
   {
     id: 'ag-support',
+    category: 'Customer service',
     name: 'Support reply drafter',
     level: 'Medium',
     team: 'Support',
@@ -122,6 +129,7 @@ export const AGENT_LIBRARY: AgentExample[] = [
   },
   {
     id: 'ag-onboarding',
+    category: 'People',
     name: 'New starter helper',
     level: 'Medium',
     team: 'People',
@@ -143,6 +151,7 @@ export const AGENT_LIBRARY: AgentExample[] = [
   },
   {
     id: 'ag-report',
+    category: 'Operations',
     name: 'Weekly report writer',
     level: 'Advanced',
     team: 'Operations',
@@ -165,6 +174,7 @@ export const AGENT_LIBRARY: AgentExample[] = [
   },
   {
     id: 'ag-refunds',
+    category: 'Customer service',
     name: 'Refund checker',
     level: 'Advanced',
     team: 'Customer service',
@@ -182,6 +192,49 @@ export const AGENT_LIBRARY: AgentExample[] = [
       input: 'Refund request: £34 jacket, bought 12 days ago, unworn, first refund.',
       steps: ['Checks the order: 12 days, within the 30-day policy', 'Under £50, first refund: OK', 'Prepares the £34 refund and asks the team lead to approve'],
       output: 'Refund of £34 ready to approve · note added to the ticket',
+    },
+  },
+  {
+    id: 'ag-social',
+    category: 'Marketing',
+    name: 'Social post writer',
+    level: 'Simple',
+    team: 'Marketing',
+    purpose: 'Drafts the week’s social posts from your blog and news, for a person to approve and schedule.',
+    instructions: 'Each Monday, read the posts and news published last week. Draft 3 to 5 short social posts in our tone, each with a link and no more than two hashtags. Never post: a person approves and schedules them. Never make claims the source doesn’t make.',
+    trigger: 'Every Monday at 9:00',
+    systems: [
+      { name: 'WordPress', access: 'read', detail: 'Blog posts' },
+      { name: 'Buffer', access: 'write', detail: 'Draft posts' },
+    ],
+    escalatesTo: 'Marketing manager',
+    approves: true,
+    example: {
+      input: 'Two new blog posts and one product update last week.',
+      steps: ['Reads the 3 pieces', 'Drafts 4 posts with links', 'Leaves them in Buffer for approval'],
+      output: '4 drafts waiting for the marketing manager in Buffer',
+    },
+  },
+  {
+    id: 'ag-it',
+    category: 'IT',
+    name: 'IT help desk agent',
+    level: 'Advanced',
+    team: 'IT',
+    purpose: 'Answers staff IT questions, resets passwords after checking who’s asking, and logs every request.',
+    instructions: 'Answer IT questions from the IT guide. For a password reset, check the request comes from the person’s own work account, then send a reset link: never set or see a password. Anything about access, devices or security goes to the IT lead. Log every request as a ticket.',
+    trigger: 'A message to the IT help channel',
+    systems: [
+      { name: 'Slack', access: 'write', detail: 'IT help channel' },
+      { name: 'Okta', access: 'write', detail: 'Password reset links' },
+      { name: 'Jira', access: 'write', detail: 'IT tickets' },
+    ],
+    escalatesTo: 'IT lead',
+    approves: false,
+    example: {
+      input: '“I’m locked out of my email after too many tries.”',
+      steps: ['Checks the message came from their own account', 'Sends a password reset link through Okta', 'Logs ticket IT-311'],
+      output: '“I’ve sent a reset link to your phone. It works for 15 minutes.” · IT-311 logged',
     },
   },
 ];

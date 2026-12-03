@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Download, FileText, Loader2, Plug, Plus, Printer, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { MAP_ROLES, NODE_KINDS, newId, nodeById, type AgentProfile, type CompanyModel, type CompanyNode, type MapRole } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
-import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, historyOf, updateNodeOp, type ChangeOp, type ChangeSet } from '../../lib/modelChanges';
+import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, deleteNodeOps, historyOf, updateNodeOp, type ChangeOp, type ChangeSet } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { CONNECTION_KINDS, logged, sealSecret, secretStorageReady, testConnection, type Connection, type ConnectionKind } from '../../lib/integrations';
 import { askIntelligence, digest, type IntelAnswer } from '../../lib/intelligence';
@@ -303,7 +303,7 @@ const bump = (v: string) => {
   return m ? `v${m[1]}.${Number(m[2]) + 1}` : 'v0.1';
 };
 
-export function AgentStudio({ model, store, canEdit, commit, role, changes, onTest, agentId, onClose, justMade, onCreated }: Base & { role: MapRole; changes: ChangeSet[]; onTest: (id: string) => void; agentId?: string; onClose: () => void; justMade?: boolean; onCreated?: (id: string) => void }) {
+export function AgentStudio({ model, store, canEdit, commit, role, changes, onTest, agentId, onClose, justMade, onCreated, missing = [], onShowOnMap, onConnect }: Base & { role: MapRole; changes: ChangeSet[]; onTest: (id: string) => void; agentId?: string; onClose: () => void; justMade?: boolean; onCreated?: (id: string) => void; missing?: string[]; onShowOnMap?: (id: string) => void; onConnect?: () => void }) {
   const existing = agentId ? nodeById(model, agentId) : undefined;
   const connections = useCollection<Connection>(store, 'mapConnections');
   const evals = useCollection<EvalRun & { kind: string }>(store, 'mapRuns').filter((r) => r.kind === 'agent-eval' && r.agentId === agentId);
@@ -352,6 +352,21 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
     }
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const removeAgent = async () => {
+    if (!existing) return;
+    setBusy(true);
+    try {
+      await commit(deleteNodeOps(model, existing.id), `Deleted the agent "${existing.name}"`);
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  // The automations it works in
+  const inWorkflows = existing ? [...new Set(model.edges.filter((e) => e.kind === 'task' && e.source === existing.id).map((e) => nodeById(model, e.target)?.workflowId).filter(Boolean) as string[])].map((w) => nodeById(model, w)?.name).filter(Boolean) : [];
+
   const setApproval = async (state: NonNullable<AgentProfile['approval']>['state'], note?: string) => {
     if (!existing) return;
     setBusy(true);
@@ -378,6 +393,26 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
       footer={
         <>
           {error && <span className="mr-auto text-[12px] text-red-700">{error}</span>}
+          {existing && canEdit && (confirmDelete ? (
+            <span className="mr-auto flex items-center gap-2 text-[12px] text-rose-900">
+              Delete “{existing.name}” and remove it from the map?
+              <button className="h-8 px-3 rounded-md bg-rose-600 hover:bg-rose-700 text-[12.5px] font-semibold text-white" disabled={busy} onClick={() => void removeAgent()}>
+                Delete it
+              </button>
+              <button className={ghostBtn} onClick={() => setConfirmDelete(false)}>
+                Keep it
+              </button>
+            </span>
+          ) : (
+            <button className="mr-auto text-[12.5px] text-slate-500 hover:text-rose-700" onClick={() => setConfirmDelete(true)}>
+              Delete
+            </button>
+          ))}
+          {existing && onShowOnMap && (
+            <button className={ghostBtn} onClick={() => onShowOnMap(existing.id)}>
+              See it on the map
+            </button>
+          )}
           <button className={ghostBtn} onClick={onClose}>
             Close
           </button>
@@ -389,6 +424,20 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
         </>
       }
     >
+      {existing && missing.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-900">
+          <span className="w-2 h-2 rounded-full bg-rose-500" />
+          <span>
+            <b>Not working:</b> {missing.join(', ')} {missing.length === 1 ? 'isn’t' : 'aren’t'} connected, so this agent can’t use {missing.length === 1 ? 'it' : 'them'}.
+          </span>
+          {onConnect && (
+            <button className={`${ghostBtn} ml-auto bg-white`} onClick={onConnect}>
+              Connect {missing.length === 1 ? missing[0] : 'them'}
+            </button>
+          )}
+        </div>
+      )}
+      {existing && inWorkflows.length > 0 && <p className="mb-3 text-[12px] text-slate-500">Works in: {inWorkflows.join(', ')}</p>}
       {justMade && existing && (
         // Opened straight after the agent was made: what to do next
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-[12.5px] text-violet-900">

@@ -1,6 +1,6 @@
 // The Company Map's node shapes. People are round, AI agents have a violet double outline and an "AI" tag, systems are
 // square-cornered with a green edge, process steps are amber (decisions get a diamond), documents and KPIs pink.
-import React, { memo } from 'react';
+import React, { createContext, memo, useContext } from 'react';
 import { BaseEdge, Handle, Position, getSmoothStepPath, type EdgeProps, type NodeProps } from '@xyflow/react';
 import { CONNECTION_LABELS, NODE_KINDS, VERIFICATION_LABELS, type CompanyNode } from '../../lib/companyModel';
 import type { Direction } from '../../lib/companyMapLayout';
@@ -32,9 +32,19 @@ const Handles: React.FC<{ direction: Direction; editing?: boolean }> = ({ direct
   </>
 );
 
-// Small marks in the corner: anything not confirmed, and anything not simply running
-const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => (
+// Workflows and agents that can't work, with the tools that aren't connected (src/lib/flowHealth.ts)
+export const BrokenContext = createContext<Map<string, string[]>>(new Map());
+
+// Small marks in the corner: anything that can't work, anything not confirmed, and anything not simply running
+const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => {
+  const missing = useContext(BrokenContext).get(n.id);
+  return (
   <div className="absolute -top-2 right-2 flex gap-1 pointer-events-none">
+    {missing && (
+      <span className="pointer-events-auto inline-flex items-center gap-1 px-1 rounded-sm font-mono text-[9px] uppercase tracking-wide border border-rose-300 bg-rose-50 text-rose-700" title={`Not working: ${missing.join(', ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} connected`}>
+        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Not working
+      </span>
+    )}
     {n.status !== 'active' && (
       <span className="px-1 rounded-sm font-mono text-[9px] uppercase tracking-wide border" style={{ background: 'var(--map-card)', color: STATUS_COLOURS[n.status], borderColor: tint(STATUS_COLOURS[n.status], 40) }}>
         {n.status}
@@ -50,7 +60,8 @@ const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => (
       </span>
     )}
   </div>
-);
+  );
+};
 
 // One card for everything: white, a thin border, a coloured edge for the category, the type in small monospace.
 // People show initials, AI agents an "AI" tag and their connection state, decisions a diamond.

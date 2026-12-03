@@ -39,6 +39,8 @@ export interface Flow {
   when?: When;
   days?: number;
   time?: string;
+  // The library's category (Sales, Finance…), for library automations
+  category?: string;
   steps: Step[];
 }
 
@@ -328,6 +330,8 @@ export const WorkflowExplorer: React.FC<Props> = ({
     <div ref={box} className={`bg-white overflow-hidden text-left ${bare ? '' : 'rounded-2xl border border-slate-200 shadow-sm'}`}>
       {/* Versions */}
       <div className="flex flex-wrap items-center gap-3 justify-between px-4 sm:px-5 py-3 border-b border-slate-100">
+        {/* One workflow (an automation in its own pop-up): its title is above, so no picker */}
+        {flows.length > 1 ? (
         <div role="tablist" aria-label="Workflows, small to large" className="inline-flex max-w-full min-w-0 overflow-x-auto rounded-xl bg-slate-100 p-1">
           {flows.map((f) => (
             <button
@@ -353,6 +357,9 @@ export const WorkflowExplorer: React.FC<Props> = ({
             </button>
           ))}
         </div>
+        ) : (
+          <span />
+        )}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button onClick={() => setWho(current)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
             <RotateCcw className="w-3.5 h-3.5" /> {resetLabel}

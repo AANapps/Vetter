@@ -62,7 +62,8 @@ import {
 import type { Positions, SavedLayout } from '../../lib/modelStore';
 import { ConfirmDialog, EdgeForm, EntityForm, ghostBtn } from './EntityForms';
 import { directionFor, groupKeyOf, layoutGraph, nodeSize, type Grouping } from '../../lib/companyMapLayout';
-import { EDGE_TYPES, NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
+import { BrokenContext, EDGE_TYPES, NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
+const NO_BROKEN = new Map<string, string[]>();
 
 // Connections that carry something from one node to the next: work handed on, the order of steps, data
 const FLOWING = new Set<string>(['task', 'control', 'data']);
@@ -108,6 +109,8 @@ interface Props {
   log: (text: string) => void;
   activity: ActivityEntry[];
   editing: MapEditing;
+  // Workflows and agents that can't work (red marks)
+  broken?: Map<string, string[]>;
 }
 
 type Form =
@@ -1175,6 +1178,8 @@ function CommandPalette({
 
 export const MapCanvas: React.FC<Props> = (props) => (
   <ReactFlowProvider>
-    <Canvas {...props} />
+    <BrokenContext.Provider value={props.broken ?? NO_BROKEN}>
+      <Canvas {...props} />
+    </BrokenContext.Provider>
   </ReactFlowProvider>
 );
