@@ -470,7 +470,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
         <svg width="100%" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width, minWidth: width * 0.75 }} className="block mx-auto h-auto" role="img" aria-label={`Example ${flow.title} workflow: ${flow.steps.length} steps across ${flow.lanes.join(', ')}`}>
           {flow.lanes.map((l, i) => (
             <g key={`${i}-${l}`}>
-              <rect x={8} y={geo.tops[i] + 6} width={width - 16} height={geo.rows[i] * LANE - 12} rx={12} fill={i % 2 ? 'rgb(248 250 252 / 0.8)' : 'rgb(241 245 249 / 0.6)'} />
+              <rect x={8} y={geo.tops[i] + 6} width={width - 16} height={geo.rows[i] * LANE - 12} rx={12} className={i % 2 ? 'wf-lane-b' : 'wf-lane-a'} />
               <foreignObject x={18} y={geo.tops[i] + 6} width={GUTTER - 10} height={geo.rows[i] * LANE - 12}>
                 <div className="h-full flex items-center text-[12px] font-semibold leading-tight text-slate-600">{l}</div>
               </foreignObject>
@@ -498,22 +498,21 @@ export const WorkflowExplorer: React.FC<Props> = ({
                   <path
                     d={`M ${p0[0]} ${p0[1]} C ${p1[0]} ${p1[1]}, ${p2[0]} ${p2[1]}, ${p3[0]} ${p3[1]}`}
                     fill="none"
-                    stroke={passed || moving ? '#64748b' : '#cbd5e1'}
+                    className={passed || moving ? 'wf-edge-on' : 'wf-edge'}
                     strokeWidth={passed || moving ? 1.75 : 1.25}
                     strokeDasharray={crossTeam ? '5 4' : undefined}
                     style={{ transition: 'stroke 0.3s' }}
                   />
-                  <path d={`M ${p3[0] - 7} ${p3[1] - 4} L ${p3[0]} ${p3[1]} L ${p3[0] - 7} ${p3[1] + 4}`} fill="none" stroke={passed ? '#64748b' : '#cbd5e1'} strokeWidth={1.25} />
+                  <path d={`M ${p3[0] - 7} ${p3[1] - 4} L ${p3[0]} ${p3[1]} L ${p3[0] - 7} ${p3[1] + 4}`} fill="none" className={passed ? 'wf-edge-on' : 'wf-edge'} strokeWidth={1.25} />
                   <path
                     d={`M ${p0[0]} ${p0[1]} C ${p1[0]} ${p1[1]}, ${p2[0]} ${p2[1]}, ${p3[0]} ${p3[1]}`}
                     fill="none"
-                    stroke={moving ? '#334155' : '#94a3b8'}
+                    className={`${moving ? 'wf-trail-on' : 'wf-trail'}${reduce ? '' : ' wf-flow'}`}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeDasharray="1 11"
-                    className={reduce ? undefined : 'wf-flow'}
                   />
-                  {dot && <circle cx={dot[0]} cy={dot[1]} r={4.5} fill="#334155" />}
+                  {dot && <circle cx={dot[0]} cy={dot[1]} r={4.5} className="wf-dot" />}
                   {a.labels?.[n] && (() => {
                     // On a short hop the label sits above the line instead of on it
                     const short = p3[0] - p0[0] < 70 && Math.abs(p3[1] - p0[1]) < 10;
@@ -522,8 +521,8 @@ export const WorkflowExplorer: React.FC<Props> = ({
                     const w = a.labels![n].length * 6 + 12;
                     return (
                       <g>
-                        <rect x={mx - w / 2} y={my - 9} width={w} height={18} rx={9} fill="white" stroke="#e2e8f0" />
-                        <text x={mx} y={my + 4} textAnchor="middle" fontSize={10.5} fill="#475569">
+                        <rect x={mx - w / 2} y={my - 9} width={w} height={18} rx={9} className="wf-pill" />
+                        <text x={mx} y={my + 4} textAnchor="middle" fontSize={10.5} className="wf-pill-text">
                           {a.labels![n]}
                         </text>
                       </g>
@@ -556,7 +555,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
                 aria-label={canClick ? `${s.name}: ${meta.label}. Change who does it` : s.name}
                 style={{ cursor: canClick ? 'pointer' : 'default', outline: 'none' }}
               >
-                <rect x={x} y={y} width={NW} height={NH} rx={9} fill="white" stroke={sel ? '#0f172a' : state === 'run' ? '#64748b' : '#e2e8f0'} strokeWidth={sel ? 2 : state === 'run' ? 1.5 : 1} style={{ transition: 'stroke 0.25s' }} />
+                <rect x={x} y={y} width={NW} height={NH} rx={9} className={`wf-node ${sel ? 'wf-node-sel' : state === 'run' ? 'wf-node-run' : ''}`} strokeWidth={sel ? 2 : state === 'run' ? 1.5 : 1} style={{ transition: 'stroke 0.25s' }} />
                 <rect x={x} y={y} width={4} height={NH} rx={2} fill={meta.colour} />
                 <foreignObject x={x + 12} y={y + 7} width={NW - 18} height={NH - 10} style={{ pointerEvents: 'none' }}>
                   <div style={{ fontFamily: 'inherit' }}>

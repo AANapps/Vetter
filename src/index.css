@@ -1078,3 +1078,29 @@ html.dark .corprax-map {
   --map-label-text: #aab3c1;
 }
 
+
+/* Workflow lane view (WorkflowExplorer): SVG fills follow the theme */
+.wf-lane-a { fill: rgb(241 245 249 / 0.6); }
+.wf-lane-b { fill: rgb(248 250 252 / 0.8); }
+.wf-node { fill: #ffffff; stroke: #e2e8f0; }
+.wf-node-run { stroke: #64748b; }
+.wf-node-sel { stroke: #0f172a; }
+.wf-pill { fill: #ffffff; stroke: #e2e8f0; }
+.wf-pill-text { fill: #475569; }
+.wf-edge { stroke: #cbd5e1; }
+.wf-edge-on { stroke: #64748b; }
+.wf-trail { stroke: #94a3b8; }
+.wf-trail-on { stroke: #334155; }
+.wf-dot { fill: #334155; }
+html.dark .wf-lane-a { fill: rgb(30 41 59 / 0.55); }
+html.dark .wf-lane-b { fill: rgb(30 41 59 / 0.3); }
+html.dark .wf-node { fill: var(--surface); stroke: #364259; }
+html.dark .wf-node-run { stroke: #94a3b8; }
+html.dark .wf-node-sel { stroke: #e6eaf0; }
+html.dark .wf-pill { fill: var(--surface); stroke: #364259; }
+html.dark .wf-pill-text { fill: #cbd5e1; }
+html.dark .wf-edge { stroke: #3b4760; }
+html.dark .wf-edge-on { stroke: #94a3b8; }
+html.dark .wf-trail { stroke: #64748b; }
+html.dark .wf-trail-on, html.dark .wf-dot { stroke: #e2e8f0; }
+html.dark .wf-dot { fill: #e2e8f0; stroke: none; }
