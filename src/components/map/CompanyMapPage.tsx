@@ -368,7 +368,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
             )}
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 min-w-0 overflow-y-auto">
             <div className="max-w-6xl px-6 py-6">
               <header className="mb-5">
                 <div className="flex items-center gap-2 text-[11px] text-slate-500">

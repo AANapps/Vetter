@@ -328,7 +328,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
     <div ref={box} className={`bg-white overflow-hidden text-left ${bare ? '' : 'rounded-2xl border border-slate-200 shadow-sm'}`}>
       {/* Versions */}
       <div className="flex flex-wrap items-center gap-3 justify-between px-4 sm:px-5 py-3 border-b border-slate-100">
-        <div role="tablist" aria-label="Workflows, small to large" className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1">
+        <div role="tablist" aria-label="Workflows, small to large" className="inline-flex max-w-full min-w-0 overflow-x-auto rounded-xl bg-slate-100 p-1">
           {flows.map((f) => (
             <button
               key={f.id}
@@ -353,18 +353,18 @@ export const WorkflowExplorer: React.FC<Props> = ({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setWho(current)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <button onClick={() => setWho(current)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
             <RotateCcw className="w-3.5 h-3.5" /> {resetLabel}
           </button>
           <button
             onClick={() => setWho(suggested)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${onUse ? 'border border-slate-200 text-slate-700 hover:border-slate-300' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${onUse ? 'border border-slate-200 text-slate-700 hover:border-slate-300' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
           >
             <Sparkles className="w-3.5 h-3.5" /> Suggested automation
           </button>
           {onUse && (
-            <button onClick={() => onUse(flow, who, { when, days, time })} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+            <button onClick={() => onUse(flow, who, { when, days, time })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
               <Check className="w-3.5 h-3.5" /> {useLabel}
             </button>
           )}
