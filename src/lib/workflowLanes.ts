@@ -5,6 +5,7 @@
  * from the model's edges. Pure, so it's tested without a browser.
  */
 import type { CompanyModel, CompanyNode } from './companyModel';
+import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, updateEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
 import type { Flow, Step, Who } from '../components/WorkflowExplorer';
 
 const STEP_KINDS = new Set(['event', 'task', 'decision', 'approval']);
@@ -92,6 +93,10 @@ export function flowsFromModel(model: CompanyModel): Flow[] {
         };
       });
       const work = out.filter((s) => s.who !== 'trigger').length;
+      // A schedule written on the trigger ("Every 3 days at 9:00")
+      const sched = steps.find((s) => s.kind === 'event')?.metadata.Schedule ?? wf.metadata.Runs ?? '';
+      const m = sched.match(/^Every (day|Monday|(\d+) days) at (\d{1,2}:\d{2})/);
+      const timing = m ? { when: (m[1] === 'day' ? 'daily' : m[1] === 'Monday' ? 'weekly' : 'every') as Schedule['when'], days: m[2] ? Number(m[2]) : 3, time: m[3] } : {};
       return {
         id: wf.id,
         size: '',
@@ -99,8 +104,154 @@ export function flowsFromModel(model: CompanyModel): Flow[] {
         blurb: `${lanes.length} team${lanes.length > 1 ? 's' : ''}, ${work} step${work > 1 ? 's' : ''}`,
         lanes,
         steps: out,
+        ...timing,
       };
     })
     .filter((f): f is Flow => !!f);
   return flows.sort((a, b) => a.steps.length - b.steps.length).map((f, i, all) => ({ ...f, size: all.length === 1 ? 'Workflow' : sizeByRank(i, all.length) }));
 }
+
+// ---------- The other way: an automation (from the library, or changed in the view) onto the map ----------
+
+export interface Schedule {
+  when: 'event' | 'daily' | 'weekly' | 'every';
+  days: number;
+  time: string;
+}
+const scheduleText = (s: Schedule) =>
+  s.when === 'daily' ? `Every day at ${s.time}` : s.when === 'weekly' ? `Every Monday at ${s.time}` : s.when === 'every' ? `Every ${s.days} days at ${s.time}` : '';
+
+const BLANK_AGENT = (purpose: string, triggers: string[]) => ({
+  origin: 'in-house' as const,
+  adapter: 'model-provider' as const,
+  provider: 'Anthropic',
+  model: '',
+  version: 'v0.1',
+  purpose,
+  instructions: '',
+  triggers,
+  scopes: [] as { systemId: string; access: 'read' | 'write'; detail: string }[],
+  connection: 'not-configured' as const,
+  evaluations: [],
+  approval: { state: 'draft' as const },
+});
+
+/**
+ * Everything a workflow needs on the map, added in one change: its departments and systems (reused by name when the
+ * map has them), the workflow, its trigger and steps in order, and a draft AI agent for each step an agent does (with
+ * the systems it uses). A step a person approves gets an agent that drafts it; agents start as drafts, never approved
+ * by this. Nothing is removed or changed.
+ */
+export function flowToOps(model: CompanyModel, flow: Flow, who: Record<string, Who>, schedule: Schedule, actor: Actor): { ops: ChangeOp[]; workflowId: string } {
+  const ops: ChangeOp[] = [];
+  const nodes = [...model.nodes];
+  const add = (n: CompanyNode) => {
+    ops.push(addNodeOp(n));
+    nodes.push(n);
+    return n;
+  };
+  const edges = new Set(model.edges.map((e) => e.id));
+  const link = (d: Parameters<typeof createEdge>[0]) => {
+    const e = createEdge(d, actor);
+    if (edges.has(e.id)) return;
+    edges.add(e.id);
+    ops.push(addEdgeOp(e));
+  };
+  const find = (name: string, kinds: (k: string) => boolean) => nodes.find((n) => kinds(n.kind) && n.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+  const dept = flow.lanes.map((l) => find(l, (k) => k === 'department') ?? add(createNode({ kind: 'department', name: l, description: `${l} (added with the "${flow.title}" automation)` }, actor)));
+  const schedText = scheduleText(schedule);
+  const wf = add(
+    createNode(
+      { kind: 'workflow', name: flow.title, description: `${flow.blurb}. Added from the automations library.`, departmentId: dept[0].id, status: 'planned', metadata: { Automation: 'Yes', ...(schedText && { Runs: schedText }) } },
+      actor
+    )
+  );
+  const idOf: Record<string, string> = {};
+  for (const s of flow.steps) {
+    const w = who[s.id] ?? s.who;
+    const kind = w === 'trigger' ? 'event' : /\?/.test(s.name) ? 'decision' : 'task';
+    const name = s.name;
+    const node = add(createNode({ kind, name, description: s.tool ? `${s.name}, in ${s.tool}.` : s.name, departmentId: dept[s.lane].id, workflowId: wf.id, status: 'planned', ...(w === 'trigger' && schedText && { metadata: { Schedule: schedText } }) }, actor));
+    idOf[s.id] = node.id;
+    const sys = s.tool && !['Trigger', 'Decision', 'Approval'].includes(s.tool) ? find(s.tool, (k) => SYSTEM_KINDS.has(k)) ?? add(createNode({ kind: 'application', name: s.tool, description: `${s.tool} (added with the "${flow.title}" automation)` }, actor)) : undefined;
+    if (sys) link(w === 'trigger' ? { source: sys.id, target: node.id, kind: 'data', label: 'starts', trigger: s.name } : { source: sys.id, target: node.id, kind: 'data' });
+    if (w === 'agent' || w === 'approve') {
+      const agent = add(
+        createNode(
+          {
+            kind: 'agent',
+            name: `${s.name} agent`,
+            description: w === 'approve' ? `Prepares "${s.name}"; a person approves before it goes out.` : `Does "${s.name}".`,
+            departmentId: dept[s.lane].id,
+            status: 'planned',
+            agent: { ...BLANK_AGENT(w === 'approve' ? `Prepare "${s.name}" for a person to approve` : `Do "${s.name}"`, [flow.title]), scopes: sys ? [{ systemId: sys.id, access: 'write', detail: s.name }] : [] },
+          },
+          actor
+        )
+      );
+      link({ source: agent.id, target: node.id, kind: 'task', label: w === 'approve' ? 'drafts' : 'does' });
+      if (sys) link({ source: agent.id, target: sys.id, kind: 'access', access: 'write', label: 'writes' });
+    }
+  }
+  const first = flow.steps.find((s) => (who[s.id] ?? s.who) === 'trigger');
+  if (first) link({ source: wf.id, target: idOf[first.id], kind: 'control', label: 'starts', ...(schedText && { frequency: schedText }) });
+  for (const s of flow.steps) for (const n of s.next ?? []) link({ source: idOf[s.id], target: idOf[n], kind: 'control', label: s.labels?.[n] });
+  return { ops, workflowId: wf.id };
+}
+
+/**
+ * Changes made in the lane view to a workflow already on the map, back onto the map: a step given to an agent gets a
+ * draft agent (or its agent's link relabelled "does" / "drafts"), a step given back to a person loses its agent's
+ * link (the agent itself stays), and a schedule is written on the trigger and the workflow.
+ */
+export function whoChangeOps(model: CompanyModel, flow: Flow, who: Record<string, Who>, schedule: Schedule, actor: Actor): ChangeOp[] {
+  const ops: ChangeOp[] = [];
+  const byId = new Map(model.nodes.map((n) => [n.id, n]));
+  for (const s of flow.steps) {
+    const w = who[s.id] ?? s.who;
+    if (w === s.who || s.who === 'trigger') continue;
+    const step = byId.get(s.id);
+    if (!step) continue;
+    const agentLinks = model.edges.filter((e) => e.kind === 'task' && e.target === s.id && byId.get(e.source)?.kind === 'agent');
+    if (w === 'person') {
+      ops.push(...agentLinks.map((e) => deleteEdgeOp(model, e.id)));
+      continue;
+    }
+    const label = w === 'approve' ? 'drafts' : 'does';
+    if (agentLinks.length) {
+      ops.push(...agentLinks.map((e) => updateEdgeOp(model, e.id, { label })));
+      continue;
+    }
+    const sys = model.nodes.find((n) => SYSTEM_KINDS.has(n.kind) && n.name === s.tool);
+    const agent = createNode(
+      {
+        kind: 'agent',
+        name: `${s.name} agent`,
+        description: w === 'approve' ? `Prepares "${s.name}"; a person approves before it goes out.` : `Does "${s.name}".`,
+        departmentId: step.departmentId,
+        status: 'planned',
+        agent: { ...BLANK_AGENT(w === 'approve' ? `Prepare "${s.name}" for a person to approve` : `Do "${s.name}"`, [flow.title]), scopes: sys ? [{ systemId: sys.id, access: 'write', detail: s.name }] : [] },
+      },
+      actor
+    );
+    ops.push(addNodeOp(agent), addEdgeOp(createEdge({ source: agent.id, target: s.id, kind: 'task', label }, actor)));
+    if (sys) ops.push(addEdgeOp(createEdge({ source: agent.id, target: sys.id, kind: 'access', access: 'write', label: 'writes' }, actor)));
+  }
+  const text = scheduleText(schedule);
+  const trigger = flow.steps.find((s) => s.who === 'trigger');
+  const ev = trigger && byId.get(trigger.id);
+  // Back to "as each one comes in" takes the schedule off again
+  const withSchedule = (meta: Record<string, string>, key: string) => {
+    const rest = Object.fromEntries(Object.entries(meta).filter(([k]) => k !== key));
+    return text ? { ...rest, [key]: text } : rest;
+  };
+  if (ev && (ev.metadata.Schedule ?? '') !== text) ops.push(updateNodeOp(model, ev.id, { metadata: withSchedule(ev.metadata, 'Schedule') }));
+  const wf = byId.get(flow.id);
+  if (wf && (wf.metadata.Runs ?? '') !== text) ops.push(updateNodeOp(model, wf.id, { metadata: withSchedule(wf.metadata, 'Runs') }));
+  return ops;
+}
+
+// The workflows that are automations: marked so, or with at least one step an agent does or drafts
+export const automationsOf = (model: CompanyModel): Flow[] =>
+  flowsFromModel(model).filter((f) => model.nodes.find((n) => n.id === f.id)?.metadata.Automation === 'Yes' || f.steps.some((s) => s.who === 'agent' || s.who === 'approve'));

@@ -35,6 +35,10 @@ export interface Flow {
   lanes: string[];
   // Cases a month, when known: shows hours back a month
   perMonth?: number;
+  // When it runs, if not as each case comes in
+  when?: When;
+  days?: number;
+  time?: string;
   steps: Step[];
 }
 
@@ -195,6 +199,9 @@ interface Props {
   bare?: boolean;
   // Told which workflow is showing, as it changes
   onFlowChange?: (flow: Flow) => void;
+  // Adding the workflow as it is set up now (who does each step, when it runs) straight to the map
+  onUse?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string }) => void;
+  useLabel?: string;
 }
 
 export const WorkflowExplorer: React.FC<Props> = ({
@@ -207,6 +214,8 @@ export const WorkflowExplorer: React.FC<Props> = ({
   resetLabel = 'All by hand',
   bare = false,
   onFlowChange,
+  onUse,
+  useLabel = 'Add to my map',
 }) => {
   const [flowId, setFlowId] = useState(initialFlowId ?? (flows === FLOWS ? 'medium' : flows[0]?.id));
   const flow = flows.find((f) => f.id === flowId) ?? flows[0];
@@ -216,9 +225,9 @@ export const WorkflowExplorer: React.FC<Props> = ({
   const [picked, setPicked] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [edited, setEdited] = useState(false);
-  const [when, setWhen] = useState<When>('event');
-  const [days, setDays] = useState(3);
-  const [time, setTime] = useState('9:00');
+  const [when, setWhen] = useState<When>(flow.when ?? 'event');
+  const [days, setDays] = useState(flow.days ?? 3);
+  const [time, setTime] = useState(flow.time ?? '9:00');
   const startLabel = WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`, time);
   // Talking to it: what was said, the reply (a plan to confirm, a question, or help) and what Undo goes back to
   const [said, setSaid] = useState('');
@@ -330,7 +339,9 @@ export const WorkflowExplorer: React.FC<Props> = ({
                 setFlowId(f.id);
                 setWho(Object.fromEntries(f.steps.map((s) => [s.id, s.who])));
                 setPicked(null);
-                setWhen('event');
+                setWhen(f.when ?? 'event');
+                setDays(f.days ?? 3);
+                setTime(f.time ?? '9:00');
                 setEdited(false);
                 setReply(null);
                 setSaid('');
@@ -346,9 +357,17 @@ export const WorkflowExplorer: React.FC<Props> = ({
           <button onClick={() => setWho(current)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
             <RotateCcw className="w-3.5 h-3.5" /> {resetLabel}
           </button>
-          <button onClick={() => setWho(suggested)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+          <button
+            onClick={() => setWho(suggested)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${onUse ? 'border border-slate-200 text-slate-700 hover:border-slate-300' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+          >
             <Sparkles className="w-3.5 h-3.5" /> Suggested automation
           </button>
+          {onUse && (
+            <button onClick={() => onUse(flow, who, { when, days, time })} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+              <Check className="w-3.5 h-3.5" /> {useLabel}
+            </button>
+          )}
           {tag && <span className="hidden sm:inline text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400 ml-1">{tag}</span>}
         </div>
       </div>
@@ -544,7 +563,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
                     <div className="flex items-center gap-1 font-mono text-[9.5px] tracking-wider" style={{ color: meta.colour }}>
                       <Icon className="w-3 h-3 shrink-0" /> {meta.short}
                     </div>
-                    <div className="text-[13px] font-medium leading-tight text-slate-900 truncate mt-0.5">{isTrigger && when !== 'event' ? `Scheduled · ${s.tool}` : s.name}</div>
+                    <div className="text-[13px] font-medium leading-tight text-slate-900 truncate mt-0.5">{isTrigger && when !== 'event' ? (s.tool && s.tool !== 'Schedule' && s.tool !== 'Trigger' ? `Scheduled · ${s.tool}` : 'Scheduled') : s.name}</div>
                     <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '', time) : s.tool}</div>
                   </div>
                 </foreignObject>

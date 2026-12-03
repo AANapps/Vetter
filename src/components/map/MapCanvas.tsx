@@ -62,7 +62,10 @@ import {
 import type { Positions, SavedLayout } from '../../lib/modelStore';
 import { ConfirmDialog, EdgeForm, EntityForm, ghostBtn } from './EntityForms';
 import { directionFor, groupKeyOf, layoutGraph, nodeSize, type Grouping } from '../../lib/companyMapLayout';
-import { NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
+import { EDGE_TYPES, NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
+
+// Connections that carry something from one node to the next: work handed on, the order of steps, data
+const FLOWING = new Set<string>(['task', 'control', 'data']);
 import { Inspector, type Selection } from './Inspector';
 import { useSiteDark } from './useSiteDark';
 import { CLASS_COLOURS, EDGE_STYLES, KIND_ICONS, VERIFICATION_COLOURS, tint } from './mapTheme';
@@ -126,7 +129,8 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const dark = useSiteDark();
   const [filters, setFilters] = useState<MapFilters>(emptyFilters('all'));
   const [grouping, setGrouping] = useState<Grouping>('none');
-  const [animate, setAnimate] = useState(false);
+  // Work and data moving along the connections: on by default (user, 2026-12-03), off for people who ask for less motion
+  const [animate, setAnimate] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [selection, setSelection] = useState<Selection>(null);
   const [panel, setPanel] = useState<'filters' | 'legend' | 'activity' | 'history' | 'review' | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -258,8 +262,8 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           id: e.id,
           source: e.source,
           target: e.target,
-          type: 'smoothstep',
-          animated: animate && e.kind === 'data',
+          type: 'flow',
+          data: { flow: animate && FLOWING.has(e.kind), colour: st.colour },
           selected: isSel,
           label: showLabel ? e.label : undefined,
           labelStyle: { fill: 'var(--map-label-text)', fontSize: 10.5, fontWeight: 500, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
@@ -550,6 +554,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               nodes={nodes}
               edges={edges}
               nodeTypes={NODE_TYPES}
+              edgeTypes={EDGE_TYPES}
               onNodesChange={onNodesChange}
               onNodeClick={(_, n) => !n.id.startsWith('group:') && select({ type: 'node', id: n.id })}
               onEdgeClick={(_, e) => select({ type: 'edge', id: e.id })}

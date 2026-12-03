@@ -1,7 +1,7 @@
 // The Company Map's node shapes. People are round, AI agents have a violet double outline and an "AI" tag, systems are
 // square-cornered with a green edge, process steps are amber (decisions get a diamond), documents and KPIs pink.
 import React, { memo } from 'react';
-import { Handle, Position, type NodeProps } from '@xyflow/react';
+import { BaseEdge, Handle, Position, getSmoothStepPath, type EdgeProps, type NodeProps } from '@xyflow/react';
 import { CONNECTION_LABELS, NODE_KINDS, VERIFICATION_LABELS, type CompanyNode } from '../../lib/companyModel';
 import type { Direction } from '../../lib/companyMapLayout';
 import { CLASS_COLOURS, CONNECTION_COLOURS, KIND_ICONS, STATUS_COLOURS, VERIFICATION_COLOURS, initials, tint } from './mapTheme';
@@ -116,3 +116,44 @@ export const GroupNode = memo(({ data }: NodeProps & { data: GroupNodeData }) =>
 GroupNode.displayName = 'GroupNode';
 
 export const NODE_TYPES = { entity: EntityNode, cluster: GroupNode };
+
+// A connection with work or data moving along it: the line, and dots travelling from the source to the target. Each
+// edge starts at its own point in the cycle so the map doesn't pulse in step
+export interface FlowEdgeData extends Record<string, unknown> {
+  flow: boolean;
+  colour: string;
+}
+const offset = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 997;
+export const FlowEdge = memo((p: EdgeProps & { data?: FlowEdgeData }) => {
+  const [path, labelX, labelY] = getSmoothStepPath({ sourceX: p.sourceX, sourceY: p.sourceY, sourcePosition: p.sourcePosition, targetX: p.targetX, targetY: p.targetY, targetPosition: p.targetPosition, borderRadius: 8 });
+  const len = Math.abs(p.targetX - p.sourceX) + Math.abs(p.targetY - p.sourceY);
+  // About 140 px a second, so long and short hops move at the same pace
+  const dur = Math.max(1.2, Math.min(6, len / 140));
+  const begin = -offset(p.id) * dur;
+  return (
+    <>
+      <BaseEdge
+        id={p.id}
+        path={path}
+        markerEnd={p.markerEnd}
+        style={p.style}
+        label={p.label}
+        labelX={labelX}
+        labelY={labelY}
+        labelStyle={p.labelStyle}
+        labelShowBg={p.labelShowBg}
+        labelBgStyle={p.labelBgStyle}
+        labelBgPadding={p.labelBgPadding}
+        labelBgBorderRadius={p.labelBgBorderRadius}
+        interactionWidth={p.interactionWidth}
+      />
+      {p.data?.flow &&
+        [0, 0.5].map((k) => (
+          <circle key={k} r={3.4} fill={p.data!.colour} opacity={Number(p.style?.opacity ?? 1) < 0.5 ? 0.15 : 0.9} style={{ pointerEvents: 'none' }}>
+            <animateMotion dur={`${dur}s`} begin={`${begin - k * dur}s`} repeatCount="indefinite" path={path} />
+          </circle>
+        ))}
+    </>
+  );
+});
+export const EDGE_TYPES = { flow: FlowEdge };
