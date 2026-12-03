@@ -1,0 +1,483 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useInView, useReducedMotion } from 'motion/react';
+import { ArrowRight, Bot, RotateCcw, Sparkles, User, UserCheck, Zap } from 'lucide-react';
+
+// The public Work page's big, hands-on workflow demo: pick a small, medium or large example workflow, watch a case
+// flow through it lane by lane, click any step to give it to a person, an AI agent with a person approving, or an AI
+// agent, then describe your own version and take it into sign-up (it pre-fills "Tell us about your company").
+// Everything here is made up and labelled Example; the numbers are rough illustrations, not promises.
+
+type Who = 'trigger' | 'person' | 'approve' | 'agent';
+interface Step {
+  id: string;
+  name: string;
+  lane: number;
+  col: number;
+  tool: string;
+  // Hands-on minutes when a person does it
+  minutes: number;
+  who: Who;
+  // What Corprax would suggest; absent = must stay with a person (physical work, judgement)
+  suggest?: Who;
+  next?: string[];
+}
+interface Flow {
+  id: string;
+  size: string;
+  title: string;
+  blurb: string;
+  lanes: string[];
+  perMonth: number;
+  steps: Step[];
+}
+
+export const FLOWS: Flow[] = [
+  {
+    id: 'small',
+    size: 'Small',
+    title: 'Refund request',
+    blurb: 'One team, five steps',
+    lanes: ['Support', 'Finance'],
+    perMonth: 300,
+    steps: [
+      { id: 't', name: 'Ticket arrives', lane: 0, col: 0, tool: 'Zendesk', minutes: 0, who: 'trigger', next: ['check'] },
+      { id: 'check', name: 'Check order & policy', lane: 0, col: 1, tool: 'Shopify', minutes: 6, who: 'person', suggest: 'agent', next: ['decide'] },
+      { id: 'decide', name: 'Decide the refund', lane: 0, col: 2, tool: 'Policy doc', minutes: 3, who: 'person', suggest: 'approve', next: ['refund'] },
+      { id: 'refund', name: 'Issue the refund', lane: 1, col: 3, tool: 'Stripe', minutes: 4, who: 'person', suggest: 'approve', next: ['reply'] },
+      { id: 'reply', name: 'Reply to customer', lane: 0, col: 4, tool: 'Zendesk', minutes: 5, who: 'person', suggest: 'agent' },
+    ],
+  },
+  {
+    id: 'medium',
+    size: 'Medium',
+    title: 'New client onboarding',
+    blurb: 'Three teams, eight steps',
+    lanes: ['Sales', 'Finance', 'Delivery'],
+    perMonth: 40,
+    steps: [
+      { id: 't', name: 'Deal won', lane: 0, col: 0, tool: 'HubSpot', minutes: 0, who: 'trigger', next: ['contract'] },
+      { id: 'contract', name: 'Send the contract', lane: 0, col: 1, tool: 'DocuSign', minutes: 10, who: 'person', suggest: 'approve', next: ['invoice', 'account'] },
+      { id: 'invoice', name: 'Raise first invoice', lane: 1, col: 2, tool: 'Xero', minutes: 8, who: 'person', suggest: 'agent', next: ['chase'] },
+      { id: 'account', name: 'Set up account', lane: 2, col: 2, tool: 'Admin panel', minutes: 15, who: 'person', suggest: 'agent', next: ['welcome'] },
+      { id: 'welcome', name: 'Welcome email', lane: 2, col: 3, tool: 'Outlook', minutes: 6, who: 'person', suggest: 'agent', next: ['kickoff'] },
+      { id: 'chase', name: 'Chase payment', lane: 1, col: 4, tool: 'Xero', minutes: 7, who: 'person', suggest: 'approve', next: ['handover'] },
+      { id: 'kickoff', name: 'Run kick-off call', lane: 2, col: 4, tool: 'Teams', minutes: 45, who: 'person', next: ['handover'] },
+      { id: 'handover', name: 'Project handover', lane: 2, col: 5, tool: 'monday.com', minutes: 10, who: 'person', suggest: 'agent' },
+    ],
+  },
+  {
+    id: 'large',
+    size: 'Large',
+    title: 'Order to cash',
+    blurb: 'Four teams, twelve steps',
+    lanes: ['Sales', 'Operations', 'Finance', 'Support'],
+    perMonth: 1200,
+    steps: [
+      { id: 't', name: 'Order placed', lane: 0, col: 0, tool: 'Shopify', minutes: 0, who: 'trigger', next: ['fraud'] },
+      { id: 'fraud', name: 'Fraud check', lane: 1, col: 1, tool: 'Shopify', minutes: 3, who: 'person', suggest: 'approve', next: ['stock', 'invoice'] },
+      { id: 'stock', name: 'Check stock', lane: 1, col: 2, tool: 'Google Sheets', minutes: 4, who: 'person', suggest: 'agent', next: ['pick'] },
+      { id: 'invoice', name: 'Raise invoice', lane: 2, col: 2, tool: 'Xero', minutes: 3, who: 'person', suggest: 'agent', next: ['reconcile'] },
+      { id: 'pick', name: 'Pick & pack', lane: 1, col: 3, tool: 'Warehouse', minutes: 8, who: 'person', next: ['ship'] },
+      { id: 'ship', name: 'Book courier', lane: 1, col: 4, tool: 'ShipStation', minutes: 3, who: 'person', suggest: 'agent', next: ['update'] },
+      { id: 'reconcile', name: 'Reconcile payment', lane: 2, col: 4, tool: 'Stripe', minutes: 2, who: 'person', suggest: 'agent', next: ['report'] },
+      { id: 'update', name: 'Order update email', lane: 3, col: 5, tool: 'Outlook', minutes: 2, who: 'person', suggest: 'agent', next: ['upsell', 'wismo'] },
+      { id: 'report', name: 'Month-end report', lane: 2, col: 5, tool: 'Power BI', minutes: 1, who: 'person', suggest: 'approve' },
+      { id: 'upsell', name: 'Follow-up offer', lane: 0, col: 6, tool: 'HubSpot', minutes: 3, who: 'person', suggest: 'approve' },
+      { id: 'wismo', name: '“Where’s my order?”', lane: 3, col: 6, tool: 'Zendesk', minutes: 4, who: 'person', suggest: 'agent', next: ['review'] },
+      { id: 'review', name: 'Ask for a review', lane: 3, col: 7, tool: 'Trustpilot', minutes: 1, who: 'person', suggest: 'agent' },
+    ],
+  },
+];
+
+const WHO: Record<Who, { label: string; short: string; colour: string; icon: React.ElementType }> = {
+  trigger: { label: 'Starts the workflow', short: 'TRIGGER', colour: '#0ea5e9', icon: Zap },
+  person: { label: 'A person does it', short: 'PERSON', colour: '#10b981', icon: User },
+  approve: { label: 'AI agent, a person approves', short: 'AGENT + APPROVAL', colour: '#f59e0b', icon: UserCheck },
+  agent: { label: 'AI agent does it', short: 'AI AGENT', colour: '#8b5cf6', icon: Bot },
+};
+// How long a step takes in the animation (seconds): people are the slow part
+const RUN: Record<Who, number> = { trigger: 0.4, person: 1.8, approve: 1.0, agent: 0.45 };
+// Hands-on share of a person's minutes that stays with them
+const HANDS_ON: Record<Who, number> = { trigger: 0, person: 1, approve: 0.2, agent: 0 };
+
+// Geometry, in real pixels: the canvas scrolls sideways on narrow screens instead of shrinking the text
+const GUTTER = 100;
+const COL = 162;
+const LANE = 104;
+const NW = 140;
+const NH = 62;
+const TRAVEL = 0.5;
+const cx = (s: Step) => GUTTER + 20 + s.col * COL + NW / 2;
+const cy = (s: Step) => 26 + s.lane * LANE + LANE / 2;
+
+type Pt = [number, number];
+const edge = (a: Step, b: Step): [Pt, Pt, Pt, Pt] => {
+  const p0: Pt = [cx(a) + NW / 2, cy(a)];
+  const p3: Pt = [cx(b) - NW / 2, cy(b)];
+  const dx = Math.max(30, (p3[0] - p0[0]) / 2);
+  return [p0, [p0[0] + dx, p0[1]], [p3[0] - dx, p3[1]], p3];
+};
+const bez = ([p0, p1, p2, p3]: [Pt, Pt, Pt, Pt], t: number): Pt => {
+  const u = 1 - t;
+  const f = (i: 0 | 1) => u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i];
+  return [f(0), f(1)];
+};
+
+// When each step starts and ends in one run of a case, given who does each step
+const schedule = (steps: Step[], who: Record<string, Who>) => {
+  const prev: Record<string, string[]> = {};
+  steps.forEach((s) => s.next?.forEach((n) => (prev[n] = [...(prev[n] ?? []), s.id])));
+  const at: Record<string, { start: number; end: number }> = {};
+  const order = [...steps].sort((a, b) => a.col - b.col);
+  for (const s of order) {
+    const start = Math.max(0, ...(prev[s.id] ?? []).map((p) => (at[p]?.end ?? 0) + TRAVEL));
+    at[s.id] = { start, end: start + RUN[who[s.id]] };
+  }
+  return { at, total: Math.max(...Object.values(at).map((t) => t.end)) };
+};
+
+// The demo as text for sign-up, so the map starts from it
+const describe = (flow: Flow, who: Record<string, Who>, start: string) => {
+  const lines = flow.steps.map((s, i) => {
+    if (i === 0) return `- Starts: ${start} (${s.tool})`;
+    const by = who[s.id] === 'trigger' ? 'starts it' : who[s.id] === 'person' ? `${flow.lanes[s.lane]} does it` : who[s.id] === 'approve' ? `AI agent, ${flow.lanes[s.lane]} approves` : 'AI agent';
+    return `- ${s.name} (${s.tool}): ${by}`;
+  });
+  return `Our ${flow.title.toLowerCase()} workflow, across ${flow.lanes.join(', ')}:\n${lines.join('\n')}\n\nWhat's different for us: `;
+};
+
+// When the workflow starts: when something happens in a tool, or on a schedule
+type When = 'event' | 'daily' | 'weekly' | 'every';
+const WHEN_LABEL = (w: When, days: number, event: string) =>
+  w === 'event' ? event : w === 'daily' ? 'Every day at 9:00' : w === 'weekly' ? 'Every Monday at 9:00' : `Every ${days} days at 9:00`;
+
+export const DRAFT_KEY = 'corprax.workflowDraft';
+
+export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = ({ onApply }) => {
+  const [flowId, setFlowId] = useState('medium');
+  const flow = FLOWS.find((f) => f.id === flowId)!;
+  const current = useMemo(() => Object.fromEntries(flow.steps.map((s) => [s.id, s.who])), [flow]);
+  const suggested = useMemo(() => Object.fromEntries(flow.steps.map((s) => [s.id, s.suggest ?? s.who])), [flow]);
+  const [who, setWho] = useState<Record<string, Who>>(current);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [edited, setEdited] = useState(false);
+  const [when, setWhen] = useState<When>('event');
+  const [days, setDays] = useState(3);
+  const startLabel = WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`);
+  useEffect(() => {
+    if (!edited) setDraft(describe(flow, who, startLabel));
+  }, [flow, who, edited, startLabel]);
+
+  const byId = useMemo(() => Object.fromEntries(flow.steps.map((s) => [s.id, s])), [flow]);
+  const { at, total } = useMemo(() => schedule(flow.steps, who), [flow, who]);
+
+  // One case flowing through, on a loop while the demo is on screen
+  const box = useRef<HTMLDivElement>(null);
+  const inView = useInView(box, { margin: '-10% 0px' });
+  const reduce = useReducedMotion();
+  const [clock, setClock] = useState(0);
+  useEffect(() => {
+    if (reduce || !inView) return;
+    let raf = 0;
+    let t0 = performance.now() - clock * 1000;
+    const loop = total + 1.6;
+    const tick = (now: number) => {
+      let t = (now - t0) / 1000;
+      if (t > loop) {
+        t0 = now;
+        t = 0;
+      }
+      setClock(t);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // The clock restarts from where it is when the flow or the choices change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inView, reduce, total]);
+  const t = reduce ? total + 1 : clock;
+
+  // Rough per-case and per-month numbers for the current choices, against everyone doing it by hand
+  const stats = useMemo(() => {
+    const work = flow.steps.filter((s) => s.who !== 'trigger');
+    const mins = (w: Record<string, Who>) => work.reduce((n, s) => n + s.minutes * HANDS_ON[w[s.id]], 0);
+    const before = mins(current);
+    const now = mins(who);
+    const saved = ((before - now) * flow.perMonth) / 60;
+    return {
+      now: Math.round(now),
+      before: Math.round(before),
+      automated: work.filter((s) => who[s.id] !== 'person').length,
+      steps: work.length,
+      approvals: work.filter((s) => who[s.id] === 'approve').length,
+      hours: Math.round(saved),
+    };
+  }, [flow, who, current]);
+
+  const cols = Math.max(...flow.steps.map((s) => s.col)) + 1;
+  const width = GUTTER + 40 + cols * COL - (COL - NW);
+  const height = 26 + flow.lanes.length * LANE + 14;
+  const step = picked ? byId[picked] : null;
+
+  return (
+    <div ref={box} className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden text-left">
+      {/* Versions */}
+      <div className="flex flex-wrap items-center gap-3 justify-between px-4 sm:px-5 py-3 border-b border-slate-100">
+        <div role="tablist" aria-label="Example workflow size" className="inline-flex rounded-xl bg-slate-100 p-1">
+          {FLOWS.map((f) => (
+            <button
+              key={f.id}
+              role="tab"
+              aria-selected={f.id === flowId}
+              onClick={() => {
+                // Everything for the new workflow at once, so no render mixes one workflow's steps with another's choices
+                setFlowId(f.id);
+                setWho(Object.fromEntries(f.steps.map((s) => [s.id, s.who])));
+                setPicked(null);
+                setWhen('event');
+                setEdited(false);
+              }}
+              className={`px-3 sm:px-4 py-1.5 rounded-lg text-left transition-colors ${f.id === flowId ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+            >
+              <span className="block text-[13px] font-semibold leading-tight">{f.size}</span>
+              <span className="block text-[11px] leading-tight text-slate-500">{f.title}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setWho(current)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
+            <RotateCcw className="w-3.5 h-3.5" /> All by hand
+          </button>
+          <button onClick={() => setWho(suggested)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+            <Sparkles className="w-3.5 h-3.5" /> Suggested automation
+          </button>
+          <span className="hidden sm:inline text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400 ml-1">Example</span>
+        </div>
+      </div>
+
+      {/* The flow, lane by lane */}
+      <div className="overflow-x-auto" style={{ backgroundImage: 'radial-gradient(rgb(148 163 184 / 0.22) 1px, transparent 1px)', backgroundSize: '18px 18px' }}>
+        <svg width="100%" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width, minWidth: width * 0.75 }} className="block mx-auto h-auto" role="img" aria-label={`Example ${flow.title} workflow: ${flow.steps.length} steps across ${flow.lanes.join(', ')}`}>
+          {flow.lanes.map((l, i) => (
+            <g key={l}>
+              <rect x={8} y={26 + i * LANE + 6} width={width - 16} height={LANE - 12} rx={12} fill={i % 2 ? 'rgb(248 250 252 / 0.8)' : 'rgb(241 245 249 / 0.6)'} />
+              <text x={24} y={26 + i * LANE + LANE / 2 + 4} fontSize={12} fontWeight={600} fill="#475569">
+                {l}
+              </text>
+            </g>
+          ))}
+          <style>{`@keyframes wf-flow { to { stroke-dashoffset: -24; } } .wf-flow { animation: wf-flow 1.1s linear infinite; }`}</style>
+          <text x={24} y={16} fontSize={10} fontFamily="ui-monospace, monospace" letterSpacing="0.08em" fill="#94a3b8">
+            TEAM
+          </text>
+
+          {/* Hand-offs */}
+          {flow.steps.flatMap((a) =>
+            (a.next ?? []).map((n) => {
+              const b = byId[n];
+              const pts = edge(a, b);
+              const [p0, p1, p2, p3] = pts;
+              const from = at[a.id].end;
+              const k = (t - from) / TRAVEL;
+              const moving = k >= 0 && k <= 1;
+              const passed = t > from + TRAVEL;
+              const dot = moving ? bez(pts, k) : null;
+              const crossTeam = a.lane !== b.lane;
+              return (
+                <g key={`${a.id}-${n}`}>
+                  <path
+                    d={`M ${p0[0]} ${p0[1]} C ${p1[0]} ${p1[1]}, ${p2[0]} ${p2[1]}, ${p3[0]} ${p3[1]}`}
+                    fill="none"
+                    stroke={passed || moving ? '#64748b' : '#cbd5e1'}
+                    strokeWidth={passed || moving ? 1.75 : 1.25}
+                    strokeDasharray={crossTeam ? '5 4' : undefined}
+                    style={{ transition: 'stroke 0.3s' }}
+                  />
+                  <path d={`M ${p3[0] - 7} ${p3[1] - 4} L ${p3[0]} ${p3[1]} L ${p3[0] - 7} ${p3[1] + 4}`} fill="none" stroke={passed ? '#64748b' : '#cbd5e1'} strokeWidth={1.25} />
+                  <path
+                    d={`M ${p0[0]} ${p0[1]} C ${p1[0]} ${p1[1]}, ${p2[0]} ${p2[1]}, ${p3[0]} ${p3[1]}`}
+                    fill="none"
+                    stroke={moving ? '#334155' : '#94a3b8'}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeDasharray="1 11"
+                    className={reduce ? undefined : 'wf-flow'}
+                  />
+                  {dot && <circle cx={dot[0]} cy={dot[1]} r={4.5} fill="#334155" />}
+                </g>
+              );
+            })
+          )}
+
+          {/* Steps */}
+          {flow.steps.map((s) => {
+            const w = who[s.id];
+            const meta = WHO[w];
+            const Icon = meta.icon;
+            const { start, end } = at[s.id];
+            const state = t < start ? 'wait' : t < end ? 'run' : 'done';
+            const sel = picked === s.id;
+            const x = cx(s) - NW / 2;
+            const y = cy(s) - NH / 2;
+            const canClick = true;
+            const isTrigger = s.who === 'trigger';
+            return (
+              <g
+                key={s.id}
+                onClick={() => canClick && setPicked(sel ? null : s.id)}
+                onKeyDown={(e) => canClick && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPicked(sel ? null : s.id))}
+                tabIndex={canClick ? 0 : -1}
+                role={canClick ? 'button' : undefined}
+                aria-label={canClick ? `${s.name}: ${meta.label}. Change who does it` : s.name}
+                style={{ cursor: canClick ? 'pointer' : 'default', outline: 'none' }}
+              >
+                <rect x={x} y={y} width={NW} height={NH} rx={9} fill="white" stroke={sel ? '#0f172a' : state === 'run' ? '#64748b' : '#e2e8f0'} strokeWidth={sel ? 2 : state === 'run' ? 1.5 : 1} style={{ transition: 'stroke 0.25s' }} />
+                <rect x={x} y={y} width={4} height={NH} rx={2} fill={meta.colour} />
+                <foreignObject x={x + 12} y={y + 7} width={NW - 18} height={NH - 10} style={{ pointerEvents: 'none' }}>
+                  <div style={{ fontFamily: 'inherit' }}>
+                    <div className="flex items-center gap-1 font-mono text-[9.5px] tracking-wider" style={{ color: meta.colour }}>
+                      <Icon className="w-3 h-3 shrink-0" /> {meta.short}
+                    </div>
+                    <div className="text-[13px] font-medium leading-tight text-slate-900 truncate mt-0.5">{isTrigger && when !== 'event' ? `Scheduled · ${s.tool}` : s.name}</div>
+                    <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '') : s.tool}</div>
+                  </div>
+                </foreignObject>
+                {state === 'run' && (
+                  <rect x={x + 4} y={y + NH - 3} width={(NW - 8) * Math.min(1, (t - start) / (end - start))} height={2} rx={1} fill={meta.colour} />
+                )}
+                {state === 'done' && (
+                  <circle cx={x + NW - 10} cy={y + 10} r={4} fill="#10b981" />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Change one step, and what the choices add up to */}
+      <div className="grid gap-px bg-slate-100 border-t border-slate-100 lg:grid-cols-[1.4fr_1fr]">
+        <div className="bg-white px-4 sm:px-5 py-4 min-h-[7.5rem]">
+          {step && step.who === 'trigger' ? (
+            <>
+              <p className="text-sm font-semibold text-slate-900">When does it run?</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {(['event', 'daily', 'weekly', 'every'] as When[]).map((w) => (
+                  <button
+                    key={w}
+                    onClick={() => setWhen(w)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${when === w ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-700 hover:border-slate-300'}`}
+                  >
+                    {w === 'event' ? `When: ${step.name.toLowerCase()}` : w === 'daily' ? 'Every day' : w === 'weekly' ? 'Every week' : 'Every few days'}
+                  </button>
+                ))}
+                {when === 'every' && (
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                    every
+                    <input type="number" min={2} max={30} value={days} onChange={(e) => setDays(Math.max(2, Math.min(30, Number(e.target.value) || 2)))} className="w-14 rounded-md border border-slate-200 px-2 py-1 text-xs" />
+                    days
+                  </label>
+                )}
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                {when === 'event' ? `Runs once for each new item in ${step.tool}, as it comes in.` : `Runs on a timer and picks up everything new in ${step.tool} since the last run.`}
+              </p>
+            </>
+          ) : step ? (
+            <>
+              <p className="text-sm font-semibold text-slate-900">
+                {step.name} <span className="font-normal text-slate-500">· {flow.lanes[step.lane]} · {step.tool}</span>
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(['person', 'approve', 'agent'] as Who[]).map((w) => {
+                  const Icon = WHO[w].icon;
+                  const off = w !== 'person' && !step.suggest;
+                  return (
+                    <button
+                      key={w}
+                      disabled={off}
+                      onClick={() => setWho((cur) => ({ ...cur, [step.id]: w }))}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        who[step.id] === w ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-700 hover:border-slate-300'
+                      } disabled:opacity-40 disabled:cursor-not-allowed`}
+                    >
+                      <Icon className="w-3.5 h-3.5" /> {WHO[w].label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                {!step.suggest
+                  ? 'This one stays with a person: it’s hands-on work or a judgement call.'
+                  : step.suggest === 'approve'
+                    ? 'Suggested: an agent prepares it and a person approves, because it moves money or speaks for you.'
+                    : 'Suggested: an agent can do this alone, with a person on hand when it’s unsure.'}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">
+              <span className="font-semibold text-slate-900">Click any step</span> to choose who does it, or the first step to set when it runs: a person, an AI agent with a person approving, or an AI agent.
+              The case running through shows how the flow changes.
+            </p>
+          )}
+        </div>
+        <div className="bg-white px-4 sm:px-5 py-4 grid grid-cols-3 gap-3">
+          <div>
+            <p className="text-[11px] text-slate-500">Hands-on time per case</p>
+            <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+              {stats.now} min
+            </p>
+            {stats.now !== stats.before && <p className="text-[11px] text-slate-400 line-through">{stats.before} min</p>}
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500">Steps automated</p>
+            <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+              {stats.automated}/{stats.steps}
+            </p>
+            <p className="text-[11px] text-slate-400">{stats.approvals} with approval</p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500">Hours back a month</p>
+            <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">{stats.hours}</p>
+            <p className="text-[11px] text-slate-400">at {flow.perMonth.toLocaleString()} cases</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Take it to your own workflow */}
+      <div className="border-t border-slate-100 bg-slate-50/70 px-4 sm:px-5 py-5">
+        <label htmlFor="wf-draft" className="block text-sm font-semibold text-slate-900">
+          Now make it yours
+        </label>
+        <p className="mt-0.5 text-xs text-slate-500">Edit the steps, teams and tools to match how you work. Corprax maps your version and tests it before anything runs.</p>
+        <textarea
+          id="wf-draft"
+          rows={5}
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setEdited(true);
+          }}
+          className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 font-mono leading-relaxed focus:outline-none focus:border-slate-400"
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button onClick={() => onApply(draft)} className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900 text-white text-sm font-medium hover:bg-slate-800">
+            Map my workflow free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
+          {edited && (
+            <button
+              onClick={() => {
+                setEdited(false);
+                setDraft(describe(flow, who, startLabel));
+              }}
+              className="text-xs text-slate-500 hover:text-slate-900"
+            >
+              Reset to the example
+            </button>
+          )}
+          <span className="text-[11px] text-slate-400">Example numbers, for illustration. Nothing runs until you approve it.</span>
+        </div>
+      </div>
+    </div>
+  );
+};

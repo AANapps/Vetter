@@ -142,7 +142,14 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
   const [companyName, setCompanyName] = useState('');
   const [website, setWebsite] = useState('');
   const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
-  const [about, setAbout] = useState('');
+  // Pre-filled from the public workflow demo's "Map my workflow", if the visitor came from there
+  const [about, setAbout] = useState(() => {
+    try {
+      return sessionStorage.getItem('corprax.workflowDraft') ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const free = isFreeEmail(user.email ?? '');

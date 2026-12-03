@@ -32,7 +32,14 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   const [companyName, setCompanyName] = useState('');
   const [website, setWebsite] = useState('');
   const [noWorkEmail, setNoWorkEmail] = useState(false);
-  const [about, setAbout] = useState('');
+  // Pre-filled from the public workflow demo's "Map my workflow", if the visitor came from there
+  const [about, setAbout] = useState(() => {
+    try {
+      return sessionStorage.getItem('corprax.workflowDraft') ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

@@ -22,7 +22,8 @@ import { PricingSection } from './PricingSection';
 import { Reveal, ScrollLine, WordsIn, motion, useParallax } from './Motion';
 import { AiTestWriterDemo, SkillsMarquee } from './AiDemos';
 import { IntegrationsMarquee } from './IntegrationsMarquee';
-import { AgentWorkflowDemo, CompanyTreeDemo } from './MapPreview';
+import { AgentWorkflowDemo } from './MapPreview';
+import { DRAFT_KEY, WorkflowExplorer } from './WorkflowExplorer';
 import { WorkChatDemo } from './WorkDemo';
 
 // What Corprax does for a company beyond hiring: the Company Map and what runs on it (docs/company-model.md)
@@ -162,6 +163,15 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   const startWork = () => onJoin('Create a company account to try Corprax Work. It’s free while it’s in beta.');
   const startFree = () => onJoin('Create a company account to post your first job. It’s free.');
   const startMap = () => onJoin('Create a company account and describe your company. Corprax drafts your map from it.');
+  // The workflow demo's "Map my workflow": the visitor's version pre-fills "Tell us about your company" at sign-up
+  const applyWorkflow = (text: string) => {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, text.slice(0, 4000));
+    } catch {
+      /* private mode: sign-up just starts empty */
+    }
+    onJoin('Create a company account. Corprax maps your workflow from what you wrote, and tests it before anything runs.');
+  };
   const seePricing = () => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
   // Old #/pricing links open here at the plans
   useEffect(() => {
@@ -610,24 +620,18 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 
       {/* Corprax Work: the Company Map, after hiring and agents */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
-        <div className="grid gap-12 lg:grid-cols-2 items-center">
-        <Reveal className="max-w-2xl">
+        <Reveal className="max-w-3xl mx-auto text-center">
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Company Map</p>
           <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
-            One model of how <span className="ai-text">your company works</span>
+            See how work <span className="ai-text">flows through your company</span>
           </h2>
           <p className="mt-3 text-slate-600">
-            People, AI agents, workflows, systems and data in one place, kept apart by type. Every change is audited, can be undone, and is limited by
-            each person’s role.
+            Pick a workflow, watch a case move from team to team, and choose which steps an AI agent takes on. Then describe your own and Corprax maps it.
           </p>
-          <button onClick={startMap} className="group mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-slate-200 text-slate-900 text-sm font-medium">
-            Build your map free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-          </button>
         </Reveal>
-        <Reveal delay={0.15}>
-          <CompanyTreeDemo />
+        <Reveal delay={0.1} className="mt-10">
+          <WorkflowExplorer onApply={applyWorkflow} />
         </Reveal>
-        </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {OPERATE.map((f, i) => {
             const Icon = f.icon;
