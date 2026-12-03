@@ -437,6 +437,8 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   onAgentMade={(id) => setStudio({ id, justMade: true })}
                   broken={broken}
                   onConnect={() => setArea('integrations')}
+                  isAdmin={isAdmin}
+                  onTestAgent={(id) => (setSimAgent(id), setArea('simulations'))}
                   onAgentText={(text) => (setAgentPreset({ text, nonce: Date.now() }), setArea('agents'))}
                 />
               )}

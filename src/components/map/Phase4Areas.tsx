@@ -5,7 +5,8 @@ import { Check, Download, FileText, Loader2, Plug, Plus, Printer, RefreshCw, Sen
 import { MAP_ROLES, NODE_KINDS, newId, nodeById, type AgentProfile, type CompanyModel, type CompanyNode, type MapRole } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
 import { Checklist } from './Popup';
-import { checklist } from '../../lib/flowHealth';
+import { checklist, type CheckItem } from '../../lib/flowHealth';
+import { FixDialog } from './ChecklistFix';
 import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, deleteNodeOps, historyOf, updateNodeOp, type ChangeOp, type ChangeSet } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { CONNECTION_KINDS, logged, sealSecret, secretStorageReady, testConnection, type Connection, type ConnectionKind } from '../../lib/integrations';
@@ -53,6 +54,59 @@ const STATE_COLOUR: Record<Connection['status'], string> = {
   'not-supported': 'var(--map-c-not-configured)',
 };
 
+// Saving a connection and testing it for real, shared by Connections and the checklists' Fix pop-ups
+type ConnCtx = Pick<Base, 'model' | 'store' | 'canEdit' | 'commit'>;
+async function saveConnection({ model, store, canEdit, commit }: ConnCtx, c: Connection, isNew: boolean, linkAgent?: string) {
+  const saved = logged(c, store.actor.name, isNew ? 'Added' : 'Edited');
+  await store.putDoc('mapConnections', saved);
+  if (linkAgent && canEdit && !store.readOnly) {
+    const a = nodeById(model, linkAgent);
+    if (a?.agent && a.agent.connectionId !== c.id) await commit([updateNodeOp(model, a.id, { agent: { ...a.agent, connectionId: c.id } })], `Linked "${a.name}" to connection "${c.name}"`);
+  }
+  return saved;
+}
+async function testAndRecord({ model, store, canEdit, commit }: ConnCtx, c: Connection) {
+  const r = await testConnection(c);
+  const next = logged({ ...c, ...r }, store.actor.name, `Tested: ${r.status}${r.statusDetail ? `, ${r.statusDetail}` : ''}`);
+  await store.putDoc('mapConnections', next);
+  // An external agent's connection state on the map follows the real test
+  const agent = model.nodes.find((n) => n.kind === 'agent' && n.agent?.connectionId === c.id);
+  if (agent && canEdit && !store.readOnly) {
+    const state = r.status === 'connected' ? 'connected' : r.status === 'failed' ? 'failed' : 'disconnected';
+    if (agent.agent!.connection !== state) await commit([updateNodeOp(model, agent.id, { agent: { ...agent.agent!, connection: state } })], `Connection test for "${agent.name}": ${state}`).catch(() => {});
+  }
+  return next;
+}
+
+/**
+ * Connect one tool (or an outside agent) from a checklist's Fix: the Connections form, filled in for it (or its
+ * failing connection to correct), saved and tested for real. The checklist updates from the result.
+ */
+export function ConnectToolDialog({ model, store, canEdit, commit, nodeId, agentId, onClose }: ConnCtx & { nodeId?: string; agentId?: string; onClose: () => void }) {
+  const list = useCollection<Connection>(store, 'mapConnections');
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    secretStorageReady().then(setReady).catch(() => setReady(false));
+  }, []);
+  const target = nodeById(model, nodeId ?? agentId);
+  const agentConn = agentId ? nodeById(model, agentId)?.agent?.connectionId : undefined;
+  const existing = list.find((c) => (nodeId && c.nodeId === nodeId) || (agentConn && c.id === agentConn));
+  const initial: Connection = existing ?? { id: newId('conn'), name: target?.name ?? '', kind: agentId ? 'agent-endpoint' : 'rest-api', url: '', nodeId: nodeId ?? agentId, access: 'read-only', scopes: [], status: 'pending', statusDetail: 'Not tested yet.', schema: [], log: [], createdAt: new Date().toISOString() };
+  return (
+    <ConnectionForm
+      model={model}
+      initial={initial}
+      ready={ready}
+      onCancel={onClose}
+      onSave={async (c, linkAgent) => {
+        const saved = await saveConnection({ model, store, canEdit, commit }, c, !existing, linkAgent ?? agentId);
+        onClose();
+        await testAndRecord({ model, store, canEdit, commit }, saved);
+      }}
+    />
+  );
+}
+
 export function IntegrationsArea({ model, store, canEdit, commit }: Base) {
   const list = useCollection<Connection>(store, 'mapConnections').sort((a, b) => a.name.localeCompare(b.name));
   const [ready, setReady] = useState<boolean | null>(null);
@@ -64,15 +118,7 @@ export function IntegrationsArea({ model, store, canEdit, commit }: Base) {
 
   const recheck = async (c: Connection) => {
     setBusy(c.id);
-    const r = await testConnection(c);
-    const next = logged({ ...c, ...r }, store.actor.name, `Tested: ${r.status}${r.statusDetail ? `, ${r.statusDetail}` : ''}`);
-    await store.putDoc('mapConnections', next);
-    // An external agent's connection state on the map follows the real test
-    const agent = model.nodes.find((n) => n.kind === 'agent' && n.agent?.connectionId === c.id);
-    if (agent && canEdit && !store.readOnly) {
-      const state = r.status === 'connected' ? 'connected' : r.status === 'failed' ? 'failed' : 'disconnected';
-      if (agent.agent!.connection !== state) await commit([updateNodeOp(model, agent.id, { agent: { ...agent.agent!, connection: state } })], `Connection test for "${agent.name}": ${state}`).catch(() => {});
-    }
+    await testAndRecord({ model, store, canEdit, commit }, c);
     setBusy(null);
   };
 
@@ -181,13 +227,7 @@ export function IntegrationsArea({ model, store, canEdit, commit }: Base) {
           ready={!!ready}
           onCancel={() => setEditing(null)}
           onSave={async (c, linkAgent) => {
-            const isNew = !list.some((x) => x.id === c.id);
-            const saved = logged(c, store.actor.name, isNew ? 'Added' : 'Edited');
-            await store.putDoc('mapConnections', saved);
-            if (linkAgent && canEdit && !store.readOnly) {
-              const a = nodeById(model, linkAgent);
-              if (a?.agent && a.agent.connectionId !== c.id) await commit([updateNodeOp(model, a.id, { agent: { ...a.agent, connectionId: c.id } })], `Linked "${a.name}" to connection "${c.name}"`);
-            }
+            const saved = await saveConnection({ model, store, canEdit, commit }, c, !list.some((x) => x.id === c.id), linkAgent);
             setEditing(null);
             await recheck(saved);
           }}
@@ -376,6 +416,8 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
       edges: model.edges.filter((e) => !(e.kind === 'access' && e.source === existing.id && !scopes.some((sc) => sc.systemId === e.target))),
     };
   }, [model, existing, name, p]);
+  // The checklist item being fixed: changes to this agent go into the form (saved with it), others onto the map
+  const [fixing, setFixing] = useState<CheckItem | null>(null);
   // The automations it works in
   const inWorkflows = existing ? [...new Set(model.edges.filter((e) => e.kind === 'task' && e.source === existing.id).map((e) => nodeById(model, e.target)?.workflowId).filter(Boolean) as string[])].map((w) => nodeById(model, w)?.name).filter(Boolean) : [];
 
@@ -438,7 +480,7 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
       }
     >
       <div className={existing ? 'grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] items-start' : ''}>
-      {existing && <Checklist items={checklist(liveModel, existing.id, connections)} onConnect={onConnect} />}
+      {existing && <Checklist items={checklist(liveModel, existing.id, connections)} onFix={setFixing} />}
       <div className="min-w-0">
       {existing && inWorkflows.length > 0 && <p className="mb-3 text-[12px] text-slate-500">Works in: {inWorkflows.join(', ')}</p>}
       {justMade && existing && (
@@ -665,6 +707,13 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
       </div>
       </div>
       </div>
+      {fixing && (
+        <FixDialog
+          item={fixing}
+          ctx={{ model, store, canEdit, isAdmin, commit, onTest: (id) => (setFixing(null), onTest(id)), editAgent: (id, patch) => (existing && id === existing.id ? (setP((cur) => ({ ...cur, ...patch })), true) : false) }}
+          onClose={() => setFixing(null)}
+        />
+      )}
     </Modal>
   );
 }

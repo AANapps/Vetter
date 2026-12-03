@@ -14,7 +14,8 @@ import { ghostBtn, primaryBtn } from './EntityForms';
 import { Checklist, Popup, NotWorking } from './Popup';
 import { useCollection } from './SimulationsArea';
 import type { Connection } from '../../lib/integrations';
-import { checklist, toolsUsed } from '../../lib/flowHealth';
+import { checklist, toolsUsed, type CheckItem } from '../../lib/flowHealth';
+import { FixDialog } from './ChecklistFix';
 import { nodeById } from '../../lib/companyModel';
 import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
 
@@ -38,6 +39,9 @@ interface Props {
   // Workflows and agents that can't work (a tool they use isn't connected), with the missing tools; and where to connect
   broken: Map<string, string[]>;
   onConnect: () => void;
+  isAdmin: boolean;
+  // Open an agent's tests (Simulations)
+  onTestAgent: (id: string) => void;
 }
 
 // What the AI is asked: a new workflow on the map, in the shape the lane view reads
@@ -56,7 +60,7 @@ const brief = (text: string, hasMap: boolean) =>
     .filter(Boolean)
     .join(' ');
 
-export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen, onAgentMade, broken, onConnect }: Props) {
+export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen, onAgentMade, broken, onConnect, isAdmin, onTestAgent }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -76,15 +80,8 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
     }
   };
   const track = (flow: Flow, who: Record<string, Who>, schedule: Schedule) => setUnsaved({ flow, who, schedule });
-  // A step with nobody doing it, given to someone from the checklist (saved straight away, on the map)
-  const people = useMemo(() => model.nodes.filter((n) => n.kind === 'employee' || n.kind === 'role' || n.kind === 'team').map((n) => ({ id: n.id, name: n.name })), [model]);
-  const assign = async (stepId: string, personId: string) => {
-    try {
-      await commit([addEdgeOp(createEdge({ source: personId, target: stepId, kind: 'task', label: 'does' }, store.actor))], `${nodeById(model, personId)?.name ?? 'Someone'} does "${nodeById(model, stepId)?.name ?? 'a step'}"`);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
+  // The checklist item being fixed, in its small pop-up
+  const [fixing, setFixing] = useState<CheckItem | null>(null);
   const canApply = canEdit && !demo;
   // The automation open in the pop-up: the new draft, or one of the company's own
   const [openId, setOpenId] = useState<string | null>(null);
@@ -349,7 +346,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           }
         >
           <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
-            <Checklist items={checklist(withUnsaved(model, opened.id), opened.id, connections)} onConnect={() => (setOpenId(null), onConnect())} people={canApply ? people : undefined} onAssign={(st, p) => void assign(st, p)} />
+            <Checklist items={checklist(withUnsaved(model, opened.id), opened.id, connections)} onFix={setFixing} />
             <div className="min-w-0">
               <AutomationFacts model={model} flowId={opened.id} missing={broken.get(opened.id)} />
               <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" onChange={track} />
@@ -357,6 +354,8 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           </div>
         </Popup>
       )}
+
+      {fixing && <FixDialog item={fixing} ctx={{ model, store, canEdit: canApply, isAdmin, commit, onTest: (id) => (setFixing(null), setOpenId(null), onTestAgent(id)) }} onClose={() => setFixing(null)} />}
 
       <ExampleStrip tab="automations" onOpen={(tab, focusId) => setExamples({ tab, focusId })} />
 

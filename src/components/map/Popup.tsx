@@ -46,7 +46,7 @@ export function AlertDot({ size = 16, title }: { size?: number; title: string })
 }
 
 // An automation's or agent's checklist: every tool with its connection, then its set-up; problems first
-export function Checklist({ items, onConnect, people, onAssign }: { items: { key: string; label: string; state: 'ok' | 'problem' | 'warning'; detail: string; tool?: string; stepId?: string }[]; onConnect?: () => void; people?: { id: string; name: string }[]; onAssign?: (stepId: string, personId: string) => void }) {
+export function Checklist<T extends { key: string; label: string; state: 'ok' | 'problem' | 'warning'; detail: string; fix?: unknown }>({ items, onFix }: { items: T[]; onFix?: (item: T) => void }) {
   if (!items.length) return null;
   const problems = items.filter((i) => i.state === 'problem').length;
   const warnings = items.filter((i) => i.state === 'warning').length;
@@ -76,25 +76,10 @@ export function Checklist({ items, onConnect, people, onAssign }: { items: { key
             <span className="min-w-0 flex-1">
               <span className="block font-medium text-slate-900 break-words">{i.label}</span>
               <span className={`block text-[11.5px] leading-snug break-words ${i.state === 'problem' ? 'text-rose-700' : 'text-slate-500'}`}>{i.detail}</span>
-              {i.stepId && onAssign && people && people.length > 0 && (
-                <select
-                  aria-label={`Who does ${i.label}`}
-                  defaultValue=""
-                  onChange={(e) => e.target.value && onAssign(i.stepId!, e.target.value)}
-                  className="mt-1 w-full h-7 rounded-md border border-slate-200 bg-white px-1.5 text-[11.5px] text-slate-800"
-                >
-                  <option value="">Who does it?</option>
-                  {people.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              )}
             </span>
-            {i.state === 'problem' && i.tool && onConnect && (
-              <button onClick={onConnect} className="shrink-0 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-slate-400">
-                Connect
+            {i.state !== 'ok' && i.fix != null && onFix && (
+              <button onClick={() => onFix(i)} className="shrink-0 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-slate-400">
+                Fix
               </button>
             )}
           </li>
