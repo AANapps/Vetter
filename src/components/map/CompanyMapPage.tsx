@@ -28,6 +28,7 @@ import {
 import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
 import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
 import { SimulationsArea, useCollection } from './SimulationsArea';
+import { NotWorking } from './Popup';
 import { brokenItems, connectedTools } from '../../lib/flowHealth';
 import type { Connection } from '../../lib/integrations';
 import { AgentStudio, ForecastingArea, IntegrationsArea, IntelligenceArea, ReportsArea } from './Phase4Areas';
@@ -446,6 +447,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   canEdit={canEdit && !showDemo}
                   onNew={() => setNewWorkflow(true)}
                   onSimulate={() => setArea('simulations')}
+                  broken={broken}
                   onAutomate={(name) => {
                     setPreset({ text: `How can we automate or improve "${name}"?`, nonce: Date.now() });
                     setArea('map');
@@ -776,7 +778,7 @@ function DepartmentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap:
   );
 }
 
-function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate, onAutomate }: { model: CompanyModel; showOnMap: ShowOnMap; canEdit: boolean; onNew: () => void; onSimulate: () => void; onAutomate: (name: string) => void }) {
+function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate, onAutomate, broken }: { model: CompanyModel; showOnMap: ShowOnMap; canEdit: boolean; onNew: () => void; onSimulate: () => void; onAutomate: (name: string) => void; broken: Map<string, string[]> }) {
   const flows = model.nodes.filter((n) => n.kind === 'workflow');
   return (
     <>
@@ -801,7 +803,10 @@ function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate, onAutomat
           return (
             <tr key={w.id}>
               <td className={td}>
-                <div className="text-slate-900 font-medium">{w.name}</div>
+                <div className="flex flex-wrap items-center gap-1.5 text-slate-900 font-medium">
+                  {w.name}
+                  {broken.has(w.id) && <NotWorking names={broken.get(w.id)!} />}
+                </div>
                 <div className="text-[11.5px] text-slate-500">{w.description}</div>
               </td>
               <td className={td}>{nodeById(model, w.ownerId)?.name ?? '—'}</td>

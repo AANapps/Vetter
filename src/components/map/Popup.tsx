@@ -30,14 +30,17 @@ export function Popup({ title, sub, onClose, children, footer, width = 'max-w-5x
   );
 }
 
-// The red mark on anything that can't work yet, with what's missing
-export function NotWorking({ names, short }: { names: string[]; short?: boolean }) {
+// The mark on anything that can't work: a red circle with a white "!", saying what isn't connected on hover
+export function NotWorking({ names, size = 16 }: { names: string[]; size?: number; short?: boolean }) {
   if (!names.length) return null;
-  const text = `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3}` : ''} not connected`;
+  const why = `${names.join(', ')} ${names.length === 1 ? 'isn’t' : 'aren’t'} connected, so this can’t run. Connect ${names.length === 1 ? 'it' : 'them'} in Connections.`;
+  return <AlertDot size={size} title={why} />;
+}
+
+export function AlertDot({ size = 16, title }: { size?: number; title: string }) {
   return (
-    <span title={`Not working: ${names.join(', ')} ${names.length === 1 ? 'isn’t' : 'aren’t'} connected. Connect ${names.length === 1 ? 'it' : 'them'} in Connections.`} className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700 ring-1 ring-rose-200">
-      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-      {short ? 'Not working' : `Not working · ${text}`}
+    <span role="img" aria-label={title} title={title} className="inline-grid shrink-0 place-items-center rounded-full bg-rose-600 font-bold leading-none text-white" style={{ width: size, height: size, fontSize: Math.round(size * 0.7) }}>
+      !
     </span>
   );
 }

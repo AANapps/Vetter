@@ -282,7 +282,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
         <Popup
           title={opened.title}
           sub={opened.blurb}
-          badge={(broken.get(opened.id) ?? []).length > 0 ? <NotWorking names={broken.get(opened.id)!} /> : <span className="rounded px-1.5 py-px text-[10.5px] font-medium bg-emerald-50 text-emerald-700">Every tool connected</span>}
+          badge={(broken.get(opened.id) ?? []).length > 0 ? <NotWorking names={broken.get(opened.id)!} size={18} /> : undefined}
           onClose={() => (setOpenId(null), setDeleting(null))}
           footer={
             <>
@@ -381,7 +381,7 @@ function AutomationFacts({ model, flowId, missing = [] }: { model: CompanyModel;
       <Fact label="Tools">
         {tools.length
           ? tools.map((t, i) => (
-              <span key={t.id}>
+              <span key={t.name}>
                 {i > 0 && ', '}
                 <span className={missing.includes(t.name) ? 'text-rose-700 font-medium' : ''} title={missing.includes(t.name) ? 'Not connected' : 'Connected'}>
                   {t.name}

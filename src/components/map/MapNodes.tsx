@@ -4,6 +4,7 @@ import React, { createContext, memo, useContext } from 'react';
 import { BaseEdge, Handle, Position, getSmoothStepPath, type EdgeProps, type NodeProps } from '@xyflow/react';
 import { CONNECTION_LABELS, NODE_KINDS, VERIFICATION_LABELS, type CompanyNode } from '../../lib/companyModel';
 import type { Direction } from '../../lib/companyMapLayout';
+import { AlertDot } from './Popup';
 import { CLASS_COLOURS, CONNECTION_COLOURS, KIND_ICONS, STATUS_COLOURS, VERIFICATION_COLOURS, initials, tint } from './mapTheme';
 
 export interface EntityNodeData extends Record<string, unknown> {
@@ -41,8 +42,8 @@ const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => {
   return (
   <div className="absolute -top-2 right-2 flex gap-1 pointer-events-none">
     {missing && (
-      <span className="pointer-events-auto inline-flex items-center gap-1 px-1 rounded-sm font-mono text-[9px] uppercase tracking-wide border border-rose-300 bg-rose-50 text-rose-700" title={`Not working: ${missing.join(', ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} connected`}>
-        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Not working
+      <span className="pointer-events-auto">
+        <AlertDot size={15} title={`${missing.join(', ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} connected, so this can’t run`} />
       </span>
     )}
     {n.status !== 'active' && (
