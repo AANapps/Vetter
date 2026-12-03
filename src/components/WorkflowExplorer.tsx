@@ -3,13 +3,14 @@ import { useInView, useReducedMotion } from 'motion/react';
 import { ArrowRight, ArrowUp, Bot, Check, MessageSquareText, RotateCcw, Sparkles, Undo2, User, UserCheck, Zap } from 'lucide-react';
 import { Change, Reply, When, interpret, whenText } from '../lib/workflowTalk';
 
-// The public Work page's big, hands-on workflow demo: pick a small, medium or large example workflow, watch a case
-// flow through it lane by lane, click any step to give it to a person, an AI agent with a person approving, or an AI
-// agent, then describe your own version and take it into sign-up (it pre-fills "Tell us about your company").
-// Everything here is made up and labelled Example; the numbers are rough illustrations, not promises.
+// A big, hands-on workflow view: pick a workflow (small to large), watch a case flow through it lane by lane, change
+// who does each step by saying it or by clicking, then take the result further. Used on the public Work page with
+// made-up examples (onApply pre-fills sign-up) and in the app's Company Map Flows view with the company's own (or
+// the demo company's) workflows, read from the model by src/lib/workflowLanes.ts (onApply sends it to the map's
+// prompt bar). The numbers are rough illustrations, not promises.
 
-type Who = 'trigger' | 'person' | 'approve' | 'agent';
-interface Step {
+export type Who = 'trigger' | 'person' | 'approve' | 'agent';
+export interface Step {
   id: string;
   name: string;
   lane: number;
@@ -21,14 +22,19 @@ interface Step {
   // What Corprax would suggest; absent = must stay with a person (physical work, judgement)
   suggest?: Who;
   next?: string[];
+  // Labels on the way out, by the next step's id ("Yes", "Approved")
+  labels?: Record<string, string>;
+  // A second (third…) row in the same lane, when two steps of one team sit in the same column
+  row?: number;
 }
-interface Flow {
+export interface Flow {
   id: string;
   size: string;
   title: string;
   blurb: string;
   lanes: string[];
-  perMonth: number;
+  // Cases a month, when known: shows hours back a month
+  perMonth?: number;
   steps: Step[];
 }
 
@@ -108,13 +114,20 @@ const LANE = 104;
 const NW = 140;
 const NH = 62;
 const TRAVEL = 0.5;
+// Where each lane starts and how tall it is (a lane grows a row for each pair of its steps sharing a column)
+const geometry = (flow: Flow) => {
+  const rows = flow.lanes.map((_, i) => Math.max(1, ...flow.steps.filter((s) => s.lane === i).map((s) => (s.row ?? 0) + 1)));
+  const tops = rows.map((_, i) => 26 + rows.slice(0, i).reduce((a, b) => a + b, 0) * LANE);
+  return { rows, tops, height: 26 + rows.reduce((a, b) => a + b, 0) * LANE + 14 };
+};
+type Geo = ReturnType<typeof geometry>;
 const cx = (s: Step) => GUTTER + 20 + s.col * COL + NW / 2;
-const cy = (s: Step) => 26 + s.lane * LANE + LANE / 2;
+const cy = (s: Step, g: Geo) => g.tops[s.lane] + (s.row ?? 0) * LANE + LANE / 2;
 
 type Pt = [number, number];
-const edge = (a: Step, b: Step): [Pt, Pt, Pt, Pt] => {
-  const p0: Pt = [cx(a) + NW / 2, cy(a)];
-  const p3: Pt = [cx(b) - NW / 2, cy(b)];
+const edge = (a: Step, b: Step, g: Geo): [Pt, Pt, Pt, Pt] => {
+  const p0: Pt = [cx(a) + NW / 2, cy(a, g)];
+  const p3: Pt = [cx(b) - NW / 2, cy(b, g)];
   const dx = Math.max(30, (p3[0] - p0[0]) / 2);
   return [p0, [p0[0] + dx, p0[1]], [p3[0] - dx, p3[1]], p3];
 };
@@ -139,10 +152,10 @@ const schedule = (steps: Step[], who: Record<string, Who>) => {
 
 // The demo as text for sign-up, so the map starts from it
 const describe = (flow: Flow, who: Record<string, Who>, start: string) => {
-  const lines = flow.steps.map((s, i) => {
-    if (i === 0) return `- Starts: ${start} (${s.tool})`;
+  const lines = flow.steps.map((s) => {
+    if (s.who === 'trigger') return `- Starts: ${start}${s.tool && s.tool !== 'Trigger' ? ` (${s.tool})` : ''}`;
     const by = who[s.id] === 'trigger' ? 'starts it' : who[s.id] === 'person' ? `${flow.lanes[s.lane]} does it` : who[s.id] === 'approve' ? `AI agent, ${flow.lanes[s.lane]} approves` : 'AI agent';
-    return `- ${s.name} (${s.tool}): ${by}`;
+    return `- ${s.name}${s.tool ? ` (${s.tool})` : ''}: ${by}`;
   });
   return `Our ${flow.title.toLowerCase()} workflow, across ${flow.lanes.join(', ')}:\n${lines.join('\n')}\n\nWhat's different for us: `;
 };
@@ -151,7 +164,7 @@ const describe = (flow: Flow, who: Record<string, Who>, start: string) => {
 const WHEN_LABEL = (w: When, days: number, event: string, time = '9:00') => (w === 'event' ? event : whenText(w, days, time).replace(/^e/, 'E'));
 
 // Ideas under the talk bar, for each example
-const IDEAS: Record<string, string[]> = {
+const IDEAS: Record<string, string[] | undefined> = {
   small: ['Let AI handle refunds, I approve them', 'Automate the replies to customers', 'Run it every morning at 8'],
   medium: ['Every 3 days, chase payment. I approve first', 'Automate invoices and the welcome email', 'Let AI take over'],
   large: ['Automate everything you can', 'Fraud checks: AI flags, I approve', 'Run it every day at 7am'],
@@ -159,9 +172,44 @@ const IDEAS: Record<string, string[]> = {
 
 export const DRAFT_KEY = 'corprax.workflowDraft';
 
-export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = ({ onApply }) => {
-  const [flowId, setFlowId] = useState('medium');
-  const flow = FLOWS.find((f) => f.id === flowId)!;
+// Ideas for a workflow without its own: automate its first step that suits an agent, everything, a schedule
+const ideasFor = (flow: Flow) =>
+  IDEAS[flow.id] ?? [
+    ...flow.steps.filter((s) => s.suggest === 'agent').slice(0, 1).map((s) => `Automate “${s.name.toLowerCase()}”`),
+    'Automate everything you can',
+    'Run it every day at 9am',
+  ];
+
+interface Props {
+  // Taking the result further; without it, the "Now make it yours" part is left out
+  onApply?: (text: string) => void;
+  // The workflows to show; the public examples when left out
+  flows?: Flow[];
+  initialFlowId?: string;
+  applyLabel?: string;
+  applyHint?: string;
+  // The tag in the corner: "Example", "Demo data", or none
+  tag?: string;
+  resetLabel?: string;
+  // In the app, the view fills its pane: no card shadow, no rounded edge
+  bare?: boolean;
+  // Told which workflow is showing, as it changes
+  onFlowChange?: (flow: Flow) => void;
+}
+
+export const WorkflowExplorer: React.FC<Props> = ({
+  onApply,
+  flows = FLOWS,
+  initialFlowId,
+  applyLabel = 'Map my workflow free',
+  applyHint = 'Edit the steps, teams and tools to match how you work. Corprax maps your version and tests it before anything runs.',
+  tag = 'Example',
+  resetLabel = 'All by hand',
+  bare = false,
+  onFlowChange,
+}) => {
+  const [flowId, setFlowId] = useState(initialFlowId ?? (flows === FLOWS ? 'medium' : flows[0]?.id));
+  const flow = flows.find((f) => f.id === flowId) ?? flows[0];
   const current = useMemo(() => Object.fromEntries(flow.steps.map((s) => [s.id, s.who])), [flow]);
   const suggested = useMemo(() => Object.fromEntries(flow.steps.map((s) => [s.id, s.suggest ?? s.who])), [flow]);
   const [who, setWho] = useState<Record<string, Who>>(current);
@@ -181,11 +229,11 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
     if (!text.trim()) return;
     setSaid(text.trim());
     setInput('');
-    setReply(interpret(text, FLOWS, { flowId, who, when, days, time }));
+    setReply(interpret(text, flows, { flowId: flow.id, who, when, days, time }));
   };
   const apply = (c: Change) => {
-    setUndo({ flowId, who, when, days, time, lines: [] });
-    if (c.flowId !== flowId) setEdited(false);
+    setUndo({ flowId: flow.id, who, when, days, time, lines: [] });
+    if (c.flowId !== flow.id) setEdited(false);
     setFlowId(c.flowId);
     setWho(c.who);
     setWhen(c.when);
@@ -208,6 +256,11 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
   useEffect(() => {
     if (!edited) setDraft(describe(flow, who, startLabel));
   }, [flow, who, edited, startLabel]);
+
+  useEffect(() => {
+    onFlowChange?.(flow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flow]);
 
   const byId = useMemo(() => Object.fromEntries(flow.steps.map((s) => [s.id, s])), [flow]);
   const { at, total } = useMemo(() => schedule(flow.steps, who), [flow, who]);
@@ -244,7 +297,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
     const mins = (w: Record<string, Who>) => work.reduce((n, s) => n + s.minutes * HANDS_ON[w[s.id]], 0);
     const before = mins(current);
     const now = mins(who);
-    const saved = ((before - now) * flow.perMonth) / 60;
+    const saved = flow.perMonth ? ((before - now) * flow.perMonth) / 60 : 0;
     return {
       now: Math.round(now),
       before: Math.round(before),
@@ -252,24 +305,26 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
       steps: work.length,
       approvals: work.filter((s) => who[s.id] === 'approve').length,
       hours: Math.round(saved),
+      share: before ? Math.round(((before - now) / before) * 100) : 0,
     };
   }, [flow, who, current]);
 
   const cols = Math.max(...flow.steps.map((s) => s.col)) + 1;
   const width = GUTTER + 40 + cols * COL - (COL - NW);
-  const height = 26 + flow.lanes.length * LANE + 14;
+  const geo = useMemo(() => geometry(flow), [flow]);
+  const height = geo.height;
   const step = picked ? byId[picked] : null;
 
   return (
-    <div ref={box} className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden text-left">
+    <div ref={box} className={`bg-white overflow-hidden text-left ${bare ? '' : 'rounded-2xl border border-slate-200 shadow-sm'}`}>
       {/* Versions */}
       <div className="flex flex-wrap items-center gap-3 justify-between px-4 sm:px-5 py-3 border-b border-slate-100">
-        <div role="tablist" aria-label="Example workflow size" className="inline-flex rounded-xl bg-slate-100 p-1">
-          {FLOWS.map((f) => (
+        <div role="tablist" aria-label="Workflows, small to large" className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1">
+          {flows.map((f) => (
             <button
               key={f.id}
               role="tab"
-              aria-selected={f.id === flowId}
+              aria-selected={f.id === flow.id}
               onClick={() => {
                 // Everything for the new workflow at once, so no render mixes one workflow's steps with another's choices
                 setFlowId(f.id);
@@ -280,7 +335,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
                 setReply(null);
                 setSaid('');
               }}
-              className={`px-3 sm:px-4 py-1.5 rounded-lg text-left transition-colors ${f.id === flowId ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
+              className={`shrink-0 px-3 sm:px-4 py-1.5 rounded-lg text-left transition-colors ${f.id === flow.id ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
             >
               <span className="block text-[13px] font-semibold leading-tight">{f.size}</span>
               <span className="block text-[11px] leading-tight text-slate-500">{f.title}</span>
@@ -289,12 +344,12 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => setWho(current)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300">
-            <RotateCcw className="w-3.5 h-3.5" /> All by hand
+            <RotateCcw className="w-3.5 h-3.5" /> {resetLabel}
           </button>
           <button onClick={() => setWho(suggested)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
             <Sparkles className="w-3.5 h-3.5" /> Suggested automation
           </button>
-          <span className="hidden sm:inline text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400 ml-1">Example</span>
+          {tag && <span className="hidden sm:inline text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400 ml-1">{tag}</span>}
         </div>
       </div>
 
@@ -323,7 +378,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             {reply?.kind === 'help' && <p className="w-full text-xs text-slate-600">{reply.text}</p>}
             <span className="text-[11px] text-slate-400">Try:</span>
-            {IDEAS[flowId].map((i) => (
+            {ideasFor(flow).map((i) => (
               <button key={i} onClick={() => ask(i)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 hover:border-slate-300 hover:text-slate-900">
                 {i}
               </button>
@@ -395,11 +450,11 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
       <div className="overflow-x-auto" style={{ backgroundImage: 'radial-gradient(rgb(148 163 184 / 0.22) 1px, transparent 1px)', backgroundSize: '18px 18px' }}>
         <svg width="100%" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width, minWidth: width * 0.75 }} className="block mx-auto h-auto" role="img" aria-label={`Example ${flow.title} workflow: ${flow.steps.length} steps across ${flow.lanes.join(', ')}`}>
           {flow.lanes.map((l, i) => (
-            <g key={l}>
-              <rect x={8} y={26 + i * LANE + 6} width={width - 16} height={LANE - 12} rx={12} fill={i % 2 ? 'rgb(248 250 252 / 0.8)' : 'rgb(241 245 249 / 0.6)'} />
-              <text x={24} y={26 + i * LANE + LANE / 2 + 4} fontSize={12} fontWeight={600} fill="#475569">
-                {l}
-              </text>
+            <g key={`${i}-${l}`}>
+              <rect x={8} y={geo.tops[i] + 6} width={width - 16} height={geo.rows[i] * LANE - 12} rx={12} fill={i % 2 ? 'rgb(248 250 252 / 0.8)' : 'rgb(241 245 249 / 0.6)'} />
+              <foreignObject x={18} y={geo.tops[i] + 6} width={GUTTER - 10} height={geo.rows[i] * LANE - 12}>
+                <div className="h-full flex items-center text-[12px] font-semibold leading-tight text-slate-600">{l}</div>
+              </foreignObject>
             </g>
           ))}
           <style>{`@keyframes wf-flow { to { stroke-dashoffset: -24; } } .wf-flow { animation: wf-flow 1.1s linear infinite; }`}</style>
@@ -411,7 +466,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
           {flow.steps.flatMap((a) =>
             (a.next ?? []).map((n) => {
               const b = byId[n];
-              const pts = edge(a, b);
+              const pts = edge(a, b, geo);
               const [p0, p1, p2, p3] = pts;
               const from = at[a.id].end;
               const k = (t - from) / TRAVEL;
@@ -440,6 +495,21 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
                     className={reduce ? undefined : 'wf-flow'}
                   />
                   {dot && <circle cx={dot[0]} cy={dot[1]} r={4.5} fill="#334155" />}
+                  {a.labels?.[n] && (() => {
+                    // On a short hop the label sits above the line instead of on it
+                    const short = p3[0] - p0[0] < 70 && Math.abs(p3[1] - p0[1]) < 10;
+                    const [mx, my0] = bez(pts, 0.5);
+                    const my = short ? my0 - 20 : my0;
+                    const w = a.labels![n].length * 6 + 12;
+                    return (
+                      <g>
+                        <rect x={mx - w / 2} y={my - 9} width={w} height={18} rx={9} fill="white" stroke="#e2e8f0" />
+                        <text x={mx} y={my + 4} textAnchor="middle" fontSize={10.5} fill="#475569">
+                          {a.labels![n]}
+                        </text>
+                      </g>
+                    );
+                  })()}
                 </g>
               );
             })
@@ -454,7 +524,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
             const state = t < start ? 'wait' : t < end ? 'run' : 'done';
             const sel = picked === s.id;
             const x = cx(s) - NW / 2;
-            const y = cy(s) - NH / 2;
+            const y = cy(s, geo) - NH / 2;
             const canClick = true;
             const isTrigger = s.who === 'trigger';
             return (
@@ -572,19 +642,30 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
             <p className="text-[11px] text-slate-400">{stats.approvals} with approval</p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-500">Hours back a month</p>
-            <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">{stats.hours}</p>
-            <p className="text-[11px] text-slate-400">at {flow.perMonth.toLocaleString()} cases</p>
+            {flow.perMonth ? (
+              <>
+                <p className="text-[11px] text-slate-500">Hours back a month</p>
+                <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">{stats.hours}</p>
+                <p className="text-[11px] text-slate-400">at {flow.perMonth.toLocaleString()} cases</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[11px] text-slate-500">Hands-on time saved</p>
+                <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">{stats.share}%</p>
+                <p className="text-[11px] text-slate-400">rough estimate</p>
+              </>
+            )}
           </div>
         </div>
       </div>
 
       {/* Take it to your own workflow */}
+      {onApply && (
       <div className="border-t border-slate-100 bg-slate-50/70 px-4 sm:px-5 py-5">
         <label htmlFor="wf-draft" className="block text-sm font-semibold text-slate-900">
           Now make it yours
         </label>
-        <p className="mt-0.5 text-xs text-slate-500">Edit the steps, teams and tools to match how you work. Corprax maps your version and tests it before anything runs.</p>
+        <p className="mt-0.5 text-xs text-slate-500">{applyHint}</p>
         <textarea
           id="wf-draft"
           rows={5}
@@ -597,7 +678,7 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
         />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button onClick={() => onApply(draft)} className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900 text-white text-sm font-medium hover:bg-slate-800">
-            Map my workflow free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            {applyLabel} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
           {edited && (
             <button
@@ -610,9 +691,10 @@ export const WorkflowExplorer: React.FC<{ onApply: (text: string) => void }> = (
               Reset to the example
             </button>
           )}
-          <span className="text-[11px] text-slate-400">Example numbers, for illustration. Nothing runs until you approve it.</span>
+          <span className="text-[11px] text-slate-400">Rough numbers, for illustration. Nothing runs until you approve it.</span>
         </div>
       </div>
+      )}
     </div>
   );
 };

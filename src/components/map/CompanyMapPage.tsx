@@ -40,6 +40,8 @@ import { MapCanvas, type ActivityEntry, type MapEditing, type MapIntent } from '
 import { CLASS_COLOURS, CONNECTION_COLOURS, STATUS_COLOURS, VERIFICATION_COLOURS } from './mapTheme';
 import type { AppTab } from '../Navigation';
 import { PromptBar } from './PromptBar';
+import { WorkflowExplorer } from '../WorkflowExplorer';
+import { flowsFromModel } from '../../lib/workflowLanes';
 import { ActionBuilder } from './ActionBuilder';
 import { ToolsPanel } from './ToolsPanel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
@@ -133,6 +135,8 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
     }
   });
   const [intent, setIntent] = useState<MapIntent | undefined>();
+  // The map opens on Flows: one workflow at a time, big, in team lanes; Full map is the whole graph
+  const [mapView, setMapView] = useState<'flows' | 'full'>('flows');
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [onboarding, setOnboarding] = useState<null | 'Departments' | 'Documents'>(null);
   const [newWorkflow, setNewWorkflow] = useState(false);
@@ -154,6 +158,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
     asked.current = ask.nonce;
     setShowDemo(false);
     setArea('map');
+    setMapView('full');
     setPreset({ text: ask.text, nonce: Date.now(), send: true });
   }, [ask, state.loading]);
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
@@ -176,6 +181,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
   const showOnMap = (i: Omit<MapIntent, 'nonce'>) => {
     setIntent({ ...i, nonce: Date.now() });
     setArea('map');
+    setMapView('full');
   };
 
   const canEdit = !store.readOnly && EDITING_ROLES.includes(state.role);
@@ -312,18 +318,73 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
           />
         ) : area === 'map' ? (
           <div className="relative flex-1 min-h-0 flex flex-col">
-            <MapCanvas key={showDemo ? 'demo' : 'own'} model={model} intent={intent} log={log} activity={activity} editing={editing} />
-            {!showDemo && (
-              <PromptBar
+            <div className="shrink-0 h-10 px-3 flex items-center gap-3 border-b border-slate-200 bg-white">
+              <div role="radiogroup" aria-label="Map view" className="inline-flex p-0.5 rounded-md bg-slate-100 border border-slate-200 text-[12px]">
+                {(
+                  [
+                    ['flows', 'Flows'],
+                    ['full', 'Full map'],
+                  ] as const
+                ).map(([v, l]) => (
+                  <button key={v} role="radio" aria-checked={mapView === v} onClick={() => setMapView(v)} className={`h-6 px-3 rounded ${mapView === v ? 'bg-white shadow-sm text-slate-900 font-medium' : 'text-slate-500 hover:text-slate-800'}`}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <span className="flex-1 min-w-0 text-[11.5px] text-slate-500 truncate">
+                {mapView === 'flows' ? 'One workflow at a time, team by team. Say what to change, or click a step.' : 'Everything: people, agents, systems and data, and how they connect.'}
+              </span>
+              {/* Your map or the demo company, also here so it's there with the side menu folded away */}
+              {source.kind !== 'demo' && (
+                <div role="radiogroup" aria-label="Which company" className="shrink-0 inline-flex p-0.5 rounded-md bg-slate-100 border border-slate-200 text-[12px]">
+                  {[
+                    { demo: false, label: source.kind === 'company' ? 'Your company' : 'My company' },
+                    { demo: true, label: 'Demo company' },
+                  ].map((o) => (
+                    <button key={o.label} role="radio" aria-checked={showDemo === o.demo} onClick={() => setShowDemo(o.demo)} className={`h-6 px-3 rounded ${showDemo === o.demo ? (o.demo ? 'bg-amber-50 text-amber-800 shadow-sm font-medium' : 'bg-white shadow-sm text-slate-900 font-medium') : 'text-slate-500 hover:text-slate-800'}`}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {mapView === 'flows' ? (
+              <FlowsView
+                key={`${showDemo ? 'demo' : 'own'}-${model.version}`}
                 model={model}
-                store={store}
-                canEdit={canEdit}
-                companyName={companyName}
-                commit={(ops, summary) => commit(ops, summary)}
-                onAddAction={() => setAction({})}
-                showOnMap={showOnMap}
-                preset={preset}
+                onFullMap={() => setMapView('full')}
+                onApply={
+                  source.kind === 'demo' || (!showDemo && !canEdit)
+                    ? undefined
+                    : (text, title) => {
+                        // To the map's assistant on the company's own map: it proposes the change, Looks right or Undo
+                        setShowDemo(false);
+                        setMapView('full');
+                        setPreset({
+                          text: showDemo ? `Add a workflow like this demo one to our map, changed to fit us:\n${text}` : `Update our "${title}" workflow to work like this:\n${text}`,
+                          nonce: Date.now(),
+                          send: true,
+                        });
+                      }
+                }
+                demo={showDemo}
               />
+            ) : (
+              <div className="relative flex-1 min-h-0 flex flex-col">
+                <MapCanvas key={showDemo ? 'demo' : 'own'} model={model} intent={intent} log={log} activity={activity} editing={editing} />
+                {!showDemo && (
+                  <PromptBar
+                    model={model}
+                    store={store}
+                    canEdit={canEdit}
+                    companyName={companyName}
+                    commit={(ops, summary) => commit(ops, summary)}
+                    onAddAction={() => setAction({})}
+                    showOnMap={showOnMap}
+                    preset={preset}
+                  />
+                )}
+              </div>
             )}
           </div>
         ) : (
@@ -448,6 +509,43 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
 
 // Prompt-first: the company says what it does, its teams, tools and processes in its own words (prefilled from
 // sign-up) and Corprax drafts the map in one go. Step-by-step and documents remain for those who prefer them
+// The Flows view: the company's (or the demo's) workflows, small to large, each drawn big in team lanes
+function FlowsView({ model, demo, onApply, onFullMap }: { model: CompanyModel; demo: boolean; onApply?: (text: string, title: string) => void; onFullMap: () => void }) {
+  const flows = useMemo(() => flowsFromModel(model), [model]);
+  const [title, setTitle] = useState(flows[0]?.title ?? '');
+  if (!flows.length)
+    return (
+      <div className="flex-1 grid place-items-center p-8 text-center">
+        <div className="max-w-sm">
+          <p className="text-[14px] font-medium text-slate-900">No workflows with steps yet</p>
+          <p className="mt-1 text-[12.5px] text-slate-500">Describe one in the bar on the full map, e.g. “When a refund is asked for, support checks it and finance approves over £250.”</p>
+          <button className={`${ghostBtn} mt-4`} onClick={onFullMap}>
+            Open the full map
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-5">
+        <WorkflowExplorer
+          flows={flows}
+          tag={demo ? 'Demo data' : ''}
+          resetLabel="As mapped"
+          applyLabel={demo ? 'Use it on my map' : 'Update my map'}
+          applyHint={
+            demo
+              ? 'Change the steps, teams and tools to how you work. Corprax adds it to your map and shows you the change first.'
+              : 'Change anything here in your own words. Corprax updates the workflow on your map and shows you the change first.'
+          }
+          onApply={onApply && ((text) => onApply(text, title))}
+          onFlowChange={(f) => setTitle(f.title)}
+        />
+      </div>
+    </div>
+  );
+}
+
 function EmptyMap({ canEdit, companyName, about, onBuild, onSteps, onUpload, onDemo }: { canEdit: boolean; companyName: string; about?: string; onBuild: (text: string) => Promise<string | null>; onSteps: () => void; onUpload: () => void; onDemo: () => void }) {
   const [text, setText] = useState(about ?? '');
   const [busy, setBusy] = useState(false);

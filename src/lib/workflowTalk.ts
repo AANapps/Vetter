@@ -12,6 +12,7 @@ export type When = 'event' | 'daily' | 'weekly' | 'every';
 interface TalkStep {
   id: string;
   name: string;
+  tool?: string;
   who: Who;
   suggest?: Who;
 }
@@ -93,7 +94,15 @@ const label = (w: Who) => (w === 'agent' ? 'an AI agent does it' : w === 'approv
 export const whenText = (when: When, days: number, time: string) =>
   when === 'daily' ? `every day at ${time}` : when === 'weekly' ? `every Monday at ${time}` : when === 'every' ? `every ${days} days at ${time}` : 'as each one comes in';
 
-const matchSteps = (flow: TalkFlow, t: string) => flow.steps.filter((s) => s.who !== 'trigger' && (KEYS[flow.id]?.[s.id] ?? []).some((k) => t.includes(k)));
+// For a workflow without hand-written words (a company's own): the step's name and tool, trimmed to stems
+const STOP = new Set(['first', 'every', 'with', 'from', 'into', 'over', 'their', 'them', 'they', 'this', 'that', 'then', 'team', 'step', 'steps', 'case', 'request', 'requests']);
+const stems = (s: TalkStep) =>
+  `${s.name} ${s.tool ?? ''}`
+    .toLowerCase()
+    .split(/[^a-z0-9£]+/)
+    .filter((w) => w.length >= 4 && !STOP.has(w))
+    .map((w) => (w.length > 5 ? w.replace(/(ies|es|s|e|y|ing|ed)$/, '') : w));
+const matchSteps = (flow: TalkFlow, t: string) => flow.steps.filter((s) => s.who !== 'trigger' && (KEYS[flow.id]?.[s.id] ?? stems(s)).some((k) => t.includes(k)));
 
 export function interpret(text: string, flows: TalkFlow[], state: TalkState): Reply {
   const t = ` ${text.toLowerCase().replace(/[’']/g, "'")} `;
