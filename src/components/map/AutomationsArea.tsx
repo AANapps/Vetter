@@ -28,6 +28,8 @@ interface Props {
   onAgentText: (text: string) => void;
   // Open one of the company's agents (from "You already have it" in the examples)
   onAgentOpen: (id: string) => void;
+  // A draft agent was just added from the library: open it in the Agent Studio
+  onAgentMade: (id: string) => void;
 }
 
 // What the AI is asked: a new workflow on the map, in the shape the lane view reads
@@ -46,7 +48,7 @@ const brief = (text: string, hasMap: boolean) =>
     .filter(Boolean)
     .join(' ');
 
-export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen }: Props) {
+export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen, onAgentMade }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -269,8 +271,10 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             setExamples(null);
           }}
           onAddAgent={async (ex, choice) => {
-            setDone(await addAgentExample(model, store, commit, ex, choice));
+            const r = await addAgentExample(model, store, commit, ex, choice);
+            setDone(r);
             setExamples(null);
+            if (r.agentId) onAgentMade(r.agentId);
           }}
           onChangeAgent={(t) => (setExamples(null), onAgentText(t))}
           onClose={() => setExamples(null)}

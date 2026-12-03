@@ -155,7 +155,8 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   const [onboarding, setOnboarding] = useState<null | 'Departments' | 'Documents'>(null);
   const [newWorkflow, setNewWorkflow] = useState(false);
   const [simAgent, setSimAgent] = useState<string | undefined>();
-  const [studio, setStudio] = useState<{ id?: string } | null>(null);
+  // The Agent Studio; justMade: opened by itself for an agent that was just made (a draft)
+  const [studio, setStudio] = useState<{ id?: string; justMade?: boolean } | null>(null);
   const [action, setAction] = useState<{ editId?: string; ownerId?: string } | null>(null);
   const [preset, setPreset] = useState<{ text: string; nonce: number; send?: boolean } | undefined>();
   const [more, setMore] = useState(() => {
@@ -427,6 +428,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   onLeaveDemo={() => setShowDemo(false)}
                   preset={autoPreset}
                   onAgentOpen={(id) => setStudio({ id })}
+                  onAgentMade={(id) => setStudio({ id, justMade: true })}
                   onAgentText={(text) => (setAgentPreset({ text, nonce: Date.now() }), setArea('agents'))}
                 />
               )}
@@ -453,6 +455,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   commit={commit}
                   showOnMap={showOnMap}
                   onStudio={(id) => setStudio({ id })}
+                  onMade={(id) => setStudio({ id, justMade: true })}
                   onTest={(id) => (setSimAgent(id), setArea('simulations'))}
                   onLeaveDemo={() => setShowDemo(false)}
                   preset={agentPreset}
@@ -491,8 +494,12 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
         )}
       </div>
 
-      {studio && (
+      {/* A just-made agent opens once it has arrived on the map, so the Studio shows it rather than a blank form */}
+      {studio && (!studio.id || nodeById(model, studio.id)) && (
         <AgentStudio
+          key={studio.id ?? 'new'}
+          justMade={studio.justMade}
+          onCreated={(id) => setStudio({ id, justMade: true })}
           {...p4}
           role={state.role}
           changes={isAdmin ? state.changes : []}

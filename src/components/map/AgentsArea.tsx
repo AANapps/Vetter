@@ -26,6 +26,8 @@ interface Props {
   onStudio: (id?: string) => void;
   onTest: (id: string) => void;
   onLeaveDemo: () => void;
+  // A draft agent was just made: open it in the Agent Studio
+  onMade: (id: string) => void;
   // A description from elsewhere (the home chat, an example's "Describe my own version"): typed in, ready to create
   preset?: { text: string; nonce: number; send?: boolean };
 }
@@ -102,7 +104,7 @@ function AgentCard({ model, a, onStudio, onTest, showOnMap, isNew }: { model: Co
   );
 }
 
-export function AgentsArea({ model, store, canEdit, demo, companyName, commit, showOnMap, onStudio, onTest, onLeaveDemo, preset }: Props) {
+export function AgentsArea({ model, store, canEdit, demo, companyName, commit, showOnMap, onStudio, onTest, onLeaveDemo, onMade, preset }: Props) {
   const agents = useMemo(() => model.nodes.filter((n) => n.kind === 'agent' && n.agent), [model]);
   const canApply = canEdit && !demo;
   const [text, setText] = useState('');
@@ -157,6 +159,7 @@ export function AgentsArea({ model, store, canEdit, demo, companyName, commit, s
       setDone({ text: `Added ${draft.agents.map((a) => `“${a.name}”`).join(', ')} as a draft. Test it, then an owner or admin approves it.`, agentId: draft.agents[0].id });
       setDraft(null);
       setText('');
+      onMade(draft.agents[0].id);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -346,8 +349,10 @@ Authorization: Bearer <sealed credential>
             setExamples(null);
           }}
           onAddAgent={async (ex, choice) => {
-            setDone(await addAgentExample(model, store, commit, ex, choice));
+            const r = await addAgentExample(model, store, commit, ex, choice);
+            setDone(r);
             setExamples(null);
+            if (r.agentId) onMade(r.agentId);
           }}
           onChangeAgent={(t) => {
             setText(t);

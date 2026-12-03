@@ -303,7 +303,7 @@ const bump = (v: string) => {
   return m ? `v${m[1]}.${Number(m[2]) + 1}` : 'v0.1';
 };
 
-export function AgentStudio({ model, store, canEdit, commit, role, changes, onTest, agentId, onClose }: Base & { role: MapRole; changes: ChangeSet[]; onTest: (id: string) => void; agentId?: string; onClose: () => void }) {
+export function AgentStudio({ model, store, canEdit, commit, role, changes, onTest, agentId, onClose, justMade, onCreated }: Base & { role: MapRole; changes: ChangeSet[]; onTest: (id: string) => void; agentId?: string; onClose: () => void; justMade?: boolean; onCreated?: (id: string) => void }) {
   const existing = agentId ? nodeById(model, agentId) : undefined;
   const connections = useCollection<Connection>(store, 'mapConnections');
   const evals = useCollection<EvalRun & { kind: string }>(store, 'mapRuns').filter((r) => r.kind === 'agent-eval' && r.agentId === agentId);
@@ -334,6 +334,8 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
         if (owner) ops.push(addEdgeOp(createEdge({ source: node.id, target: owner, kind: 'reporting', label: 'supervised by' }, store.actor)));
         for (const s of scopes) ops.push(addEdgeOp(createEdge({ source: node.id, target: s.systemId, kind: 'access', access: s.access, label: s.access === 'write' ? 'writes' : 'reads' }, store.actor)));
         await commit(ops, `Created agent "${name}" (draft ${p.version})`);
+        // Straight on to the saved draft, to review and test it
+        if (onCreated) return onCreated(node.id);
       } else {
         const changed = configChanged(existing.agent!, { ...p, scopes });
         const next: AgentProfile = { ...p, scopes, version: changed && existing.agent!.approval?.state === 'approved' ? bump(p.version) : p.version, approval: changed && existing.agent!.approval?.state !== 'draft' ? { state: 'draft', note: 'Changed after review: needs approval again.' } : p.approval };
@@ -387,6 +389,17 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
         </>
       }
     >
+      {justMade && existing && (
+        // Opened straight after the agent was made: what to do next
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-[12.5px] text-violet-900">
+          <span>
+            <b>{existing.name}</b> is saved as a draft and on your Company Map. Check its instructions, tools and who it hands over to, then test it before an owner or admin approves it.
+          </span>
+          <button className={`${primaryBtn} ml-auto`} onClick={() => onTest(existing.id)}>
+            Test it
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-[1fr_16rem] gap-5">
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
