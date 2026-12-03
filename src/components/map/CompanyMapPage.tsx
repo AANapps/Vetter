@@ -119,10 +119,14 @@ interface Props {
   ask?: { text: string; nonce: number };
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, about, initialArea = 'map', ask }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', ask }) => {
+  // An account with no company of its own (the Corprax team) opens on the demo, and its own side is a test map kept
+  // in this browser, so the Your company | Demo company switch is always there
+  const teamOnly = given.kind === 'demo';
+  const source = useMemo<MapSource>(() => (given.kind === 'demo' ? { kind: 'local', userName: 'You' } : given), [given]);
   const own = useMemo(() => storeFor(source), [source]);
   const demo = useMemo(() => storeFor({ kind: 'demo' }), []);
-  const [showDemo, setShowDemo] = useState(source.kind === 'demo');
+  const [showDemo, setShowDemo] = useState(teamOnly);
   const store = showDemo ? demo : own;
   const state = useMapStore(store);
   const model = state.model;
@@ -272,7 +276,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
             ) : (
               <div>
                 {model.name} · v{model.version} · you are {MAP_ROLES[state.role].label.toLowerCase()}
-                {source.kind === 'local' && <div className="text-amber-700">Kept in this browser only (no accounts on this site).</div>}
+                {source.kind === 'local' && <div className="text-amber-700">{teamOnly ? 'A test map kept in this browser: your account has no company of its own.' : 'Kept in this browser only (no accounts on this site).'}</div>}
               </div>
             )}
           </div>
@@ -354,7 +358,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source, colleagues, onGoTo, ab
                 model={model}
                 onFullMap={() => setMapView('full')}
                 onApply={
-                  source.kind === 'demo' || (!showDemo && !canEdit)
+                  !showDemo && !canEdit
                     ? undefined
                     : (text, title) => {
                         // To the map's assistant on the company's own map: it proposes the change, Looks right or Undo
