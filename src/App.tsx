@@ -2549,6 +2549,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onGoTo={goToTab}
                   about={account?.companySetup?.about}
                   request={mapRequest}
+                  boards={recruiterBusiness ? projects.filter((pr) => pr.businessId === recruiterBusiness.id) : undefined}
+                  onBoardsOffMap={(items) =>
+                    setProjects((prev) =>
+                      prev.map((pr) => {
+                        const mine = items.filter((i) => i.boardId === pr.id);
+                        if (!mine.length) return pr;
+                        return mine.some((i) => !i.groupId) ? { ...pr, onMap: false } : { ...pr, offMapGroups: [...new Set([...(pr.offMapGroups ?? []), ...mine.map((i) => i.groupId!)])] };
+                      })
+                    )
+                  }
                 />
               </React.Suspense>
             </div>

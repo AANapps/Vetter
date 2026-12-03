@@ -34,7 +34,7 @@ const brief = (text: string) =>
   [
     text.trim() ? `Create this AI agent on our map: ${text.trim()}` : 'Suggest one useful AI agent for us, based on how we already work, and create it on our map.',
     'Add one agent entity with a short clear name, and a description that says what it does, its limits and when it hands over to a person.',
-    'Link it with access links to each system it reads or writes (reuse our systems by exact name, add any that are missing), and a reporting link to the person or role it hands over to.',
+    'Put it in the department it works for. Link it with access links to each system or Project manager board it reads or writes, and a reporting link to the person or role it hands over to. Use our existing departments, people, roles, systems and boards by their exact names wherever they fit; add something new only when nothing on our map fits.',
     'If it should do steps in one of our existing workflows, link it to those steps with task links. Don’t add new workflows.',
   ].join(' ');
 
@@ -181,7 +181,7 @@ export function AgentsArea({ model, store, canEdit, demo, companyName, commit, s
             <p className="mt-1 max-w-2xl text-[12.5px] text-slate-500">An AI agent does one job for your team: say what it does and which tools it uses. It starts as a draft: you test it, then an owner or admin approves it.</p>
           </div>
           <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => setExamples({ tab: 'agents' })}>
-            <Sparkles className="w-3.5 h-3.5" /> Examples
+            <Sparkles className="w-3.5 h-3.5" /> Agent library
           </button>
         </div>
         <form
@@ -265,7 +265,7 @@ export function AgentsArea({ model, store, canEdit, demo, companyName, commit, s
             ))}
           </div>
         ) : (
-          <p className="mt-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">No agents yet. Describe one above, or start from an example below.</p>
+          <p className="mt-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">No agents yet. Describe one above, or start from the library below.</p>
         )}
       </section>
 
@@ -335,12 +335,14 @@ Authorization: Bearer <sealed credential>
 
       {examples && (
         <ExamplesDialog
+          model={model}
+          onOpen={(kind, id) => (setExamples(null), kind === 'agent' ? onStudio(id) : showOnMap({ view: 'process', workflowId: id }))}
           tab={examples.tab}
           focusId={examples.focusId}
           canApply={canApply}
           demoNote={demoNote}
-          onAddFlow={async (flow, who, schedule) => {
-            setDone(await addFlowExample(model, store, commit, flow, who, schedule));
+          onAddFlow={async (flow, who, schedule, fit) => {
+            setDone(await addFlowExample(model, store, commit, flow, who, schedule, fit));
             setExamples(null);
           }}
           onAddAgent={async (ex, choice) => {

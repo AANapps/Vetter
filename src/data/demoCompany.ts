@@ -64,6 +64,8 @@ const DEFAULT_PERM: Record<NodeKind, Permissions> = {
   external: P.system,
   document: P.process,
   kpi: P.finance,
+  board: P.process,
+  group: P.process,
 };
 
 const nodes: CompanyNode[] = [];
@@ -327,6 +329,13 @@ n('kpi', 'kpi-refund', 'Refund resolution time', 'Time from refund request to th
 n('kpi', 'kpi-ttv', 'Time to first value', 'Days from closed-won to the customer’s first scheduled job.', { owner: 'e-cro', dept: 'd-sales', meta: { Target: '< 14 days', Current: noValue } });
 n('kpi', 'kpi-close', 'Days to close', 'Working days to close the month.', { owner: 'e-cfo', dept: 'd-fin', meta: { Target: '≤ 5 working days', Current: noValue } });
 n('kpi', 'kpi-ready', 'Ready on day one', 'New starters with every account and device on their first day.', { owner: 'e-hop', dept: 'd-people', meta: { Target: '100%', Current: noValue } });
+// A Project manager board and its groups, as the sync puts them on a company's map (src/lib/boardsOnMap.ts)
+n('board', 'bd-demo-onboarding', 'Customer onboarding', 'A work board in Project manager: each new customer from signed to live.', { owner: 'e-cro', dept: 'd-sales', meta: { Source: 'Project manager', BoardId: 'demo-onboarding' } });
+for (const [gid, name] of [['kickoff', 'Kick-off'], ['setup', 'Set-up'], ['live', 'Live']] as const) {
+  n('group', `gp-demo-onboarding-${gid}`, name, 'A group on the Customer onboarding board.', { owner: 'e-cro', dept: 'd-sales', meta: { Source: 'Project manager', BoardId: 'demo-onboarding', GroupId: gid, Board: 'Customer onboarding' } });
+  e('data', 'bd-demo-onboarding', `gp-demo-onboarding-${gid}`, { label: 'group' });
+}
+e('access', 'a-research', 'bd-demo-onboarding', { access: 'read', label: 'reads' });
 
 // --- Workflows ---------------------------------------------------------------------------------------------------
 

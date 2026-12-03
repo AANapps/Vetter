@@ -200,7 +200,7 @@ function ConnectionForm({ model, initial, ready, onCancel, onSave }: { model: Co
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const candidates = model.nodes.filter((n) => (c.kind === 'agent-endpoint' ? n.kind === 'agent' : NODE_KINDS[n.kind].cls === 'system'));
+  const candidates = model.nodes.filter((n) => (c.kind === 'agent-endpoint' ? n.kind === 'agent' : NODE_KINDS[n.kind].cls === 'system' && n.kind !== 'board' && n.kind !== 'group'));
   return (
     <Modal
       title={initial.name ? `Edit ${initial.name}` : 'Add a connection'}

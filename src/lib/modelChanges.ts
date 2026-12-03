@@ -142,7 +142,7 @@ export function createNode(draft: NodeDraft, actor: Actor, source?: { provenance
 }
 
 const prefix = (kind: NodeKind) =>
-  ({ company: 'co', department: 'd', team: 't', employee: 'e', role: 'r', agent: 'a', workflow: 'wf', task: 'tk', decision: 'dc', approval: 'ap', event: 'ev', application: 's', database: 'db', api: 'api', integration: 'i', external: 'x', document: 'doc', kpi: 'kpi' })[kind];
+  ({ company: 'co', department: 'd', team: 't', employee: 'e', role: 'r', agent: 'a', workflow: 'wf', task: 'tk', decision: 'dc', approval: 'ap', event: 'ev', application: 's', database: 'db', api: 'api', integration: 'i', external: 'x', document: 'doc', kpi: 'kpi', board: 'bd', group: 'gp' })[kind];
 
 export interface EdgeDraft {
   source: string;

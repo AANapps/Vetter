@@ -26,6 +26,8 @@ interface Props {
   preset?: { text: string; nonce: number };
   // An example agent's "Describe my own version": opens the AI Agents area with it typed in
   onAgentText: (text: string) => void;
+  // Open one of the company's agents (from "You already have it" in the examples)
+  onAgentOpen: (id: string) => void;
 }
 
 // What the AI is asked: a new workflow on the map, in the shape the lane view reads
@@ -36,7 +38,7 @@ const brief = (text: string, hasMap: boolean) =>
       : hasMap
         ? 'Suggest one useful automation for us, based on how we already work (our departments, tools and workflows), and create it on our map.'
         : 'Suggest one useful, common automation for a small business and create it on our map.',
-    hasMap ? 'Fit it to our existing departments, people and tools where they match.' : '',
+    hasMap ? 'Use our existing departments, people, roles, tools and Project manager boards (kind board, and their groups) by their exact names wherever they fit, and link each step to the person or role who does or approves it; add something new only when nothing on our map fits.' : '',
     'Add it as a new workflow: an event that starts it (say if it runs on a schedule), then each step in order as a task, decision or approval in the right department, joined by control links;',
     'an AI agent for each step an agent should do, linked to that step with a task link ("does", or "drafts" when a person approves);',
     'and the systems each step uses, with data links. Keep a person approving anything that moves money or speaks for the company. Keep it short: 3 to 8 steps.',
@@ -44,7 +46,7 @@ const brief = (text: string, hasMap: boolean) =>
     .filter(Boolean)
     .join(' ');
 
-export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText }: Props) {
+export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -140,7 +142,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             <p className="mt-0.5 max-w-2xl text-[12.5px] text-slate-500">An automation is a workflow that runs by itself: something starts it, then each step is done by a person, an AI agent or both. Say what should happen and Corprax builds it around how you work.</p>
           </div>
           <button type="button" className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => setExamples({ tab: 'automations' })}>
-            <Sparkles className="w-3.5 h-3.5" /> Examples
+            <Sparkles className="w-3.5 h-3.5" /> Automation library
           </button>
         </div>
         <form
@@ -246,7 +248,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             )}
           </>
         ) : (
-          <p className="mt-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">No automations yet. Describe one above, or start from an example below.</p>
+          <p className="mt-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">No automations yet. Describe one above, or start from the library below.</p>
         )}
       </section>
 
@@ -254,12 +256,14 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
 
       {examples && (
         <ExamplesDialog
+          model={model}
+          onOpen={(kind, id) => (setExamples(null), kind === 'automation' ? setOpenId(id) : onAgentOpen(id))}
           tab={examples.tab}
           focusId={examples.focusId}
           canApply={canApply}
           demoNote={demoNote}
-          onAddFlow={async (flow, who, schedule) => {
-            const r = await addFlowExample(model, store, commit, flow, who, schedule);
+          onAddFlow={async (flow, who, schedule, fit) => {
+            const r = await addFlowExample(model, store, commit, flow, who, schedule, fit);
             setDone(r);
             setOpenId(r.workflowId ?? null);
             setExamples(null);

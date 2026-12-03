@@ -43,6 +43,8 @@ import type { AppTab } from '../Navigation';
 import { PromptBar } from './PromptBar';
 import { AutomationsArea } from './AutomationsArea';
 import { AgentsArea } from './AgentsArea';
+import { boardSyncOps, takenOffMap } from '../../lib/boardsOnMap';
+import type { Project } from '../../types';
 import { ActionBuilder } from './ActionBuilder';
 import { ToolsPanel } from './ToolsPanel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
@@ -121,9 +123,12 @@ interface Props {
   ask?: { text: string; nonce: number };
   // A solution from Work's home chat: the area to open, and for the map or Automations what to build
   request?: { area: Area; text?: string; nonce: number };
+  // The company's Project manager boards, synced onto its map; and marking boards or groups deleted from the map
+  boards?: Project[];
+  onBoardsOffMap?: (items: { boardId: string; groupId?: string }[]) => void;
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', ask, request }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', ask, request, boards, onBoardsOffMap }) => {
   // An account with no company of its own (the Corprax team) opens on the demo, and its own side is a test map kept
   // in this browser, so the Your company | Demo company switch is always there
   const teamOnly = given.kind === 'demo';
@@ -204,7 +209,37 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
 
   const canEdit = !store.readOnly && EDITING_ROLES.includes(state.role);
   const isAdmin = !store.readOnly && (state.role === 'owner' || state.role === 'admin');
-  const commit = useCallback((ops: ChangeOp[], summary?: string) => store.commit(makeChangeSet(state.model, ops, summary ?? '', store.actor)), [store, state.model]);
+  // Boards or groups deleted from the map stay off it (marked on the board in Project manager); kept here too so the
+  // sync below doesn't put them back before the board's mark arrives
+  const offMap = React.useRef<{ boardId: string; groupId?: string }[]>([]);
+  const commit = useCallback(
+    async (ops: ChangeOp[], summary?: string) => {
+      await store.commit(makeChangeSet(state.model, ops, summary ?? '', store.actor));
+      const off = takenOffMap(ops);
+      const items = off.filter((o) => !o.groupId || !off.some((b) => !b.groupId && b.boardId === o.boardId));
+      if (items.length && !showDemo) {
+        offMap.current.push(...items);
+        onBoardsOffMap?.(items);
+      }
+    },
+    [store, state.model, showDemo, onBoardsOffMap]
+  );
+  // Every Project manager board and group on the map, kept in step (the map is the company's central point)
+  const syncing = React.useRef(false);
+  useEffect(() => {
+    if (!boards || showDemo || state.loading || !canEdit || !model.nodes.length || syncing.current) return;
+    const marked = boards.map((b) => {
+      const off = offMap.current.filter((o) => o.boardId === b.id);
+      return off.length ? { ...b, onMap: off.some((o) => !o.groupId) ? false : b.onMap, offMapGroups: [...(b.offMapGroups ?? []), ...off.flatMap((o) => (o.groupId ? [o.groupId] : []))] } : b;
+    });
+    const ops = boardSyncOps(model, marked, store.actor).slice(0, 400);
+    if (!ops.length) return;
+    syncing.current = true;
+    store
+      .commit(makeChangeSet(model, ops, 'Boards and groups from Project manager', store.actor))
+      .catch(() => {})
+      .finally(() => (syncing.current = false));
+  }, [boards, showDemo, state.loading, canEdit, model, store]);
   const editing: MapEditing = {
     role: state.role,
     readOnly: store.readOnly,
@@ -392,6 +427,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   onShowOnMap={(workflowId) => showOnMap({ view: 'process', workflowId })}
                   onLeaveDemo={() => setShowDemo(false)}
                   preset={autoPreset}
+                  onAgentOpen={(id) => setStudio({ id })}
                   onAgentText={(text) => (setAgentPreset({ text, nonce: Date.now() }), setArea('agents'))}
                 />
               )}

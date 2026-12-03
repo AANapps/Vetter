@@ -10,7 +10,7 @@ import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, updateEdgeO
 import type { Flow, Step, Who } from '../components/WorkflowExplorer';
 
 const STEP_KINDS = new Set(['event', 'task', 'decision', 'approval']);
-const SYSTEM_KINDS = new Set(['application', 'database', 'api', 'integration', 'external']);
+import { SYSTEM_KINDS, type Fit } from './fitToMap';
 // Steps that move money or speak for the company: suggested with a person approving
 const SENSITIVE = /refund|pay|invoice|charge|contract|offer|price|quote|send|email|notify|reply|publish|post|order|purchase|budget|salary/i;
 // Rough hands-on minutes when a person does it, by kind (no measured values in the model)
@@ -143,7 +143,7 @@ export const BLANK_AGENT = (purpose: string, triggers: string[]) => ({
  * the systems it uses). A step a person approves gets an agent that drafts it; agents start as drafts, never approved
  * by this. Nothing is removed or changed.
  */
-export function flowToOps(model: CompanyModel, flow: Flow, who: Record<string, Who>, schedule: Schedule, actor: Actor): { ops: ChangeOp[]; workflowId: string } {
+export function flowToOps(model: CompanyModel, flow: Flow, who: Record<string, Who>, schedule: Schedule, actor: Actor, fit?: Fit): { ops: ChangeOp[]; workflowId: string } {
   const ops: ChangeOp[] = [];
   const nodes = [...model.nodes];
   const add = (n: CompanyNode) => {
@@ -160,23 +160,38 @@ export function flowToOps(model: CompanyModel, flow: Flow, who: Record<string, W
   };
   const find = (name: string, kinds: (k: string) => boolean) => nodes.find((n) => kinds(n.kind) && n.name.trim().toLowerCase() === name.trim().toLowerCase());
 
-  const dept = flow.lanes.map((l) => find(l, (k) => k === 'department') ?? add(createNode({ kind: 'department', name: l, description: `${l} (added with the "${flow.title}" automation)` }, actor)));
+  // The person's choice from "Fits into your company" first (an id, or '' to add it new), else the same name
+  const chosen = (map: Record<string, string> | undefined, key: string) => {
+    const id = map?.[key];
+    return id === undefined ? undefined : id ? nodes.find((n) => n.id === id) ?? null : null;
+  };
+  const dept = flow.lanes.map((l) => {
+    const c = chosen(fit?.departments, l);
+    return (c === undefined ? find(l, (k) => k === 'department') : c) ?? add(createNode({ kind: 'department', name: l, description: `${l} (added with the "${flow.title}" automation)` }, actor));
+  });
   const schedText = scheduleText(schedule);
   const wf = add(
     createNode(
-      { kind: 'workflow', name: flow.title, description: `${flow.blurb}. Added from the automations library.`, departmentId: dept[0].id, status: 'planned', metadata: { Automation: 'Yes', ...(schedText && { Runs: schedText }) } },
+      { kind: 'workflow', name: flow.title, description: `${flow.blurb}. Added from the automations library.`, departmentId: dept[0].id, status: 'planned', metadata: { Automation: 'Yes', Example: flow.id, ...(schedText && { Runs: schedText }) } },
       actor
     )
   );
   const idOf: Record<string, string> = {};
+  const madeTools: Record<string, CompanyNode> = {};
   for (const s of flow.steps) {
     const w = who[s.id] ?? s.who;
     const kind = w === 'trigger' ? 'event' : /\?/.test(s.name) ? 'decision' : 'task';
     const name = s.name;
     const node = add(createNode({ kind, name, description: s.tool ? `${s.name}, in ${s.tool}.` : s.name, departmentId: dept[s.lane].id, workflowId: wf.id, status: 'planned', ...(w === 'trigger' && schedText && { metadata: { Schedule: schedText } }) }, actor));
     idOf[s.id] = node.id;
-    const sys = s.tool && !['Trigger', 'Decision', 'Approval'].includes(s.tool) ? find(s.tool, (k) => SYSTEM_KINDS.has(k)) ?? add(createNode({ kind: 'application', name: s.tool, description: `${s.tool} (added with the "${flow.title}" automation)` }, actor)) : undefined;
-    if (sys) link(w === 'trigger' ? { source: sys.id, target: node.id, kind: 'data', label: 'starts', trigger: s.name } : { source: sys.id, target: node.id, kind: 'data' });
+    const isTool = !!s.tool && !['Trigger', 'Decision', 'Approval', 'Schedule'].includes(s.tool);
+    const pick = isTool ? chosen(fit?.tools, s.tool!) : null;
+    const sys = isTool ? (pick === undefined ? find(s.tool!, (k) => SYSTEM_KINDS.has(k)) : pick) ?? (madeTools[s.tool!] ??= add(createNode({ kind: 'application', name: s.tool!, description: `${s.tool} (added with the "${flow.title}" automation)` }, actor))) : undefined;
+    // The person who does or approves it, from the company's people
+    const person = fit?.people[s.id] ? nodes.find((n) => n.id === fit.people[s.id]) : undefined;
+    if (person && (w === 'person' || w === 'approve')) link({ source: person.id, target: node.id, kind: 'task', label: w === 'approve' ? 'approves' : 'does' });
+    const what = isTool ? fit?.detail?.[s.tool!]?.trim() : '';
+    if (sys) link(w === 'trigger' ? { source: sys.id, target: node.id, kind: 'data', label: 'starts', trigger: s.name, ...(what && { data: [what] }) } : { source: sys.id, target: node.id, kind: 'data', ...(what && { data: [what] }) });
     if (w === 'agent' || w === 'approve') {
       const agent = add(
         createNode(
@@ -186,13 +201,13 @@ export function flowToOps(model: CompanyModel, flow: Flow, who: Record<string, W
             description: w === 'approve' ? `Prepares "${s.name}"; a person approves before it goes out.` : `Does "${s.name}".`,
             departmentId: dept[s.lane].id,
             status: 'planned',
-            agent: { ...BLANK_AGENT(w === 'approve' ? `Prepare "${s.name}" for a person to approve` : `Do "${s.name}"`, [flow.title]), scopes: sys ? [{ systemId: sys.id, access: 'write', detail: s.name }] : [] },
+            agent: { ...BLANK_AGENT(w === 'approve' ? `Prepare "${s.name}" for a person to approve` : `Do "${s.name}"`, [flow.title]), scopes: sys ? [{ systemId: sys.id, access: 'write', detail: what || s.name }] : [] },
           },
           actor
         )
       );
       link({ source: agent.id, target: node.id, kind: 'task', label: w === 'approve' ? 'drafts' : 'does' });
-      if (sys) link({ source: agent.id, target: sys.id, kind: 'access', access: 'write', label: 'writes' });
+      if (sys) link({ source: agent.id, target: sys.id, kind: 'access', access: 'write', label: 'writes', ...(what && { data: [what] }) });
     }
   }
   const first = flow.steps.find((s) => (who[s.id] ?? s.who) === 'trigger');
@@ -262,18 +277,20 @@ export const automationsOf = (model: CompanyModel): Flow[] =>
  * name when the map has them, the agent with its instructions and scopes, and its access and hand-over links. Which
  * systems it may change, and whether a person approves, are the person's choices from the example card.
  */
-export function agentToOps(model: CompanyModel, ex: AgentExample, choice: { write: Record<string, boolean>; approves: boolean }, actor: Actor): { ops: ChangeOp[]; agentId: string } {
+export function agentToOps(model: CompanyModel, ex: AgentExample, choice: { write: Record<string, boolean>; approves: boolean; fit?: Fit }, actor: Actor): { ops: ChangeOp[]; agentId: string } {
   const ops: ChangeOp[] = [];
   const nodes = [...model.nodes];
   const add = (n: CompanyNode) => (ops.push(addNodeOp(n)), nodes.push(n), n);
   const find = (name: string, kinds: (k: string) => boolean) => nodes.find((n) => kinds(n.kind) && n.name.trim().toLowerCase() === name.trim().toLowerCase());
-  const dept = find(ex.team, (k) => k === 'department') ?? add(createNode({ kind: 'department', name: ex.team, description: `${ex.team} (added with the "${ex.name}" agent)` }, actor));
-  const lead = find(ex.escalatesTo, (k) => k === 'role' || k === 'employee') ?? add(createNode({ kind: 'role', name: ex.escalatesTo, description: `${ex.escalatesTo} (added with the "${ex.name}" agent)`, departmentId: dept.id }, actor));
+  const fit = choice.fit;
+  const byId = (id: string | undefined) => (id ? nodes.find((n) => n.id === id) : undefined);
+  const dept = (fit ? byId(fit.departments[ex.team]) : find(ex.team, (k) => k === 'department')) ?? add(createNode({ kind: 'department', name: ex.team, description: `${ex.team} (added with the "${ex.name}" agent)` }, actor));
+  const lead = (fit ? byId(fit.people.escalate) : find(ex.escalatesTo, (k) => k === 'role' || k === 'employee')) ?? add(createNode({ kind: 'role', name: ex.escalatesTo, description: `${ex.escalatesTo} (added with the "${ex.name}" agent)`, departmentId: dept.id }, actor));
   const scopes = ex.systems.map((s) => {
-    const sys = find(s.name, (k) => SYSTEM_KINDS.has(k)) ?? add(createNode({ kind: 'application', name: s.name, description: `${s.name} (added with the "${ex.name}" agent)` }, actor));
-    return { systemId: sys.id, access: (choice.write[s.name] ?? s.access === 'write') ? ('write' as const) : ('read' as const), detail: s.detail };
+    const sys = (fit ? byId(fit.tools[s.name]) : find(s.name, (k) => SYSTEM_KINDS.has(k))) ?? add(createNode({ kind: 'application', name: s.name, description: `${s.name} (added with the "${ex.name}" agent)` }, actor));
+    return { systemId: sys.id, access: (choice.write[s.name] ?? s.access === 'write') ? ('write' as const) : ('read' as const), detail: fit?.detail?.[s.name]?.trim() || s.detail };
   });
-  const approval = choice.approves ? ` A person (${ex.escalatesTo}) approves before anything is sent or changed.` : '';
+  const approval = choice.approves ? ` A person (${lead.name}) approves before anything is sent or changed.` : '';
   const agent = add(
     createNode(
       {
@@ -282,12 +299,13 @@ export function agentToOps(model: CompanyModel, ex: AgentExample, choice: { writ
         description: ex.purpose,
         departmentId: dept.id,
         status: 'planned',
+        metadata: { Example: ex.id },
         agent: { ...BLANK_AGENT(ex.purpose, [ex.trigger]), instructions: ex.instructions + approval, scopes, escalatesTo: lead.id },
       },
       actor
     )
   );
-  for (const s of scopes) ops.push(addEdgeOp(createEdge({ source: agent.id, target: s.systemId, kind: 'access', access: s.access, label: s.access === 'write' ? 'writes' : 'reads' }, actor)));
+  for (const s of scopes) ops.push(addEdgeOp(createEdge({ source: agent.id, target: s.systemId, kind: 'access', access: s.access, label: s.access === 'write' ? 'writes' : 'reads', data: [s.detail] }, actor)));
   ops.push(addEdgeOp(createEdge({ source: agent.id, target: lead.id, kind: 'reporting', label: choice.approves ? 'approved by' : 'hands over to' }, actor)));
   return { ops, agentId: agent.id };
 }

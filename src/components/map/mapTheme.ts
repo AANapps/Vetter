@@ -21,6 +21,8 @@ import {
   Users,
   Workflow,
   Zap,
+  KanbanSquare,
+  Rows3,
 } from 'lucide-react';
 import type { ComponentType, CSSProperties } from 'react';
 import type { ConnectionState, EdgeKind, EntityClass, NodeKind, NodeStatus, Verification } from '../../lib/companyModel';
@@ -53,6 +55,8 @@ export const KIND_ICONS: Record<NodeKind, ComponentType<{ className?: string; st
   external: Globe,
   document: FileText,
   kpi: Gauge,
+  board: KanbanSquare,
+  group: Rows3,
 };
 
 export const EDGE_STYLES: Record<EdgeKind, { colour: string; dash?: string; width: number }> = {
