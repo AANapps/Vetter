@@ -44,10 +44,21 @@ const actionSchema = {
   required: ['op', 'board', 'why'],
   additionalProperties: false,
 };
+// From the home chat: the way to solve what they described, as a button that opens the right place with it typed in
+const solutionSchema = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['automation', 'agent', 'board', 'connect', 'map', 'hire', 'train'] },
+    label: { type: 'string' },
+    prompt: { type: 'string' },
+  },
+  required: ['kind', 'label', 'prompt'],
+  additionalProperties: false,
+};
 const responseSchema = {
   type: 'object',
-  properties: { reply: { type: 'string' }, actions: { type: 'array', items: actionSchema } },
-  required: ['reply', 'actions'],
+  properties: { reply: { type: 'string' }, actions: { type: 'array', items: actionSchema }, solutions: { type: 'array', items: solutionSchema } },
+  required: ['reply', 'actions', 'solutions'],
   additionalProperties: false,
 };
 
@@ -94,8 +105,31 @@ ${
   Fill the columns you were told about (email, phone, company, value, stage) and leave the rest. If no board fits
   (e.g. no CRM boards exist), say so and return no actions. "reply" is one or two short sentences saying what you
   did ("Added Acme Ltd to Accounts."), or the answer to their question: a short first line, then "- " bullets,
-  each starting "Name: detail" when listing items (e.g. "- Acme Ltd: £12,000, closes 12 Dec").`
-    : `- Put your answer in "reply", and say in it what the actions would do; never claim a change is made.`
+  each starting "Name: detail" when listing items (e.g. "- Acme Ltd: £12,000, closes 12 Dec").
+- YOU ARE ALSO THEIR PROBLEM SOLVER. When they describe a goal or a problem rather than a fact to record ("I want to
+  automate employee onboarding", "we lose track of invoices", "support takes too long", "I need a sales report every
+  week"), tell them the solution in Corprax, simply. What Corprax has:
+  Automations (Company Map > Automations: describe one, Corprax builds it around how they work, they try it, then
+  apply it; or pick one from the library) for repeatable work with a trigger and steps;
+  AI agents (Company Map > AI Agents: an agent with a purpose, the tools it may use and who it hands over to; tested
+  in a sandbox before it's approved) for steps that need reading, judging or writing;
+  boards (projects and CRM, with "when X, then Y" board automations) for tracking work;
+  Connections (Outlook, Google Sheets and Drive, Slack, Teams, HubSpot, Salesforce, Xero, QuickBooks, Zendesk, Jira,
+  monday.com, Notion, Asana, Airtable, Shopify) so agents and automations can read their tools;
+  the Company Map to see how work flows; Hire (job simulations) when the answer is a person; Training for their team.
+  Agents and automations are designed, simulated and tested in Corprax; switching them on to act in live tools is
+  coming, so say that in a few words only if they ask about running it live.
+  Reply shape for a goal or problem: first line = the answer in one sentence ("Set up an onboarding automation with
+  an AI agent for the paperwork."); then at most 4 "- " bullets covering everything they need: what it does, step by
+  step in a few words; who stays in charge (approvals); what to connect; and anything they must decide. No more than
+  about 80 words. No preamble, no repeating their question. Then give 1 or 2 "solutions": kind (automation, agent,
+  board, connect, map, hire, train), a short button label ("Create the onboarding automation"), and "prompt" = a
+  clear description to build it from, written as they would say it, with the details they gave (e.g. "When a new
+  starter accepts an offer: create their accounts, order equipment with manager approval, send a welcome email,
+  book day-one training."). Only make board actions for it when they ask for a board or tasks. If something essential
+  is missing, ask ONE short question instead and give no solutions.
+  For facts to record or plain questions about their boards, give no solutions.`
+    : `- Put your answer in "reply", and say in it what the actions would do; never claim a change is made. Give no solutions.`
 }
 
 Reply in plain British English, concisely, as plain text: no markdown (no **, #, tables or backticks). Use short lines
@@ -134,8 +168,11 @@ export async function crmAssistant(body: unknown, apiKey: string | undefined, mo
     const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
     if (message.stop_reason === 'refusal' || !text) return { status: 200, json: { reply: "Sorry, I can't help with that one. Could you ask it another way?", actions: [] } };
     try {
-      const out = JSON.parse(text) as { reply?: string; actions?: unknown[] };
-      return { status: 200, json: { reply: out.reply ?? '', actions: Array.isArray(out.actions) ? out.actions.slice(0, 25) : [] } };
+      const out = JSON.parse(text) as { reply?: string; actions?: unknown[]; solutions?: unknown[] };
+      return {
+        status: 200,
+        json: { reply: out.reply ?? '', actions: Array.isArray(out.actions) ? out.actions.slice(0, 25) : [], solutions: req.home && Array.isArray(out.solutions) ? out.solutions.slice(0, 2) : [] },
+      };
     } catch {
       return { status: 200, json: { reply: text, actions: [] } };
     }

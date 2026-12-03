@@ -252,6 +252,8 @@ type GeneratorOpen = {
 
 export default function App() {
   const [activeRole, setActiveRole] = useState<UserRole>('candidate');
+  // A solution picked in Work's home chat, for the Company Map to open (an area, and what to build there)
+  const [mapRequest, setMapRequest] = useState<{ area: 'map' | 'automations' | 'integrations'; text?: string; nonce: number } | undefined>();
   const [currentTab, setCurrentTab] = useState<AppTab>(initialTab);
   // Read when the address changes, which happens outside React
   const roleRef = useRef(activeRole);
@@ -2521,6 +2523,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onSaveTask={saveBoardTask}
               onDeleteTask={deleteBoardTask}
               onGoTo={goToTab}
+              onSolve={(sol) => {
+                // The home chat's suggested solution, opened where it's built with the description typed in
+                if (sol.kind === 'board') return goToTab('business-projects');
+                if (sol.kind === 'hire') return goToTab('business-home');
+                if (sol.kind === 'train') return goToTab('business-training');
+                const area = sol.kind === 'automation' ? 'automations' : sol.kind === 'connect' ? 'integrations' : 'map';
+                const text = sol.kind === 'agent' ? `Create an AI agent: ${sol.prompt}` : sol.kind === 'connect' ? undefined : sol.prompt;
+                setMapRequest({ area, text, nonce: Date.now() });
+                goToTab('business-map');
+              }}
             />
           )}
 
@@ -2536,6 +2548,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   colleagues={mapColleagues}
                   onGoTo={goToTab}
                   about={account?.companySetup?.about}
+                  request={mapRequest}
                 />
               </React.Suspense>
             </div>

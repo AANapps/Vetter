@@ -118,9 +118,11 @@ interface Props {
   initialArea?: Area;
   // A question asked on Work's home chat, put to the map's assistant once the map has loaded
   ask?: { text: string; nonce: number };
+  // A solution from Work's home chat: the area to open, and for the map or Automations what to build
+  request?: { area: Area; text?: string; nonce: number };
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', ask }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', ask, request }) => {
   // An account with no company of its own (the Corprax team) opens on the demo, and its own side is a test map kept
   // in this browser, so the Your company | Demo company switch is always there
   const teamOnly = given.kind === 'demo';
@@ -163,6 +165,18 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     setArea('map');
     setPreset({ text: ask.text, nonce: Date.now(), send: true });
   }, [ask, state.loading]);
+  // From the home chat: open the area it named, on the company's own map, with the description ready to build
+  const [autoPreset, setAutoPreset] = useState<{ text: string; nonce: number } | undefined>();
+  const handled = React.useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!request || handled.current === request.nonce || state.loading) return;
+    handled.current = request.nonce;
+    if (!teamOnly) setShowDemo(false);
+    setArea(request.area);
+    if (request.area === 'automations' && request.text) setAutoPreset({ text: request.text, nonce: request.nonce });
+    if (request.area === 'map' && request.text) setPreset({ text: request.text, nonce: Date.now(), send: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, state.loading]);
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
 
   useEffect(() => {
@@ -374,6 +388,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   commit={commit}
                   onShowOnMap={(workflowId) => showOnMap({ view: 'process', workflowId })}
                   onLeaveDemo={() => setShowDemo(false)}
+                  preset={autoPreset}
                 />
               )}
               {area === 'workflows' && (

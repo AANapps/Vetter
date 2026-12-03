@@ -26,6 +26,15 @@ interface Props {
   onSaveTask: (t: ProjectTask) => void;
   onDeleteTask: (t: ProjectTask) => void;
   onGoTo: (tab: AppTab) => void;
+  // A suggested solution opened where it's built, with the description typed in (automations, agents, the map…)
+  onSolve?: (s: Solution) => void;
+}
+
+// The home chat's answer to a goal or problem: what to build, as a button (server/crmAssistant.ts)
+export interface Solution {
+  kind: 'automation' | 'agent' | 'board' | 'connect' | 'map' | 'hire' | 'train';
+  label: string;
+  prompt: string;
 }
 
 // A light work joke, a different one each day
@@ -146,9 +155,10 @@ type Turn = {
   undone?: boolean;
   // Deletions wait for a yes
   pending?: CrmAction[];
+  solutions?: Solution[];
 };
 
-export const WorkHome: React.FC<Props> = ({ business, me, people, projects, tasks, onSaveProject, onSaveTask, onDeleteTask, onGoTo }) => {
+export const WorkHome: React.FC<Props> = ({ business, me, people, projects, tasks, onSaveProject, onSaveTask, onDeleteTask, onGoTo, onSolve }) => {
   const today = iso(new Date());
   const week = addDays(7);
   const names = useMemo(() => Object.fromEntries(people.map((p) => [p.uid, p.name.replace(/ \(you\)$/, '')])), [people]);
@@ -241,7 +251,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
         others: projects.slice(0, 14).map((b) => boardForAi(b, tasks.filter((t) => t.projectId === b.id).slice(0, 80), tasks, names)),
         messages: next.slice(-12).map(({ role, text }) => ({ role, text })),
       });
-      const body = (await res.json().catch(() => ({}))) as { reply?: string; actions?: CrmAction[]; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { reply?: string; actions?: CrmAction[]; solutions?: Solution[]; error?: string };
       if (res.status === 402) setError('Your AI credit has run out. Top it up in Hire’s chat to keep going.');
       else if (!res.ok || typeof body.reply !== 'string') setError(body.error === 'not-configured' ? 'Corprax’s AI isn’t switched on here yet.' : body.error || 'The AI couldn’t answer. Try again.');
       else {
@@ -249,7 +259,8 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
         const risky = actions.filter((a) => a.op === 'delete_item' || a.op === 'remove_column' || a.op === 'remove_group');
         const safe = actions.filter((a) => !risky.includes(a));
         const made = safe.length ? run(safe) : undefined;
-        setTurns([...next, { role: 'assistant', text: body.reply || 'Done.', ...made, ...(risky.length && { pending: risky }) }]);
+        const solutions = (Array.isArray(body.solutions) ? body.solutions : []).filter((s) => s && typeof s.label === 'string' && typeof s.prompt === 'string');
+        setTurns([...next, { role: 'assistant', text: body.reply || 'Done.', ...made, ...(risky.length && { pending: risky }), ...(solutions.length && { solutions }) }]);
       }
     } catch {
       setError('The AI couldn’t be reached. Check your connection and try again.');
@@ -501,6 +512,20 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
                         <ReplyText text={t.text} struck={t.undone} />
                       </div>
                     </div>
+                    {t.solutions && (
+                      <div className="ml-8 flex flex-wrap gap-2">
+                        {t.solutions.map((s, k) => (
+                          <button
+                            key={s.label}
+                            onClick={() => (onSolve ? onSolve(s) : onGoTo('business-map'))}
+                            title={s.prompt}
+                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold ${k === 0 ? 'bg-slate-900 text-white hover:bg-slate-800' : 'border border-slate-200 text-slate-700 hover:border-slate-300'}`}
+                          >
+                            {s.label} <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {t.changes?.map((c, k) => <RecordPreview key={k} change={c} names={names} all={tasks} undone={t.undone} />)}
                     {t.notes?.map((n) => (
                       <p key={n} className="text-xs text-slate-600 pl-8">• {n}</p>
