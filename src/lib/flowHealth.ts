@@ -101,6 +101,8 @@ export interface CheckItem {
   // The tool to connect, when the fix is a connection
   toolId?: string;
   tool?: string;
+  // A step with nobody doing it: fixed by picking who does it
+  stepId?: string;
 }
 
 export function checklist(model: CompanyModel, id: string, connections: Pick<Connection, 'nodeId' | 'status' | 'statusDetail' | 'name'>[]): CheckItem[] {
@@ -147,7 +149,7 @@ export function checklist(model: CompanyModel, id: string, connections: Pick<Con
     if (!steps.some((n) => n.kind === 'event')) items.push({ key: 'trigger', label: 'Trigger', state: 'problem', detail: 'Nothing starts it' });
     for (const st of steps.filter((n) => n.kind !== 'event')) {
       const doers = model.edges.filter((e) => e.kind === 'task' && e.target === st.id).map((e) => byId(e.source)).filter(Boolean) as CompanyNode[];
-      if (!doers.length) items.push({ key: `step:${st.id}`, label: `Step: ${st.name}`, state: 'warning', detail: 'Nobody or no agent linked to do it' });
+      if (!doers.length) items.push({ key: `step:${st.id}`, label: `Step: ${st.name}`, state: 'warning', detail: 'Nobody on your map is linked to do it. Pick who does it.', stepId: st.id });
       for (const d of doers) if (d.status === 'vacant') items.push({ key: `vac:${st.id}`, label: `Step: ${st.name}`, state: 'problem', detail: `${d.name} is a vacant role` });
     }
     const agents = [...new Map(steps.flatMap((st) => model.edges.filter((e) => e.kind === 'task' && e.target === st.id).map((e) => byId(e.source))).filter((x): x is CompanyNode => x?.kind === 'agent').map((a) => [a.id, a])).values()];

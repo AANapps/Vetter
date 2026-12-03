@@ -203,6 +203,8 @@ interface Props {
   onFlowChange?: (flow: Flow) => void;
   // Adding the workflow as it is set up now (who does each step, when it runs) straight to the map
   onUse?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string }) => void;
+  // Every change as it's made, before it's saved (an automation's checklist follows it)
+  onChange?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string }) => void;
   useLabel?: string;
 }
 
@@ -217,6 +219,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
   bare = false,
   onFlowChange,
   onUse,
+  onChange,
   useLabel = 'Add to my map',
 }) => {
   const [flowId, setFlowId] = useState(initialFlowId ?? (flows === FLOWS ? 'medium' : flows[0]?.id));
@@ -230,6 +233,10 @@ export const WorkflowExplorer: React.FC<Props> = ({
   const [when, setWhen] = useState<When>(flow.when ?? 'event');
   const [days, setDays] = useState(flow.days ?? 3);
   const [time, setTime] = useState(flow.time ?? '9:00');
+  useEffect(() => {
+    onChange?.(flow, who, { when, days, time });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flow, who, when, days, time]);
   const startLabel = WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`, time);
   // Talking to it: what was said, the reply (a plan to confirm, a question, or help) and what Undo goes back to
   const [said, setSaid] = useState('');
