@@ -25,12 +25,12 @@ import { ADAPTERS } from '../../lib/agentAdapters';
 import type { NodeDraft, EdgeDraft } from '../../lib/modelChanges';
 import { KIND_ICONS, CLASS_COLOURS, tint } from './mapTheme';
 
-export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; footer?: React.ReactNode }> = ({ title, onClose, children, wide, footer }) => (
+export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; xwide?: boolean; footer?: React.ReactNode }> = ({ title, onClose, children, wide, xwide, footer }) => (
   <div className="absolute inset-0 z-40 flex items-start justify-center pt-10 pb-6 bg-[rgba(8,12,22,0.45)]" onMouseDown={onClose}>
     <div
       role="dialog"
       aria-label={title}
-      className={`${wide ? 'w-[min(860px,94%)]' : 'w-[min(560px,94%)]'} max-h-full flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg`}
+      className={`${xwide ? 'w-[min(1180px,96%)]' : wide ? 'w-[min(860px,94%)]' : 'w-[min(560px,94%)]'} max-h-full flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg`}
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}
     >
