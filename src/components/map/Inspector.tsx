@@ -1,6 +1,8 @@
 // The right-hand inspector: everything the model knows about the selected node or relationship. Sections with no data
 // say so and say what will fill them; nothing here is estimated or made up.
-import React from 'react';
+import React, { useContext } from 'react';
+import { AlertDot } from './Popup';
+import { BrokenContext } from './MapNodes';
 import { ArrowRight, Check, CircleAlert, History, Info, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   CONNECTION_LABELS,
@@ -384,6 +386,7 @@ function EdgeInspector({ model, edge, onSelect, history, enforcement }: { model:
 
 export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose, actions, history, enforcement }) => {
   const node = selection?.type === 'node' ? nodeById(model, selection.id) : undefined;
+  const missing = useContext(BrokenContext).get(node?.id ?? '');
   const edge = selection?.type === 'edge' ? model.edges.find((e) => e.id === selection.id) : undefined;
   if (!node && !edge) return null;
 
@@ -434,6 +437,17 @@ export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose
           <X className="w-4 h-4" />
         </button>
       </header>
+      {node && missing && (
+        // What stops it working, from the same check as the red marks (src/lib/flowHealth.ts)
+        <div className="mx-4 mb-3 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-2 text-[12px] text-rose-900">
+          <AlertDot size={15} title="To fix" />
+          <span>
+            {NODE_KINDS[node.kind].cls === 'system'
+              ? `${node.name} isn’t connected, so nothing can use it yet. Connect it under Connections.`
+              : `${missing.join(', ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} connected, so this can’t run. Connect ${missing.length === 1 ? 'it' : 'them'} under Connections.`}
+          </span>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto pb-6">
         {node ? <NodeInspector model={model} node={node} onSelect={onSelect} history={history} enforcement={enforcement} /> : <EdgeInspector model={model} edge={edge!} onSelect={onSelect} history={history} enforcement={enforcement} />}
       </div>

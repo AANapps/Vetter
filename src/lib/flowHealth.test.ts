@@ -36,3 +36,28 @@ describe('is it working', () => {
     expect(brokenItems(linked, ok).get(workflowId)).toEqual(['WhatsApp Business']);
   });
 });
+
+import { checklist } from './flowHealth';
+describe('the checklist', () => {
+  const actor = { uid: 'u', name: 'Tester' };
+  const lib = AUTOMATION_LIBRARY.find((f) => f.id === 'lib-chase')!;
+  const who = Object.fromEntries(lib.steps.map((s) => [s.id, s.who]));
+  const { ops, workflowId } = flowToOps(emptyModel('c', 'Co'), lib, who, { when: 'event', days: 3, time: '9:00' }, actor);
+  const m = applyOps(emptyModel('c', 'Co'), ops);
+  it('lists every tool with its connection, failing ones with the reason, and marks the tools themselves', () => {
+    const xero = m.nodes.find((n) => n.name === 'Xero')!;
+    const stripe = m.nodes.find((n) => n.name === 'Stripe')!;
+    const list = checklist(m, workflowId, [
+      { nodeId: xero.id, status: 'failed', statusDetail: 'HTTP 401', name: 'Xero' },
+      { nodeId: stripe.id, status: 'connected', statusDetail: '', name: 'Stripe' },
+    ]);
+    expect(list.find((i) => i.label === 'Xero')).toMatchObject({ state: 'problem', detail: 'Connection failing: HTTP 401' });
+    expect(list.find((i) => i.label === 'Stripe')?.state).toBe('ok');
+    expect(list.find((i) => i.label === 'Outlook')?.detail).toBe('Not connected');
+    expect(list.some((i) => i.label.endsWith('Tested'))).toBe(true);
+    expect(list[0].state).toBe('problem');
+    const marks = brokenItems(m, connectedTools(m, [{ nodeId: stripe.id, status: 'connected' }]));
+    expect(marks.has(xero.id)).toBe(true);
+    expect(marks.has(stripe.id)).toBe(false);
+  });
+});

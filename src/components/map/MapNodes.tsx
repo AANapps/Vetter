@@ -43,7 +43,7 @@ const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => {
   <div className="absolute -top-2 right-2 flex gap-1 pointer-events-none">
     {missing && (
       <span className="pointer-events-auto">
-        <AlertDot size={15} title={`${missing.join(', ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} connected, so this can’t run`} />
+        <AlertDot size={15} title={NODE_KINDS[n.kind].cls === 'system' ? `${n.name} isn’t connected. Connect it under Connections.` : `${missing.join(', ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} connected, so this can’t run`} />
       </span>
     )}
     {n.status !== 'active' && (

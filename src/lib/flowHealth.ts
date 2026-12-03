@@ -72,7 +72,7 @@ export function notConnected(model: CompanyModel, id: string, ok: Set<string>): 
     .map((t) => t.name);
 }
 
-// Every workflow, step and agent that can't work, with what's missing, for the red marks (a step is marked too, as a
+// Every workflow, step, agent and tool that can't work, with what's missing, for the red marks (a step is marked too, as a
 // map grouped by workflow shows the steps rather than the workflow)
 export function brokenItems(model: CompanyModel, ok: Set<string>): Map<string, string[]> {
   const out = new Map<string, string[]>();
@@ -81,7 +81,80 @@ export function brokenItems(model: CompanyModel, ok: Set<string>): Map<string, s
     const missing = notConnected(model, n.id, ok);
     if (missing.length) out.set(n.id, missing);
   }
+  // The tools themselves: any tool on the map with no working connection (boards are part of Corprax)
+  for (const n of model.nodes) if (isTool(n) && !ok.has(n.id)) out.set(n.id, [n.name]);
   return out;
 }
 
 export const notWorkingText = (names: string[]) => `Not working: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} ${names.length === 1 ? 'isn’t' : 'aren’t'} connected`;
+
+/**
+ * The checklist in an automation's or agent's pop-up (user, 2026-12-03): every tool it uses with its connection
+ * (connected, failing, waiting, not set up, or not on the map at all), then what its set-up is missing. Problems
+ * first; ok items stay listed so the whole picture is there.
+ */
+export interface CheckItem {
+  key: string;
+  label: string;
+  state: 'ok' | 'problem' | 'warning';
+  detail: string;
+  // The tool to connect, when the fix is a connection
+  toolId?: string;
+  tool?: string;
+}
+
+export function checklist(model: CompanyModel, id: string, connections: Pick<Connection, 'nodeId' | 'status' | 'statusDetail' | 'name'>[]): CheckItem[] {
+  const node = model.nodes.find((n) => n.id === id);
+  if (!node) return [];
+  const byId = (x?: string) => (x ? model.nodes.find((n) => n.id === x) : undefined);
+  const items: CheckItem[] = [];
+  for (const t of toolsUsed(model, id)) {
+    const key = `tool:${t.name}`;
+    if (!t.node) {
+      items.push({ key, label: t.name, state: 'problem', detail: 'Named in it, but not on your map or connected', tool: t.name });
+      continue;
+    }
+    if (t.node.kind === 'board') {
+      items.push({ key, label: t.name, state: 'ok', detail: 'Project manager board: part of Corprax' });
+      continue;
+    }
+    const mine = connections.filter((c) => c.nodeId === t.node!.id);
+    const live = mine.find((c) => c.status === 'connected');
+    const failed = mine.find((c) => c.status === 'failed');
+    const waiting = mine.find((c) => c.status === 'pending' || c.status === 'disconnected');
+    if (live) items.push({ key, label: t.name, state: 'ok', detail: 'Connected' });
+    else if (failed) items.push({ key, label: t.name, state: 'problem', detail: `Connection failing${failed.statusDetail ? `: ${failed.statusDetail}` : ''}`, toolId: t.node.id, tool: t.name });
+    else if (waiting) items.push({ key, label: t.name, state: 'problem', detail: waiting.status === 'pending' ? 'Connection added but not tested yet' : 'Disconnected', toolId: t.node.id, tool: t.name });
+    else items.push({ key, label: t.name, state: 'problem', detail: 'Not connected', toolId: t.node.id, tool: t.name });
+  }
+
+  const agentChecks = (a: CompanyNode, prefix = '') => {
+    const p = a.agent;
+    if (!p) return;
+    const who = prefix ? `${a.name}: ` : '';
+    if (!(p.instructions ?? '').trim()) items.push({ key: `${a.id}:instr`, label: `${who}Instructions`, state: 'problem', detail: 'No instructions: it doesn’t know how to do the job' });
+    if (!byId(p.escalatesTo)) items.push({ key: `${a.id}:esc`, label: `${who}Hand-over`, state: 'problem', detail: 'Nobody to hand over to when it can’t or mustn’t act' });
+    if (!p.scopes.length && !toolsUsed(model, a.id).length) items.push({ key: `${a.id}:tools`, label: `${who}Tools`, state: 'warning', detail: 'It has no tools to work with' });
+    if (!p.evaluations.length) items.push({ key: `${a.id}:test`, label: `${who}Tested`, state: 'warning', detail: 'Not tested yet' });
+    const ap = p.approval?.state ?? 'draft';
+    if (ap !== 'approved') items.push({ key: `${a.id}:appr`, label: `${who}Approved`, state: ap === 'rejected' ? 'problem' : 'warning', detail: ap === 'rejected' ? 'Rejected: change it and ask again' : ap === 'pending' ? 'Waiting for an owner or admin' : 'Draft: an owner or admin approves it after testing' });
+    if (p.origin === 'external' && p.connection !== 'connected') items.push({ key: `${a.id}:conn`, label: `${who}Agent connection`, state: 'problem', detail: `The outside agent is ${CONNECTION_LABELS_LOWER[p.connection]}` });
+  };
+
+  if (node.kind === 'agent') agentChecks(node);
+  if (node.kind === 'workflow') {
+    const steps = model.nodes.filter((n) => n.workflowId === id);
+    if (!steps.some((n) => n.kind === 'event')) items.push({ key: 'trigger', label: 'Trigger', state: 'problem', detail: 'Nothing starts it' });
+    for (const st of steps.filter((n) => n.kind !== 'event')) {
+      const doers = model.edges.filter((e) => e.kind === 'task' && e.target === st.id).map((e) => byId(e.source)).filter(Boolean) as CompanyNode[];
+      if (!doers.length) items.push({ key: `step:${st.id}`, label: `Step: ${st.name}`, state: 'warning', detail: 'Nobody or no agent linked to do it' });
+      for (const d of doers) if (d.status === 'vacant') items.push({ key: `vac:${st.id}`, label: `Step: ${st.name}`, state: 'problem', detail: `${d.name} is a vacant role` });
+    }
+    const agents = [...new Map(steps.flatMap((st) => model.edges.filter((e) => e.kind === 'task' && e.target === st.id).map((e) => byId(e.source))).filter((x): x is CompanyNode => x?.kind === 'agent').map((a) => [a.id, a])).values()];
+    for (const a of agents) agentChecks(a, a.name);
+  }
+  const rank = { problem: 0, warning: 1, ok: 2 } as const;
+  return items.sort((a, b) => rank[a.state] - rank[b.state]);
+}
+
+const CONNECTION_LABELS_LOWER: Record<string, string> = { 'not-configured': 'not set up', disconnected: 'disconnected', pending: 'not tested yet', connected: 'connected', failed: 'failing' };

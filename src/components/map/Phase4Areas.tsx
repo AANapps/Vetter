@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Download, FileText, Loader2, Plug, Plus, Printer, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { MAP_ROLES, NODE_KINDS, newId, nodeById, type AgentProfile, type CompanyModel, type CompanyNode, type MapRole } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
-import { AlertDot } from './Popup';
+import { Checklist } from './Popup';
+import { checklist } from '../../lib/flowHealth';
 import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, deleteNodeOps, historyOf, updateNodeOp, type ChangeOp, type ChangeSet } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { CONNECTION_KINDS, logged, sealSecret, secretStorageReady, testConnection, type Connection, type ConnectionKind } from '../../lib/integrations';
@@ -425,19 +426,7 @@ export function AgentStudio({ model, store, canEdit, commit, role, changes, onTe
         </>
       }
     >
-      {existing && missing.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-900">
-          <AlertDot title="Can’t run yet" />
-          <span>
-            {missing.join(', ')} {missing.length === 1 ? 'isn’t' : 'aren’t'} connected, so this agent can’t use {missing.length === 1 ? 'it' : 'them'}.
-          </span>
-          {onConnect && (
-            <button className={`${ghostBtn} ml-auto bg-white`} onClick={onConnect}>
-              Connect {missing.length === 1 ? missing[0] : 'them'}
-            </button>
-          )}
-        </div>
-      )}
+      {existing && <Checklist items={checklist(model, existing.id, connections)} onConnect={onConnect} />}
       {existing && inWorkflows.length > 0 && <p className="mb-3 text-[12px] text-slate-500">Works in: {inWorkflows.join(', ')}</p>}
       {justMade && existing && (
         // Opened straight after the agent was made: what to do next

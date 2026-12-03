@@ -44,3 +44,45 @@ export function AlertDot({ size = 16, title }: { size?: number; title: string })
     </span>
   );
 }
+
+// An automation's or agent's checklist: every tool with its connection, then its set-up; problems first
+export function Checklist({ items, onConnect }: { items: { key: string; label: string; state: 'ok' | 'problem' | 'warning'; detail: string; tool?: string }[]; onConnect?: () => void }) {
+  if (!items.length) return null;
+  const problems = items.filter((i) => i.state === 'problem').length;
+  const warnings = items.filter((i) => i.state === 'warning').length;
+  return (
+    <section className="mb-4 rounded-lg border border-slate-200 bg-white">
+      <div className="flex items-center gap-2 border-b border-slate-100 px-3.5 py-2">
+        <h3 className="text-[12.5px] font-semibold text-slate-900">Checklist</h3>
+        <span className="text-[11.5px] text-slate-500">
+          {problems ? `${problems} to fix` : 'Nothing to fix'}
+          {warnings ? ` · ${warnings} to check` : ''}
+        </span>
+      </div>
+      <ul className="divide-y divide-slate-100">
+        {items.map((i) => (
+          <li key={i.key} className="flex items-center gap-2.5 px-3.5 py-1.5 text-[12.5px]">
+            {i.state === 'problem' ? (
+              <AlertDot size={15} title="To fix" />
+            ) : i.state === 'warning' ? (
+              <span title="To check" className="inline-grid w-[15px] h-[15px] shrink-0 place-items-center rounded-full bg-amber-400 text-[10px] font-bold text-white">
+                ?
+              </span>
+            ) : (
+              <span title="OK" className="inline-grid w-[15px] h-[15px] shrink-0 place-items-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
+                ✓
+              </span>
+            )}
+            <span className="font-medium text-slate-900">{i.label}</span>
+            <span className={`truncate ${i.state === 'problem' ? 'text-rose-700' : 'text-slate-500'}`}>{i.detail}</span>
+            {i.state === 'problem' && i.tool && onConnect && (
+              <button onClick={onConnect} className="ml-auto shrink-0 rounded-md border border-slate-200 px-2 py-0.5 text-[11.5px] font-medium text-slate-700 hover:border-slate-400">
+                Connect
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -11,8 +11,10 @@ import type { MapStore } from '../../lib/modelStore';
 import { agentsOnlyIn, automationsOf, deleteAutomationOps, flowsFromModel, whoChangeOps, type Schedule } from '../../lib/workflowLanes';
 import { WorkflowExplorer, type Flow, type Who } from '../WorkflowExplorer';
 import { ghostBtn, primaryBtn } from './EntityForms';
-import { Popup, NotWorking } from './Popup';
-import { toolsUsed } from '../../lib/flowHealth';
+import { Checklist, Popup, NotWorking } from './Popup';
+import { useCollection } from './SimulationsArea';
+import type { Connection } from '../../lib/integrations';
+import { checklist, toolsUsed } from '../../lib/flowHealth';
 import { nodeById } from '../../lib/companyModel';
 import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
 
@@ -62,6 +64,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
   const [draft, setDraft] = useState<{ ops: ChangeOp[]; flows: Flow[]; preview: CompanyModel; reply: string } | null>(null);
   const [done, setDone] = useState<{ text: string; workflowId?: string } | null>(null);
   const mine = useMemo(() => automationsOf(model), [model]);
+  const connections = useCollection<Connection>(store, 'mapConnections');
   const canApply = canEdit && !demo;
   // The automation open in the pop-up: the new draft, or one of the company's own
   const [openId, setOpenId] = useState<string | null>(null);
@@ -272,6 +275,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             </button>
           }
         >
+          <Checklist items={checklist(draft.preview, draft.flows[0].id, connections)} />
           <AutomationFacts model={draft.preview} flowId={draft.flows[0].id} />
           <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" />
         </Popup>
@@ -318,6 +322,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             </>
           }
         >
+          <Checklist items={checklist(model, opened.id, connections)} onConnect={() => (setOpenId(null), onConnect())} />
           <AutomationFacts model={model} flowId={opened.id} missing={broken.get(opened.id)} />
           <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" />
         </Popup>
