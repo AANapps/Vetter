@@ -6,7 +6,7 @@
  */
 import type { CompanyEdge, CompanyModel, CompanyNode } from './companyModel';
 import type { AgentExample } from '../data/agentLibrary';
-import { addEdgeOp, addNodeOp, createEdge, createNode, deleteEdgeOp, updateEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
+import { addEdgeOp, addNodeOp, applyOps, createEdge, createNode, deleteEdgeOp, deleteNodeOps, updateEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
 import type { Flow, Step, Who } from '../components/WorkflowExplorer';
 
 const STEP_KINDS = new Set(['event', 'task', 'decision', 'approval']);
@@ -325,4 +325,35 @@ export function withAgentProfiles(ops: ChangeOp[]): ChangeOp[] {
     const escalatesTo = mine.find((e) => e.kind === 'reporting')?.target;
     return { ...o, after: { ...n, status: n.status ?? 'planned', agent: { ...BLANK_AGENT(n.description || n.name, []), instructions: n.description, scopes, ...(escalatesTo && { escalatesTo }) } } };
   });
+}
+
+// AI agents that work only on this workflow's steps (made for it), which can go with it when it is deleted
+export function agentsOnlyIn(model: CompanyModel, workflowId: string): CompanyNode[] {
+  const inWf = (id: string) => model.nodes.find((n) => n.id === id)?.workflowId === workflowId;
+  return model.nodes.filter((a) => {
+    if (a.kind !== 'agent') return false;
+    const steps = model.edges.filter((e) => e.kind === 'task' && e.source === a.id);
+    return steps.length > 0 && steps.every((e) => inWf(e.target));
+  });
+}
+
+/**
+ * Deleting an automation from the map: the workflow, its trigger and every step, with their links; and, when asked,
+ * the agents that worked only on it. Departments, people and systems stay: other work uses them.
+ */
+export function deleteAutomationOps(model: CompanyModel, workflowId: string, withAgents: boolean): ChangeOp[] {
+  const ids = [
+    ...model.nodes.filter((n) => n.workflowId === workflowId).map((n) => n.id),
+    ...(withAgents ? agentsOnlyIn(model, workflowId).map((a) => a.id) : []),
+    workflowId,
+  ];
+  const ops: ChangeOp[] = [];
+  let m = model;
+  for (const id of ids) {
+    if (!m.nodes.some((n) => n.id === id)) continue;
+    const more = deleteNodeOps(m, id);
+    ops.push(...more);
+    m = applyOps(m, more);
+  }
+  return ops;
 }

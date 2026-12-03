@@ -7,7 +7,7 @@ import { Bot, Check, ChevronRight, Loader2, Sparkles, X } from 'lucide-react';
 import { CONNECTION_LABELS, nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
 import { ADAPTERS } from '../../lib/agentAdapters';
 import { askMap, replyToOps } from '../../lib/mapAgent';
-import { applyOps, type ChangeOp } from '../../lib/modelChanges';
+import { applyOps, deleteNodeOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { CONNECTION_COLOURS } from './mapTheme';
 import { ghostBtn, primaryBtn } from './EntityForms';
@@ -47,7 +47,8 @@ const APPROVAL: Record<string, { label: string; cls: string }> = {
   rejected: { label: 'Rejected', cls: 'bg-rose-50 text-rose-700' },
 };
 
-function AgentCard({ model, a, onStudio, onTest, showOnMap, isNew }: { model: CompanyModel; a: CompanyNode; onStudio?: (id: string) => void; onTest?: (id: string) => void; showOnMap?: ShowOnMap; isNew?: boolean }) {
+function AgentCard({ model, a, onStudio, onTest, showOnMap, onDelete, isNew }: { model: CompanyModel; a: CompanyNode; onStudio?: (id: string) => void; onTest?: (id: string) => void; showOnMap?: ShowOnMap; onDelete?: (a: CompanyNode) => Promise<void>; isNew?: boolean }) {
+  const [confirm, setConfirm] = useState(false);
   const p = a.agent!;
   const ap = APPROVAL[p.approval?.state ?? 'draft'];
   const workflows = [...new Set(model.edges.filter((e) => e.kind === 'task' && e.source === a.id).map((e) => nodeById(model, e.target)?.workflowId).filter(Boolean) as string[])].map((w) => nodeById(model, w)?.name).filter(Boolean);
@@ -98,6 +99,24 @@ function AgentCard({ model, a, onStudio, onTest, showOnMap, isNew }: { model: Co
               Show on map
             </button>
           )}
+          {onDelete && !confirm && (
+            <button className="ml-auto text-slate-400 hover:text-rose-700 hover:underline" onClick={() => setConfirm(true)}>
+              Delete
+            </button>
+          )}
+        </div>
+      )}
+      {confirm && onDelete && (
+        <div className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-2 text-[12px] text-rose-900">
+          Delete “{a.name}”? It’s removed from your map with its links; any steps it did go back to having nobody.
+          <div className="mt-1.5 flex gap-2">
+            <button className="h-7 px-2.5 rounded-md bg-rose-600 hover:bg-rose-700 font-semibold text-white" onClick={() => void onDelete(a)}>
+              Delete
+            </button>
+            <button className="h-7 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700" onClick={() => setConfirm(false)}>
+              Keep it
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -264,7 +283,27 @@ export function AgentsArea({ model, store, canEdit, demo, companyName, commit, s
         {agents.length ? (
           <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {agents.map((a) => (
-              <AgentCard key={a.id} model={model} a={a} onStudio={onStudio} onTest={onTest} showOnMap={showOnMap} isNew={a.id === done?.agentId} />
+              <AgentCard
+                key={a.id}
+                model={model}
+                a={a}
+                onStudio={onStudio}
+                onTest={onTest}
+                showOnMap={showOnMap}
+                onDelete={
+                  canApply
+                    ? async (x) => {
+                        try {
+                          await commit(deleteNodeOps(model, x.id), `Deleted the agent "${x.name}"`);
+                          setDone({ text: `Deleted “${x.name}” and removed it from your map.` });
+                        } catch (e) {
+                          setError((e as Error).message);
+                        }
+                      }
+                    : undefined
+                }
+                isNew={a.id === done?.agentId}
+              />
             ))}
           </div>
         ) : (

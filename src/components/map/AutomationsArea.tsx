@@ -3,12 +3,12 @@
 // to the map; the company's own automations, changeable the same way; and a library from simple to complex. Every
 // change is a normal map change (audited, undoable), so new workflows and draft agents appear on the Company Map.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2, Map as MapIcon, Sparkles, X, Zap } from 'lucide-react';
+import { Check, Loader2, Map as MapIcon, Sparkles, Trash2, X, Zap } from 'lucide-react';
 import type { CompanyModel } from '../../lib/companyModel';
 import { addedIds, askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, describeOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
-import { automationsOf, flowToOps, flowsFromModel, whoChangeOps, type Schedule } from '../../lib/workflowLanes';
+import { agentsOnlyIn, automationsOf, deleteAutomationOps, flowsFromModel, whoChangeOps, type Schedule } from '../../lib/workflowLanes';
 import { WorkflowExplorer, type Flow, type Who } from '../WorkflowExplorer';
 import { ghostBtn, primaryBtn } from './EntityForms';
 import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
@@ -61,6 +61,20 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = mine.find((f) => f.id === openId) ?? (openId === 'draft' ? null : mine[0]);
   const [examples, setExamples] = useState<{ tab: ExamplesTab; focusId?: string } | null>(null);
+  // Deleting the open automation: asked first, with its own agents going too unless unticked
+  const [deleting, setDeleting] = useState<{ id: string; withAgents: boolean } | null>(null);
+  const remove = async () => {
+    if (!deleting) return;
+    const flow = mine.find((f) => f.id === deleting.id);
+    try {
+      await commit(deleteAutomationOps(model, deleting.id, deleting.withAgents), `Deleted the "${flow?.title ?? 'automation'}" automation`);
+      setDone({ text: `Deleted “${flow?.title ?? 'the automation'}” and removed it from your map.` });
+      setDeleting(null);
+      setOpenId(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   const started = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!preset || started.current === preset.nonce) return;
@@ -246,6 +260,29 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             {opened && openId !== 'draft' && (
               <div className="mt-3">
                 <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" />
+                {canApply && (deleting?.id === opened.id ? (
+                  <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-900">
+                    <p>Delete “{opened.title}”? Its trigger and steps are removed from your map. Departments, people and tools stay.</p>
+                    {agentsOnlyIn(model, opened.id).length > 0 && (
+                      <label className="mt-1.5 flex items-center gap-2 text-[12.5px]">
+                        <input type="checkbox" checked={deleting.withAgents} onChange={(e) => setDeleting({ ...deleting, withAgents: e.target.checked })} />
+                        Also delete its {agentsOnlyIn(model, opened.id).length} AI agent{agentsOnlyIn(model, opened.id).length === 1 ? '' : 's'} ({agentsOnlyIn(model, opened.id).map((a) => a.name).join(', ')}), which work only on it
+                      </label>
+                    )}
+                    <div className="mt-2 flex gap-2">
+                      <button className="h-8 px-3 rounded-md bg-rose-600 hover:bg-rose-700 text-[12.5px] font-semibold text-white" onClick={() => void remove()}>
+                        Delete
+                      </button>
+                      <button className={ghostBtn} onClick={() => setDeleting(null)}>
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-slate-500 hover:text-rose-700" onClick={() => setDeleting({ id: opened.id, withAgents: true })}>
+                    <Trash2 className="w-3.5 h-3.5" /> Delete this automation
+                  </button>
+                ))}
               </div>
             )}
           </>

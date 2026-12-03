@@ -94,3 +94,25 @@ describe('example agents onto the map', () => {
     expect(m.nodes.find((n) => n.id === a.id)!.agent?.scopes).toEqual([{ systemId: sys.id, access: 'read', detail: '' }]);
   });
 });
+
+import { deleteAutomationOps, agentsOnlyIn } from './workflowLanes';
+
+describe('deleting an automation', () => {
+  const actor = { uid: 'u', name: 'Tester' };
+  it('removes the workflow, its steps and links, and its own agents when asked; departments and tools stay', () => {
+    const lib = AUTOMATION_LIBRARY.find((f) => f.id === 'lib-chase')!;
+    const who = Object.fromEntries(lib.steps.map((s) => [s.id, s.who]));
+    const { ops, workflowId } = flowToOps(emptyModel('c', 'Co'), lib, who, { when: 'event', days: 3, time: '9:00' }, actor);
+    const m = applyOps(emptyModel('c', 'Co'), ops);
+    const agents = agentsOnlyIn(m, workflowId).length;
+    expect(agents).toBeGreaterThan(0);
+    const kept = applyOps(m, deleteAutomationOps(m, workflowId, false));
+    expect(kept.nodes.some((n) => n.id === workflowId || n.workflowId === workflowId)).toBe(false);
+    expect(kept.nodes.filter((n) => n.kind === 'agent')).toHaveLength(agents);
+    const gone = applyOps(m, deleteAutomationOps(m, workflowId, true));
+    expect(gone.nodes.some((n) => n.kind === 'agent')).toBe(false);
+    expect(gone.nodes.some((n) => n.kind === 'department')).toBe(true);
+    const ids = new Set(gone.nodes.map((n) => n.id));
+    expect(gone.edges.every((e) => ids.has(e.source) && ids.has(e.target))).toBe(true);
+  });
+});
