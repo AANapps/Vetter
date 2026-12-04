@@ -10,7 +10,7 @@ export function Popup({ title, sub, onClose, children, footer, width = 'max-w-5x
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-8 bg-[rgba(8,12,22,0.45)]" onMouseDown={onClose}>
-      <div role="dialog" aria-label={typeof title === 'string' ? title : undefined} className={`w-full ${width} max-h-full flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg`} onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label={typeof title === 'string' ? title : undefined} className={`w-full ${width} max-h-[min(100%,calc(100dvh-2rem))] flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg`} onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3 px-5 py-4 border-b border-slate-200 shrink-0">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

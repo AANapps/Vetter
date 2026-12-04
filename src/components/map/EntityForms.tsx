@@ -30,7 +30,7 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
     <div
       role="dialog"
       aria-label={title}
-      className={`${xwide ? 'w-[min(1180px,96%)]' : wide ? 'w-[min(860px,94%)]' : 'w-[min(560px,94%)]'} max-h-full flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg`}
+      className={`${xwide ? 'w-[min(1180px,96%)]' : wide ? 'w-[min(860px,94%)]' : 'w-[min(560px,94%)]'} max-h-[min(100%,calc(100dvh-4rem))] flex flex-col rounded-xl border border-slate-200 bg-white shadow-lg`}
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}
     >

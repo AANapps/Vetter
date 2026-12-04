@@ -99,16 +99,6 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
     return whenText({ ...runNow(base, flowId, prompt), ...w });
   };
   const onFix = (i: CheckItem) => (i.fix?.type === 'run' ? runPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : setFixing(i));
-  const saveRun = async (flowId: string, title: string, s: RunSettings) => {
-    const ops = runSettingsOps(model, flowId, s);
-    if (!ops.length) return;
-    try {
-      await commit(ops, `Changed how "${title}" runs`);
-      setRunEdit(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
   // The checklist item being fixed, in its small pop-up
   const [fixing, setFixing] = useState<CheckItem | null>(null);
   const canApply = canEdit && !demo;
@@ -185,14 +175,22 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
     }
   };
 
-  const saveMine = async (flow: Flow, who: Record<string, Who>, schedule: Schedule) => {
-    const ops = whoChangeOps(model, flow, who, null, store.actor);
-    if (!ops.length) return setDone({ text: `No changes to save in “${flow.title}”.`, workflowId: flow.id });
+  // The pop-up's one Save (pinned in its footer): the lane view's changes and How it runs together
+  const [saving, setSaving] = useState(false);
+  const saveMine = async (flow: Flow) => {
+    const who = unsaved?.flow.id === flow.id ? unsaved.who : null;
+    const ops = who ? whoChangeOps(model, flow, who, null, store.actor) : [];
+    const run = runEdit?.flowId === flow.id ? runSettingsOps(applyOps(model, ops), flow.id, runEdit.s) : [];
+    if (!ops.length && !run.length) return setDone({ text: `No changes to save in “${flow.title}”.`, workflowId: flow.id });
+    setSaving(true);
     try {
-      await commit(ops, `Changed the "${flow.title}" automation`);
-      setDone({ text: `Saved “${flow.title}” on your map: ${describeOps(ops)}.`, workflowId: flow.id });
+      await commit([...ops, ...run], `Changed the "${flow.title}" automation`);
+      setRunEdit(null);
+      setDone({ text: `Saved “${flow.title}” on your map${ops.length ? `: ${describeOps(ops)}` : ''}.`, workflowId: flow.id });
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -320,16 +318,29 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           badge={<span className="rounded px-1.5 py-px text-[10.5px] font-medium bg-violet-50 text-violet-700">New draft</span>}
           onClose={() => setOpenId(null)}
           footer={
-            <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setDraft(null), setOpenId(null))}>
-              <X className="w-3.5 h-3.5" /> Discard
-            </button>
+            <>
+              <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setDraft(null), setOpenId(null))}>
+                <X className="w-3.5 h-3.5" /> Discard
+              </button>
+              {canApply && (
+                <button
+                  className={`${primaryBtn} ml-auto inline-flex items-center gap-1.5`}
+                  onClick={() => {
+                    const u = unsaved?.flow.id === draft.flows[0].id ? unsaved : null;
+                    void applyDraft(u?.flow ?? draft.flows[0], u?.who ?? Object.fromEntries(draft.flows[0].steps.map((st) => [st.id, st.who])), u?.schedule ?? { when: 'event', days: 3, time: '9:00', weekdays: [0] });
+                  }}
+                >
+                  <Check className="w-3.5 h-3.5" /> Apply to my map
+                </button>
+              )}
+            </>
           }
         >
           <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
             <Checklist items={checks(draft.preview, draft.flows[0].id, draft.prompt)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={draft.preview} flowId={draft.flows[0].id} />
-              <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" onChange={track} scheduleNote={whenText(runNow(draft.preview, draft.flows[0].id, draft.prompt))} onScheduleSaid={sayWhen(draft.preview, draft.flows[0].id, draft.prompt)} />
+              <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onChange={track} scheduleNote={whenText(runNow(draft.preview, draft.flows[0].id, draft.prompt))} onScheduleSaid={sayWhen(draft.preview, draft.flows[0].id, draft.prompt)} />
               <RunSettingsPanel ref={runPanel} model={draft.preview} flowId={draft.flows[0].id} prompt={draft.prompt} said={said} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: draft.flows[0].id, s })} />
             </div>
           </div>
@@ -375,6 +386,11 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
                     <Trash2 className="w-3.5 h-3.5" /> Delete
                   </button>
                 ))}
+              {canApply && deleting?.id !== opened.id && (
+                <button className={`${primaryBtn} inline-flex items-center gap-1.5`} disabled={saving} onClick={() => void saveMine(opened)}>
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+                </button>
+              )}
             </>
           }
         >
@@ -382,8 +398,8 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             <Checklist items={checks(model, opened.id)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={model} flowId={opened.id} missing={broken.get(opened.id)} />
-              <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" onChange={track} scheduleNote={whenText(runNow(model, opened.id))} onScheduleSaid={sayWhen(model, opened.id)} />
-              <RunSettingsPanel ref={runPanel} model={model} flowId={opened.id} said={said} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: opened.id, s })} onSave={(s) => void saveRun(opened.id, opened.title, s)} />
+              <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onChange={track} scheduleNote={whenText(runNow(model, opened.id))} onScheduleSaid={sayWhen(model, opened.id)} />
+              <RunSettingsPanel ref={runPanel} model={model} flowId={opened.id} said={said} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: opened.id, s })} />
             </div>
           </div>
         </Popup>
