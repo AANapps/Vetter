@@ -13,7 +13,7 @@ import { versionTitle } from '../lib/testLevels';
 import { aiSimulationsFor } from '../lib/sectors';
 import { Credit, estimateTest, loadCredit, pounds, setAiPurpose, startAiRun, stopAiRun } from '../lib/aiRequest';
 import { CreditsDialog } from './CreditsDialog';
-import { CreditMeter, EXAMPLE_CREDIT } from './CreditMeter';
+import { CreditMeter, NotCharged } from './CreditMeter';
 
 interface TestGeneratorProps {
   // The job the tests are for; without one, Corprax only writes a test
@@ -764,9 +764,8 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
             <div className="shrink-0 px-4 pb-4 pt-2 border-t border-slate-100 bg-white">
               {credit && (credit.billing ? credit.balance !== undefined : true) && (
                 <div className="pb-2">
-                  <CreditMeter
-                    example={!credit.billing}
-                    credit={credit.billing ? credit : EXAMPLE_CREDIT}
+                  {!credit.billing ? <NotCharged /> : <CreditMeter
+                    credit={credit}
                     onTopUp={() => setTopUpOpen(true)}
                     refresh={chat.messages.length}
                     estimate={
@@ -779,7 +778,7 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
                           })()
                         : undefined
                     }
-                  />
+                  />}
                 </div>
               )}
               {suggestions.length > 0 && !working && (

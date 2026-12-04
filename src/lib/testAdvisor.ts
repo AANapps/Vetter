@@ -1,3 +1,4 @@
+import { signedInHeaders } from './aiRequest';
 import { aiSimulationsFor } from './sectors';
 import { AssessmentTest, Business, TestKind, User } from '../types';
 import { Suggestion, libraryFor, matchExisting } from './testGeneration';
@@ -157,7 +158,8 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
   try {
     res = await fetch('/api/test-advisor', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      // Signed in, so the chat is charged to the company's AI credit like the rest of Corprax's AI
+      headers: await signedInHeaders(),
       body: JSON.stringify({
         messages,
         company: business?.name,
@@ -216,6 +218,7 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
       existing,
     };
   }
+  if (res.status === 402) return { role: 'assistant', text: 'Your company is out of AI credit. Top up, or wait for next month’s included credit, to keep chatting.', error: true };
   if (!res.ok) return { role: 'assistant', text: body.error || `Something went wrong (${res.status}). Try again.`, error: true };
 
   const existing: Suggestion[] = ((body.existing ?? []) as { testId: string; reason: string }[]).flatMap(({ testId, reason }) => {

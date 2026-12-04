@@ -154,6 +154,14 @@ export const STEP_NAMES: Record<string, string> = {
   'change-plan': 'Reading your message',
   'design-app': 'Designing an interactive task',
   'write-training': 'Planning the training',
+  'test-advisor': 'Hiring chat',
+  'suggest-tests': 'Suggesting tests for a job',
+  'check-spec': 'Checking the simulation',
+  'match-environment': 'Matching a saved simulation',
+  'map-agent': 'Company Map chat',
+  'map-intel': 'Questions about your Company Map',
+  'agent-sim': 'Testing an AI agent',
+  'fill-action': 'Filling in an action',
 };
 
 // step: the route; purpose: the test it was for, as the browser named it. covered: the part the plan's AI allowance

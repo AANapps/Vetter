@@ -16,7 +16,7 @@ import { QUESTION_STYLES } from '../lib/questionTypes';
 import { aiSimulationsFor } from '../lib/sectors';
 import { DraftPreview } from './DraftPreview';
 import { kindLabel } from './KindChoice';
-import { CreditMeter, EXAMPLE_CREDIT } from './CreditMeter';
+import { CreditMeter, NotCharged } from './CreditMeter';
 import { CreditsDialog } from './CreditsDialog';
 
 interface BusinessHomeProps {
@@ -432,9 +432,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
           className="shrink-0 pb-3 pt-2 w-full max-w-4xl mx-auto px-4 sm:px-6"
         >
           {credit && (credit.billing ? credit.balance !== undefined : true) && (
-            <div className="mb-2">
-              <CreditMeter example={!credit.billing} credit={credit.billing ? credit : EXAMPLE_CREDIT} onTopUp={() => setTopUpOpen(true)} refresh={turns.length} />
-            </div>
+            <div className="mb-2">{credit.billing ? <CreditMeter credit={credit} onTopUp={() => setTopUpOpen(true)} refresh={turns.length} /> : <NotCharged />}</div>
           )}
           {pickedTests.length > 0 && (
             <div className="mb-3 p-3 bg-white border border-indigo-200 rounded-2xl shadow-md shadow-indigo-100/60 flex flex-col sm:flex-row sm:items-center gap-3">

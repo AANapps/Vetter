@@ -249,9 +249,9 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/build-app': logged('build-app', billed('build-app', (body, env) => buildApp(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   // The company home's chat recommends tests and plans; it writes nothing, so a quicker model is enough by default
   // (and it's free, so companies can ask before they buy)
-  '/api/test-advisor': logged('test-advisor', (body, env) => testAdvisor(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5')),
+  '/api/test-advisor': logged('test-advisor', billed('test-advisor', (body, env) => testAdvisor(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
   // The library tests that fit a job being posted, from its description; free, like the home chat
-  '/api/suggest-tests': logged('suggest-tests', (body, env) => suggestTests(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5')),
+  '/api/suggest-tests': logged('suggest-tests', billed('suggest-tests', (body, env) => suggestTests(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
   // The assistant candidates work with in an AI-assisted task: Corprax's cost, like marking, on a quick model by default
   '/api/task-assistant': logged('task-assistant', (body, env, meta) => taskAssistant(body, env, meta?.authorization, env.ASSISTANT_MODEL || 'claude-haiku-5-5')),
   // The AI agents on a job simulation's desktop: live, on Haiku, with the day's blind spots (server/deskAgent.ts)
