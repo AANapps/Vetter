@@ -70,7 +70,7 @@ const RECIPES: Record<string, Recipe> = {
   'jira': {
     label: 'Jira',
     records: 'issues',
-    request: ({ limit }) => ({ method: 'GET', path: `/rest/api/3/search?maxResults=${limit}&fields=summary,status,priority,created` }),
+    request: ({ limit }) => ({ method: 'GET', path: `/rest/api/3/search/jql?jql=${encodeURIComponent("order by created DESC")}&maxResults=${limit}&fields=summary,status,priority,created` }),
     read: (j) => (j?.issues ?? []).map((i: any) => ({ key: i.key, summary: i.fields?.summary, status: i.fields?.status?.name, priority: i.fields?.priority?.name })),
   },
 };
