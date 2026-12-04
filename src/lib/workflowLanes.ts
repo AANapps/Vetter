@@ -100,7 +100,7 @@ export function flowsFromModel(model: CompanyModel): Flow[] {
       const ev = steps.find((s) => s.kind === 'event');
       const pw = parseWhen(ev?.metadata.Schedule ?? wf.metadata.Runs ?? '') ?? (ev && !wf.metadata.Checks ? parseWhen(`${ev.name} ${ev.description}`) : null);
       const f = pw?.frequency;
-      const timing = f === 'daily' || f === 'weekly' || f === 'every' ? { when: f as Schedule['when'], days: pw!.days ?? 3, time: pw!.time ?? '9:00' } : {};
+      const timing = f === 'daily' || f === 'weekly' || f === 'every' ? { when: f as Schedule['when'], days: pw!.days ?? 3, time: pw!.time ?? '9:00', weekdays: pw!.weekdays ?? [0] } : {};
       return {
         id: wf.id,
         size: '',
@@ -121,8 +121,9 @@ export interface Schedule {
   when: 'event' | 'daily' | 'weekly' | 'every';
   days: number;
   time: string;
+  weekdays?: number[];
 }
-const scheduleText = (s: Schedule) => (s.when === 'event' ? '' : whenToText({ frequency: s.when, weekdays: [0], days: s.days, time: s.time }));
+const scheduleText = (s: Schedule) => (s.when === 'event' ? '' : whenToText({ frequency: s.when, weekdays: s.weekdays ?? [0], days: s.days, time: s.time }));
 
 export const BLANK_AGENT = (purpose: string, triggers: string[]) => ({
   origin: 'in-house' as const,

@@ -7,6 +7,8 @@
  */
 
 export type Who = 'trigger' | 'person' | 'approve' | 'agent';
+import { daysText, parseWhen } from './schedule';
+
 export type When = 'event' | 'daily' | 'weekly' | 'every';
 
 interface TalkStep {
@@ -28,6 +30,8 @@ export interface Change {
   when: When;
   days: number;
   time: string;
+  // For 'weekly': the days it runs, 0 = Monday
+  weekdays?: number[];
   lines: string[];
 }
 export type Reply =
@@ -41,6 +45,7 @@ export interface TalkState {
   when: When;
   days: number;
   time: string;
+  weekdays?: number[];
 }
 
 // The words that point at each step, by workflow and step id (step names alone are too loose: "check" is in two)
@@ -91,8 +96,8 @@ const readTime = (t: string): string | null => {
 };
 
 const label = (w: Who) => (w === 'agent' ? 'an AI agent does it' : w === 'approve' ? 'an AI agent prepares it, you approve' : 'a person does it');
-export const whenText = (when: When, days: number, time: string) =>
-  when === 'daily' ? `every day at ${time}` : when === 'weekly' ? `every Monday at ${time}` : when === 'every' ? `every ${days} days at ${time}` : 'as each one comes in';
+export const whenText = (when: When, days: number, time: string, weekdays: number[] = [0]) =>
+  when === 'daily' ? `every day at ${time}` : when === 'weekly' ? `every ${daysText(weekdays.length ? weekdays : [0])} at ${time}` : when === 'every' ? `every ${days} days at ${time}` : 'as each one comes in';
 
 // For a workflow without hand-written words (a company's own): the step's name and tool, trimmed to stems
 const STOP = new Set(['first', 'every', 'with', 'from', 'into', 'over', 'their', 'them', 'they', 'this', 'that', 'then', 'team', 'step', 'steps', 'case', 'request', 'requests']);
@@ -122,6 +127,9 @@ export function interpret(text: string, flows: TalkFlow[], state: TalkState): Re
   // When it runs
   let when = switched ? 'event' : state.when;
   let days = state.days;
+  let weekdays = state.weekdays ?? [0];
+  // Days of the week, all of them ("every Monday and Tuesday", "weekdays")
+  const pw = parseWhen(t);
   let time = readTime(t) ?? state.time;
   const dm = t.match(DAYS);
   let schedule = false;
@@ -132,8 +140,9 @@ export function interpret(text: string, flows: TalkFlow[], state: TalkState): Re
   } else if (has(t, 'every day', 'daily', 'each day', 'every morning', 'every evening', 'every night', 'once a day')) {
     when = 'daily';
     schedule = true;
-  } else if (has(t, 'every week', 'weekly', 'once a week', /every (mon|tues|wednes|thurs|fri)day/)) {
+  } else if (pw?.frequency === 'weekly') {
     when = 'weekly';
+    weekdays = pw.weekdays ?? [0];
     schedule = true;
   } else if (has(t, 'as soon as', 'straight away', 'right away', 'instantly', 'real time', 'realtime', 'when it comes in', 'when they come in')) {
     when = 'event';
@@ -160,10 +169,10 @@ export function interpret(text: string, flows: TalkFlow[], state: TalkState): Re
   const finish = (who: Record<string, Who>, extra: string[] = []): Change => {
     const lines: string[] = [];
     if (switched) lines.push(`Switched to the ${flow.title.toLowerCase()} example`);
-    if (schedule) lines.push(`Runs ${whenText(when, days, time)}`);
+    if (schedule) lines.push(`Runs ${whenText(when, days, time, weekdays)}`);
     for (const s of flow.steps) if (who[s.id] !== base[s.id]) lines.push(`${s.name}: ${label(who[s.id])}`);
     lines.push(...extra);
-    return { flowId: flow.id, who, when, days, time, lines };
+    return { flowId: flow.id, who, when, days, time, weekdays, lines };
   };
 
   const assign = (steps: TalkStep[], m: Who, approveMoney: boolean | null) => {

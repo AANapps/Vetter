@@ -58,7 +58,7 @@ const brief = (text: string, hasMap: boolean) =>
     hasMap ? 'Use our existing departments, people, roles, tools and Project manager boards (kind board, and their groups) by their exact names wherever they fit, and link each step to the person or role who does or approves it; add something new only when nothing on our map fits.' : '',
     'Add it as a new workflow: an event that starts it (if it runs on a schedule, name the event with exactly when, e.g. "Every Monday and Tuesday at 9:00"; when something new in a tool starts it, like a new row in Excel, link the event to that tool with a data link), then each step in order as a task, decision or approval in the right department, joined by control links;',
     'an AI agent for each step an agent should do, linked to that step with a task link ("does", or "drafts" when a person approves);',
-    'and the systems each step uses, with data links. Keep a person approving anything that moves money or speaks for the company. Keep it short: 3 to 8 steps.',
+    'and the systems each step uses, with data links. Keep a person approving anything that moves money or speaks for the company. Keep it short: 3 to 8 steps.', text.trim() ? 'In your reply, say when it runs exactly as asked: every day of the week named ("every Monday and Tuesday"), never just the first.' : '',
   ]
     .filter(Boolean)
     .join(' ');

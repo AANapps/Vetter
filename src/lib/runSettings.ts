@@ -101,11 +101,11 @@ export function readRunSettings(model: CompanyModel, flowId: string, prompt = ''
   const later = (flow?.steps ?? []).filter((s) => s.who !== 'trigger' && !NOT_TOOLS.has(s.tool) && low(s.tool) !== low(source));
   const target = later.length ? later[later.length - 1].tool : '';
 
-  // When it runs: as saved, else what the trigger or the workflow says in words ("Every Monday and Tuesday at 9am"),
-  // else what was asked for, else as each one comes in (checked on a timer when the tool can't say)
+  // When it runs: as saved, else what was asked for (the person's own words beat the AI's trigger name), else what
+  // the trigger or the workflow says ("Every Monday and Tuesday at 9am"), else as each one comes in (checked on a timer when the tool can't say)
   const ev = trigger && nodeById(model, trigger.id);
   const saved = [ev?.metadata.Schedule, meta.Runs, meta.Checks].map((x) => (x ? parseWhen(x) : null)).find(Boolean);
-  const said = saved ?? [ev ? `${ev.name} ${ev.description}` : '', prompt, `${wf?.name ?? ''} ${wf?.description ?? ''}`].map((x) => (x.trim() ? parseWhen(x) : null)).find(Boolean);
+  const said = saved ?? [prompt, ev ? `${ev.name} ${ev.description}` : '', `${wf?.name ?? ''} ${wf?.description ?? ''}`].map((x) => (x.trim() ? parseWhen(x) : null)).find(Boolean);
   const w = said ?? {};
   const fallback: Frequency = canBeInstant(model, source) ? 'instant' : '15m';
   return {

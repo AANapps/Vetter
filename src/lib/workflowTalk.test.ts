@@ -47,3 +47,10 @@ describe('workflow demo talk', () => {
     expect(r.kind === 'plan' && r.change.time).toBe('7:00');
   });
 });
+
+describe('days of the week in the talk bar', () => {
+  it('keeps every day named', () => {
+    const r = interpret('run it every Monday and Tuesday at 9am', FLOWS, start('medium'));
+    expect(JSON.stringify(r)).toContain('Runs every Monday and Tuesday at 9:00');
+  });
+});

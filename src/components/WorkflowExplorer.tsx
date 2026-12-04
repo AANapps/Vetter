@@ -39,6 +39,7 @@ export interface Flow {
   when?: When;
   days?: number;
   time?: string;
+  weekdays?: number[];
   // The library's category (Sales, Finance…), for library automations
   category?: string;
   steps: Step[];
@@ -167,7 +168,7 @@ const describe = (flow: Flow, who: Record<string, Who>, start: string) => {
 };
 
 // When the workflow starts: when something happens in a tool, or on a schedule
-const WHEN_LABEL = (w: When, days: number, event: string, time = '9:00') => (w === 'event' ? event : whenText(w, days, time).replace(/^e/, 'E'));
+const WHEN_LABEL = (w: When, days: number, event: string, time = '9:00', weekdays: number[] = [0]) => (w === 'event' ? event : whenText(w, days, time, weekdays).replace(/^e/, 'E'));
 
 // Ideas under the talk bar, for each example
 const IDEAS: Record<string, string[] | undefined> = {
@@ -202,9 +203,9 @@ interface Props {
   // Told which workflow is showing, as it changes
   onFlowChange?: (flow: Flow) => void;
   // Adding the workflow as it is set up now (who does each step, when it runs) straight to the map
-  onUse?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string }) => void;
+  onUse?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string; weekdays: number[] }) => void;
   // Every change as it's made, before it's saved (an automation's checklist follows it)
-  onChange?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string }) => void;
+  onChange?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string; weekdays: number[] }) => void;
   useLabel?: string;
   // In an automation's pop-up, when it runs is set in How it runs: shown here as that text, not changed here
   scheduleNote?: string;
@@ -238,12 +239,13 @@ export const WorkflowExplorer: React.FC<Props> = ({
   const [edited, setEdited] = useState(false);
   const [when, setWhen] = useState<When>(flow.when ?? 'event');
   const [days, setDays] = useState(flow.days ?? 3);
+  const [weekdays, setWeekdays] = useState<number[]>(flow.weekdays ?? [0]);
   const [time, setTime] = useState(flow.time ?? '9:00');
   useEffect(() => {
-    onChange?.(flow, who, { when, days, time });
+    onChange?.(flow, who, { when, days, time, weekdays });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flow, who, when, days, time]);
-  const startLabel = scheduleNote ?? WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`, time);
+  }, [flow, who, when, days, time, weekdays]);
+  const startLabel = scheduleNote ?? WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`, time, weekdays);
   // Talking to it: what was said, the reply (a plan to confirm, a question, or help) and what Undo goes back to
   const [said, setSaid] = useState('');
   const [input, setInput] = useState('');
@@ -253,19 +255,20 @@ export const WorkflowExplorer: React.FC<Props> = ({
     if (!text.trim()) return;
     setSaid(text.trim());
     setInput('');
-    setReply(interpret(text, flows, { flowId: flow.id, who, when, days, time }));
+    setReply(interpret(text, flows, { flowId: flow.id, who, when, days, time, weekdays }));
   };
   const apply = (c: Change) => {
     if (onScheduleSaid && c.lines.some((l) => l.startsWith('Runs '))) {
       const now = onScheduleSaid(said);
       c = { ...c, when: 'event', lines: c.lines.map((l) => (l.startsWith('Runs ') ? (now ? `How it runs: ${now}` : '') : l)).filter(Boolean) };
     }
-    setUndo({ flowId: flow.id, who, when, days, time, lines: [] });
+    setUndo({ flowId: flow.id, who, when, days, time, weekdays, lines: [] });
     if (c.flowId !== flow.id) setEdited(false);
     setFlowId(c.flowId);
     setWho(c.who);
     setWhen(c.when);
     setDays(c.days);
+    setWeekdays(c.weekdays ?? [0]);
     setTime(c.time);
     setPicked(null);
     setReply({ kind: 'done', lines: c.lines });
@@ -276,6 +279,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
     setWho(undo.who);
     setWhen(undo.when);
     setDays(undo.days);
+    setWeekdays(undo.weekdays ?? [0]);
     setTime(undo.time);
     setUndo(null);
     setReply(null);
@@ -362,6 +366,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
                 setPicked(null);
                 setWhen(f.when ?? 'event');
                 setDays(f.days ?? 3);
+                setWeekdays(f.weekdays ?? [0]);
                 setTime(f.time ?? '9:00');
                 setEdited(false);
                 setReply(null);
@@ -388,7 +393,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
             <Sparkles className="w-3.5 h-3.5" /> Suggested automation
           </button>
           {onUse && (
-            <button onClick={() => onUse(flow, who, { when, days, time })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+            <button onClick={() => onUse(flow, who, { when, days, time, weekdays })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
               <Check className="w-3.5 h-3.5" /> {useLabel}
             </button>
           )}
@@ -587,7 +592,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
                       <Icon className="w-3 h-3 shrink-0" /> {meta.short}
                     </div>
                     <div className="text-[13px] font-medium leading-tight text-slate-900 truncate mt-0.5">{isTrigger && scheduleNote === undefined && when !== 'event' ? (s.tool && s.tool !== 'Schedule' && s.tool !== 'Trigger' ? `Scheduled · ${s.tool}` : 'Scheduled') : s.name}</div>
-                    <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && scheduleNote !== undefined ? scheduleNote : isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '', time) : s.tool}</div>
+                    <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && scheduleNote !== undefined ? scheduleNote : isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '', time, weekdays) : s.tool}</div>
                   </div>
                 </foreignObject>
                 {state === 'run' && (
@@ -622,9 +627,20 @@ export const WorkflowExplorer: React.FC<Props> = ({
                     onClick={() => setWhen(w)}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${when === w ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-700 hover:border-slate-300'}`}
                   >
-                    {w === 'event' ? `When: ${step.name.toLowerCase()}` : w === 'daily' ? 'Every day' : w === 'weekly' ? 'Every week' : 'Every few days'}
+                    {w === 'event' ? `When: ${step.name.toLowerCase()}` : w === 'daily' ? 'Every day' : w === 'weekly' ? 'On set days' : 'Every few days'}
                   </button>
                 ))}
+                {when === 'weekly' &&
+                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => (
+                    <button
+                      key={d}
+                      aria-pressed={weekdays.includes(i)}
+                      onClick={() => setWeekdays(weekdays.includes(i) ? (weekdays.length > 1 ? weekdays.filter((x) => x !== i) : weekdays) : [...weekdays, i].sort())}
+                      className={`rounded-md border px-2 py-1 text-xs font-medium ${weekdays.includes(i) ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 text-slate-500 hover:border-slate-300'}`}
+                    >
+                      {d}
+                    </button>
+                  ))}
                 {when === 'every' && (
                   <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
                     every
