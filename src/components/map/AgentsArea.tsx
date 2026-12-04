@@ -36,7 +36,7 @@ interface Props {
 
 const brief = (text: string) =>
   [
-    text.trim() ? `Create this AI agent on our map: ${text.trim()}` : 'Suggest one useful AI agent for us, based on how we already work, and create it on our map.',
+    `Create this AI agent on our map: ${text.trim()}`,
     'Add one agent entity with a short clear name, and a description that says what it does, its limits and when it hands over to a person.',
     'Put it in the department it works for. Link it with access links to each system or Project manager board it reads or writes, and a reporting link to the person or role it hands over to. Use our existing departments, people, roles, systems and boards by their exact names wherever they fit; add something new only when nothing on our map fits.',
     'If it should do steps in one of our existing workflows, link it to those steps with task links. Don’t add new workflows.',
@@ -101,6 +101,7 @@ export function AgentsArea({ model, store, canEdit, demo, companyName, commit, s
   }, [done, error]);
 
   const create = async (what = text) => {
+    if (!what.trim()) return;
     setBusy(true);
     setError('');
     setQuestion('');
@@ -172,8 +173,8 @@ export function AgentsArea({ model, store, canEdit, demo, companyName, commit, s
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button className={`${primaryBtn} inline-flex items-center gap-1.5`} disabled={busy || !canApply}>
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Creating it…' : text.trim() ? 'Create' : 'Suggest one for us'}
+            <button className={`${primaryBtn} inline-flex items-center gap-1.5`} disabled={busy || !canApply || !text.trim()}>
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Creating it…' : 'Create'}
             </button>
             {canApply && (
               <button type="button" className="text-[12px] text-slate-500 hover:text-slate-900 underline underline-offset-2" onClick={() => onStudio()}>

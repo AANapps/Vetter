@@ -50,11 +50,7 @@ interface Props {
 // What the AI is asked: a new workflow on the map, in the shape the lane view reads
 const brief = (text: string, hasMap: boolean) =>
   [
-    text.trim()
-      ? `Create this automation on our map: ${text.trim()}`
-      : hasMap
-        ? 'Suggest one useful automation for us, based on how we already work (our departments, tools and workflows), and create it on our map.'
-        : 'Suggest one useful, common automation for a small business and create it on our map.',
+    `Create this automation on our map: ${text.trim()}`,
     hasMap ? 'Use our existing departments, people, roles, tools and Project manager boards (kind board, and their groups) by their exact names wherever they fit, and link each step to the person or role who does or approves it; add something new only when nothing on our map fits.' : '',
     'Add it as a new workflow: an event that starts it (if it runs on a schedule, name the event with exactly when, e.g. "Every Monday and Tuesday at 9:00"; when something new in a tool starts it, like a new row in Excel, link the event to that tool with a data link), then each step in order as a task, decision or approval in the right department, joined by control links;',
     'an AI agent for each step an agent should do, linked to that step with a task link ("does", or "drafts" when a person approves);',
@@ -149,6 +145,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
   }, [done, error]);
 
   const create = async (what = text) => {
+    if (!what.trim()) return;
     setBusy(true);
     setError('');
     setQuestion('');
@@ -238,8 +235,8 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button className={`${primaryBtn} inline-flex items-center gap-1.5`} disabled={busy}>
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Building it…' : text.trim() ? 'Create' : 'Suggest one for us'}
+            <button className={`${primaryBtn} inline-flex items-center gap-1.5`} disabled={busy || !text.trim()}>
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Building it…' : 'Create'}
             </button>
             <span className="text-[11.5px] text-slate-400">Nothing changes on your map until you apply it.</span>
           </div>
