@@ -177,13 +177,16 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   // would reload)
   const [stack, setStack] = useState<string[]>(first ? [first] : []);
   const [placed, setPlaced] = useState<Record<string, { x: number; y: number }>>({});
-  const [maxed, setMaxed] = useState<string[]>([]);
+  // Every window opens filling the screen (user, 2026-12-04: windowed, a sheet showed about 10 rows); Restore down
+  // puts it beside the shortcuts
+  const [maxed, setMaxed] = useState<string[]>(first ? [first] : []);
   // Where a window opens: beside the shortcuts, each new one a step down and right
   const spot = (n: number) => ({ x: 96 + 24 * (n % 3), y: 10 + 20 * (n % 3) });
   const posOf = (app: string) => placed[app] ?? spot(Math.max(open.indexOf(app), 0));
   const [selected, setSelected] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const launch = (app: string) => {
+    if (!open.includes(app)) setMaxed((prev) => (prev.includes(app) ? prev : [...prev, app]));
     setOpen((prev) => (prev.includes(app) ? prev : [...prev, app]));
     setStack((prev) => [...prev.filter((a) => a !== app), app]);
     setMinimised((prev) => prev.filter((a) => a !== app));
@@ -366,6 +369,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             value={state.workbook}
             onChange={(wb) => save({ workbook: wb })}
             fileName={cfg.workbookName ?? 'Book1.xlsx'}
+            inWindow
             files={files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))}
             onSaveFile={saveFile}
             incoming={incoming?.app === 'sheet' ? incoming : undefined}

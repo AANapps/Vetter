@@ -107,9 +107,11 @@ interface SpreadsheetWindowProps {
   // On a desktop: exports are saved to its Files, and a file opened from Files arrives here to import
   onSaveFile?: (f: CaseFile) => void;
   incoming?: { name: string; content: string; key: number };
+  // In a desktop window, whose own title bar already names the file: no second one, so more rows show
+  inWindow?: boolean;
 }
 
-export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onChange, fileName, files = [], onSaveFile, incoming }) => {
+export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onChange, fileName, files = [], onSaveFile, incoming, inWindow }) => {
   const [wb, setWb] = useState<Workbook>(() => parseWorkbook(value));
   const [sheet, setSheet] = useState(0);
   const [active, setActive] = useState<Pos>({ r: 0, c: 0 });
@@ -818,6 +820,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   return (
     <div className="flex flex-col h-full min-h-0 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm text-slate-900 select-none">
       {/* Title bar */}
+      {!inWindow && (
       <div className="h-8 bg-[#217346] text-white flex items-center justify-between px-3 shrink-0">
         <div className="flex items-center gap-2 text-xs">
           <span className="w-4 h-4 rounded-sm bg-white text-[#217346] grid place-items-center"><Table2 className="w-3 h-3" /></span>
@@ -826,6 +829,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
         </div>
         <span className="w-6 h-6 rounded-full bg-white/20" aria-hidden="true" />
       </div>
+      )}
       {/* Ribbon tabs */}
       <div className="h-8 flex items-end gap-0.5 px-2 bg-[#f3f2f1] shrink-0 text-[12px] text-[#424242]" aria-hidden="true">
         {['File', 'Home', 'Insert', 'Page Layout', 'Formulas', 'Data', 'Review', 'View'].map((t) => (
@@ -834,7 +838,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
       </div>
 
       {/* Ribbon */}
-      <div className="flex flex-wrap items-stretch gap-y-1 gap-x-1 px-2 py-1.5 border-b border-[#e1dfdd] bg-white shadow-[0_1px_2px_rgba(0,0,0,.06)] shrink-0 text-[11px]">
+      <div className="flex flex-nowrap overflow-x-auto items-stretch gap-x-1 px-2 py-1 border-b border-[#e1dfdd] bg-white shadow-[0_1px_2px_rgba(0,0,0,.06)] shrink-0 text-[11px]">
         <RibbonGroup label="Edit">
           <RibbonButton icon={<Undo2 className="w-3.5 h-3.5" />} label="" title="Undo (Ctrl+Z)" onClick={doUndo} disabled={!undo.length} />
           <RibbonButton icon={<Redo2 className="w-3.5 h-3.5" />} label="" title="Redo (Ctrl+Y)" onClick={doRedo} disabled={!redo.length} />
