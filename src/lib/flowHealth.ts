@@ -117,6 +117,8 @@ export type Fix =
   | { type: 'approval'; agentId: string }
   | { type: 'agent-connection'; agentId: string }
   | { type: 'trigger'; workflowId: string }
+  // How it runs (frequency, what it watches, fields): fixed in the pop-up's How it runs section
+  | { type: 'run'; workflowId: string }
   | { type: 'assign'; stepId: string; replace?: string };
 
 export function checklist(model: CompanyModel, id: string, connections: Pick<Connection, 'nodeId' | 'status' | 'statusDetail' | 'name'>[]): CheckItem[] {

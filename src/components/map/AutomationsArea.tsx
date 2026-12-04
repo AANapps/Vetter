@@ -17,6 +17,8 @@ import type { Connection } from '../../lib/integrations';
 import { checklist, toolsUsed, type CheckItem } from '../../lib/flowHealth';
 import { FixDialog } from './ChecklistFix';
 import { nodeById } from '../../lib/companyModel';
+import { RunSettingsPanel } from './RunSettingsPanel';
+import { runChecks, runSettingsOps, type RunSettings } from '../../lib/runSettings';
 import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
 
 interface Props {
@@ -53,7 +55,7 @@ const brief = (text: string, hasMap: boolean) =>
         ? 'Suggest one useful automation for us, based on how we already work (our departments, tools and workflows), and create it on our map.'
         : 'Suggest one useful, common automation for a small business and create it on our map.',
     hasMap ? 'Use our existing departments, people, roles, tools and Project manager boards (kind board, and their groups) by their exact names wherever they fit, and link each step to the person or role who does or approves it; add something new only when nothing on our map fits.' : '',
-    'Add it as a new workflow: an event that starts it (say if it runs on a schedule), then each step in order as a task, decision or approval in the right department, joined by control links;',
+    'Add it as a new workflow: an event that starts it (say if it runs on a schedule; when something new in a tool starts it, like a new row in Excel, link the event to that tool with a data link), then each step in order as a task, decision or approval in the right department, joined by control links;',
     'an AI agent for each step an agent should do, linked to that step with a task link ("does", or "drafts" when a person approves);',
     'and the systems each step uses, with data links. Keep a person approving anything that moves money or speaks for the company. Keep it short: 3 to 8 steps.',
   ]
@@ -80,6 +82,27 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
     }
   };
   const track = (flow: Flow, who: Record<string, Who>, schedule: Schedule) => setUnsaved({ flow, who, schedule });
+  // Unsaved "How it runs" settings in the open pop-up (a draft's are applied with it)
+  const [runEdit, setRunEdit] = useState<{ flowId: string; s: RunSettings } | null>(null);
+  const runPanel = useRef<HTMLElement>(null);
+  // The checklist: tools and set-up, then how it runs (following unsaved edits)
+  const checks = (base: CompanyModel, flowId: string) => {
+    const m = withUnsaved(base, flowId);
+    const run = runEdit?.flowId === flowId ? runEdit.s : undefined;
+    const rank = { problem: 0, warning: 1, ok: 2 } as const;
+    return [...checklist(m, flowId, connections), ...runChecks(m, flowId, run)].sort((a, b) => rank[a.state] - rank[b.state]);
+  };
+  const onFix = (i: CheckItem) => (i.fix?.type === 'run' ? runPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : setFixing(i));
+  const saveRun = async (flowId: string, title: string, s: RunSettings) => {
+    const ops = runSettingsOps(model, flowId, s);
+    if (!ops.length) return;
+    try {
+      await commit(ops, `Changed how "${title}" runs`);
+      setRunEdit(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   // The checklist item being fixed, in its small pop-up
   const [fixing, setFixing] = useState<CheckItem | null>(null);
   const canApply = canEdit && !demo;
@@ -142,8 +165,9 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
   const applyDraft = async (flow: Flow | undefined, who: Record<string, Who>, schedule: Schedule) => {
     if (!draft) return;
     const extra = flow ? whoChangeOps(draft.preview, flow, who, schedule, store.actor) : [];
+    const run = flow && runEdit?.flowId === flow.id ? runSettingsOps(applyOps(draft.preview, extra), flow.id, runEdit.s) : [];
     try {
-      await commit([...draft.ops, ...extra], `Added an automation${flow ? `: "${flow.title}"` : ''}`);
+      await commit([...draft.ops, ...extra, ...run], `Added an automation${flow ? `: "${flow.title}"` : ''}`);
       setDone({ text: `Added “${flow?.title ?? 'the automation'}” to your map. Its agents start as drafts until someone approves them.`, workflowId: flow?.id });
       setDraft(null);
       setText('');
@@ -294,9 +318,10 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           }
         >
           <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
-            <Checklist items={checklist(withUnsaved(draft.preview, draft.flows[0].id), draft.flows[0].id, connections)} />
+            <Checklist items={checks(draft.preview, draft.flows[0].id)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={draft.preview} flowId={draft.flows[0].id} />
+              <RunSettingsPanel ref={runPanel} model={draft.preview} flowId={draft.flows[0].id} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: draft.flows[0].id, s })} />
               <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" onChange={track} />
             </div>
           </div>
@@ -346,9 +371,10 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           }
         >
           <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
-            <Checklist items={checklist(withUnsaved(model, opened.id), opened.id, connections)} onFix={setFixing} />
+            <Checklist items={checks(model, opened.id)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={model} flowId={opened.id} missing={broken.get(opened.id)} />
+              <RunSettingsPanel ref={runPanel} model={model} flowId={opened.id} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: opened.id, s })} onSave={(s) => void saveRun(opened.id, opened.title, s)} />
               <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" onChange={track} />
             </div>
           </div>
@@ -407,7 +433,7 @@ function AutomationFacts({ model, flowId, missing = [] }: { model: CompanyModel;
   );
   return (
     <dl className="mb-4 grid gap-x-6 gap-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      <Fact label="Starts when">{[trigger?.name, wf.metadata.Runs ?? trigger?.metadata.Schedule].filter(Boolean).join(' · ') || '—'}</Fact>
+      <Fact label="Starts when">{[trigger?.name, wf.metadata.Runs ?? trigger?.metadata.Schedule ?? wf.metadata.Checks].filter(Boolean).join(' · ') || '—'}</Fact>
       <Fact label="Teams">{depts.join(', ') || '—'}</Fact>
       <Fact label="Steps">{steps.filter((st) => st.kind !== 'event').length}</Fact>
       <Fact label="AI agents">{agents.length ? agents.map((a) => `${a.name} (${a.agent?.approval?.state ?? 'draft'})`).join(', ') : 'None'}</Fact>

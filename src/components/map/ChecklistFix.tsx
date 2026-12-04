@@ -150,6 +150,9 @@ export function FixDialog({ item, ctx, onClose }: { item: CheckItem; ctx: FixCon
     }
     case 'trigger':
       return <TriggerFix workflowId={fix.workflowId} model={model} busy={busy} shell={shell} actor={store.actor} onSave={(ops) => void run(ops, 'Added what starts the automation')} />;
+    case 'run':
+      // Fixed in the pop-up's own How it runs section, which the checklist scrolls to
+      return null;
     case 'assign': {
       const step = nodeById(model, fix.stepId)!;
       return (
