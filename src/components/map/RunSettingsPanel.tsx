@@ -19,6 +19,9 @@ interface Props {
   prompt?: string;
   // A sentence about when it runs, from the lane view's talk bar
   said?: { text: string; nonce: number } | null;
+  // The form is behind "Edit details" (user, 2026-12-04: say it instead); shown as a summary otherwise
+  open: boolean;
+  onOpen: (open: boolean) => void;
 }
 
 // Outside the panel, so typing doesn't remount the inputs
@@ -31,7 +34,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function RunSettingsPanel({ model, flowId, canEdit, onChange, onSave, prompt, said }, ref) {
+export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function RunSettingsPanel({ model, flowId, canEdit, onChange, onSave, prompt, said, open, onOpen }, ref) {
   const [s, setS] = useState<RunSettings>(() => readRunSettings(model, flowId, prompt));
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
@@ -60,18 +63,42 @@ export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function Ru
   const fields = s.fields.length ? s.fields : [{ from: '', to: '' }];
   const setField = (i: number, patch: Partial<{ from: string; to: string }>) => up({ fields: fields.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
   const sel = `${inputCls} w-auto`;
+  const mapped = s.fields.filter((f) => f.from.trim() && f.to.trim());
+  const summary: [string, string][] = [
+    ['When', s.frequency === 'instant' ? (s.source ? `Instantly, as it happens in ${s.source}` : 'Instantly, as it happens') : whenText(s)],
+    ...(s.source ? ([['Watches', [s.watches || s.source, s.newMeans].filter(Boolean).join(' · ')], ['Match on', s.matchOn]] as [string, string][]) : []),
+    ['Creates in', s.target],
+    ['Fields', mapped.map((f) => `${f.from} → ${f.to}`).join(', ')],
+    ['If it exists', DUPLICATES[s.duplicates]],
+    ['If a step fails', ON_ERROR[s.onError]],
+  ];
 
   return (
     <section ref={ref} className="mt-4 rounded-lg border border-slate-200 bg-white p-3.5 scroll-mt-4">
       <div className="flex flex-wrap items-center gap-2">
         <Clock className="w-4 h-4 text-sky-600" />
         <h3 className="text-[13px] font-semibold text-slate-900">How it runs</h3>
-        {dirty && onSave && canEdit && (
-          <button className={`${primaryBtn} ml-auto`} onClick={() => (onSave(s), setDirty(false))}>
+        {dirty && <span className="text-[11px] text-amber-700">Not saved yet</span>}
+        <button type="button" className="ml-auto text-[12px] text-slate-500 hover:text-slate-900 underline underline-offset-2" onClick={() => onOpen(!open)}>
+          {open ? 'Hide details' : canEdit ? 'Edit details' : 'Details'}
+        </button>
+        {open && dirty && onSave && canEdit && (
+          <button className={primaryBtn} onClick={() => (onSave(s), setDirty(false))}>
             Save
           </button>
         )}
       </div>
+      {!open && (
+        <dl className="mt-2.5 grid gap-x-3 gap-y-1 text-[12.5px] sm:grid-cols-[7.5rem_minmax(0,1fr)]">
+          {summary.map(([k, v]) => (
+            <React.Fragment key={k}>
+              <dt className="text-slate-500">{k}</dt>
+              <dd className={`min-w-0 break-words ${v ? 'text-slate-900' : 'text-slate-400'}`}>{v || 'Not set'}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      )}
+      {open && (
       <fieldset disabled={!canEdit} className="mt-3 space-y-2.5">
         <Row label="How often">
           <div className="flex flex-wrap items-center gap-2">
@@ -173,6 +200,7 @@ export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function Ru
           </select>
         </Row>
       </fieldset>
+      )}
       <p className="mt-3 text-[11px] text-slate-400">Corprax doesn’t run automations by itself yet. These settings are saved on your map, ready for when it does.</p>
     </section>
   );

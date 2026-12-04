@@ -17,6 +17,7 @@ import { runAgentSim } from './agentClient';
 import { digest } from './intelligence';
 import { aiFetch } from './aiRequest';
 import { withAgentProfiles } from './workflowLanes';
+import { readRunSettings, runSettingsOps, type Duplicates, type Frequency, type OnError, type RunSettings } from './runSettings';
 
 export type Recommendation = 'keep-human' | 'automation' | 'agent' | 'agent-with-approval' | 'remove';
 
@@ -53,10 +54,13 @@ export interface MapAgentReply {
   entities: { ref: string; kind: NodeKind; name: string; description: string; department: string; workflow: string }[];
   updates: { id: string; name: string; description: string }[];
   removals: string[];
+  unlinks?: { from: string; to: string }[];
   links: { from: string; to: string; kind: ReviewLink['kind']; label: string; data: string[] }[];
   tools: { name: string; provider: string }[];
   automation: AutomationPlan;
   testAgentId: string;
+  // How an automation runs, filled from the message ("" / [] / 0: keep as it is)
+  run?: { workflow: string; frequency: Frequency | ''; weekdays: number[]; days: number; time: string; watches: string; newMeans: string; matchOn: string; target: string; fields: { from: string; to: string }[]; duplicates: Duplicates | ''; onError: OnError | '' };
   truncated?: boolean;
 }
 
@@ -120,7 +124,33 @@ export function replyToOps(model: CompanyModel, r: MapAgentReply, actor: Actor):
     ops.push(...more);
     m = applyOps(m, more);
   }
+  for (const u of r.unlinks ?? []) {
+    for (const e of m.edges.filter((x) => x.source === u.from && x.target === u.to)) {
+      const op = deleteEdgeOp(m, e.id);
+      ops.push(op);
+      m = applyOps(m, [op]);
+    }
+  }
+  ops.push(...runOps(m, r.run));
   return withAgentProfiles(compactOps(ops));
+}
+
+// How it runs, as the AI read it from the message, onto the workflow (over what was there)
+function runOps(m: CompanyModel, run: MapAgentReply['run']): ChangeOp[] {
+  if (!run?.workflow?.trim()) return [];
+  const key = run.workflow.trim().toLowerCase();
+  const wf = nodeById(m, run.workflow) ?? m.nodes.find((n) => n.kind === 'workflow' && n.name.trim().toLowerCase() === key);
+  if (!wf || wf.kind !== 'workflow') return [];
+  const s: RunSettings = { ...readRunSettings(m, wf.id) };
+  if (run.frequency) s.frequency = run.frequency;
+  if (run.weekdays?.length) s.weekdays = [...new Set(run.weekdays.filter((d) => d >= 0 && d <= 6))].sort();
+  if (run.days > 0) s.days = run.days;
+  if (/^\d{1,2}:\d{2}$/.test(run.time ?? '')) s.time = run.time;
+  for (const k of ['watches', 'newMeans', 'matchOn', 'target'] as const) if (run[k]?.trim()) s[k] = run[k].trim();
+  if (run.fields?.length) s.fields = run.fields.filter((f) => f.from.trim() && f.to.trim());
+  if (run.duplicates) s.duplicates = run.duplicates;
+  if (run.onError) s.onError = run.onError;
+  return runSettingsOps(m, wf.id, s);
 }
 
 // What was added by an op list (to confirm with "Looks right")

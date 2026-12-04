@@ -3,10 +3,10 @@
 // to the map; the company's own automations, changeable the same way; and a library from simple to complex. Every
 // change is a normal map change (audited, undoable), so new workflows and draft agents appear on the Company Map.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2, Map as MapIcon, Sparkles, Trash2, X, Zap } from 'lucide-react';
+import { Check, Loader2, Map as MapIcon, MessageSquareText, Sparkles, Trash2, X, Zap } from 'lucide-react';
 import type { CompanyModel } from '../../lib/companyModel';
-import { addedIds, askMap, replyToOps } from '../../lib/mapAgent';
-import { addEdgeOp, applyOps, createEdge, describeOps, type ChangeOp } from '../../lib/modelChanges';
+import { addedIds, askMap, compactOps, replyToOps } from '../../lib/mapAgent';
+import { addEdgeOp, applyOps, createEdge, describeOps, invertOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
 import { agentsOnlyIn, automationsOf, deleteAutomationOps, flowsFromModel, whoChangeOps, type Schedule } from '../../lib/workflowLanes';
 import { WorkflowExplorer, type Flow, type Who } from '../WorkflowExplorer';
@@ -18,8 +18,9 @@ import { checklist, toolsUsed, type CheckItem } from '../../lib/flowHealth';
 import { FixDialog } from './ChecklistFix';
 import { nodeById } from '../../lib/companyModel';
 import { RunSettingsPanel } from './RunSettingsPanel';
+import { EditChat, type EditTurn } from './EditChat';
 import { readRunSettings, runChecks, runSettingsOps, type RunSettings } from '../../lib/runSettings';
-import { parseWhen, whenText } from '../../lib/schedule';
+import { whenText } from '../../lib/schedule';
 import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
 
 interface Props {
@@ -59,12 +60,24 @@ const brief = (text: string, hasMap: boolean) =>
     .filter(Boolean)
     .join(' ');
 
+// What the AI is asked when an automation is changed by saying it: all of the message, nothing else
+const editBrief = (title: string, id: string, text: string) =>
+  [
+    `Change the automation "${title}" (workflow id ${id}) as asked below. Do EVERY part of the message, not just the first, and change nothing else.`,
+    'Edit its existing steps by id (updates, removals); add new steps as tasks, decisions or approvals in the right department; to put a step between two others, unlink them and join old → new → next with control links.',
+    'Link who does each step with task links (an AI agent: add one, "does", or "drafts" when a person approves) and the tools each step uses with data links. Keep a person approving anything that moves money or speaks for the company.',
+    'Fill run for this workflow with everything the message says about when and how it runs: frequency and every weekday named, time, what it watches, what counts as new, match on, where it creates things, fields, duplicates and errors.',
+    'In your reply, say in one or two short sentences what you changed.',
+    `MESSAGE: ${text}`,
+  ].join(' ');
+
 export function AutomationsArea({ model, store, canEdit, demo, companyName, commit, onShowOnMap, onLeaveDemo, preset, onAgentText, onAgentOpen, onAgentMade, broken, onConnect, isAdmin, onTestAgent }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [question, setQuestion] = useState('');
-  const [draft, setDraft] = useState<{ ops: ChangeOp[]; flows: Flow[]; preview: CompanyModel; reply: string; prompt: string } | null>(null);
+  type Draft = { ops: ChangeOp[]; flows: Flow[]; preview: CompanyModel; reply: string; prompt: string; rev: number };
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [done, setDone] = useState<{ text: string; workflowId?: string } | null>(null);
   const mine = useMemo(() => automationsOf(model), [model]);
   const connections = useCollection<Connection>(store, 'mapConnections');
@@ -89,16 +102,10 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
     const rank = { problem: 0, warning: 1, ok: 2 } as const;
     return [...checklist(m, flowId, connections), ...runChecks(m, flowId, run)].sort((a, b) => rank[a.state] - rank[b.state]);
   };
-  // How it runs as it stands (unsaved edits first), and a sentence from the lane view's talk bar sent into it
+  // How it runs as it stands (unsaved edits first)
   const runNow = (base: CompanyModel, flowId: string, prompt = '') => (runEdit?.flowId === flowId ? runEdit.s : readRunSettings(base, flowId, prompt));
-  const [said, setSaid] = useState<{ text: string; nonce: number } | null>(null);
-  const sayWhen = (base: CompanyModel, flowId: string, prompt = '') => (text: string) => {
-    const w = parseWhen(text);
-    if (!w) return null;
-    setSaid({ text, nonce: Date.now() });
-    return whenText({ ...runNow(base, flowId, prompt), ...w });
-  };
-  const onFix = (i: CheckItem) => (i.fix?.type === 'run' ? runPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : setFixing(i));
+  const [runOpen, setRunOpen] = useState(false);
+  const onFix = (i: CheckItem) => (i.fix?.type === 'run' ? (setRunOpen(true), setTimeout(() => runPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)) : setFixing(i));
   // The checklist item being fixed, in its small pop-up
   const [fixing, setFixing] = useState<CheckItem | null>(null);
   const canApply = canEdit && !demo;
@@ -151,7 +158,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
       const added = new Set(addedIds(ops));
       const all = flowsFromModel(preview);
       const flows = all.filter((f) => added.has(f.id)).length ? all.filter((f) => added.has(f.id)) : all.filter((f) => f.steps.some((s) => added.has(s.id)));
-      setDraft({ ops, flows, preview, reply: r.reply, prompt: what });
+      setDraft({ ops, flows, preview, reply: r.reply, prompt: what, rev: 0 });
       setRunEdit(null);
       if (flows.length) setOpenId('draft');
     } finally {
@@ -193,6 +200,61 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
       setSaving(false);
     }
   };
+
+  // The edit chat: changes go straight in (a draft's into the draft), each one undoable
+  const [chatOpen, setChatOpen] = useState(false);
+  const [undoDrafts, setUndoDrafts] = useState<Draft[]>([]);
+  const [undoOps, setUndoOps] = useState<{ ops: ChangeOp[]; title: string }[]>([]);
+  useEffect(() => {
+    setChatOpen(false);
+    setUndoDrafts([]);
+    setUndoOps([]);
+    setRunOpen(false);
+  }, [openId]);
+  const sendEdit = async (text: string): Promise<EditTurn> => {
+    const isDraft = openId === 'draft' && !!draft;
+    const base = isDraft ? draft!.preview : model;
+    const flow = isDraft ? draft!.flows[0] : opened;
+    if (!flow) return { said: text, reply: 'This automation isn’t open any more.', changed: '', error: true };
+    const r = await askMap(editBrief(flow.title, flow.id, text), base, companyName);
+    if ('error' in r) return { said: text, reply: r.error, changed: '', error: true };
+    if (r.question) return { said: text, reply: r.question, changed: '' };
+    const ops = replyToOps(base, r, store.actor);
+    if (!ops.length) return { said: text, reply: r.reply || 'Nothing needed changing.', changed: '' };
+    setRunEdit(null);
+    if (isDraft) {
+      const preview = applyOps(base, ops);
+      const ids = new Set(draft!.flows.map((f) => f.id));
+      const flows = flowsFromModel(preview).filter((f) => ids.has(f.id));
+      if (!flows.length) return { said: text, reply: 'That would remove the whole automation. Use Discard for that.', changed: '', error: true };
+      setUndoDrafts((u) => [...u, draft!]);
+      setDraft({ ...draft!, ops: compactOps([...draft!.ops, ...ops]), preview, flows, rev: draft!.rev + 1 });
+    } else {
+      await commit(ops, `Changed the "${flow.title}" automation: ${text.slice(0, 80)}`);
+      setUndoOps((u) => [...u, { ops, title: flow.title }]);
+    }
+    return { said: text, reply: r.reply || 'Done.', changed: describeOps(ops) };
+  };
+  const undoEdit = async () => {
+    if (openId === 'draft') {
+      const prev = undoDrafts[undoDrafts.length - 1];
+      if (!prev) return;
+      setUndoDrafts((u) => u.slice(0, -1));
+      setDraft({ ...prev, rev: (draft?.rev ?? 0) + 1 });
+      setRunEdit(null);
+      return;
+    }
+    const last = undoOps[undoOps.length - 1];
+    if (!last) return;
+    await commit(invertOps(last.ops), `Undid a change to the "${last.title}" automation`);
+    setUndoOps((u) => u.slice(0, -1));
+    setRunEdit(null);
+  };
+  const editBtn = (
+    <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => setChatOpen(true)}>
+      <MessageSquareText className="w-3.5 h-3.5" /> Edit
+    </button>
+  );
 
   const demoNote = demo && (
     <p className="mt-2 text-[12px] text-amber-800">
@@ -319,6 +381,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           onClose={() => setOpenId(null)}
           footer={
             <>
+              {canApply && editBtn}
               <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setDraft(null), setOpenId(null))}>
                 <X className="w-3.5 h-3.5" /> Discard
               </button>
@@ -336,12 +399,12 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             </>
           }
         >
-          <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
+          <WorkflowExplorer key={`draft-${draft.rev}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onChange={track} talk={false} scheduleNote={whenText(runNow(draft.preview, draft.flows[0].id, draft.prompt))} />
+          <div className="mt-5 grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
             <Checklist items={checks(draft.preview, draft.flows[0].id, draft.prompt)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={draft.preview} flowId={draft.flows[0].id} />
-              <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onChange={track} scheduleNote={whenText(runNow(draft.preview, draft.flows[0].id, draft.prompt))} onScheduleSaid={sayWhen(draft.preview, draft.flows[0].id, draft.prompt)} />
-              <RunSettingsPanel ref={runPanel} model={draft.preview} flowId={draft.flows[0].id} prompt={draft.prompt} said={said} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: draft.flows[0].id, s })} />
+              <RunSettingsPanel key={`run-draft-${draft.rev}`} ref={runPanel} model={draft.preview} flowId={draft.flows[0].id} prompt={draft.prompt} canEdit={canApply} open={runOpen} onOpen={setRunOpen} onChange={(s) => setRunEdit({ flowId: draft.flows[0].id, s })} />
             </div>
           </div>
         </Popup>
@@ -357,6 +420,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           onClose={() => (setOpenId(null), setDeleting(null))}
           footer={
             <>
+              {canApply && editBtn}
               <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => (setOpenId(null), onShowOnMap(opened.id))}>
                 <MapIcon className="w-3.5 h-3.5" /> See it on the map
               </button>
@@ -394,15 +458,26 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             </>
           }
         >
-          <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
+          <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onChange={track} talk={false} scheduleNote={whenText(runNow(model, opened.id))} />
+          <div className="mt-5 grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] items-start">
             <Checklist items={checks(model, opened.id)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={model} flowId={opened.id} missing={broken.get(opened.id)} />
-              <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onChange={track} scheduleNote={whenText(runNow(model, opened.id))} onScheduleSaid={sayWhen(model, opened.id)} />
-              <RunSettingsPanel ref={runPanel} model={model} flowId={opened.id} said={said} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: opened.id, s })} />
+              <RunSettingsPanel ref={runPanel} model={model} flowId={opened.id} canEdit={canApply} open={runOpen} onOpen={setRunOpen} onChange={(s) => setRunEdit({ flowId: opened.id, s })} />
             </div>
           </div>
         </Popup>
+      )}
+
+      {chatOpen && (opened || (openId === 'draft' && draft)) && (
+        <EditChat
+          title={`Edit “${openId === 'draft' ? draft!.flows[0].title : opened!.title}”`}
+          placeholder="e.g. Run every Monday and Friday at 8:00, add a step where I approve the total, and skip rows already on the board."
+          onSend={sendEdit}
+          onUndo={undoEdit}
+          canUndo={openId === 'draft' ? undoDrafts.length > 0 : undoOps.length > 0}
+          onClose={() => setChatOpen(false)}
+        />
       )}
 
       {fixing && <FixDialog item={fixing} ctx={{ model, store, canEdit: canApply, isAdmin, commit, onTest: (id) => (setFixing(null), setOpenId(null), onTestAgent(id)) }} onClose={() => setFixing(null)} />}

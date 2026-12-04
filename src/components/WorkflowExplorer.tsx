@@ -211,6 +211,8 @@ interface Props {
   scheduleNote?: string;
   // A sentence in the talk bar that says when it runs goes to How it runs; returns what it now says (null: nothing read)
   onScheduleSaid?: (text: string) => string | null;
+  // The "Just say it" bar; off where changes are made in a chat of their own (an automation's pop-up)
+  talk?: boolean;
 }
 
 export const WorkflowExplorer: React.FC<Props> = ({
@@ -228,6 +230,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
   useLabel = 'Add to my map',
   scheduleNote,
   onScheduleSaid,
+  talk = true,
 }) => {
   const [flowId, setFlowId] = useState(initialFlowId ?? (flows === FLOWS ? 'medium' : flows[0]?.id));
   const flow = flows.find((f) => f.id === flowId) ?? flows[0];
@@ -402,6 +405,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
       </div>
 
       {/* Just say it: the talk-first way; clicking steps below is the by-hand way */}
+      {talk && (
       <div className="px-4 sm:px-5 py-4 border-b border-slate-100 bg-slate-50/60">
         <form
           onSubmit={(e) => {
@@ -493,6 +497,8 @@ export const WorkflowExplorer: React.FC<Props> = ({
           </div>
         )}
       </div>
+
+      )}
 
       {/* The flow, lane by lane */}
       <div className="overflow-x-auto" style={{ backgroundImage: 'radial-gradient(rgb(148 163 184 / 0.22) 1px, transparent 1px)', backgroundSize: '18px 18px' }}>

@@ -43,6 +43,7 @@ const schema = obj({
   entities: { type: 'array', items: obj({ ref: str, kind: { type: 'string', enum: NODE_KINDS }, name: str, description: str, department: str, workflow: str }) },
   updates: { type: 'array', items: obj({ id: str, name: str, description: str }) },
   removals: strs,
+  unlinks: { type: 'array', items: obj({ from: str, to: str }) },
   links: { type: 'array', items: obj({ from: str, to: str, kind: { type: 'string', enum: EDGE_KINDS }, label: str, data: strs }) },
   tools: { type: 'array', items: obj({ name: str, provider: { type: 'string', enum: TOOL_PROVIDERS } }) },
   automation: obj({
@@ -64,6 +65,20 @@ const schema = obj({
     },
   }),
   testAgentId: str,
+  run: obj({
+    workflow: str,
+    frequency: { type: 'string', enum: ['', 'instant', '5m', '15m', '1h', 'daily', 'weekly', 'every'] },
+    weekdays: { type: 'array', items: { type: 'integer' } },
+    days: { type: 'integer' },
+    time: str,
+    watches: str,
+    newMeans: str,
+    matchOn: str,
+    target: str,
+    fields: { type: 'array', items: obj({ from: str, to: str }) },
+    duplicates: { type: 'string', enum: ['', 'skip', 'update', 'create'] },
+    onError: { type: 'string', enum: ['', 'retry', 'skip', 'stop'] },
+  }),
 });
 
 const RULES = `You are the assistant inside Corprax's Company Map: a live model of how one company runs (people, teams,
@@ -89,6 +104,8 @@ approval, event (what starts a workflow), application (software, e.g. monday.com
 integration (a sync between systems), external (an outside service), document, kpi. department / workflow: the name it
 belongs to, or "". description: one plain sentence.
 updates: existing items by exact id; "" for a field leaves it unchanged. removals: exact ids.
+unlinks: existing links to remove, from/to as exact ids (e.g. to put a new step between two steps, unlink them and
+link old → new → next with control links).
 links: from/to are refs, exact ids, or exact names on the map. reporting (junior → senior, part → whole), task (actor →
 step it does), control (workflow → first step labelled "starts", then step → next step; label decision branches), data
 (data lists what moves), access (person/role/agent → system), assignment (person → role). For a workflow you add, give
@@ -113,7 +130,15 @@ why: one sentence. Fill unused automation/agent fields with "" and [].
 summary: the new flow in one or two sentences. benefit, cost, risk: one sentence each, "unknown" where the map doesn't
 show it; never invent figures. uncertainty: low, medium or high.
 When the intent isn't automate: automation has workflowId "", steps [] and "" for the text fields, uncertainty "high".
-testAgentId is "" unless the intent is test. Unused lists are [].`;
+testAgentId is "" unless the intent is test. Unused lists are [].
+
+run: how an automation runs, whenever you add or change one (else workflow ""). workflow: its exact id, or its exact
+name if you are adding it now. Fill EVERY part of the message about running it, never just the first: frequency
+(instant = as it happens; 5m, 15m, 1h = checked that often; daily; weekly = on the weekdays listed; every = every few
+days), weekdays (0 = Monday ... 6 = Sunday; every day named), days (for every), time ("9:00", 24-hour), watches (file,
+sheet, table or inbox it watches), newMeans (what counts as new), matchOn (the field that tells records apart),
+target (where it creates or updates things), fields (from → to), duplicates (skip, update, create), onError (retry,
+skip, stop). "" , [] or 0 for anything the message and the map don't say: it is kept as it is.`;
 
 const PER_HOUR_FREE = 10;
 const uses = new Map<string, number[]>();

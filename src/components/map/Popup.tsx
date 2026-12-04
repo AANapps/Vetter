@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 
 export function Popup({ title, sub, onClose, children, footer, width = 'max-w-5xl', badge }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; width?: string; badge?: React.ReactNode }) {
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && onClose();
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
