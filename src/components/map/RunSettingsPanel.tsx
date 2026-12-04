@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, Plus, X } from 'lucide-react';
 import type { CompanyModel } from '../../lib/companyModel';
+import { parseWhen, DAY_NAMES, isScheduled, whenText } from '../../lib/schedule';
 import { DUPLICATES, FREQUENCIES, ON_ERROR, canBeInstant, readRunSettings, sourceHint, type Duplicates, type OnError, type RunSettings } from '../../lib/runSettings';
 import { inputCls, primaryBtn } from './EntityForms';
 
@@ -14,6 +15,10 @@ interface Props {
   onChange: (s: RunSettings) => void;
   // Saving it on its own; left out for a draft, which saves it with Apply
   onSave?: (s: RunSettings) => void;
+  // For a draft: what was asked for, read for when it runs when the AI didn't write it down
+  prompt?: string;
+  // A sentence about when it runs, from the lane view's talk bar
+  said?: { text: string; nonce: number } | null;
 }
 
 // Outside the panel, so typing doesn't remount the inputs
@@ -26,11 +31,11 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function RunSettingsPanel({ model, flowId, canEdit, onChange, onSave }, ref) {
-  const [s, setS] = useState<RunSettings>(() => readRunSettings(model, flowId));
+export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function RunSettingsPanel({ model, flowId, canEdit, onChange, onSave, prompt, said }, ref) {
+  const [s, setS] = useState<RunSettings>(() => readRunSettings(model, flowId, prompt));
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
-    setS(readRunSettings(model, flowId));
+    setS(readRunSettings(model, flowId, prompt));
     setDirty(false);
     // A new version of the map (saved) starts the form again
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -41,8 +46,16 @@ export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function Ru
     setDirty(true);
     onChange(next);
   };
+  const heard = React.useRef(said?.nonce);
+  useEffect(() => {
+    if (!said || heard.current === said.nonce) return;
+    heard.current = said.nonce;
+    const w = parseWhen(said.text);
+    if (w) up(w);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [said]);
   const instantOk = canBeInstant(model, s.source);
-  const scheduled = ['daily', 'weekly', 'every'].includes(s.frequency);
+  const scheduled = isScheduled(s.frequency);
   const sheet = /excel|sheet|csv|airtable/i.test(s.source);
   const fields = s.fields.length ? s.fields : [{ from: '', to: '' }];
   const setField = (i: number, patch: Partial<{ from: string; to: string }>) => up({ fields: fields.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
@@ -70,6 +83,25 @@ export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function Ru
                 </option>
               ))}
             </select>
+            {s.frequency === 'weekly' && (
+              <span className="flex flex-wrap gap-1">
+                {DAY_NAMES.map((d, i) => {
+                  const on = s.weekdays.includes(i);
+                  return (
+                    <button
+                      type="button"
+                      key={d}
+                      aria-pressed={on}
+                      title={d}
+                      onClick={() => up({ weekdays: on ? (s.weekdays.length > 1 ? s.weekdays.filter((x) => x !== i) : s.weekdays) : [...s.weekdays, i].sort() })}
+                      className={`h-7 w-9 rounded-md border text-[11.5px] font-medium ${on ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 text-slate-500 hover:border-slate-300'}`}
+                    >
+                      {d.slice(0, 3)}
+                    </button>
+                  );
+                })}
+              </span>
+            )}
             {s.frequency === 'every' && (
               <label className="flex items-center gap-1 text-[12px] text-slate-600">
                 every
@@ -79,13 +111,13 @@ export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function Ru
             )}
             {scheduled && (
               <label className="flex items-center gap-1 text-[12px] text-slate-600">
-                {s.frequency === 'weekly' ? 'on Monday at' : 'at'}
+                at
                 <input type="time" value={s.time.padStart(5, '0')} onChange={(e) => up({ time: e.target.value.replace(/^0(\d)/, '$1') || '9:00' })} className={`${inputCls} w-24`} />
               </label>
             )}
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
-            {scheduled ? 'Runs at that time and picks up everything new since the last run.' : s.frequency === 'instant' ? 'Runs for each new item the moment it comes in.' : 'Checks for anything new since the last check, and runs once for each.'}
+            {scheduled ? `${whenText(s)}: picks up everything new since the last run.` : s.frequency === 'instant' ? 'Runs for each new item the moment it comes in.' : 'Checks for anything new since the last check, and runs once for each.'}
           </p>
         </Row>
         {s.source && (

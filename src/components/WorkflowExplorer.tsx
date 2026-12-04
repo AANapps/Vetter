@@ -206,6 +206,10 @@ interface Props {
   // Every change as it's made, before it's saved (an automation's checklist follows it)
   onChange?: (flow: Flow, who: Record<string, Who>, schedule: { when: When; days: number; time: string }) => void;
   useLabel?: string;
+  // In an automation's pop-up, when it runs is set in How it runs: shown here as that text, not changed here
+  scheduleNote?: string;
+  // A sentence in the talk bar that says when it runs goes to How it runs; returns what it now says (null: nothing read)
+  onScheduleSaid?: (text: string) => string | null;
 }
 
 export const WorkflowExplorer: React.FC<Props> = ({
@@ -221,6 +225,8 @@ export const WorkflowExplorer: React.FC<Props> = ({
   onUse,
   onChange,
   useLabel = 'Add to my map',
+  scheduleNote,
+  onScheduleSaid,
 }) => {
   const [flowId, setFlowId] = useState(initialFlowId ?? (flows === FLOWS ? 'medium' : flows[0]?.id));
   const flow = flows.find((f) => f.id === flowId) ?? flows[0];
@@ -237,7 +243,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
     onChange?.(flow, who, { when, days, time });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flow, who, when, days, time]);
-  const startLabel = WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`, time);
+  const startLabel = scheduleNote ?? WHEN_LABEL(when, days, `When: ${flow.steps[0].name.toLowerCase()}`, time);
   // Talking to it: what was said, the reply (a plan to confirm, a question, or help) and what Undo goes back to
   const [said, setSaid] = useState('');
   const [input, setInput] = useState('');
@@ -250,6 +256,10 @@ export const WorkflowExplorer: React.FC<Props> = ({
     setReply(interpret(text, flows, { flowId: flow.id, who, when, days, time }));
   };
   const apply = (c: Change) => {
+    if (onScheduleSaid && c.lines.some((l) => l.startsWith('Runs '))) {
+      const now = onScheduleSaid(said);
+      c = { ...c, when: 'event', lines: c.lines.map((l) => (l.startsWith('Runs ') ? (now ? `How it runs: ${now}` : '') : l)).filter(Boolean) };
+    }
     setUndo({ flowId: flow.id, who, when, days, time, lines: [] });
     if (c.flowId !== flow.id) setEdited(false);
     setFlowId(c.flowId);
@@ -576,8 +586,8 @@ export const WorkflowExplorer: React.FC<Props> = ({
                     <div className="flex items-center gap-1 font-mono text-[9.5px] tracking-wider" style={{ color: meta.colour }}>
                       <Icon className="w-3 h-3 shrink-0" /> {meta.short}
                     </div>
-                    <div className="text-[13px] font-medium leading-tight text-slate-900 truncate mt-0.5">{isTrigger && when !== 'event' ? (s.tool && s.tool !== 'Schedule' && s.tool !== 'Trigger' ? `Scheduled · ${s.tool}` : 'Scheduled') : s.name}</div>
-                    <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '', time) : s.tool}</div>
+                    <div className="text-[13px] font-medium leading-tight text-slate-900 truncate mt-0.5">{isTrigger && scheduleNote === undefined && when !== 'event' ? (s.tool && s.tool !== 'Schedule' && s.tool !== 'Trigger' ? `Scheduled · ${s.tool}` : 'Scheduled') : s.name}</div>
+                    <div className="text-[11px] leading-tight text-slate-500 truncate mt-0.5">{isTrigger && scheduleNote !== undefined ? scheduleNote : isTrigger && when !== 'event' ? WHEN_LABEL(when, days, '', time) : s.tool}</div>
                   </div>
                 </foreignObject>
                 {state === 'run' && (
@@ -595,7 +605,14 @@ export const WorkflowExplorer: React.FC<Props> = ({
       {/* Change one step, and what the choices add up to */}
       <div className="grid gap-px bg-slate-100 border-t border-slate-100 lg:grid-cols-[1.4fr_1fr]">
         <div className="bg-white px-4 sm:px-5 py-4 min-h-[7.5rem]">
-          {step && step.who === 'trigger' ? (
+          {step && step.who === 'trigger' && scheduleNote !== undefined ? (
+            <>
+              <p className="text-sm font-semibold text-slate-900">When does it run?</p>
+              <p className="mt-2 text-xs text-slate-600">
+                {scheduleNote}. Change it in <span className="font-medium">How it runs</span>, below.
+              </p>
+            </>
+          ) : step && step.who === 'trigger' ? (
             <>
               <p className="text-sm font-semibold text-slate-900">When does it run?</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">

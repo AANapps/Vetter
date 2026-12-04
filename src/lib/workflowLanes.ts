@@ -11,6 +11,7 @@ import type { Flow, Step, Who } from '../components/WorkflowExplorer';
 
 const STEP_KINDS = new Set(['event', 'task', 'decision', 'approval']);
 import { SYSTEM_KINDS, type Fit } from './fitToMap';
+import { parseWhen, scheduleText as whenToText } from './schedule';
 // Steps that move money or speak for the company: suggested with a person approving
 const SENSITIVE = /refund|pay|invoice|charge|contract|offer|price|quote|send|email|notify|reply|publish|post|order|purchase|budget|salary/i;
 // Rough hands-on minutes when a person does it, by kind (no measured values in the model)
@@ -95,9 +96,11 @@ export function flowsFromModel(model: CompanyModel): Flow[] {
       });
       const work = out.filter((s) => s.who !== 'trigger').length;
       // A schedule written on the trigger ("Every 3 days at 9:00")
-      const sched = steps.find((s) => s.kind === 'event')?.metadata.Schedule ?? wf.metadata.Runs ?? '';
-      const m = sched.match(/^Every (day|Monday|(\d+) days) at (\d{1,2}:\d{2})/);
-      const timing = m ? { when: (m[1] === 'day' ? 'daily' : m[1] === 'Monday' ? 'weekly' : 'every') as Schedule['when'], days: m[2] ? Number(m[2]) : 3, time: m[3] } : {};
+      // (or said in the trigger's own words, "Every Monday and Tuesday at 9am"), read the same way How it runs reads it
+      const ev = steps.find((s) => s.kind === 'event');
+      const pw = parseWhen(ev?.metadata.Schedule ?? wf.metadata.Runs ?? '') ?? (ev && !wf.metadata.Checks ? parseWhen(`${ev.name} ${ev.description}`) : null);
+      const f = pw?.frequency;
+      const timing = f === 'daily' || f === 'weekly' || f === 'every' ? { when: f as Schedule['when'], days: pw!.days ?? 3, time: pw!.time ?? '9:00' } : {};
       return {
         id: wf.id,
         size: '',
@@ -119,8 +122,7 @@ export interface Schedule {
   days: number;
   time: string;
 }
-const scheduleText = (s: Schedule) =>
-  s.when === 'daily' ? `Every day at ${s.time}` : s.when === 'weekly' ? `Every Monday at ${s.time}` : s.when === 'every' ? `Every ${s.days} days at ${s.time}` : '';
+const scheduleText = (s: Schedule) => (s.when === 'event' ? '' : whenToText({ frequency: s.when, weekdays: [0], days: s.days, time: s.time }));
 
 export const BLANK_AGENT = (purpose: string, triggers: string[]) => ({
   origin: 'in-house' as const,
@@ -221,7 +223,8 @@ export function flowToOps(model: CompanyModel, flow: Flow, who: Record<string, W
  * draft agent (or its agent's link relabelled "does" / "drafts"), a step given back to a person loses its agent's
  * link (the agent itself stays), and a schedule is written on the trigger and the workflow.
  */
-export function whoChangeOps(model: CompanyModel, flow: Flow, who: Record<string, Who>, schedule: Schedule, actor: Actor): ChangeOp[] {
+// schedule null: leave when it runs alone (the automation pop-up sets it in How it runs)
+export function whoChangeOps(model: CompanyModel, flow: Flow, who: Record<string, Who>, schedule: Schedule | null, actor: Actor): ChangeOp[] {
   const ops: ChangeOp[] = [];
   const byId = new Map(model.nodes.map((n) => [n.id, n]));
   for (const s of flow.steps) {
@@ -254,6 +257,7 @@ export function whoChangeOps(model: CompanyModel, flow: Flow, who: Record<string
     ops.push(addNodeOp(agent), addEdgeOp(createEdge({ source: agent.id, target: s.id, kind: 'task', label }, actor)));
     if (sys) ops.push(addEdgeOp(createEdge({ source: agent.id, target: sys.id, kind: 'access', access: 'write', label: 'writes' }, actor)));
   }
+  if (!schedule) return ops;
   const text = scheduleText(schedule);
   const trigger = flow.steps.find((s) => s.who === 'trigger');
   const ev = trigger && byId.get(trigger.id);

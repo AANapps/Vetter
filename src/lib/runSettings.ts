@@ -11,8 +11,10 @@ import { nodeById } from './companyModel';
 import { updateNodeOp, type ChangeOp } from './modelChanges';
 import { flowsFromModel } from './workflowLanes';
 import type { CheckItem } from './flowHealth';
+import { TIMED, isScheduled, parseWhen, scheduleText, whenText, type Frequency, type When } from './schedule';
 
-export type Frequency = 'instant' | '5m' | '15m' | '1h' | 'daily' | 'weekly' | 'every';
+export type { Frequency };
+
 export type Duplicates = 'skip' | 'update' | 'create';
 export type OnError = 'retry' | 'skip' | 'stop';
 
@@ -21,11 +23,7 @@ export interface FieldMap {
   to: string;
 }
 
-export interface RunSettings {
-  frequency: Frequency;
-  // For a schedule
-  days: number;
-  time: string;
+export interface RunSettings extends When {
   // The tool that starts it, read from the trigger ('' = none, a timer or a person)
   source: string;
   // Where in it: "Leads.xlsx › Sheet1 › table Leads"
@@ -46,7 +44,7 @@ export const FREQUENCIES: { id: Frequency; label: string }[] = [
   { id: '15m', label: 'Every 15 minutes' },
   { id: '1h', label: 'Every hour' },
   { id: 'daily', label: 'Every day' },
-  { id: 'weekly', label: 'Every week' },
+  { id: 'weekly', label: 'On set days of the week' },
   { id: 'every', label: 'Every few days' },
 ];
 export const DUPLICATES: Record<Duplicates, string> = { skip: 'Skip it', update: 'Update the existing one', create: 'Create another anyway' };
@@ -77,10 +75,8 @@ export function sourceHint(model: CompanyModel, tool: string): string {
   return `${tool} can’t tell Corprax when something happens, so it’s checked on a timer: anything new since the last check is picked up.`;
 }
 
-const FREQ_TEXT: Partial<Record<Frequency, string>> = { instant: 'Instantly', '5m': 'Every 5 minutes', '15m': 'Every 15 minutes', '1h': 'Every hour' };
-export const scheduleText = (s: Pick<RunSettings, 'frequency' | 'days' | 'time'>) =>
-  s.frequency === 'daily' ? `Every day at ${s.time}` : s.frequency === 'weekly' ? `Every Monday at ${s.time}` : s.frequency === 'every' ? `Every ${s.days} days at ${s.time}` : '';
-export const frequencyText = (s: Pick<RunSettings, 'frequency' | 'days' | 'time'>) => FREQ_TEXT[s.frequency] ?? scheduleText(s);
+export { scheduleText };
+export const frequencyText = whenText;
 
 const fieldsText = (f: FieldMap[]) =>
   f
@@ -96,7 +92,7 @@ const parseFields = (t = '') =>
 const keyOf = <K extends string>(map: Record<K, string>, text: string | undefined, fallback: K): K => (Object.keys(map) as K[]).find((k) => map[k] === text) ?? fallback;
 
 // The settings as saved, with sensible defaults for anything not set yet (from the trigger and the steps' tools)
-export function readRunSettings(model: CompanyModel, flowId: string): RunSettings {
+export function readRunSettings(model: CompanyModel, flowId: string, prompt = ''): RunSettings {
   const wf = nodeById(model, flowId);
   const meta = wf?.metadata ?? {};
   const flow = flowsFromModel(model).find((f) => f.id === flowId);
@@ -105,14 +101,18 @@ export function readRunSettings(model: CompanyModel, flowId: string): RunSetting
   const later = (flow?.steps ?? []).filter((s) => s.who !== 'trigger' && !NOT_TOOLS.has(s.tool) && low(s.tool) !== low(source));
   const target = later.length ? later[later.length - 1].tool : '';
 
-  const sched = (trigger && nodeById(model, trigger.id)?.metadata.Schedule) || meta.Runs || '';
-  const m = sched.match(/^Every (day|Monday|(\d+) days) at (\d{1,2}:\d{2})/);
-  const checks = (Object.keys(FREQ_TEXT) as Frequency[]).find((k) => FREQ_TEXT[k] === meta.Checks);
-  const frequency: Frequency = m ? (m[1] === 'day' ? 'daily' : m[1] === 'Monday' ? 'weekly' : 'every') : checks ?? (canBeInstant(model, source) ? 'instant' : '15m');
+  // When it runs: as saved, else what the trigger or the workflow says in words ("Every Monday and Tuesday at 9am"),
+  // else what was asked for, else as each one comes in (checked on a timer when the tool can't say)
+  const ev = trigger && nodeById(model, trigger.id);
+  const saved = [ev?.metadata.Schedule, meta.Runs, meta.Checks].map((x) => (x ? parseWhen(x) : null)).find(Boolean);
+  const said = saved ?? [ev ? `${ev.name} ${ev.description}` : '', prompt, `${wf?.name ?? ''} ${wf?.description ?? ''}`].map((x) => (x.trim() ? parseWhen(x) : null)).find(Boolean);
+  const w = said ?? {};
+  const fallback: Frequency = canBeInstant(model, source) ? 'instant' : '15m';
   return {
-    frequency,
-    days: m?.[2] ? Number(m[2]) : 3,
-    time: m?.[3] ?? '9:00',
+    frequency: w.frequency ?? fallback,
+    weekdays: w.weekdays ?? [0],
+    days: w.days ?? 3,
+    time: w.time ?? '9:00',
     source,
     watches: meta.Watches ?? '',
     newMeans: meta['New item means'] ?? (SHEETS.test(source) ? 'A new row is added' : source ? `A new record in ${source}` : ''),
@@ -130,7 +130,7 @@ export function runSettingsOps(model: CompanyModel, flowId: string, s: RunSettin
   if (!wf) return [];
   const sched = scheduleText(s);
   const want: Record<string, string> = {
-    Checks: sched ? '' : FREQ_TEXT[s.frequency] ?? '',
+    Checks: sched ? '' : TIMED[s.frequency] ?? '',
     Runs: sched,
     Watches: s.watches.trim(),
     'New item means': s.newMeans.trim(),
@@ -164,7 +164,7 @@ export function runSettingsOps(model: CompanyModel, flowId: string, s: RunSettin
 export function runChecks(model: CompanyModel, flowId: string, s = readRunSettings(model, flowId)): CheckItem[] {
   const fix = { type: 'run' as const, workflowId: flowId };
   const items: CheckItem[] = [];
-  const timed = !['daily', 'weekly', 'every'].includes(s.frequency);
+  const timed = !isScheduled(s.frequency);
   items.push({ key: 'run:freq', label: 'How often', state: s.frequency === 'instant' && !canBeInstant(model, s.source) ? 'problem' : 'ok', detail: s.frequency === 'instant' && !canBeInstant(model, s.source) ? `${s.source} can’t tell Corprax instantly: check it every few minutes instead` : frequencyText(s), fix });
   if (s.source && timed) {
     items.push(s.watches.trim() ? { key: 'run:watch', label: `Watches in ${s.source}`, state: 'ok', detail: s.watches.trim() } : { key: 'run:watch', label: `Watches in ${s.source}`, state: 'warning', detail: `Say which ${SHEETS.test(s.source) ? 'file, sheet or table' : 'list or record type'} to watch`, fix });

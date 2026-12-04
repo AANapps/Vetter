@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Flow } from '../components/WorkflowExplorer';
 import { flowToOps } from './workflowLanes';
-import { applyOps, emptyModel } from './modelChanges';
+import { applyOps, emptyModel, updateNodeOp } from './modelChanges';
 import { readRunSettings, runChecks, runSettingsOps } from './runSettings';
 
 describe('how an automation runs', () => {
@@ -43,5 +43,33 @@ describe('how an automation runs', () => {
     expect(daily.nodes.find((n) => n.workflowId === workflowId && n.kind === 'event')?.metadata.Schedule).toBe('Every day at 7:30');
     expect(daily.nodes.find((n) => n.id === workflowId)?.metadata.Checks).toBeUndefined();
     expect(readRunSettings(daily, workflowId).frequency).toBe('daily');
+  });
+});
+
+describe('when it runs, from the prompt and the trigger', () => {
+  const actor = { uid: 'u', name: 'Tester' };
+  const flow: Flow = {
+    id: 'y',
+    size: '',
+    title: 'Weekly chase',
+    blurb: '',
+    lanes: ['Finance'],
+    steps: [
+      { id: 't', name: 'Every Monday and Tuesday at 9am', lane: 0, col: 0, tool: 'Schedule', minutes: 0, who: 'trigger', next: ['a'] },
+      { id: 'a', name: 'Chase late invoices', lane: 0, col: 1, tool: 'Xero', minutes: 2, who: 'agent' },
+    ],
+  };
+  const { ops, workflowId } = flowToOps(emptyModel('c', 'Co'), flow, { t: 'trigger', a: 'agent' }, { when: 'event', days: 3, time: '9:00' }, actor);
+  const m = applyOps(emptyModel('c', 'Co'), ops);
+  it('shows the days the trigger names, and keeps them once saved', () => {
+    const s = readRunSettings(m, workflowId);
+    expect(s).toMatchObject({ frequency: 'weekly', weekdays: [0, 1], time: '9:00' });
+    const saved = applyOps(m, runSettingsOps(m, workflowId, s));
+    expect(saved.nodes.find((n) => n.id === workflowId)?.metadata.Runs).toBe('Every Monday and Tuesday at 9:00');
+    expect(readRunSettings(saved, workflowId)).toMatchObject({ frequency: 'weekly', weekdays: [0, 1] });
+  });
+  it('falls back to what was asked for', () => {
+    const plain = applyOps(m, [updateNodeOp(m, m.nodes.find((n) => n.workflowId === workflowId && n.kind === 'event')!.id, { name: 'Start', description: 'Start' })]);
+    expect(readRunSettings(plain, workflowId, 'chase late invoices every Thursday at 4pm')).toMatchObject({ frequency: 'weekly', weekdays: [3], time: '16:00' });
   });
 });
