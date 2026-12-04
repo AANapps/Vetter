@@ -321,8 +321,8 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             <Checklist items={checks(draft.preview, draft.flows[0].id)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={draft.preview} flowId={draft.flows[0].id} />
-              <RunSettingsPanel ref={runPanel} model={draft.preview} flowId={draft.flows[0].id} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: draft.flows[0].id, s })} />
               <WorkflowExplorer key={`draft-${draft.ops.length}`} flows={draft.flows} tag="Draft" resetLabel="As drafted" onUse={canApply ? (f, who, sch) => void applyDraft(f, who, sch) : undefined} useLabel="Apply to my map" onChange={track} />
+              <RunSettingsPanel ref={runPanel} model={draft.preview} flowId={draft.flows[0].id} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: draft.flows[0].id, s })} />
             </div>
           </div>
         </Popup>
@@ -374,8 +374,8 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
             <Checklist items={checks(model, opened.id)} onFix={onFix} />
             <div className="min-w-0">
               <AutomationFacts model={model} flowId={opened.id} missing={broken.get(opened.id)} />
-              <RunSettingsPanel ref={runPanel} model={model} flowId={opened.id} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: opened.id, s })} onSave={(s) => void saveRun(opened.id, opened.title, s)} />
               <WorkflowExplorer key={`mine-${opened.id}-${model.version}`} flows={[opened]} tag={demo ? 'Demo data' : ''} resetLabel="As saved" onUse={canApply ? (f, who, sch) => void saveMine(f, who, sch) : undefined} useLabel="Save to my map" onChange={track} />
+              <RunSettingsPanel ref={runPanel} model={model} flowId={opened.id} canEdit={canApply} onChange={(s) => setRunEdit({ flowId: opened.id, s })} onSave={(s) => void saveRun(opened.id, opened.title, s)} />
             </div>
           </div>
         </Popup>

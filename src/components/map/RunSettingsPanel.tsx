@@ -1,5 +1,5 @@
 // An automation's "How it runs" (user, 2026-12-04): how often, what it watches in the tool that starts it, where it
-// creates things and which fields go where, duplicates and errors. Shown in the automation pop-up, above the lane view.
+// creates things and which fields go where, duplicates and errors. Shown in the automation pop-up, below the lane view.
 import React, { useEffect, useState } from 'react';
 import { Clock, Plus, X } from 'lucide-react';
 import type { CompanyModel } from '../../lib/companyModel';
@@ -49,7 +49,7 @@ export const RunSettingsPanel = React.forwardRef<HTMLElement, Props>(function Ru
   const sel = `${inputCls} w-auto`;
 
   return (
-    <section ref={ref} className="mb-4 rounded-lg border border-slate-200 bg-white p-3.5 scroll-mt-4">
+    <section ref={ref} className="mt-4 rounded-lg border border-slate-200 bg-white p-3.5 scroll-mt-4">
       <div className="flex flex-wrap items-center gap-2">
         <Clock className="w-4 h-4 text-sky-600" />
         <h3 className="text-[13px] font-semibold text-slate-900">How it runs</h3>
