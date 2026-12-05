@@ -54,12 +54,12 @@ import { askMap, replyToOps } from '../../lib/mapAgent';
 
 export type Area = 'map' | 'automations' | 'departments' | 'workflows' | 'agents' | 'simulations' | 'assessments' | 'integrations' | 'intelligence' | 'forecasting' | 'reports' | 'settings';
 
-// Kept short (user, 2026-12-01: the map was too complicated): the map, its workflows and agents, connections and
+// Kept short (user, 2026-12-01 and 2026-12-05: the map was too complicated; make it as simple as make.com): the map, its workflows and agents, connections and
 // settings; everything else sits under "More tools"
 const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: string }>; phase: number; more?: boolean }[] = [
   { id: 'map', label: 'Company Map', icon: Network, phase: 1 },
   { id: 'automations', label: 'Automations', icon: Zap, phase: 1 },
-  { id: 'workflows', label: 'Workflows', icon: Workflow, phase: 1 },
+  { id: 'workflows', label: 'Workflows', icon: Workflow, phase: 1, more: true },
   { id: 'agents', label: 'AI Agents', icon: Bot, phase: 1 },
   { id: 'integrations', label: 'Connections', icon: PlugZap, phase: 1 },
   { id: 'departments', label: 'Departments', icon: Layers, phase: 1, more: true },
@@ -275,18 +275,6 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         </div>
-        {!collapsed && source.kind !== 'demo' && (
-          <div role="radiogroup" aria-label="Which map" className="mx-2 mt-2 grid grid-cols-2 p-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11.5px]">
-            {[
-              { demo: false, label: source.kind === 'company' ? 'Your map' : 'My map' },
-              { demo: true, label: 'Demo' },
-            ].map((o) => (
-              <button key={o.label} role="radio" aria-checked={showDemo === o.demo} onClick={() => setShowDemo(o.demo)} className={`h-6 rounded ${showDemo === o.demo ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>
-                {o.label}
-              </button>
-            ))}
-          </div>
-        )}
         <ul className="flex-1 overflow-y-auto py-1.5">
           {[...AREAS.filter((a) => !a.more && a.id !== 'settings'), ...(more || AREAS.find((a) => a.id === area)?.more ? AREAS.filter((a) => a.more) : []), AREAS.find((a) => a.id === 'settings')!].map((a, i) => {
             const Icon = a.icon;
@@ -378,7 +366,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
         ) : area === 'map' ? (
           <div className="relative flex-1 min-h-0 flex flex-col">
             <div className="shrink-0 h-10 px-3 flex items-center gap-3 border-b border-slate-200 bg-white">
-              <span className="flex-1 min-w-0 text-[11.5px] text-slate-500 truncate">People, agents, automations, systems and data, and how work and data move between them.</span>
+              <span className="flex-1" />
               {/* Your map or the demo company, also here so it's there with the side menu folded away */}
               {source.kind !== 'demo' && (
                 <div role="radiogroup" aria-label="Which company" className="shrink-0 inline-flex p-0.5 rounded-md bg-slate-100 border border-slate-200 text-[12px]">

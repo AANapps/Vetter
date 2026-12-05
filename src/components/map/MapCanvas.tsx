@@ -17,7 +17,7 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Check, Command, Funnel, Group, History, Layers, Maximize, Pencil, Plus, RotateCcw, Search, Undo2, Waves, X } from 'lucide-react';
+import { SlidersHorizontal, Check, Command, Funnel, Group, History, Layers, Maximize, Pencil, Plus, RotateCcw, Search, Undo2, Waves, X } from 'lucide-react';
 import {
   CLASS_LABELS,
   EDGE_KINDS,
@@ -138,7 +138,9 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const [panel, setPanel] = useState<'filters' | 'legend' | 'activity' | 'history' | 'review' | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditMode] = useState(() => !ed.readOnly && EDITING_ROLES.includes(ed.role));
+  // Views, filters, legend and history sit under More (user, 2026-12-05: keep the map simple)
+  const [advanced, setAdvanced] = useState(false);
   const [form, setForm] = useState<Form>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const canEditAny = !ed.readOnly && EDITING_ROLES.includes(ed.role);
@@ -435,6 +437,28 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
       <div className="relative flex-1 min-w-0 flex flex-col">
         {/* Toolbar */}
         <div className="flex items-center gap-1 h-11 px-2 border-b border-slate-200 bg-white overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 whitespace-nowrap">
+          <button className={`${btn} w-9 xl:w-56 justify-start border-slate-200 bg-slate-100 text-slate-500`} onClick={() => setPaletteOpen(true)} aria-label="Search the map">
+            <Search className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline flex-1 text-left">Search the map…</span>
+            <kbd className="hidden xl:flex items-center gap-0.5 text-[10px] text-slate-500">
+              <Command className="w-3 h-3" />K
+            </kbd>
+          </button>
+          {canEditAny && (
+            <button className={`${btn} border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100`} onClick={() => (setEditMode(true), setForm({ type: 'node' }))}>
+              <Plus className="w-3.5 h-3.5" /> Add
+            </button>
+          )}
+          <button className={btn} onClick={() => fit()} title="Fit to screen (F)" aria-label="Fit to screen">
+            <Maximize className="w-3.5 h-3.5" />
+          </button>
+          <div className="flex-1" />
+          <button className={`${btn} ${advanced ? btnOn : ''}`} onClick={() => setAdvanced((v) => !v)} aria-expanded={advanced} title="Views, filters, legend, history">
+            <SlidersHorizontal className="w-3.5 h-3.5" /> More
+          </button>
+        </div>
+        {advanced && (
+        <div className="flex items-center gap-1 h-10 px-2 border-b border-slate-200 bg-slate-50 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 whitespace-nowrap">
           <div role="tablist" aria-label="Map view" className="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
             {(Object.keys(MAP_VIEWS) as MapView[]).map((v) => (
               <button key={v} role="tab" aria-selected={filters.view === v} title={MAP_VIEWS[v].blurb} onClick={() => setView(v)} className={`h-6 px-2.5 rounded-md text-[12px] ${filters.view === v ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>
@@ -477,23 +501,12 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               ))}
             </span>
           )}
-          {editing && (
-            <button className={`${btn} border-slate-200`} onClick={() => setForm({ type: 'node' })}>
-              <Plus className="w-3.5 h-3.5" /> Add
-            </button>
-          )}
+
           {ed.canReadHistory && (
             <button className={`${btn} ${panel === 'history' ? btnOn : ''}`} onClick={() => setPanel(panel === 'history' ? null : 'history')} aria-expanded={panel === 'history'} title="Version history">
               <History className="w-3.5 h-3.5" /> <span className="hidden 2xl:inline">History</span>
             </button>
           )}
-          <button className={`${btn} w-9 xl:w-56 justify-start border-slate-200 bg-slate-100 text-slate-500`} onClick={() => setPaletteOpen(true)} aria-label="Search the map">
-            <Search className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden xl:inline flex-1 text-left">Search the map…</span>
-            <kbd className="hidden xl:flex items-center gap-0.5 text-[10px] text-slate-500">
-              <Command className="w-3 h-3" />K
-            </kbd>
-          </button>
           <button className={`${btn} ${panel === 'filters' || activeFilterCount ? btnOn : ''}`} onClick={() => setPanel(panel === 'filters' ? null : 'filters')} aria-expanded={panel === 'filters'}>
             <Funnel className="w-3.5 h-3.5" /> Filters
             {activeFilterCount > 0 && <span className="px-1 rounded bg-indigo-50 text-indigo-700 text-[10px]">{activeFilterCount}</span>}
@@ -520,9 +533,6 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           <button className={`${btn} ${panel === 'legend' ? btnOn : ''}`} onClick={() => setPanel(panel === 'legend' ? null : 'legend')} aria-expanded={panel === 'legend'} title="Legend">
             <Layers className="w-3.5 h-3.5" /> <span className="hidden 2xl:inline">Legend</span>
           </button>
-          <button className={btn} onClick={() => fit()} title="Fit to screen (F)" aria-label="Fit to screen">
-            <Maximize className="w-3.5 h-3.5" />
-          </button>
           <button
             className={btn}
             onClick={() => {
@@ -538,6 +548,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
+        )}
 
         {/* Canvas */}
         <div className="relative flex-1 min-h-0">

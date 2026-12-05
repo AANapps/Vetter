@@ -1,18 +1,18 @@
-// The Company Map's AI Agents area (user, 2026-12-03): simple and prompt-first, like Automations. Describe an agent
-// and Corprax drafts it from how the company works; every agent the company has is listed as a card; examples are
-// always on show, and the Examples pop-up has them all to try. Agents start as drafts: tested, then approved by an
-// owner or administrator in the Agent Studio. Connecting someone else's agent sits at the bottom, folded away.
+// The Company Map's AI Agents area, made simple (user, 2026-12-05: "simple like make.com"). The company's agents as
+// cards and one "New agent" button; each opens the node builder (AgentBuilder): what starts it → the agent → its apps
+// and who it hands over to. Describing one in words still works: the AI drafts it straight into the builder. Agents
+// start as drafts; testing and approval stay in the Agent Studio ("Approve & settings").
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Check, ChevronRight, Loader2, Sparkles, X } from 'lucide-react';
-import { nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
-import { ADAPTERS } from '../../lib/agentAdapters';
+import { Bot, Check, Loader2, Plus, Sparkles } from 'lucide-react';
+import { nodeById, type CompanyModel, type MapView } from '../../lib/companyModel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
-import { applyOps, type ChangeOp } from '../../lib/modelChanges';
+import { applyOps, deleteNodeOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
-import { CONNECTION_COLOURS } from './mapTheme';
+import { agentFromModel, agentToOps, blankAgent, type AgentDraft } from '../../lib/agentBuilder';
+import { AgentBuilder } from './AgentBuilder';
 import { ghostBtn, primaryBtn } from './EntityForms';
 import { NotWorking } from './Popup';
-import { ExampleStrip, ExamplesDialog, addAgentExample, addFlowExample, type Added, type ExamplesTab } from './ExamplesDialog';
+import { ExamplesDialog, addAgentExample, addFlowExample, type ExamplesTab } from './ExamplesDialog';
 
 type ShowOnMap = (i: { view?: MapView; workflowId?: string; focusId?: string }) => void;
 
@@ -27,10 +27,8 @@ interface Props {
   onStudio: (id?: string) => void;
   onTest: (id: string) => void;
   onLeaveDemo: () => void;
-  // A draft agent was just made: open it in the Agent Studio
   onMade: (id: string) => void;
   broken: Map<string, string[]>;
-  // A description from elsewhere (the home chat, an example's "Describe my own version"): typed in, ready to create
   preset?: { text: string; nonce: number; send?: boolean };
 }
 
@@ -38,8 +36,7 @@ const brief = (text: string) =>
   [
     `Create this AI agent on our map: ${text.trim()}`,
     'Add one agent entity with a short clear name, and a description that says what it does, its limits and when it hands over to a person.',
-    'Put it in the department it works for. Link it with access links to each system or Project manager board it reads or writes, and a reporting link to the person or role it hands over to. Use our existing departments, people, roles, systems and boards by their exact names wherever they fit; add something new only when nothing on our map fits.',
-    'If it should do steps in one of our existing workflows, link it to those steps with task links. Don’t add new workflows.',
+    'Link it with access links to each system it reads or writes, and a reporting link to the person or role it hands over to. Use our existing people, roles and systems by their exact names wherever they fit. Don’t add workflows.',
   ].join(' ');
 
 const APPROVAL: Record<string, { label: string; cls: string }> = {
@@ -49,285 +46,188 @@ const APPROVAL: Record<string, { label: string; cls: string }> = {
   rejected: { label: 'Rejected', cls: 'bg-rose-50 text-rose-700' },
 };
 
-function AgentCard({ model, a, onView, missing = [], isNew }: { model: CompanyModel; a: CompanyNode; onView?: (id: string) => void; missing?: string[]; isNew?: boolean }) {
-  const p = a.agent!;
-  const ap = APPROVAL[p.approval?.state ?? 'draft'];
-  return (
-    <div className={`flex items-center gap-3 rounded-lg border bg-white p-3 ${isNew ? 'border-violet-300' : 'border-slate-200'}`}>
-      <Bot className="w-4 h-4 shrink-0 text-violet-600" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[13px] font-semibold text-slate-900 truncate">{a.name}</span>
-          <span className={`shrink-0 rounded px-1.5 py-px text-[10.5px] font-medium ${ap.cls}`}>{ap.label}</span>
-          {missing.length > 0 && <NotWorking names={missing} short />}
-        </div>
-        <p className="text-[11.5px] text-slate-500 truncate">{p.purpose || a.description || nodeById(model, a.departmentId)?.name}</p>
-      </div>
-      {onView && (
-        <button className={`${ghostBtn} shrink-0`} onClick={() => onView(a.id)}>
-          View
-        </button>
-      )}
-    </div>
-  );
-}
-
 export function AgentsArea({ model, store, canEdit, demo, companyName, commit, showOnMap, onStudio, onTest, onLeaveDemo, onMade, broken, preset }: Props) {
-  const agents = useMemo(() => model.nodes.filter((n) => n.kind === 'agent' && n.agent), [model]);
+  const agents = useMemo(() => model.nodes.filter((n) => n.kind === 'agent'), [model]);
   const canApply = canEdit && !demo;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [question, setQuestion] = useState('');
-  const [draft, setDraft] = useState<{ ops: ChangeOp[]; preview: CompanyModel; agents: CompanyNode[]; reply: string } | null>(null);
-  const [done, setDone] = useState<Added | null>(null);
-  const [examples, setExamples] = useState<{ tab: ExamplesTab; focusId?: string } | null>(null);
-  const top = useRef<HTMLElement>(null);
-  const box = useRef<HTMLTextAreaElement>(null);
+  const [done, setDone] = useState('');
+  const [open, setOpen] = useState<{ d: AgentDraft; isNew: boolean; note?: string } | null>(null);
+  const [examples, setExamples] = useState<{ tab: ExamplesTab } | null>(null);
+
+  const openId = (id: string) => {
+    const d = agentFromModel(model, id);
+    if (d) setOpen({ d, isNew: false });
+  };
+
+  const draftFromText = async (what = text) => {
+    if (!what.trim()) return;
+    setBusy(true);
+    setError('');
+    setDone('');
+    try {
+      const r = await askMap(brief(what), model, companyName);
+      if ('error' in r) return setError(r.error);
+      if (r.question) return setError(r.question);
+      const ops = replyToOps(model, r, store.actor);
+      const preview = applyOps(model, ops);
+      const added = new Set(ops.filter((o) => !o.before && o.after).map((o) => o.id));
+      const made = preview.nodes.find((n) => n.kind === 'agent' && added.has(n.id));
+      const d = made && agentFromModel(preview, made.id);
+      if (!d) return setError(r.reply || 'Corprax couldn’t make an agent from that. Say what it should do and which apps it uses.');
+      // A draft: apps by name, the hand-over only if it's already on the map; nothing changes until Save
+      setOpen({ d: { ...d, id: undefined, handover: d.handover && nodeById(model, d.handover) ? d.handover : undefined }, isNew: true, note: r.reply || 'Drafted from your description. Change anything, then Save.' });
+      setText('');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const used = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!preset || used.current === preset.nonce) return;
     used.current = preset.nonce;
     setText(preset.text);
-    setExamples(null);
-    top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (preset.send) void create(preset.text);
-    else box.current?.focus();
+    if (preset.send) void draftFromText(preset.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset]);
-  useEffect(() => {
-    if (done || error) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [done, error]);
 
-  const create = async (what = text) => {
-    if (!what.trim()) return;
-    setBusy(true);
-    setError('');
-    setQuestion('');
-    setDraft(null);
-    setDone(null);
-    try {
-      const r = await askMap(brief(what), model, companyName);
-      if ('error' in r) return setError(r.error);
-      if (r.question) return setQuestion(r.question);
-      const ops = replyToOps(model, r, store.actor);
-      const preview = applyOps(model, ops);
-      const added = new Set(ops.filter((o) => !o.before && o.after).map((o) => o.id));
-      const made = preview.nodes.filter((n) => n.kind === 'agent' && n.agent && added.has(n.id));
-      if (!made.length) return setError(r.reply || 'Corprax couldn’t make an agent from that. Say what it should do and which tools it uses.');
-      setDraft({ ops, preview, agents: made, reply: r.reply });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const apply = async () => {
-    if (!draft) return;
-    try {
-      await commit(draft.ops, `Added the agent${draft.agents.length === 1 ? '' : 's'} ${draft.agents.map((a) => `"${a.name}"`).join(', ')} (draft)`);
-      setDone({ text: `Added ${draft.agents.map((a) => `“${a.name}”`).join(', ')} as a draft. Test it, then an owner or admin approves it.`, agentId: draft.agents[0].id });
-      setDraft(null);
-      setText('');
-      onMade(draft.agents[0].id);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  const save = async (d: AgentDraft) => {
+    const { ops, agentId } = agentToOps(model, d, store.actor);
+    if (ops.length) await commit(ops, `${open?.isNew ? 'Added' : 'Changed'} the agent "${d.name}"`);
+    setDone(open?.isNew ? `Added “${d.name}” as a draft. Test it, then an owner or admin approves it.` : `Saved “${d.name}”.`);
+    const fresh = agentFromModel(applyOps(model, ops), agentId);
+    setOpen(fresh ? { d: fresh, isNew: false } : null);
   };
 
-  const demoNote = demo && (
-    <p className="mt-2 text-[12px] text-amber-800">
-      You’re looking at the demo company, which can’t be changed.{' '}
-      <button className="underline underline-offset-2" onClick={onLeaveDemo}>
-        Switch to your company
-      </button>{' '}
-      to add agents.
-    </p>
-  );
+  const opened = open?.d.id ? nodeById(model, open.d.id) : undefined;
 
   return (
-    <div className="space-y-8">
-      <section ref={top} className="rounded-xl border border-slate-200 bg-white p-5 scroll-mt-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-[15px] font-semibold text-slate-900">Create an agent</h2>
-            <p className="mt-1 max-w-2xl text-[12.5px] text-slate-500">An AI agent does one job for your team: say what it does and which tools it uses. It starts as a draft: you test it, then an owner or admin approves it.</p>
-          </div>
-          <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => setExamples({ tab: 'agents' })}>
-            <Sparkles className="w-3.5 h-3.5" /> Agent library
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        {canApply && (
+          <button className={`${primaryBtn} h-9 inline-flex items-center gap-1.5`} onClick={() => setOpen({ d: blankAgent(), isNew: true })}>
+            <Plus className="w-4 h-4" /> New agent
           </button>
-        </div>
-        <form
-          className="mt-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void create();
-          }}
-        >
-          <textarea
-            ref={box}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={3}
-            aria-label="Describe an agent"
-            placeholder="e.g. Reads new support emails, tags them billing or technical, and opens a ticket in Zendesk. Anything unclear goes to the support lead."
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400"
-          />
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button className={`${primaryBtn} inline-flex items-center gap-1.5`} disabled={busy || !canApply || !text.trim()}>
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Creating it…' : 'Create'}
+        )}
+        <button className={`${ghostBtn} h-9`} onClick={() => setExamples({ tab: 'agents' })}>
+          Templates
+        </button>
+        {canApply && (
+          <form
+            className="flex-1 min-w-[18rem] flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void draftFromText();
+            }}
+          >
+            <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Describe an agent" placeholder="Or describe it: reads support emails, tags them and opens a Zendesk ticket…" className="flex-1 h-9 px-3 rounded-md border border-slate-200 bg-white text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400" />
+            <button className={`${ghostBtn} h-9 inline-flex items-center gap-1.5`} disabled={busy || !text.trim()}>
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Drafting…' : 'Draft it'}
             </button>
-            {canApply && (
-              <button type="button" className="text-[12px] text-slate-500 hover:text-slate-900 underline underline-offset-2" onClick={() => onStudio()}>
-                or set one up by hand
-              </button>
-            )}
-          </div>
-        </form>
-        {demoNote}
-        {error && <p className="mt-3 text-[12.5px] text-rose-700">{error}</p>}
-        {question && (
-          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] text-slate-800">
-            <p>{question}</p>
-            <p className="mt-1 text-[11.5px] text-slate-500">Add the answer to your description above and press Create again.</p>
-          </div>
+          </form>
         )}
-        {draft && (
-          <div className="mt-4">
-            {draft.reply && <p className="mb-2 text-[13px] text-slate-700">{draft.reply}</p>}
-            <div className="grid gap-3 md:grid-cols-2">
-              {draft.agents.map((a) => (
-                <AgentCard key={a.id} model={draft.preview} a={a} isNew />
-              ))}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button className={`${primaryBtn} inline-flex items-center gap-1.5`} onClick={() => void apply()}>
-                <Check className="w-3.5 h-3.5" /> Add to my agents
-              </button>
-              <button className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={() => setDraft(null)}>
-                <X className="w-3.5 h-3.5" /> Discard
-              </button>
-            </div>
-          </div>
-        )}
-        {done && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-900">
-            <Check className="w-4 h-4" /> {done.text}
-            {done.agentId && (
-              <span className="ml-auto inline-flex gap-3 text-[12.5px] font-medium">
-                <button className="hover:underline" onClick={() => onTest(done.agentId!)}>
-                  Test it
-                </button>
-                <button className="hover:underline" onClick={() => onStudio(done.agentId)}>
-                  Open
-                </button>
-              </span>
-            )}
-          </div>
-        )}
-      </section>
-
-      <section>
-        <h2 className="text-[13px] font-semibold text-slate-800">
-          {demo ? 'Demo company’s' : 'Your'} agents ({agents.length})
-        </h2>
-        {agents.length ? (
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {agents.map((a) => (
-              <AgentCard key={a.id} model={model} a={a} onView={onStudio} missing={broken.get(a.id)} isNew={a.id === done?.agentId} />
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-[13px] text-slate-500">No agents yet. Describe one above, or start from the library below.</p>
-        )}
-      </section>
-
-      <ExampleStrip tab="agents" onOpen={(tab, focusId) => setExamples({ tab, focusId })} />
-
-      <details className="group rounded-lg border border-slate-200 bg-white">
-        <summary className="flex items-center gap-1.5 cursor-pointer list-none px-4 py-3 text-[13px] font-semibold text-slate-800">
-          <ChevronRight className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" /> Connect an agent someone else runs
-        </summary>
-        <div className="px-4 pb-4 space-y-8">
-      <section>
-        <h2 className="text-[13px] font-semibold text-slate-800">Connect an outside agent</h2>
-        <p className="mt-1 mb-2 max-w-3xl text-[12px] leading-relaxed text-slate-500">
-          Any agent at an https address can be tested on your workflows. Add it under Data &amp; Integrations as an external agent, link it to the agent here (Studio → Runs on: External agent endpoint), then run tests in
-          Simulations. Corprax sends one POST per task and checks every action against the agent's scopes; writes are recorded in the sandbox, never made.
+      </div>
+      {demo && (
+        <p className="text-[12px] text-amber-800">
+          This is the demo company, which can’t be changed.{' '}
+          <button className="underline underline-offset-2" onClick={onLeaveDemo}>
+            Switch to your company
+          </button>
         </p>
-        <div className="grid md:grid-cols-2 gap-3">
-          <pre className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 overflow-x-auto">{`POST <your endpoint>
-Authorization: Bearer <sealed credential>
-{
-  "task": "What the agent is asked to do",
-  "context": ["Label: value", ...],
-  "tools": [{ "system": "Helpdesk", "access": "read", "detail": "Tickets" }],
-  "sandboxData": { "Helpdesk": "synthetic records" }
-}`}</pre>
-          <pre className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 overflow-x-auto">{`200 OK
-{
-  "outcome": "completed" | "escalated" | "refused",
-  "summary": "What it did and the key facts",
-  "actions": [
-    { "type": "read" | "write", "system": "Helpdesk",
-      "detail": "what it read or would change" }
-  ]
-}`}</pre>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="text-[13px] font-semibold text-slate-800">Connecting agents</h2>
-        <p className="mt-1 mb-3 max-w-3xl text-[12px] leading-relaxed text-slate-500">
-          Corprax is provider-independent: an agent is an entity on the map with scopes, triggers and an escalation path, and an adapter does the talking. Any provider or
-          external agent system plugs in through one of these. A connection only shows as connected after a real test (Data & Integrations), and test scores only come from simulated runs.
+      )}
+      {error && <p className="text-[12.5px] text-rose-700">{error}</p>}
+      {done && (
+        <p className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12.5px] text-emerald-900">
+          <Check className="w-4 h-4" /> {done}
         </p>
-        <div className="grid gap-3 md:grid-cols-3">
-          {Object.values(ADAPTERS).map((ad) => (
-            <div key={ad.kind} className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-semibold text-slate-900">{ad.label}</span>
-                <span className="text-[10.5px] text-slate-500">Phase {ad.phase === 3 ? '3–4' : ad.phase}</span>
-              </div>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{ad.blurb}</p>
-              <div className="mt-2 text-[10.5px] uppercase tracking-wider text-slate-500">Server needs</div>
-              <ul className="mt-1 space-y-0.5 text-[11.5px] text-slate-500 list-disc pl-4">
-                {ad.serverRequires.map((r) => (
-                  <li key={r}>{r}</li>
-                ))}
-              </ul>
-              <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: CONNECTION_COLOURS['not-configured'] }} /> Not configured
-              </div>
-            </div>
-          ))}
+      )}
+
+      {agents.length ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {agents.map((a) => {
+            const ap = APPROVAL[a.agent?.approval?.state ?? 'draft'];
+            const apps = a.agent?.scopes.length ?? 0;
+            const missing = broken.get(a.id) ?? [];
+            return (
+              <button key={a.id} onClick={() => openId(a.id)} className="text-left flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-indigo-300 hover:shadow-sm transition">
+                <span className="w-10 h-10 shrink-0 rounded-full grid place-items-center bg-violet-500 text-white">
+                  <Bot className="w-5 h-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-[14px] font-semibold text-slate-900">{a.name}</span>
+                    {missing.length > 0 && <NotWorking names={missing} />}
+                  </span>
+                  <span className="block mt-0.5 text-[12px] text-slate-500 line-clamp-2">{a.agent?.purpose || a.description}</span>
+                  <span className="mt-2 flex items-center gap-2 text-[11px]">
+                    <span className={`rounded px-1.5 py-px font-medium ${ap.cls}`}>{ap.label}</span>
+                    <span className="text-slate-400">
+                      {apps} app{apps === 1 ? '' : 's'}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </section>
+      ) : (
+        <div className="rounded-xl border-2 border-dashed border-slate-200 px-6 py-12 text-center">
+          <p className="text-[14px] font-medium text-slate-800">No AI agents yet</p>
+          <p className="mt-1 text-[12.5px] text-slate-500">Give it a name, say what it does and pick the apps it uses.</p>
+          {canApply && (
+            <button className={`${primaryBtn} mt-4 h-9 inline-flex items-center gap-1.5`} onClick={() => setOpen({ d: blankAgent(), isNew: true })}>
+              <Plus className="w-4 h-4" /> New agent
+            </button>
+          )}
         </div>
-      </details>
+      )}
+
+      {open && (
+        <AgentBuilder
+          key={open.d.id ?? 'new'}
+          model={model}
+          start={open.d}
+          isNew={open.isNew}
+          note={open.note}
+          canEdit={canApply}
+          approval={opened ? APPROVAL[opened.agent?.approval?.state ?? 'draft'].label : undefined}
+          onSave={save}
+          onClose={() => setOpen(null)}
+          onShowOnMap={opened ? () => (setOpen(null), showOnMap({ view: 'systems', focusId: opened.id })) : undefined}
+          onTest={opened ? () => (setOpen(null), onTest(opened.id)) : undefined}
+          onMore={opened ? () => (setOpen(null), onStudio(opened.id)) : undefined}
+          onDelete={
+            opened
+              ? async () => {
+                  await commit(deleteNodeOps(model, opened.id), `Deleted the agent "${opened.name}"`);
+                  setDone(`Deleted “${opened.name}”.`);
+                  setOpen(null);
+                }
+              : undefined
+          }
+        />
+      )}
 
       {examples && (
         <ExamplesDialog
           model={model}
-          onOpen={(kind, id) => (setExamples(null), kind === 'agent' ? onStudio(id) : showOnMap({ view: 'process', workflowId: id }))}
+          onOpen={(kind, id) => (setExamples(null), kind === 'agent' ? openId(id) : showOnMap({ view: 'process', workflowId: id }))}
           tab={examples.tab}
-          focusId={examples.focusId}
           canApply={canApply}
-          demoNote={demoNote}
+          demoNote={null}
           onAddFlow={async (flow, who, schedule, fit) => {
-            setDone(await addFlowExample(model, store, commit, flow, who, schedule, fit));
+            setDone((await addFlowExample(model, store, commit, flow, who, schedule, fit)).text);
             setExamples(null);
           }}
           onAddAgent={async (ex, choice) => {
             const r = await addAgentExample(model, store, commit, ex, choice);
-            setDone(r);
+            setDone(r.text);
             setExamples(null);
             if (r.agentId) onMade(r.agentId);
           }}
-          onChangeAgent={(t) => {
-            setText(t);
-            setExamples(null);
-            box.current?.focus();
-          }}
+          onChangeAgent={(t) => (setText(t), setExamples(null))}
           onClose={() => setExamples(null)}
         />
       )}
