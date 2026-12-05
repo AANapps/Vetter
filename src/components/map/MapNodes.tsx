@@ -1,9 +1,8 @@
-// The Company Map's node shapes. People are round, AI agents have a violet double outline and an "AI" tag, systems are
-// square-cornered with a green edge, process steps are amber (decisions get a diamond), documents and KPIs pink.
+// The Company Map's node shapes: a round node per item, coloured by class, its name under it (2026-12-05).
 import React, { createContext, memo, useContext } from 'react';
 import { BaseEdge, Handle, Position, getSmoothStepPath, type EdgeProps, type NodeProps } from '@xyflow/react';
 import { CONNECTION_LABELS, NODE_KINDS, VERIFICATION_LABELS, type CompanyNode } from '../../lib/companyModel';
-import type { Direction } from '../../lib/companyMapLayout';
+import { circleOf, type Direction } from '../../lib/companyMapLayout';
 import { AlertDot } from './Popup';
 import { CLASS_COLOURS, CONNECTION_COLOURS, KIND_ICONS, STATUS_COLOURS, VERIFICATION_COLOURS, initials, tint } from './mapTheme';
 
@@ -26,10 +25,11 @@ export interface GroupNodeData extends Record<string, unknown> {
 
 const hidden = '!opacity-0 !w-1 !h-1 !min-w-0 !min-h-0 !border-0';
 const shown = '!w-2.5 !h-2.5 !bg-white !border-2 !border-slate-500 hover:!bg-slate-700 transition-colors';
-const Handles: React.FC<{ direction: Direction; editing?: boolean }> = ({ direction, editing }) => (
+// Left to right, the links meet the circle's middle; top to bottom, its top and the bottom of the name
+const Handles: React.FC<{ direction: Direction; editing?: boolean; circle: number }> = ({ direction, editing, circle }) => (
   <>
-    <Handle type="target" position={direction === 'LR' ? Position.Left : Position.Top} className={editing ? shown : hidden} isConnectable={!!editing} />
-    <Handle type="source" position={direction === 'LR' ? Position.Right : Position.Bottom} className={editing ? shown : hidden} isConnectable={!!editing} />
+    <Handle type="target" position={direction === 'LR' ? Position.Left : Position.Top} style={direction === 'LR' ? { top: circle / 2, left: 70 - circle / 2 } : undefined} className={editing ? shown : hidden} isConnectable={!!editing} />
+    <Handle type="source" position={direction === 'LR' ? Position.Right : Position.Bottom} style={direction === 'LR' ? { top: circle / 2, right: 70 - circle / 2 } : undefined} className={editing ? shown : hidden} isConnectable={!!editing} />
   </>
 );
 
@@ -40,7 +40,7 @@ export const BrokenContext = createContext<Map<string, string[]>>(new Map());
 const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => {
   const missing = useContext(BrokenContext).get(n.id);
   return (
-  <div className="absolute -top-2 right-2 flex gap-1 pointer-events-none">
+  <div className="absolute -top-2 left-[70%] flex gap-1 pointer-events-none whitespace-nowrap">
     {missing && (
       <span className="pointer-events-auto">
         <AlertDot size={15} title={NODE_KINDS[n.kind].cls === 'system' ? `${n.name} isn’t connected. Connect it under Connections.` : `${missing.join(', ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} connected, so this can’t run`} />
@@ -64,56 +64,38 @@ const Marks: React.FC<{ n: CompanyNode }> = ({ n }) => {
   );
 };
 
-// One card for everything: white, a thin border, a coloured edge for the category, the type in small monospace.
-// People show initials, AI agents an "AI" tag and their connection state, decisions a diamond.
+// Every item is a round node, coloured by what it is (team, person, AI agent, step, app, document), with its name
+// under it: the same look as the automation and agent builders (user, 2026-12-05)
 export const EntityNode = memo(({ data, selected }: NodeProps & { data: EntityNodeData }) => {
   const n = data.entity;
   const cls = NODE_KINDS[n.kind].cls;
   const colour = CLASS_COLOURS[cls];
   const Icon = KIND_ICONS[n.kind];
-  const heading = n.kind === 'company' || n.kind === 'department' || n.kind === 'workflow';
-  const kindLabel =
-    n.kind === 'employee' ? n.metadata.Title ?? 'Employee' : n.kind === 'agent' && n.agent ? `${n.agent.provider || 'Agent'} · ${n.agent.version}` : NODE_KINDS[n.kind].label;
+  const size = circleOf(n.kind);
+  const kindLabel = n.kind === 'employee' ? n.metadata.Title ?? 'Person' : n.kind === 'role' ? 'Job role' : n.kind === 'event' ? 'Trigger' : n.kind === 'decision' ? 'If / split' : NODE_KINDS[n.kind].label;
   return (
-    <div
-      className="relative flex items-center gap-2.5 pl-3 pr-3 rounded-[5px] border"
-      style={{
-        width: data.width,
-        height: data.height,
-        background: heading ? 'var(--map-card-heading)' : 'var(--map-card)',
-        opacity: data.dim ? 0.28 : 1,
-        borderColor: selected ? colour : data.focus ? 'var(--map-card-focus)' : 'var(--map-card-border)',
-        borderStyle: n.kind === 'role' ? 'dashed' : 'solid',
-        boxShadow: selected ? `0 0 0 3px ${colour}26` : 'var(--map-card-shadow)',
-        transition: 'opacity 150ms, box-shadow 150ms, border-color 150ms',
-      }}
-    >
-      <Handles direction={data.direction} editing={data.editing} />
-      <span className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-[5px]" style={{ background: colour }} />
-      {n.kind === 'employee' ? (
-        <div className="shrink-0 w-7 h-7 rounded-full grid place-items-center text-[10.5px] font-semibold" style={{ background: tint(colour, 8), color: colour }}>
-          {initials(n.name)}
+    <div className="relative flex flex-col items-center" style={{ width: data.width, height: data.height, opacity: data.dim ? 0.25 : 1, transition: 'opacity 150ms' }}>
+      <Handles direction={data.direction} editing={data.editing} circle={size} />
+      <div className="relative shrink-0">
+        <div
+          className="rounded-full grid place-items-center text-white"
+          style={{
+            width: size,
+            height: size,
+            background: colour,
+            boxShadow: selected ? `0 0 0 5px ${tint(colour, 30)}` : data.focus ? `0 0 0 4px ${tint(colour, 18)}` : '0 1px 2px rgba(15,23,42,.15)',
+            transition: 'box-shadow 150ms',
+          }}
+        >
+          {n.kind === 'employee' ? <span className="text-[14px] font-semibold">{initials(n.name)}</span> : <Icon className={size > 56 ? 'w-7 h-7' : 'w-6 h-6'} />}
         </div>
-      ) : (
-        <div className={`shrink-0 grid place-items-center ${n.kind === 'decision' ? 'w-5 h-5 mx-1 rotate-45 rounded-[3px] border' : 'w-7 h-7 rounded'}`} style={{ background: tint(colour, 7), color: colour, borderColor: tint(colour, 33) }}>
-          <Icon className={n.kind === 'decision' ? 'w-3 h-3 -rotate-45' : 'w-3.5 h-3.5'} />
-        </div>
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <div className={`truncate leading-tight text-slate-900 ${heading ? 'text-[12.5px] font-semibold' : 'text-[12px] font-medium'}`}>{n.name}</div>
-          {cls === 'agent' && (
-            <span className="shrink-0 px-1 rounded-sm font-mono text-[9px] font-semibold" style={{ background: tint(colour, 8), color: colour }}>
-              AI
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 mt-1 min-w-0 font-mono text-[9.5px] uppercase tracking-wide text-slate-500 leading-none">
-          {cls === 'agent' && n.agent && <span className="shrink-0 w-1.5 h-1.5 rounded-full" style={{ background: CONNECTION_COLOURS[n.agent.connection] }} title={CONNECTION_LABELS[n.agent.connection]} />}
-          <span className="truncate">{kindLabel}</span>
-        </div>
+        {cls === 'agent' && n.agent && <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white" style={{ background: CONNECTION_COLOURS[n.agent.connection] }} title={CONNECTION_LABELS[n.agent.connection]} />}
+        <Marks n={n} />
       </div>
-      <Marks n={n} />
+      <div className="mt-1 max-w-full px-1 py-0.5 rounded text-center leading-tight" style={{ background: 'color-mix(in srgb, var(--map-canvas) 88%, transparent)' }}>
+        <div className="text-[12px] font-semibold text-slate-900 line-clamp-2">{n.name}</div>
+        <div className="mt-0.5 text-[10.5px] text-slate-500 truncate">{kindLabel}</div>
+      </div>
     </div>
   );
 });

@@ -11,23 +11,15 @@ export type Grouping = 'none' | 'department' | 'workflow';
 
 export const directionFor = (view: MapView): Direction => (view === 'org' ? 'TB' : 'LR');
 
+// Every item is a round node with its name under it (user, 2026-12-05: the map should read like the automation
+// builder); the box holds the circle and the name
+export const CIRCLE = 52;
+export const BIG_CIRCLE = 60;
+const BIG = new Set<NodeKind>(['company', 'department', 'workflow']);
+export const circleOf = (kind: NodeKind) => (BIG.has(kind) ? BIG_CIRCLE : CIRCLE);
+
 export function nodeSize(kind: NodeKind): { width: number; height: number } {
-  switch (kind) {
-    case 'company':
-      return { width: 240, height: 64 };
-    case 'department':
-    case 'workflow':
-      return { width: 220, height: 60 };
-    case 'event':
-      return { width: 180, height: 44 };
-    case 'decision':
-      return { width: 190, height: 56 };
-    case 'employee':
-    case 'role':
-      return { width: 210, height: 52 };
-    default:
-      return { width: 210, height: 56 };
-  }
+  return { width: 140, height: circleOf(kind) + 44 };
 }
 
 export interface LaidOutGroup {
@@ -57,7 +49,7 @@ export const groupKeyOf = (n: CompanyNode, grouping: Grouping): string | undefin
 // Reporting lines point up the hierarchy (person → manager); laid out reversed so managers sit on top
 const layoutEnds = (e: CompanyEdge) => (e.kind === 'reporting' ? [e.target, e.source] : [e.source, e.target]);
 
-const graphOpts = (direction: Direction) => ({ rankdir: direction, nodesep: direction === 'TB' ? 24 : 18, ranksep: direction === 'TB' ? 60 : 64, marginx: 0, marginy: 0 });
+const graphOpts = (direction: Direction) => ({ rankdir: direction, nodesep: direction === 'TB' ? 20 : 34, ranksep: direction === 'TB' ? 44 : 56, marginx: 0, marginy: 0 });
 
 // One dagre pass over some nodes and the edges between them; positions are top-left corners
 function runDagre(nodes: { id: string; width: number; height: number }[], edges: { a: string; b: string; weight: number; id: string }[], direction: Direction) {

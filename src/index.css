@@ -1057,6 +1057,7 @@ html.dark .tl-bar { background: rgba(255, 255, 255, 0.08); }
 /* ---- The Company Map's colours (src/components/map/mapTheme.ts): muted, with a light and a dark set ---- */
 .corprax-map {
   --map-org: #475569; --map-human: #2f5fb3; --map-agent: #6d4bb8; --map-process: #a1620d; --map-system: #1f7a6d; --map-info: #a23d6b;
+  --map-arrow: #94a3b8; --map-cond: #f59e0b; --map-cond-bg: #fff7ed; --map-cond-text: #9a3412;
   --map-e-reporting: #94a3b8; --map-e-task: #c08a3e; --map-e-control: #475569; --map-e-data: #3b82a6; --map-e-access: #4f9488; --map-e-assignment: #b6bfcc;
   --map-v-confirmed: #15803d; --map-v-inferred: #b45309; --map-v-unverified: #64748b; --map-v-outdated: #b91c1c;
   --map-s-active: #15803d; --map-s-pilot: #1d4ed8; --map-s-planned: #64748b; --map-s-degraded: #b45309; --map-s-vacant: #b91c1c; --map-s-retired: #64748b;
@@ -1068,6 +1069,7 @@ html.dark .tl-bar { background: rgba(255, 255, 255, 0.08); }
 }
 html.dark .corprax-map {
   --map-org: #9aa8bc; --map-human: #7ea2e6; --map-agent: #a990e0; --map-process: #d6a35c; --map-system: #5fb8a8; --map-info: #d985ab;
+  --map-arrow: #64748b; --map-cond: #d97706; --map-cond-bg: #2a1d0e; --map-cond-text: #fdba74;
   --map-e-reporting: #4c5a72; --map-e-task: #a37a43; --map-e-control: #8e9ab0; --map-e-data: #5a9cc2; --map-e-access: #529e90; --map-e-assignment: #3a465c;
   --map-v-confirmed: #5fbf85; --map-v-inferred: #d9a04a; --map-v-unverified: #8a94a6; --map-v-outdated: #e07a7a;
   --map-s-active: #5fbf85; --map-s-pilot: #7ea2e6; --map-s-planned: #8a94a6; --map-s-degraded: #d9a04a; --map-s-vacant: #e07a7a; --map-s-retired: #6d788c;

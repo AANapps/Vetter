@@ -124,6 +124,12 @@ type FlowNode = Node<EntityNodeData, 'entity'> | Node<GroupNodeData, 'cluster'>;
 
 const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
+// The views, named simply
+const SIMPLE_VIEWS: Record<MapView, string> = { all: 'Everything', org: 'People', process: 'Automations', systems: 'Apps' };
+
+// What each kind of link means, in plain words
+const PLAIN: Record<EdgeKind, string> = { reporting: 'reports to', task: 'does', control: '', data: 'uses', access: 'uses', assignment: 'is' };
+
 const btn = 'inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[12px] text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-transparent';
 const btnOn = 'bg-slate-100 text-slate-900 border-slate-200';
 
@@ -259,28 +265,31 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const edges: Edge[] = useMemo(
     () =>
       graph.edges.map((e) => {
-        const st = EDGE_STYLES[e.kind];
+        // One plain arrow for every link (user, 2026-12-05: easy to understand). A condition on a step's arrow is
+        // always shown, as in the builder; other links say in plain words what they are when an item is selected
         const touches = !selection || (selection.type === 'edge' ? selection.id === e.id : e.source === selection.id || e.target === selection.id);
         const isSel = selection?.type === 'edge' && selection.id === e.id;
-        const showLabel = !!e.label && (e.kind === 'control' || (!!focusSet && touches));
+        const condition = e.kind === 'control' && !!e.label && e.label !== 'starts';
+        const words = e.label || PLAIN[e.kind];
+        const showLabel = condition || (!!words && !!focusSet && touches && e.kind !== 'control');
+        const colour = condition ? 'var(--map-cond)' : 'var(--map-arrow)';
         return {
           id: e.id,
           source: e.source,
           target: e.target,
           type: 'flow',
-          data: { flow: animate && FLOWING.has(e.kind), colour: st.colour },
+          data: { flow: animate && FLOWING.has(e.kind), colour: 'var(--map-arrow)' },
           selected: isSel,
-          label: showLabel ? e.label : undefined,
-          labelStyle: { fill: 'var(--map-label-text)', fontSize: 10.5, fontWeight: 500, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
-          labelBgStyle: { fill: 'var(--map-card)', fillOpacity: 1, stroke: 'var(--map-card-border)' },
-          labelBgPadding: [4, 2] as [number, number],
-          labelBgBorderRadius: 3,
-          markerEnd: { type: MarkerType.ArrowClosed, color: st.colour, width: 14, height: 14 },
+          label: showLabel ? (condition && !/^(otherwise|else|yes|no)$/i.test(words) ? `If ${words}` : words) : undefined,
+          labelStyle: { fill: condition ? 'var(--map-cond-text)' : 'var(--map-label-text)', fontSize: 11, fontWeight: 500 },
+          labelBgStyle: { fill: condition ? 'var(--map-cond-bg)' : 'var(--map-card)', fillOpacity: 1, stroke: condition ? 'var(--map-cond)' : 'var(--map-card-border)' },
+          labelBgPadding: [6, 3] as [number, number],
+          labelBgBorderRadius: 10,
+          markerEnd: { type: MarkerType.ArrowClosed, color: colour, width: 14, height: 14 },
           style: {
-            stroke: st.colour,
-            strokeWidth: isSel ? st.width + 1.5 : st.width,
-            strokeDasharray: st.dash,
-            opacity: touches ? 1 : 0.15,
+            stroke: colour,
+            strokeWidth: isSel ? 3 : 1.75,
+            opacity: touches ? 1 : 0.12,
             transition: 'opacity 150ms',
           },
           interactionWidth: 14,
@@ -452,21 +461,15 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           <button className={btn} onClick={() => fit()} title="Fit to screen (F)" aria-label="Fit to screen">
             <Maximize className="w-3.5 h-3.5" />
           </button>
-          <div className="flex-1" />
-          <button className={`${btn} ${advanced ? btnOn : ''}`} onClick={() => setAdvanced((v) => !v)} aria-expanded={advanced} title="Views, filters, legend, history">
-            <SlidersHorizontal className="w-3.5 h-3.5" /> More
-          </button>
-        </div>
-        {advanced && (
-        <div className="flex items-center gap-1 h-10 px-2 border-b border-slate-200 bg-slate-50 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 whitespace-nowrap">
+          <span className="ml-1 text-[11.5px] text-slate-500">Show</span>
           <div role="tablist" aria-label="Map view" className="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
             {(Object.keys(MAP_VIEWS) as MapView[]).map((v) => (
-              <button key={v} role="tab" aria-selected={filters.view === v} title={MAP_VIEWS[v].blurb} onClick={() => setView(v)} className={`h-6 px-2.5 rounded-md text-[12px] ${filters.view === v ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>
-                {MAP_VIEWS[v].label}
+              <button key={v} role="tab" aria-selected={filters.view === v} title={MAP_VIEWS[v].blurb} onClick={() => setView(v)} className={`h-6 px-2.5 rounded-md text-[12px] ${filters.view === v ? 'bg-white shadow-sm text-slate-900 font-medium' : 'text-slate-500 hover:text-slate-800'}`}>
+                {SIMPLE_VIEWS[v]}
               </button>
             ))}
           </div>
-          {(filters.view === 'process' || filters.view === 'all') && (
+          {filters.view === 'process' && (
             <select
               aria-label="Workflow"
               value={filters.workflowId ?? ''}
@@ -477,7 +480,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               }}
               className="ml-1 h-7 w-44 pl-2 text-[12px]"
             >
-              <option value="">All workflows</option>
+              <option value="">All automations</option>
               {workflows.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
@@ -486,6 +489,12 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
             </select>
           )}
           <div className="flex-1" />
+          <button className={`${btn} ${advanced ? btnOn : ''}`} onClick={() => setAdvanced((v) => !v)} aria-expanded={advanced} title="Views, filters, legend, history">
+            <SlidersHorizontal className="w-3.5 h-3.5" /> More
+          </button>
+        </div>
+        {advanced && (
+        <div className="flex items-center gap-1 h-10 px-2 border-b border-slate-200 bg-slate-50 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 whitespace-nowrap">
           {canEditAny && (
             <button className={`${btn} ${editing ? 'bg-indigo-50 text-indigo-700 border-indigo-400' : ''}`} onClick={() => (setEditMode((e) => !e), log(editing ? 'Stopped editing' : 'Started editing'))} aria-pressed={editing} title="Edit the map: add, link, move and delete">
               <Pencil className="w-3.5 h-3.5" /> {editing ? 'Editing' : 'Edit'}
@@ -552,6 +561,29 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
 
         {/* Canvas */}
         <div className="relative flex-1 min-h-0">
+          {/* What the colours mean, always there */}
+          <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-[11px] text-slate-600 shadow-sm pointer-events-none">
+            {(
+              [
+                ['org', 'Teams'],
+                ['human', 'People'],
+                ['agent', 'AI agents'],
+                ['process', 'Steps'],
+                ['system', 'Apps'],
+                ['info', 'Documents'],
+              ] as [EntityClass, string][]
+            ).map(([c, l]) => (
+              <span key={c} className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: CLASS_COLOURS[c] }} /> {l}
+              </span>
+            ))}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-4 px-1.5 rounded-full border text-[10px] leading-[14px]" style={{ borderColor: 'var(--map-cond)', background: 'var(--map-cond-bg)', color: 'var(--map-cond-text)' }}>
+                If …
+              </span>
+              Condition
+            </span>
+          </div>
           {graph.nodes.length === 0 ? (
             <div className="absolute inset-0 grid place-items-center">
               <div className="text-center">
