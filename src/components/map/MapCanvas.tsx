@@ -659,11 +659,6 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
             />
           )}
           {panel === 'legend' && <LegendPanel onClose={() => setPanel(null)} />}
-          {editing && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md border border-indigo-400 bg-white/95 text-[11px] text-indigo-700 pointer-events-none">
-              Editing · drag from one item's edge to another to link them · Delete removes the selection · places are saved for everyone
-            </div>
-          )}
           {notice && (
             <div role={notice.error ? 'alert' : 'status'} className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 max-w-[80%] px-3 py-2 rounded-lg border text-[12px] shadow-xl ${notice.error ? 'border-red-300 bg-red-50 text-red-700' : 'border-emerald-300 bg-emerald-50 text-emerald-700'}`}>
               <span className="truncate">{notice.text}</span>
