@@ -77,7 +77,8 @@ import type { MapSource } from './lib/modelStore';
 const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage').then((m) => ({ default: m.CompanyMapPage })));
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
-import { WORKSPACES_OPEN } from './lib/features';
+import { WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
+import { WorkComingSoon } from './components/WorkComingSoon';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -207,9 +208,11 @@ const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff'
 const PRODUCT_KEY = 'corprax-product';
 const staffHome = (): AppTab => {
   try {
-    return localStorage.getItem(PRODUCT_KEY) === 'hire' ? 'business-home' : 'business-work';
+    const last = localStorage.getItem(PRODUCT_KEY);
+    // While Work is closed, Hire unless they were last in Work (only the Corprax team can be)
+    return (WORK_OPEN ? last !== 'hire' : last === 'work') ? 'business-work' : 'business-home';
   } catch {
-    return 'business-work';
+    return WORK_OPEN ? 'business-work' : 'business-home';
   }
 };
 const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : staffHome());
@@ -260,9 +263,12 @@ export default function App() {
   roleRef.current = activeRole;
   const currentTabRef = useRef(currentTab);
   currentTabRef.current = currentTab;
+  const workLockedRef = useRef(!WORK_OPEN);
   // Remember which product a company was in (Hire or Work), to open it next time
   useEffect(() => {
     if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides') return;
+    // Work's coming-soon page isn't somewhere to come back to
+    if (workLockedRef.current && isWorkTab(currentTab)) return;
     try {
       localStorage.setItem(PRODUCT_KEY, isWorkTab(currentTab) ? 'work' : 'hire');
     } catch {
@@ -986,6 +992,10 @@ export default function App() {
   const isPraxaAdmin = account?.role === 'admin' || (!firebaseEnabled && activeRole === 'admin');
   // Workspaces are in beta: only the Corprax team sees them
   const workspacesOn = WORKSPACES_OPEN || isPraxaAdmin;
+  // Work is closed to everyone but the Corprax team: they see the coming-soon page there
+  const workLocked = !WORK_OPEN && !isPraxaAdmin;
+  workLockedRef.current = workLocked;
+  const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab);
   // Home's way to their team: the workspace in a new tab, or (in beta) the team page here
   const openWork = () => (workspacesOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
   // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
@@ -1839,7 +1849,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const detailPage = testPageTest;
   // The company home: a chat that fills the window (src/components/BusinessHome.tsx)
   // Pages that fill the window, with no room below and no footer: the company home chat and the Company Map
-  const chatHome = !detailPage && activeRole !== 'candidate' && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-work');
+  const chatHome = !detailPage && activeRole !== 'candidate' && !workClosedHere && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-work');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
   const candidateNotifications = notifications
@@ -2524,7 +2534,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             />
           )}
 
-          {!detailPage && activeRole !== 'candidate' && currentTab === 'business-work' && (
+          {!detailPage && workClosedHere && <WorkComingSoon onHire={() => goToTab('business-home')} />}
+
+          {!detailPage && !workClosedHere && activeRole !== 'candidate' && currentTab === 'business-work' && (
             <WorkHome
               business={recruiterBusiness}
               me={boardMe()}
@@ -2549,7 +2561,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           )}
 
           {/* Company Map and Agents are the same operating environment, opened at a different area */}
-          {!detailPage && (currentTab === 'business-map' || currentTab === 'business-agents') && canViewCompanyMap(activeRole) && (
+          {!detailPage && !workClosedHere && (currentTab === 'business-map' || currentTab === 'business-agents') && canViewCompanyMap(activeRole) && (
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
               <React.Suspense fallback={<div className="h-full grid place-items-center"><Pulse label="Loading the Company Map" /></div>}>
@@ -2580,7 +2592,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             </div>
           )}
 
-          {!detailPage && activeRole !== 'candidate' && currentTab === 'business-projects' && (
+          {!detailPage && !workClosedHere && activeRole !== 'candidate' && currentTab === 'business-projects' && (
             // The workspace uses the whole screen, as a CRM does
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
               {recruiterBusiness ? (

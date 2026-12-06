@@ -1,4 +1,5 @@
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
+import { WORK_OPEN } from '../lib/features';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
 import { rememberSignUpRole } from '../lib/signUpRole';
 import { SectorSelect } from './SectorPicker';
@@ -331,6 +332,8 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                 <p className="text-[11px] text-slate-500 mt-1">Your jobs are listed under it for candidates. You can change it later, and for each job.</p>
               </div>
 )}
+              {/* Drafts the Company Map: asked again when Work opens */}
+              {WORK_OPEN && (
               <div>
                 <label htmlFor="auth-about" className="block text-xs font-semibold text-slate-700 mb-1">
                   Tell us about your company <span className="font-normal text-slate-500">(optional)</span>
@@ -344,6 +347,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                   className={`${inputClass} h-auto py-2`}
                 />
               </div>
+              )}
               {freeEmail && (
                 <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
                   <input type="checkbox" checked={noWorkEmail} onChange={(e) => setNoWorkEmail(e.target.checked)} className="mt-0.5 accent-indigo-600" />
