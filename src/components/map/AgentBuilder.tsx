@@ -135,7 +135,7 @@ export function AgentBuilder({ model, start, isNew, canEdit, note, approval, onS
       </div>
 
       <div className="flex-1 min-h-0 flex">
-        <div className="flex-1 min-w-0 overflow-auto bg-slate-50 [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:18px_18px]" onClick={(e) => e.target === e.currentTarget && setSel(null)}>
+        <div className="flex-1 min-w-0 overflow-auto bg-slate-50 dot-grid" onClick={(e) => e.target === e.currentTarget && setSel(null)}>
           {note && <div className="m-4 max-w-2xl rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700">{note}</div>}
           <div className="inline-flex items-center p-12 pb-24">
             <Circle type="trigger" name={d.trigger || 'When it starts'} sub="Trigger" selected={isSel('trigger')} onClick={() => setSel('trigger')} />

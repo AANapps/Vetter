@@ -1112,3 +1112,7 @@ html.dark .wf-dot { fill: #e2e8f0; stroke: none; }
    the page was zoomed: Chrome re-rasterises those layers at each zoom step */
 html:has([role='dialog']) * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html:has([role='dialog']) .react-flow *, html:has([role='dialog']) .react-flow *::before, html:has([role='dialog']) .react-flow *::after { animation-play-state: paused !important; }
+
+/* Dot grid behind the automation and agent builders; fainter in dark mode */
+.dot-grid { background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 18px 18px; }
+html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 1px, transparent 1px); }
