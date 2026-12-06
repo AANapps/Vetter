@@ -2018,7 +2018,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         visitor={
           isVisitor
             ? {
-                onSignIn: () => setAuthDialog({ mode: 'sign-in' }),
+                onSignIn: (role?: 'candidate' | 'recruiter') => setAuthDialog({ mode: 'sign-in', role }),
                 // From the home page's hiring side, sign-up starts as a company
                 onJoin: () => setAuthDialog({ mode: 'sign-up', role: hiringHome ? 'recruiter' : undefined }),
                 // Looking for work / For companies, from a small menu beside Join (each side gets its own subdomain later)

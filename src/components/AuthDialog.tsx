@@ -24,9 +24,9 @@ const inputClass =
   'w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 
 // Signing in, creating an account (as a candidate or a company) and resetting a password
-export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, initialRole = 'candidate', onClose }) => {
+export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, initialRole, onClose }) => {
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [role, setRole] = useState<'candidate' | 'recruiter'>(initialRole);
+  const [role, setRole] = useState<'candidate' | 'recruiter'>(initialRole ?? 'candidate');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -120,7 +120,8 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
     }
   };
 
-  const title = mode === 'sign-in' ? 'Sign in to Corprax' : mode === 'reset' ? 'Reset your password' : 'Create your Corprax account';
+  // From the header's Job seekers / Companies buttons, sign-in says which
+  const title = mode === 'sign-in' ? (initialRole === 'recruiter' ? 'Company sign in' : initialRole === 'candidate' ? 'Job seeker sign in' : 'Sign in to Corprax') : mode === 'reset' ? 'Reset your password' : 'Create your Corprax account';
 
   const jobSelect = (
     <select id="auth-job" value={jobWanted} onChange={(e) => setJobWanted(e.target.value)} className={inputClass}>

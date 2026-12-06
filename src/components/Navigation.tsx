@@ -108,7 +108,7 @@ interface NavigationProps {
   notifications?: NavNotification[];
   onOpenNotification?: (id: string) => void;
   // Signed-out visitors get a plain website header instead of the app's
-  visitor?: { onSignIn: () => void; onJoin: () => void; side?: 'candidates' | 'business'; onSide?: (side: 'candidates' | 'business') => void };
+  visitor?: { onSignIn: (role?: 'candidate' | 'recruiter') => void; onJoin: () => void; side?: 'candidates' | 'business'; onSide?: (side: 'candidates' | 'business') => void };
   // The search box, rendered in the bar (and full width on phones)
   renderSearch: (mobile: { onClose: () => void } | null) => React.ReactNode;
   // Companies: start a fresh chat with Corprax on the home page
@@ -557,7 +557,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 const VisitorHeader: React.FC<{
   currentTab: AppTab;
   onTabChange: (tab: AppTab) => void;
-  onSignIn: () => void;
+  onSignIn: (role?: 'candidate' | 'recruiter') => void;
   onJoin: () => void;
   // Which side of the site this is, switched from a small menu beside Join (the sides move to their own subdomains)
   side?: 'candidates' | 'business';
@@ -592,7 +592,7 @@ const VisitorHeader: React.FC<{
       }`}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-2">
-        <button onClick={() => onTabChange('home')} aria-label="Corprax home" className="flex items-center gap-2 mr-4">
+        <button onClick={() => onTabChange('home')} aria-label="Corprax home" className="flex items-center gap-2 mr-2 sm:mr-4 shrink-0">
           <BrandWordmark />
         </button>
         <nav className="hidden md:flex items-center gap-1">
@@ -610,15 +610,24 @@ const VisitorHeader: React.FC<{
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <ThemeToggle compact />
-          <button onClick={onSignIn} className="px-3 py-1.5 text-sm font-medium text-slate-700 hover:text-slate-900">
-            Sign in
-          </button>
-          <button onClick={onJoin} className="px-4 py-1.5 text-sm font-medium text-white bg-slate-900 rounded-full">
+          <span className="hidden sm:inline-flex">
+            <ThemeToggle compact />
+          </span>
+          {/* Sign in, always both ways (user, 2026-12-06): job seekers and companies */}
+          <div role="group" aria-label="Sign in" className="inline-flex items-center rounded-full border border-slate-200 bg-white/60 p-0.5">
+            <span className="hidden lg:inline pl-2.5 pr-1 text-xs text-slate-500">Sign in:</span>
+            <button onClick={() => onSignIn('candidate')} className="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-900/[0.05]">
+              Job seekers
+            </button>
+            <button onClick={() => onSignIn('recruiter')} className="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-900/[0.05]">
+              Companies
+            </button>
+          </div>
+          <button onClick={onJoin} className="hidden sm:inline-flex px-4 py-1.5 text-sm font-medium text-white bg-slate-900 rounded-full whitespace-nowrap">
             Join free
           </button>
           {side && onSide && (
-            <div ref={sideRef} className="relative">
+            <div ref={sideRef} className="relative hidden md:block">
               <button
                 onClick={() => setSideOpen((o) => !o)}
                 aria-haspopup="menu"
@@ -667,6 +676,14 @@ const VisitorHeader: React.FC<{
             {l.label}
           </button>
         ))}
+        <button onClick={onJoin} className="sm:hidden shrink-0 ml-auto px-3 py-1 rounded-full text-xs font-semibold text-white bg-slate-900">
+          Join free
+        </button>
+        {side && onSide && (
+          <button onClick={() => onSide(side === 'business' ? 'candidates' : 'business')} className="shrink-0 px-3 py-1 rounded-full text-xs font-semibold text-slate-600 border border-slate-200">
+            {side === 'business' ? 'Looking for work?' : 'For companies'}
+          </button>
+        )}
       </nav>
     </header>
   );
