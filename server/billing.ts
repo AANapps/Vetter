@@ -12,7 +12,7 @@ import { Interval, PASS_DAYS, PLANS, PlanId, PlanStatus, RANK, SUBSCRIPTIONS, Ti
  * customer's credit on its next invoice and that can't be switched off, so bought AI credit would pay the subscription.
  */
 
-const SITE = (env: Env, origin: string) => (env.SITE_URL || origin || 'https://vetter.dev').replace(/\/+$/, '');
+const SITE = (env: Env, origin: string) => (env.SITE_URL || origin || 'https://corprax.app').replace(/\/+$/, '');
 
 type Customer = { id: string; metadata?: Record<string, string> };
 

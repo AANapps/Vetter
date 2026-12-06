@@ -9,7 +9,7 @@ export default defineConfig(({mode}) => {
   // The address the site is served from, for canonical links, the sitemap and job listings
   const env = loadEnv(mode, process.cwd(), '');
   // On Vercel without a SITE_URL, the project's production address
-  const siteUrl = (env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://vetter.dev')).replace(/\/+$/, '');
+  const siteUrl = (env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://corprax.app')).replace(/\/+$/, '');
   return {
     plugins: [
       react(),

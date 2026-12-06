@@ -266,7 +266,7 @@ export async function usageFor(env: Env, companyId: string): Promise<UsageEntry[
 // A Stripe Checkout page to buy one of the packs; it comes back to the site, which confirms it
 export async function startTopUp(env: Env, companyId: string, pence: number, origin: string): Promise<string> {
   const customer = await customerFor(env, companyId);
-  const back = (env.SITE_URL || origin || 'https://vetter.dev').replace(/\/+$/, '');
+  const back = (env.SITE_URL || origin || 'https://corprax.app').replace(/\/+$/, '');
   const session = await stripe<Session>(env, 'POST', '/checkout/sessions', {
     mode: 'payment',
     customer: customer.id,
