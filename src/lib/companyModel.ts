@@ -218,6 +218,8 @@ export interface CompanyEdge {
   dependencies?: string[];
   // For access edges
   access?: 'read' | 'write' | 'read-write';
+  // A make.com-style filter on an automation's route (src/lib/appCatalog.ts); label is its short text
+  filter?: { label: string; groups: { field: string; op: string; value: string }[][]; fallback?: boolean };
   permissions: Permissions;
   verification: Verification;
   provenance: Provenance;

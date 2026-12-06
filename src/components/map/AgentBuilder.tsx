@@ -1,27 +1,23 @@
-// The simple agent builder (user, 2026-12-05: "simple like make.com"): what starts it → the agent → the apps it uses
-// (each with "reads" or "reads & changes" on its arrow) and who it hands over to, as round named nodes. Click a node to
-// change it; + adds an app. Save puts it on the Company Map (src/lib/agentBuilder.ts).
-import React, { useMemo, useState } from 'react';
+// The agent builder, like make.com (user, 2026-12-06: same style as automations): a trigger module picked from the
+// apps → the AI agent → each app it uses as a module, where you tick what it may do there (reads or changes follow
+// from that), and who it hands over to. Click a module to set it up; + Add app opens the app picker. Save puts it on
+// the Company Map (src/lib/agentBuilder.ts).
+import React, { useState } from 'react';
 import { ArrowLeft, Check, FlaskConical, Loader2, Map as MapIcon, Plus, Settings2, Trash2, X } from 'lucide-react';
 import type { CompanyModel } from '../../lib/companyModel';
-import { KNOWN_TOOLS } from '../../lib/flowHealth';
-import { SYSTEM_KINDS } from '../../lib/fitToMap';
-import { appKey, type AgentDraft } from '../../lib/agentBuilder';
-import { Circle } from './FlowBuilder';
+import { accessOf, appKey, triggerText, type AgentApp, type AgentDraft } from '../../lib/agentBuilder';
+import { appById, appForTool, moduleOf, type ModuleKind } from '../../lib/appCatalog';
+import { AppMark, AppPicker, ModuleCircle, inp } from './AppModules';
 import { ghostBtn, primaryBtn } from './EntityForms';
 
-const inp = 'w-full h-9 px-2.5 rounded-md bg-white border border-slate-300 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500';
-
-const Line = ({ label, onClick }: { label?: string; onClick?: () => void }) => (
-  <div className="relative w-36 shrink-0 h-14 flex items-center">
+const Line = ({ label }: { label?: string }) => (
+  <div className="relative w-36 shrink-0 h-16 flex items-center">
     <div className="relative w-full h-[2px] bg-slate-300">
       <span className="absolute -right-0.5 top-1/2 -translate-y-1/2 border-y-[5px] border-y-transparent border-l-[7px] border-l-slate-300" />
     </div>
     {label && (
-      <div className="absolute left-0 right-0 -top-1.5 flex justify-center">
-        <button type="button" disabled={!onClick} onClick={onClick} title={onClick ? 'Click to change' : undefined} className="h-6 px-2 rounded-full border border-slate-300 bg-white text-[11px] text-slate-600 hover:border-slate-500">
-          {label}
-        </button>
+      <div className="absolute left-0 right-0 top-1 flex justify-center">
+        <span className="h-6 px-2 rounded-full border border-slate-300 bg-white text-[11px] leading-6 text-slate-600">{label}</span>
       </div>
     )}
   </div>
@@ -29,7 +25,7 @@ const Line = ({ label, onClick }: { label?: string; onClick?: () => void }) => (
 
 function Row({ i, n, children }: { i: number; n: number; children: React.ReactNode }) {
   return (
-    <div className="relative flex items-center py-8">
+    <div className="relative flex items-center py-9">
       {n > 1 && <span className={`absolute left-0 w-[2px] bg-slate-300 ${i === 0 ? 'top-1/2 bottom-0' : i === n - 1 ? 'top-0 bottom-1/2' : 'top-0 bottom-0'}`} />}
       {children}
     </div>
@@ -37,6 +33,7 @@ function Row({ i, n, children }: { i: number; n: number; children: React.ReactNo
 }
 
 type Sel = 'trigger' | 'agent' | 'handover' | { app: string } | null;
+const BUILT_IN = ['schedule', 'flow', 'ai', 'team'];
 
 interface Props {
   model: CompanyModel;
@@ -54,28 +51,25 @@ interface Props {
 }
 
 export function AgentBuilder({ model, start, isNew, canEdit, note, approval, onSave, onClose, onDelete, onTest, onMore, onShowOnMap }: Props) {
-  const [d, setD] = useState<AgentDraft>(start);
+  // Apps saved before the catalog get matched to it
+  const [base] = useState<AgentDraft>(() => ({ ...start, apps: start.apps.map((a) => (a.app ? a : { ...a, app: appForTool(a.name)?.id })) }));
+  const [d, setD] = useState<AgentDraft>(base);
   const [sel, setSel] = useState<Sel>(isNew ? 'agent' : null);
+  const [picker, setPicker] = useState<{ kinds: ModuleKind[]; app?: string; for: 'trigger' | 'add' | { app: string } } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const dirty = JSON.stringify(d) !== JSON.stringify(start);
-  const tools = useMemo(() => [...new Set([...model.nodes.filter((n) => SYSTEM_KINDS.has(n.kind)).map((n) => n.name), ...KNOWN_TOOLS])], [model]);
-  const people = useMemo(() => model.nodes.filter((n) => n.kind === 'employee' || n.kind === 'role'), [model]);
+  const dirty = JSON.stringify(d) !== JSON.stringify(base);
+  const people = model.nodes.filter((n) => n.kind === 'employee' || n.kind === 'role');
   const handoverName = people.find((p) => p.id === d.handover)?.name;
   const rows = d.apps.length + 1 + (canEdit ? 1 : 0);
   const isSel = (s: Sel) => JSON.stringify(s) === JSON.stringify(sel);
-  const addApp = () => {
-    const key = appKey();
-    setD({ ...d, apps: [...d.apps, { key, name: '', access: 'read' }] });
-    setSel({ app: key });
-  };
-  const setApp = (key: string, patch: Partial<AgentDraft['apps'][number]>) => setD((x) => ({ ...x, apps: x.apps.map((a) => (a.key === key ? { ...a, ...patch } : a)) }));
+  const setApp = (key: string, patch: Partial<AgentApp>) => setD((x) => ({ ...x, apps: x.apps.map((a) => (a.key === key ? { ...a, ...patch } : a)) }));
   const save = async () => {
     setSaving(true);
     setError('');
     try {
-      await onSave(d);
+      await onSave({ ...d, trigger: triggerText(d), apps: d.apps.map((a) => ({ ...a, access: accessOf(a) })) });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -83,6 +77,8 @@ export function AgentBuilder({ model, start, isNew, canEdit, note, approval, onS
     }
   };
   const selApp = sel && typeof sel === 'object' ? d.apps.find((a) => a.key === sel.app) : undefined;
+  const trigMod = moduleOf(d.triggerApp, d.triggerModule);
+  const mayLabel = (a: AgentApp) => (a.app && a.actions ? (a.actions.length ? (accessOf(a) === 'write' ? 'reads & changes' : 'reads') : 'nothing ticked') : a.access === 'write' ? 'reads & changes' : 'reads');
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-white text-slate-800" role="dialog" aria-label="Agent builder">
@@ -138,45 +134,80 @@ export function AgentBuilder({ model, start, isNew, canEdit, note, approval, onS
         <div className="flex-1 min-w-0 overflow-auto bg-slate-50 dot-grid" onClick={(e) => e.target === e.currentTarget && setSel(null)}>
           {note && <div className="m-4 max-w-2xl rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700">{note}</div>}
           <div className="inline-flex items-center p-12 pb-24">
-            <Circle type="trigger" name={d.trigger || 'When it starts'} sub="Trigger" selected={isSel('trigger')} onClick={() => setSel('trigger')} />
+            <ModuleCircle
+              appId={d.triggerApp}
+              moduleId={d.triggerModule}
+              name={trigMod?.label ?? d.trigger}
+              num={1}
+              empty="Choose a trigger"
+              sub={trigMod ? undefined : d.trigger || 'What starts it'}
+              selected={isSel('trigger')}
+              onClick={() => (canEdit && !trigMod && !d.trigger ? setPicker({ kinds: ['trigger'], for: 'trigger' }) : setSel('trigger'))}
+            />
             <Line />
-            <Circle type="agent" name={d.name} sub={d.does ? `${d.does.slice(0, 40)}${d.does.length > 40 ? '…' : ''}` : 'AI agent'} selected={isSel('agent')} onClick={() => setSel('agent')} size="w-16 h-16" />
+            <ModuleCircle appId="ai" name={d.name} title={d.name || 'AI agent'} sub={d.does ? `${d.does.slice(0, 40)}${d.does.length > 40 ? '…' : ''}` : 'AI agent'} selected={isSel('agent')} onClick={() => setSel('agent')} size={72} />
             <div className="w-12 shrink-0 h-[2px] bg-slate-200" />
             <div className="flex flex-col">
               {d.apps.map((a, i) => (
                 <Row key={a.key} i={i} n={rows}>
-                  <Line label={a.access === 'write' ? 'reads & changes' : 'reads'} onClick={canEdit ? () => setApp(a.key, { access: a.access === 'write' ? 'read' : 'write' }) : undefined} />
-                  <Circle type="app" name={a.name || 'Choose an app'} sub="App" selected={isSel({ app: a.key })} onClick={() => setSel({ app: a.key })} />
+                  <Line label={mayLabel(a)} />
+                  <ModuleCircle appId={a.app} name={a.name} sub={a.app ? `${a.actions?.length ?? 0} module${a.actions?.length === 1 ? '' : 's'} allowed` : a.name || 'Choose an app'} selected={isSel({ app: a.key })} onClick={() => setSel({ app: a.key })} />
                 </Row>
               ))}
               {canEdit && (
                 <Row i={d.apps.length} n={rows}>
                   <div className="w-36 shrink-0 h-[2px] border-t-2 border-dashed border-slate-300" />
-                  <button type="button" onClick={addApp} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border-2 border-dashed border-slate-300 bg-white text-[12px] text-slate-500 hover:border-indigo-400 hover:text-indigo-700">
-                    <Plus className="w-3.5 h-3.5" /> Add app
+                  <button type="button" onClick={() => setPicker({ kinds: ['action', 'search'], for: 'add' })} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border-2 border-dashed border-slate-300 bg-white text-[12px] text-slate-500 hover:border-indigo-400 hover:text-indigo-700">
+                    <Plus className="w-3.5 h-3.5" /> Add an app
                   </button>
                 </Row>
               )}
               <Row i={rows - 1} n={rows}>
                 <Line label="hands over to" />
-                <Circle type="person" name={handoverName ?? 'Nobody yet'} sub="When it can’t or mustn’t act" selected={isSel('handover')} onClick={() => setSel('handover')} />
+                <ModuleCircle appId="team" name={handoverName ?? 'Nobody yet'} title="Hands over to" sub={handoverName ?? 'Nobody yet'} selected={isSel('handover')} onClick={() => setSel('handover')} />
               </Row>
             </div>
           </div>
-          {!sel && <p className="px-12 -mt-16 text-[12px] text-slate-400">Click a circle to change it. Click “reads” on an arrow to let the agent change things in that app.</p>}
+          {!sel && <p className="px-12 -mt-16 text-[12px] text-slate-400">Click a module to set it up. In each app, tick what the agent may do there.</p>}
         </div>
 
         {sel && (
-          <aside className="w-80 shrink-0 border-l border-slate-200 bg-white overflow-y-auto p-4 space-y-4">
-            <div className="flex items-center">
-              <span className="flex-1 text-[13px] font-semibold text-slate-900">{sel === 'trigger' ? 'What starts it' : sel === 'agent' ? 'The agent' : sel === 'handover' ? 'Hands over to' : 'App'}</span>
+          <aside className="w-96 shrink-0 border-l border-slate-200 bg-white overflow-y-auto p-4 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <AppMark app={appById(sel === 'trigger' ? d.triggerApp : sel === 'agent' ? 'ai' : sel === 'handover' ? 'team' : selApp?.app)} size={36} />
+              <span className="flex-1 text-[13.5px] font-semibold text-slate-900">{sel === 'trigger' ? 'What starts it' : sel === 'agent' ? 'The agent' : sel === 'handover' ? 'Hands over to' : (appById(selApp?.app)?.name ?? selApp?.name ?? 'App')}</span>
               <button onClick={() => setSel(null)} aria-label="Close" className="p-1 rounded text-slate-400 hover:text-slate-800">
                 <X className="w-4 h-4" />
               </button>
             </div>
+
             {sel === 'trigger' && (
-              <input autoFocus className={inp} disabled={!canEdit} value={d.trigger} onChange={(e) => setD({ ...d, trigger: e.target.value })} placeholder="e.g. A new support email arrives, or Every day at 9:00" />
+              <>
+                <div className="text-[12.5px] text-slate-700">{trigMod ? `${appById(d.triggerApp)!.name}: ${trigMod.label}` : d.trigger || 'No trigger yet'}</div>
+                {canEdit && (
+                  <button className="text-[12px] font-medium text-indigo-700 hover:underline" onClick={() => setPicker({ kinds: ['trigger'], for: 'trigger' })}>
+                    {trigMod || d.trigger ? 'Change the trigger' : 'Choose a trigger'}
+                  </button>
+                )}
+                {trigMod?.fields.map((f) => (
+                  <div key={f.key}>
+                    <div className="mb-1 text-[11.5px] font-medium text-slate-600">{f.label}</div>
+                    {f.kind === 'select' ? (
+                      <select className={inp} disabled={!canEdit} value={d.triggerValues?.[f.key] ?? f.options?.[0] ?? ''} onChange={(e) => setD({ ...d, triggerValues: { ...d.triggerValues, [f.key]: e.target.value } })}>
+                        {f.options?.map((o) => (
+                          <option key={o} value={o}>
+                            {o || '(any)'}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input className={inp} disabled={!canEdit} value={d.triggerValues?.[f.key] ?? ''} onChange={(e) => setD({ ...d, triggerValues: { ...d.triggerValues, [f.key]: e.target.value } })} placeholder={f.placeholder} />
+                    )}
+                  </div>
+                ))}
+              </>
             )}
+
             {sel === 'agent' && (
               <>
                 <div>
@@ -189,31 +220,58 @@ export function AgentBuilder({ model, start, isNew, canEdit, note, approval, onS
                 </div>
               </>
             )}
+
             {sel === 'handover' && (
-              <select className={inp} disabled={!canEdit} value={d.handover ?? ''} onChange={(e) => setD({ ...d, handover: e.target.value || undefined })}>
-                <option value="">Nobody</option>
-                {people.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <div>
+                <div className="mb-1 text-[11.5px] font-medium text-slate-600">When it can’t or mustn’t act, it hands over to</div>
+                <select className={inp} disabled={!canEdit} value={d.handover ?? ''} onChange={(e) => setD({ ...d, handover: e.target.value || undefined })}>
+                  <option value="">Nobody</option>
+                  {people.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
+
             {selApp && (
               <>
-                <input autoFocus className={inp} list="agent-tools" disabled={!canEdit} value={selApp.name} onChange={(e) => setApp(selApp.key, { name: e.target.value })} placeholder="e.g. Gmail, Zendesk, Excel" />
-                <datalist id="agent-tools">
-                  {tools.map((t) => (
-                    <option key={t} value={t} />
-                  ))}
-                </datalist>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(['read', 'write'] as const).map((a) => (
-                    <button key={a} type="button" disabled={!canEdit} onClick={() => setApp(selApp.key, { access: a })} className={`h-8 rounded-md border text-[12px] ${selApp.access === a ? 'border-indigo-400 bg-indigo-50 text-indigo-800' : 'border-slate-200 text-slate-600'}`}>
-                      {a === 'read' ? 'Only reads' : 'Reads & changes'}
-                    </button>
-                  ))}
-                </div>
+                {appById(selApp.app) ? (
+                  <div>
+                    <div className="mb-1.5 text-[11.5px] font-medium text-slate-600">What it may do in {appById(selApp.app)!.name}</div>
+                    {(['search', 'action'] as const).map((k) => {
+                      const mods = appById(selApp.app)!.modules.filter((m) => m.kind === k);
+                      if (!mods.length) return null;
+                      return (
+                        <div key={k} className="mb-2">
+                          <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{k === 'search' ? 'Look things up' : 'Change things'}</div>
+                          {mods.map((m) => {
+                            const on = selApp.actions?.includes(m.id) ?? false;
+                            return (
+                              <label key={m.id} className="flex items-center gap-2 py-1 text-[12.5px] text-slate-800">
+                                <input type="checkbox" disabled={!canEdit} checked={on} onChange={() => setApp(selApp.key, { actions: on ? (selApp.actions ?? []).filter((x) => x !== m.id) : [...(selApp.actions ?? []), m.id] })} />
+                                {m.label}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                    <p className="text-[11px] text-slate-500">Only look-ups ticked: it can read. Anything under “Change things”: it can change data there.</p>
+                  </div>
+                ) : (
+                  <>
+                    <input autoFocus className={inp} disabled={!canEdit} value={selApp.name} onChange={(e) => setApp(selApp.key, { name: e.target.value })} placeholder="e.g. Gmail, Zendesk, Excel" />
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(['read', 'write'] as const).map((a) => (
+                        <button key={a} type="button" disabled={!canEdit} onClick={() => setApp(selApp.key, { access: a })} className={`h-8 rounded-md border text-[12px] ${selApp.access === a ? 'border-indigo-400 bg-indigo-50 text-indigo-800' : 'border-slate-200 text-slate-600'}`}>
+                          {a === 'read' ? 'Only reads' : 'Reads & changes'}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 {canEdit && (
                   <button className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 hover:text-rose-700" onClick={() => (setD({ ...d, apps: d.apps.filter((a) => a.key !== selApp.key) }), setSel(null))}>
                     <Trash2 className="w-3.5 h-3.5" /> Remove this app
@@ -224,6 +282,32 @@ export function AgentBuilder({ model, start, isNew, canEdit, note, approval, onS
           </aside>
         )}
       </div>
+
+      {picker && (
+        <AppPicker
+          kinds={picker.kinds}
+          hide={picker.for === 'trigger' ? ['flow', 'ai', 'team'] : BUILT_IN}
+          title={picker.for === 'add' ? 'Which app does it use?' : undefined}
+          onPick={(app, mod) => {
+            if (picker.for === 'trigger') {
+              setD((x) => ({ ...x, triggerApp: app.id, triggerModule: mod.id, triggerValues: {}, trigger: `${app.name}: ${mod.label}` }));
+              setSel('trigger');
+            } else {
+              const have = d.apps.find((a) => a.app === app.id);
+              if (have) {
+                setApp(have.key, { actions: [...new Set([...(have.actions ?? []), mod.id])] });
+                setSel({ app: have.key });
+              } else {
+                const key = appKey();
+                setD((x) => ({ ...x, apps: [...x.apps, { key, name: app.name, app: app.id, actions: [mod.id], access: mod.kind === 'action' ? 'write' : 'read' }] }));
+                setSel({ app: key });
+              }
+            }
+            setPicker(null);
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
     </div>
   );
 }

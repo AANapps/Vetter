@@ -7,11 +7,15 @@ import { nodeById, type CompanyModel } from './companyModel';
 import { addEdgeOp, addNodeOp, applyOps, createEdge, createNode, deleteEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
 import { SYSTEM_KINDS } from './fitToMap';
 import { BLANK_AGENT } from './workflowLanes';
+import { appById, appForTool, moduleOf } from './appCatalog';
 
 export interface AgentApp {
   key: string;
   name: string;
   access: 'read' | 'write';
+  // make.com style: the catalog app and the modules the agent may use in it (src/lib/appCatalog.ts)
+  app?: string;
+  actions?: string[];
 }
 
 export interface AgentDraft {
@@ -19,6 +23,10 @@ export interface AgentDraft {
   name: string;
   does: string;
   trigger: string;
+  // The trigger as a module, when picked from the apps
+  triggerApp?: string;
+  triggerModule?: string;
+  triggerValues?: Record<string, string>;
   apps: AgentApp[];
   // A person or role node id
   handover?: string;
@@ -35,15 +43,55 @@ export function agentFromModel(m: CompanyModel, id: string): AgentDraft | null {
   const apps = new Map<string, AgentApp>();
   for (const s of a.agent?.scopes ?? []) {
     const sys = nodeById(m, s.systemId);
-    if (sys) apps.set(sys.id, { key: sys.id, name: sys.name, access: s.access });
+    if (sys) apps.set(sys.id, { key: sys.id, name: sys.name, access: s.access, ...withActions(sys.name, s.detail) });
   }
   for (const e of m.edges.filter((e) => e.kind === 'access' && e.source === id)) {
     const sys = nodeById(m, e.target);
-    if (sys && !apps.has(sys.id)) apps.set(sys.id, { key: sys.id, name: sys.name, access: e.access === 'read' ? 'read' : 'write' });
+    if (sys && !apps.has(sys.id)) apps.set(sys.id, { key: sys.id, name: sys.name, access: e.access === 'read' ? 'read' : 'write', ...withActions(sys.name, '') });
   }
   const handover = a.agent?.escalatesTo ?? m.edges.find((e) => e.kind === 'reporting' && e.source === id)?.target;
-  return { id, name: a.name, does: a.agent?.instructions || a.agent?.purpose || a.description, trigger: a.agent?.triggers.find((t) => !nodeById(m, t)) ?? nodeById(m, a.agent?.triggers[0])?.name ?? '', apps: [...apps.values()], ...(handover && { handover }) };
+  let triggerValues: Record<string, string> | undefined;
+  try {
+    triggerValues = a.metadata.TriggerFields ? JSON.parse(a.metadata.TriggerFields) : undefined;
+  } catch {
+    triggerValues = undefined;
+  }
+  return {
+    id,
+    name: a.name,
+    does: a.agent?.instructions || a.agent?.purpose || a.description,
+    trigger: a.agent?.triggers.find((t) => !nodeById(m, t)) ?? nodeById(m, a.agent?.triggers[0])?.name ?? '',
+    ...(moduleOf(a.metadata.TriggerApp, a.metadata.TriggerModule) && { triggerApp: a.metadata.TriggerApp, triggerModule: a.metadata.TriggerModule }),
+    ...(triggerValues && { triggerValues }),
+    apps: [...apps.values()],
+    ...(handover && { handover }),
+  };
 }
+
+// The trigger's text, from its module ("Outlook: Watch emails")
+export const triggerText = (d: AgentDraft) => {
+  const mod = moduleOf(d.triggerApp, d.triggerModule);
+  return mod ? `${appById(d.triggerApp)!.name}: ${mod.label}` : d.trigger;
+};
+
+// An app's catalog match and the modules it may use, read from its scope ("May: Send an email; Search emails")
+function withActions(name: string, detail: string): Pick<AgentApp, 'app' | 'actions'> {
+  const app = appForTool(name);
+  if (!app) return {};
+  const may = /^May: (.*)$/m.exec(detail)?.[1].split(';').map((x) => x.trim().toLowerCase());
+  // Nothing ticked yet (saved before modules): its access stays as it was
+  if (!may) return { app: app.id };
+  return { app: app.id, actions: app.modules.filter((m) => m.kind !== 'trigger' && may.includes(m.label.toLowerCase())).map((m) => m.id) };
+}
+
+// What it may do in an app, as the scope's detail
+const mayText = (a: AgentApp) => {
+  const labels = (a.actions ?? []).map((id) => moduleOf(a.app, id)?.label).filter(Boolean);
+  return labels.length ? `May: ${labels.join('; ')}` : '';
+};
+
+// Changing anything in an app means write access; only searches is read
+export const accessOf = (a: AgentApp): 'read' | 'write' => (a.app && a.actions ? (a.actions.some((id) => moduleOf(a.app, id)?.kind === 'action') ? 'write' : 'read') : a.access);
 
 export function agentToOps(model: CompanyModel, d: AgentDraft, actor: Actor): { ops: ChangeOp[]; agentId: string } {
   const ops: ChangeOp[] = [];
@@ -64,13 +112,22 @@ export function agentToOps(model: CompanyModel, d: AgentDraft, actor: Actor): { 
         sys = createNode({ kind: 'application', name: a.name.trim(), description: `${a.name.trim()} (added with the "${name}" agent)` }, actor);
         push([addNodeOp(sys)]);
       }
-      return { sys, access: a.access };
+      return { sys, access: accessOf(a), detail: mayText(a) };
     });
-  const scopes = systems.map(({ sys, access }) => ({ systemId: sys.id, access, detail: '' }));
+  const scopes = systems.map(({ sys, access, detail }) => ({ systemId: sys.id, access, detail }));
+  const trigger = triggerText(d).trim();
+  const triggerMeta = (cur: Record<string, string>) => {
+    const meta = { ...cur };
+    for (const k of ['TriggerApp', 'TriggerModule', 'TriggerFields']) delete meta[k];
+    if (d.triggerApp && d.triggerModule) Object.assign(meta, { TriggerApp: d.triggerApp, TriggerModule: d.triggerModule });
+    const vals = Object.fromEntries(Object.entries(d.triggerValues ?? {}).filter(([, v]) => v.trim()));
+    if (Object.keys(vals).length) meta.TriggerFields = JSON.stringify(vals);
+    return meta;
+  };
 
   let agent = d.id ? nodeById(m, d.id) : undefined;
   if (!agent) {
-    agent = createNode({ kind: 'agent', name, description: purpose, status: 'planned', agent: { ...BLANK_AGENT(purpose, d.trigger.trim() ? [d.trigger.trim()] : []), instructions: d.does.trim(), scopes, ...(d.handover && { escalatesTo: d.handover }) } }, actor);
+    agent = createNode({ kind: 'agent', name, description: purpose, status: 'planned', metadata: triggerMeta({}), agent: { ...BLANK_AGENT(purpose, trigger ? [trigger] : []), instructions: d.does.trim(), scopes, ...(d.handover && { escalatesTo: d.handover }) } }, actor);
     push([addNodeOp(agent)]);
   } else {
     const profile = agent.agent ?? BLANK_AGENT(purpose, []);
@@ -78,7 +135,8 @@ export function agentToOps(model: CompanyModel, d: AgentDraft, actor: Actor): { 
       updateNodeOp(m, agent.id, {
         name,
         description: purpose,
-        agent: { ...profile, purpose, instructions: d.does.trim(), triggers: d.trigger.trim() ? [d.trigger.trim()] : [], scopes: scopes.map((s) => ({ ...s, detail: profile.scopes.find((x) => x.systemId === s.systemId)?.detail ?? '' })), escalatesTo: d.handover },
+        metadata: triggerMeta(agent.metadata),
+        agent: { ...profile, purpose, instructions: d.does.trim(), triggers: trigger ? [trigger] : [], scopes: scopes.map((s) => ({ ...s, detail: s.detail || (profile.scopes.find((x) => x.systemId === s.systemId)?.detail ?? '') })), escalatesTo: d.handover },
       }),
     ]);
   }

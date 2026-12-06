@@ -11,6 +11,7 @@ import { nodeById, newId, type CompanyModel, type CompanyNode, type NodeKind } f
 import { addEdgeOp, addNodeOp, applyOps, createEdge, createNode, deleteEdgeOp, deleteNodeOps, updateEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
 import { SYSTEM_KINDS } from './fitToMap';
 import { BLANK_AGENT } from './workflowLanes';
+import { appById, appForTool, filterText, guessModule, moduleOf, type Filter } from './appCatalog';
 
 export type StepType = 'trigger' | 'app' | 'agent' | 'person' | 'approval' | 'if';
 
@@ -31,6 +32,10 @@ export interface BNode {
   // Who does it: an agent (agent steps) or a person or role (person and approval steps), by id and by name
   who?: string;
   whoName?: string;
+  // make.com style: the catalog app and module (src/lib/appCatalog.ts), and what's filled in its fields
+  app?: string;
+  module?: string;
+  values?: Record<string, string>;
 }
 
 // An arrow: the next step, and the condition for going that way ("" = always)
@@ -38,6 +43,8 @@ export interface BLink {
   from: string;
   to: string;
   when: string;
+  // The route's filter; `when` is its short text
+  filter?: Filter;
 }
 
 export interface BFlow {
@@ -79,17 +86,56 @@ export function flowFromModel(m: CompanyModel, workflowId: string): BFlow | null
     const type: StepType =
       s.kind === 'event' ? 'trigger' : s.kind === 'approval' ? 'approval' : s.kind === 'decision' ? 'if' : agent ? 'agent' : s.metadata.Doer === 'app' ? 'app' : person ? 'person' : toolOf(m, s.id) ? 'app' : 'person';
     const w = type === 'agent' ? agent : type === 'person' || type === 'approval' ? person : undefined;
-    return { id: s.id, type, name: s.name, tool: toolOf(m, s.id)?.name ?? '', ...(w && { who: w.id, whoName: w.name }) };
+    const node: BNode = { id: s.id, type, name: s.name, tool: toolOf(m, s.id)?.name ?? '', ...(w && { who: w.id, whoName: w.name }) };
+    return withModule(node, s.metadata);
   });
   // The trigger first; a workflow with none gets one
   nodes.sort((a, b) => (a.type === 'trigger' ? -1 : 0) - (b.type === 'trigger' ? -1 : 0));
   if (!nodes.some((n) => n.type === 'trigger')) nodes.unshift({ id: tempId(), type: 'trigger', name: 'When this happens', tool: '' });
-  const links = m.edges.filter((e) => e.kind === 'control' && ids.has(e.source) && ids.has(e.target)).map((e) => ({ from: e.source, to: e.target, when: e.label ?? '' }));
+  const links: BLink[] = m.edges
+    .filter((e) => e.kind === 'control' && ids.has(e.source) && ids.has(e.target))
+    .map((e) => ({ from: e.source, to: e.target, when: e.label ?? '', ...(e.filter && { filter: e.filter as Filter }) }));
   // A trigger with nothing after it while other steps have no way in: join them, so nothing is left floating
   const reached = new Set(links.map((l) => l.to));
   const trig = nodes[0];
   if (!links.some((l) => l.from === trig.id)) for (const n of nodes.slice(1)) if (!reached.has(n.id)) links.push({ from: trig.id, to: n.id, when: '' });
   return { id: wf.id, name: wf.name, nodes, links };
+}
+
+// A step's app and module: saved ones, or matched from its type, app and name (older steps, AI drafts)
+function withModule(n: BNode, meta: Record<string, string>): BNode {
+  let values: Record<string, string> | undefined;
+  try {
+    values = meta.Fields ? JSON.parse(meta.Fields) : undefined;
+  } catch {
+    values = undefined;
+  }
+  if (meta.App && appById(meta.App)) return { ...n, app: meta.App, ...(meta.Module && { module: meta.Module }), ...(values && { values }) };
+  const guess = (appId: string, moduleId?: string) => ({ ...n, app: appId, ...(moduleId && { module: moduleId }) });
+  if (n.type === 'if') return guess('flow', 'router');
+  if (n.type === 'agent') return guess('ai', 'agent');
+  if (n.type === 'person') return guess('team', 'task');
+  if (n.type === 'approval') return guess('team', 'approval');
+  const app = appForTool(n.tool);
+  if (app) return guess(app.id, guessModule(app, n.name, n.type === 'trigger')?.id);
+  if (n.type === 'trigger' && /\b(every|daily|weekly|monthly|monday|tuesday|wednesday|thursday|friday|schedule|\d{1,2}[:.]\d{2})\b/i.test(n.name)) return guess('schedule', 'every');
+  return n;
+}
+
+// The step a module makes; a trigger module keeps the flow's trigger
+export function moduleStep(appId: string, moduleId: string, base?: BNode): BNode {
+  const app = appById(appId);
+  const mod = moduleOf(appId, moduleId);
+  const builtIn = !app || app.category === 'Built-in';
+  const type: StepType = base?.type === 'trigger' || mod?.kind === 'trigger' ? 'trigger' : mod?.doer === 'router' ? 'if' : mod?.doer ?? 'app';
+  // A name still the default follows the module; one the person typed stays
+  const defaults = [base?.module && moduleOf(base.app, base.module)?.label, base && STEP_TYPES[base.type as Exclude<StepType, 'trigger'>]?.name, 'When this happens', ''];
+  const name = !base || defaults.includes(base.name) ? mod?.label ?? 'Step' : base.name;
+  return { ...(base ?? { id: tempId() }), type, name, tool: builtIn ? '' : app.name, app: appId, module: moduleId, values: base?.app === appId && base.module === moduleId ? base.values : Object.fromEntries((mod?.fields ?? []).filter((x) => x.kind === 'select' && x.options?.[0]).map((x) => [x.key, x.options![0]])), who: type === base?.type ? base?.who : undefined, whoName: type === base?.type ? base?.whoName : undefined };
+}
+
+export function setFilter(f: BFlow, from: string, to: string, filter: Filter | undefined): BFlow {
+  return { ...f, links: f.links.map((l) => (l.from === from && l.to === to ? { from, to, when: filterText(filter), ...(filter && { filter }) } : l)) };
 }
 
 // ---------- Editing (all pure: each returns a new flow) ----------
@@ -189,14 +235,12 @@ export function flowToOps(model: CompanyModel, flow: BFlow, actor: Actor): { ops
   const idOf = new Map<string, string>();
   for (const n of flow.nodes) {
     const kind = KIND_OF[n.type];
-    const meta: Record<string, string> = n.type === 'app' ? { Doer: 'app' } : {};
+    const meta = moduleMeta(n, {});
     const cur = nodeById(m, n.id);
     if (cur && cur.workflowId === wfId) {
       idOf.set(n.id, cur.id);
-      const metadata = { ...cur.metadata };
-      if (n.type === 'app') metadata.Doer = 'app';
-      else delete metadata.Doer;
-      if (cur.name !== n.name.trim() || cur.kind !== kind || cur.metadata.Doer !== metadata.Doer) push([updateNodeOp(m, cur.id, { name: n.name.trim() || cur.name, kind, metadata })]);
+      const metadata = moduleMeta(n, cur.metadata);
+      if (cur.name !== n.name.trim() || cur.kind !== kind || JSON.stringify(cur.metadata) !== JSON.stringify(metadata)) push([updateNodeOp(m, cur.id, { name: n.name.trim() || cur.name, kind, metadata })]);
     } else {
       const made = createNode({ kind, name: n.name.trim() || STEP_TYPES[n.type === 'trigger' ? 'app' : n.type].name, description: '', workflowId: wfId, departmentId: dept, metadata: meta }, actor);
       idOf.set(n.id, made.id);
@@ -261,10 +305,22 @@ export function flowToOps(model: CompanyModel, flow: BFlow, actor: Actor): { ops
   for (const e of m.edges.filter((e) => e.kind === 'control' && ids.has(e.source) && ids.has(e.target))) {
     const l = wanted.get(e.id);
     if (!l) push([deleteEdgeOp(m, e.id)]);
-    else if ((e.label ?? '') !== l.when.trim()) push([updateEdgeOp(m, e.id, { label: l.when.trim() || undefined })]);
+    else if ((e.label ?? '') !== l.when.trim() || JSON.stringify(e.filter) !== JSON.stringify(l.filter)) push([updateEdgeOp(m, e.id, { label: l.when.trim() || undefined, filter: l.filter })]);
   }
   for (const [id, l] of wanted) {
-    if (!m.edges.some((e) => e.id === id)) push([addEdgeOp(createEdge({ source: real(l.from), target: real(l.to), kind: 'control', label: l.when }, actor))]);
+    if (!m.edges.some((e) => e.id === id)) push([addEdgeOp({ ...createEdge({ source: real(l.from), target: real(l.to), kind: 'control', label: l.when }, actor), ...(l.filter && { filter: l.filter }) })]);
   }
   return { ops, workflowId: wfId };
+}
+
+// A step's metadata with its app, module and fields (and Doer, which older code reads)
+function moduleMeta(n: BNode, cur: Record<string, string>): Record<string, string> {
+  const meta = { ...cur };
+  for (const k of ['Doer', 'App', 'Module', 'Fields']) delete meta[k];
+  if (n.type === 'app') meta.Doer = 'app';
+  if (n.app) meta.App = n.app;
+  if (n.module) meta.Module = n.module;
+  const values = Object.fromEntries(Object.entries(n.values ?? {}).filter(([, v]) => v.trim()));
+  if (Object.keys(values).length) meta.Fields = JSON.stringify(values);
+  return meta;
 }
