@@ -282,7 +282,7 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/map-agent': logged('map-agent', billed('map-agent', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-5', { authorization: meta?.authorization }))),
   // The first map, drafted from what the company says about itself at sign-up or on the empty map: free during the
   // beta like document extraction (Corprax's cost), company accounts only, rate-limited
-  '/api/map-build': logged('map-build', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-5', { free: true, authorization: meta?.authorization })),
+  '/api/map-build': logged('map-build', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-5', { free: true, build: true, authorization: meta?.authorization })),
   // An action's short form (send emails, reply to emails, update a sheet...) filled from what the person typed; the
   // company's credit, on a quick model. FILL_MODEL sets another
   '/api/fill-action': logged('fill-action', billed('fill-action', (body, env) => fillAction(body, env, env.FILL_MODEL || 'claude-haiku-5-5'))),

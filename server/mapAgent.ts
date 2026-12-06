@@ -81,6 +81,16 @@ const schema = obj({
   }),
 });
 
+// Drafting a first map only adds things: this smaller shape fits a grammar, so the reply is always valid JSON
+const buildSchema = obj({
+  intent: { type: 'string', enum: ['build', 'question'] },
+  reply: str,
+  question: str,
+  entities: { type: 'array', items: obj({ ref: str, kind: { type: 'string', enum: NODE_KINDS }, name: str, description: str, department: str, workflow: str }) },
+  links: { type: 'array', items: obj({ from: str, to: str, kind: { type: 'string', enum: EDGE_KINDS }, label: str, data: strs }) },
+  tools: { type: 'array', items: obj({ name: str, provider: { type: 'string', enum: TOOL_PROVIDERS } }) },
+});
+
 const RULES = `You are the assistant inside Corprax's Company Map: a live model of how one company runs (people, teams,
 AI agents, workflows and their steps, systems, data). The person types one message; you do what it asks, in one go, so
 they type and tick as little as possible. British English, plain and short, no em dashes.
@@ -150,7 +160,7 @@ const allowed = (key: string) => {
   return true;
 };
 
-export async function mapAgent(body: unknown, env: Env, model: string, opts: { free?: boolean; authorization?: string } = {}): Promise<{ status: number; json: unknown }> {
+export async function mapAgent(body: unknown, env: Env, model: string, opts: { free?: boolean; build?: boolean; authorization?: string } = {}): Promise<{ status: number; json: unknown }> {
   const req = (body ?? {}) as { prompt?: string; digest?: string; companyName?: string };
   const prompt = String(req.prompt ?? '').trim().slice(0, MAX_PROMPT);
   const digest = String(req.digest ?? '').slice(0, MAX_DIGEST);
@@ -174,7 +184,7 @@ export async function mapAgent(body: unknown, env: Env, model: string, opts: { f
     const message = await streamJson(client, {
       model,
       max_tokens: 16000,
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: opts.build ? buildSchema : schema } },
       system: RULES,
       messages: [
         {

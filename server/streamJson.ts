@@ -18,10 +18,27 @@ export async function streamJson(client: Anthropic, params: Params): Promise<Ant
     const rule = `Reply with only one JSON object (no code fences, nothing before or after it) matching this JSON schema exactly, with every property present:\n${JSON.stringify(format.schema)}`;
     const system: Params['system'] =
       typeof params.system === 'string' || !params.system ? `${params.system ?? ''}\n\n${rule}`.trim() : [...params.system, { type: 'text', text: rule }];
-    const message = await client.beta.messages.stream({ ...params, system, output_config: config }).finalMessage();
-    const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
-    const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+    // Without a grammar the JSON can come back broken (a stray quote): ask once more before giving up
+    let message!: Anthropic.Beta.BetaMessage;
+    let text = '';
+    let json = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      message = await client.beta.messages.stream({ ...params, system, output_config: config }).finalMessage();
+      text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+      json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+      if (message.stop_reason === 'max_tokens' || message.stop_reason === 'refusal' || isJson(json)) break;
+      console.warn('[streamJson] the reply was not valid JSON; asking again');
+    }
     const rest = message.content.filter((b) => b.type !== 'text');
     return { ...message, content: [...rest, { type: 'text', text: json || text, citations: null } as Anthropic.Beta.BetaTextBlock] };
+  }
+}
+
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
   }
 }
