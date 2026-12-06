@@ -79,6 +79,7 @@ import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon } from './components/WorkComingSoon';
+import { authFromAddress, authOnMain, onHireHost } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -284,7 +285,12 @@ export default function App() {
   candidateRef.current = candidate;
   // Accounts, when Firebase is set up: who's signed in decides what they see. Without it, Corprax is a demo with a view switcher
   const { loading: accountLoading, user, account, company } = useAccount();
-  const [authDialog, setAuthDialog] = useState<{ mode: AuthMode; reason?: string; role?: 'candidate' | 'recruiter' } | null>(null);
+  // Opened from hire.corprax.app's buttons: the form they pressed, open here (src/lib/hireHost.ts)
+  const [authDialog, setAuthDialog] = useState<{ mode: AuthMode; reason?: string; role?: 'candidate' | 'recruiter' } | null>(() => authFromAddress());
+  // On hire.corprax.app nobody signs in: the main site does it
+  useEffect(() => {
+    if (onHireHost && authDialog) authOnMain(authDialog.mode === 'sign-in' ? 'sign-in' : 'sign-up', authDialog.role ?? 'recruiter');
+  }, [authDialog]);
   const isVisitor = firebaseEnabled && !user;
   // Runs the action for someone signed in; asks a visitor to create an account first
   const requireAccount = (reason: string, action: () => void) => {
@@ -2817,7 +2823,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         </footer>}
       </div>
 
-      {authDialog && <AuthDialog initialMode={authDialog.mode} reason={authDialog.reason} initialRole={authDialog.role} onClose={() => setAuthDialog(null)} />}
+      {authDialog && !onHireHost && <AuthDialog initialMode={authDialog.mode} reason={authDialog.reason} initialRole={authDialog.role} onClose={() => setAuthDialog(null)} />}
 
       {celebrate && (
         <PaidCelebration

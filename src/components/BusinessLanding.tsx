@@ -25,6 +25,7 @@ import { IntegrationsMarquee } from './IntegrationsMarquee';
 import { AgentWorkflowDemo } from './MapPreview';
 import { DRAFT_KEY, WorkflowExplorer } from './WorkflowExplorer';
 import { WorkChatDemo } from './WorkDemo';
+import { WORK_OPEN } from '../lib/features';
 
 // What Corprax does for a company beyond hiring: the Company Map and what runs on it (docs/company-model.md)
 const OPERATE = [
@@ -154,7 +155,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   const stepsRef = useRef<HTMLOListElement>(null);
   // Which product the page shows: Work first (user, 2026-12-02), Hire second; kept in the address (#/business for Work,
   // #/business/hire for Hire; old #/pricing links open Hire at its plans)
-  const [product, setProduct] = useState<'hire' | 'work'>(() => (window.location.hash.startsWith('#/business/hire') || window.location.hash === '#/pricing' ? 'hire' : 'work'));
+  const [product, setProduct] = useState<'hire' | 'work'>(() => (!WORK_OPEN || window.location.hash.startsWith('#/business/hire') || window.location.hash === '#/pricing' ? 'hire' : 'work'));
   const switchTo = (p: 'hire' | 'work') => {
     setProduct(p);
     window.history.replaceState(window.history.state, '', p === 'hire' ? '/#/business/hire' : '/#/business');
