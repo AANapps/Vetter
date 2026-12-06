@@ -78,7 +78,7 @@ const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage'
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
-import { WorkComingSoon } from './components/WorkComingSoon';
+import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
 import { authFromAddress, authOnMain, onHireHost } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
@@ -2540,7 +2540,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             />
           )}
 
-          {!detailPage && workClosedHere && <WorkComingSoon onHire={() => goToTab('business-home')} />}
+          {!detailPage && workClosedHere && <WorkComingSoon key={currentTab} page={currentTab as WorkSoonPage} onGoTo={goToTab} onHire={() => goToTab('business-home')} />}
 
           {!detailPage && !workClosedHere && activeRole !== 'candidate' && currentTab === 'business-work' && (
             <WorkHome
