@@ -9,7 +9,7 @@ import {
   signOut as firebaseSignOut,
   updateProfile,
 } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { domainOf, isFreeEmail } from './emailDomains';
 import type { SectorId } from './sectors';
@@ -47,6 +47,8 @@ export interface Account {
   role: AccountRole;
   status: AccountStatus;
   companyId?: string;
+  // A photo they uploaded (company staff; candidates keep theirs on their profile), a small data URL
+  photo?: string;
   // What a company sign-up entered, used once the email is verified
   companySetup?: CompanySetup;
 }
@@ -278,6 +280,8 @@ export const renameAccount = (uid: string, name: string) => updateDoc(userRef(ui
 
 // Your own name, on your account (the rules let anyone change only their name)
 export const updateAccountName = (uid: string, name: string) => updateDoc(userRef(uid), { name: name.trim() });
+// Your own photo (src/lib/imageUpload.ts), or null to take it off
+export const updateAccountPhoto = (uid: string, photo: string | null) => updateDoc(userRef(uid), { photo: photo ?? deleteField() });
 
 // A company's public details, changed by its owner or the Corprax team. The plan and status are never touched here
 export type CompanyInfo = Pick<Company, 'name' | 'website'> & { logo: string; industry: string; headquarters: string; companySize: string; description: string };

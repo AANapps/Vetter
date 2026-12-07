@@ -1,3 +1,4 @@
+import { imageFromFile } from '../lib/imageUpload';
 import React, { useEffect, useRef, useState } from 'react';
 import { AiMark, BrandSparkle, BrandWordmark } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
@@ -104,6 +105,9 @@ interface NavigationProps {
   userAvatar: string;
   userName: string;
   userTitle: string;
+  // Company staff: upload their own photo from the account menu, or take it off (null); hasPhoto when they have one
+  onPhoto?: (photo: string | null) => void;
+  hasPhoto?: boolean;
   // The signed-in candidate's notifications, newest first
   notifications?: NavNotification[];
   onOpenNotification?: (id: string) => void;
@@ -135,6 +139,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   onPlans,
   accounts,
   userAvatar,
+  onPhoto,
+  hasPhoto,
   userName,
   userTitle,
   notifications,
@@ -176,6 +182,33 @@ export const Navigation: React.FC<NavigationProps> = ({
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-slate-900 truncate">{userName}</div>
                     <div className="text-xs text-slate-500 line-clamp-2">{userTitle}</div>
+                    {onPhoto && (
+                      <div className="mt-1 flex items-center gap-2 text-[11px]">
+                        <label className="font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer">
+                          {hasPhoto ? 'Change photo' : 'Add photo'}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            className="sr-only"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              try {
+                                onPhoto(await imageFromFile(file, { size: 256, square: true }));
+                              } catch (err) {
+                                window.alert(err instanceof Error ? err.message : 'That photo couldn’t be added.');
+                              }
+                            }}
+                          />
+                        </label>
+                        {hasPhoto && (
+                          <button onClick={() => onPhoto(null)} className="text-slate-500 hover:text-rose-700">
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
                 {activeRole === 'candidate' && (

@@ -53,7 +53,7 @@ import { Award, CheckCircle2, GraduationCap, Settings, Users } from 'lucide-reac
 import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { loadProfile, saveProfile } from './lib/profiles';
-import { Account, accountError, setHiddenTests, signOut, updateAccountName, updateCompanyInfo, updateCompanySector } from './lib/accounts';
+import { Account, accountError, setHiddenTests, signOut, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo } from './components/BusinessInfoEditor';
 import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
@@ -320,7 +320,7 @@ export default function App() {
       : undefined;
   const recruiter: User =
     companyBusiness && account
-      ? { ...INITIAL_RECRUITER, id: account.uid, name: account.name, email: account.email, avatarUrl: initialsAvatar(account.name), title: `Hiring at ${company!.name}`, businessId: companyBusiness.id }
+      ? { ...INITIAL_RECRUITER, id: account.uid, name: account.name, email: account.email, avatarUrl: account.photo || initialsAvatar(account.name), title: `Hiring at ${company!.name}`, businessId: companyBusiness.id }
       : INITIAL_RECRUITER;
   const [localJobs, setLocalJobs] = useState<JobPosting[]>(initialData.jobs);
   const [localTests, setLocalTests] = useState<AssessmentTest[]>(initialData.tests);
@@ -1268,7 +1268,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     else goToTab(sideHome(nextRole), true);
   };
   // The business and Corprax team views share the same pages
-  const staffUser = activeRole === 'admin' ? PRAXA_TEAM : recruiter;
+  const staffUser = activeRole === 'admin' ? { ...PRAXA_TEAM, ...(account?.photo && { avatarUrl: account.photo }) } : recruiter;
+  // Company staff (and the Corprax team) set their own photo from the account menu; it's kept on their account
+  const setStaffPhoto = (photo: string | null) => {
+    if (!firebaseEnabled || !account) return;
+    updateAccountPhoto(account.uid, photo)
+      .then(() => showToast(photo ? 'Photo updated.' : 'Photo removed.'))
+      .catch(reportCloudError);
+  };
   // The company's Team page: on its own and inside the workspace's sidebar
   // The company's people and board savers, shared by the Project manager and Work's home
   const boardMe = () => ({ uid: account?.uid ?? staffUser.id, name: staffUser.name, pic: staffUser.avatarUrl });
@@ -2044,6 +2051,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             : undefined
         }
         userAvatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
+        {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo })}
         userName={activeRole === 'candidate' ? candidate.name : staffUser.name}
         userTitle={
           activeRole === 'candidate'
