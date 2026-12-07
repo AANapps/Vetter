@@ -7,7 +7,7 @@ import type { BuildStep } from "../lib/testChat";
 // One step (writing a simulation's page) can take minutes, so how long it's been going shows beside it, and a progress
 // bar under the checklist keeps moving
 
-// Words for the wait, in the spirit of Claude's own, one every few seconds beside the progress
+// Words for the wait, in the spirit of Claude's own, one every 10 seconds beside the progress
 const WORDS = ["Discombobulating", "Doodle-daddling", "Noodling", "Tinkering", "Percolating", "Fiddle-faddling", "Whirring", "Cogitating", "Conjuring", "Brewing", "Finagling", "Puttering", "Hammering", "Wrangling", "Clattering", "Mulling", "Jiggery-pokering", "Whittling", "Kerfuffling", "Assembling"];
 
 // Progress: steps done, plus the step under way creeping towards (never reaching) its end, so long steps still move
@@ -20,7 +20,7 @@ const Progress: React.FC<{ steps: BuildStep[] }> = ({ steps }) => {
   useEffect(() => setSince(Date.now()), [at]);
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 500);
-    const words = setInterval(() => setWord((w) => (w + 1 + Math.floor(Math.random() * 3)) % WORDS.length), 3200);
+    const words = setInterval(() => setWord((w) => (w + 1 + Math.floor(Math.random() * 3)) % WORDS.length), 10000);
     return () => (clearInterval(tick), clearInterval(words));
   }, []);
   const part = at >= 0 ? 0.92 * (1 - Math.exp(-(now - since) / 45000)) : 0;
