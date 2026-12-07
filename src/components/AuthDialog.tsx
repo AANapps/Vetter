@@ -6,6 +6,7 @@ import { rememberSignUpRole } from '../lib/signUpRole';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
+import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice } from './CompanyJoinPicker';
 import { AlertCircle, Briefcase, CheckCircle2, Search, X } from 'lucide-react';
 import { accountError, continueWithGoogle, createAccount, resetPassword, signIn, signUp } from '../lib/accounts';
 import { domainOf, domainsMatch, isFreeEmail } from '../lib/emailDomains';
@@ -32,6 +33,9 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [companyName, setCompanyName] = useState('');
+  // Joining a company already on Corprax instead of setting one up
+  const [joining, setJoining] = useState(false);
+  const [joinCompany, setJoinCompany] = useState<JoinChoice>(null);
   const [website, setWebsite] = useState('');
   const [noWorkEmail, setNoWorkEmail] = useState(false);
   // Pre-filled from the public workflow demo's "Map my workflow", if the visitor came from there
@@ -63,7 +67,11 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (mode === 'sign-up' && role === 'recruiter' && freeEmail && !noWorkEmail) {
+    if (mode === 'sign-up' && role === 'recruiter' && joining && !joinCompany) {
+      setError('Pick your company from the list, or set up a new company.');
+      return;
+    }
+    if (mode === 'sign-up' && role === 'recruiter' && !joining && freeEmail && !noWorkEmail) {
       setError('Use your work email so we can match you to your company, or tick the box below if you don’t have one.');
       return;
     }
@@ -81,7 +89,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
           name,
           email,
           password,
-          ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: noWorkEmail || freeEmail, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
+          ...(role === 'recruiter' && { company: joining && joinCompany ? { name: joinCompany.name, website: '', noWorkEmail: false, joinCompanyId: joinCompany.id } : { name: companyName.trim(), website: website.trim(), noWorkEmail: noWorkEmail || freeEmail, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
         });
         if (role === 'candidate' && jobWanted) rememberSignUpRole(jobWanted);
         onClose();
@@ -100,12 +108,12 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
     setBusy(true);
     try {
       const { user, hasAccount } = await continueWithGoogle();
-      const enough = role === 'candidate' || (companyName.trim() !== '' && sector !== '');
+      const enough = role === 'candidate' || (joining ? !!joinCompany : companyName.trim() !== '' && sector !== '');
       if (!hasAccount && mode === 'sign-up' && enough) {
         await createAccount(user, {
           role,
           name: name.trim() || user.displayName || user.email!.split('@')[0],
-          ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: isFreeEmail(user.email ?? ''), ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
+          ...(role === 'recruiter' && { company: joining && joinCompany ? { name: joinCompany.name, website: '', noWorkEmail: false, joinCompanyId: joinCompany.id } : { name: companyName.trim(), website: website.trim(), noWorkEmail: isFreeEmail(user.email ?? ''), ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
         });
         if (role === 'candidate' && jobWanted) rememberSignUpRole(jobWanted);
         if (role === 'candidate' && !jobWanted) {
@@ -310,6 +318,11 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
 
           {mode === 'sign-up' && role === 'recruiter' && (
             <div className="p-4 bg-slate-50 rounded-xl space-y-3">
+              <CompanyModeSwitch joining={joining} onChange={setJoining} />
+              {joining ? (
+                <CompanyJoinPicker id="auth-join" value={joinCompany} onChange={setJoinCompany} inputClass={inputClass} />
+              ) : (
+              <>
               <div>
                 <label htmlFor="auth-company" className="block text-xs font-semibold text-slate-700 mb-1">
                   Company name
@@ -357,6 +370,8 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                     I don't have a work email. <span className="text-slate-500">Corprax's team will check your company before you can post jobs, usually within a working day.</span>
                   </span>
                 </label>
+              )}
+              </>
               )}
             </div>
           )}

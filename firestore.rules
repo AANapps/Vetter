@@ -62,10 +62,10 @@ service cloud.firestore {
           // Created the company for your domain and run it
           (request.resource.data.status == 'active' && request.resource.data.companyId == emailDomain()
             && companyAfter(emailDomain()).ownerUid == uid())
-          // Asked to join your domain's company
-          || (request.resource.data.status == 'pending-approval' && request.resource.data.companyId == emailDomain()
-            && exists(/databases/$(database)/documents/companies/$(emailDomain()))
-            && getAfter(/databases/$(database)/documents/companies/$(emailDomain())/members/$(uid())).data.status == 'pending-approval')
+          // Asked to join a company already on Corprax (your domain's, or one picked by name); its owner approves
+          || (request.resource.data.status == 'pending-approval'
+            && exists(/databases/$(database)/documents/companies/$(request.resource.data.companyId))
+            && getAfter(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(uid())).data.status == 'pending-approval')
           // No work email: waiting for the Corprax team
           || (request.resource.data.status == 'pending-review' && request.resource.data.companyId == 'review-' + uid()
             && companyAfter('review-' + uid()).ownerUid == uid())
@@ -501,8 +501,10 @@ service cloud.firestore {
 
       match /members/{memberId} {
         allow read: if signedIn() && (uid() == memberId || ownsCompany(companyId) || isAdmin());
-        // Asking to join your own domain's company
-        allow create: if signedIn() && uid() == memberId && verified() && companyId == emailDomain()
+        // Asking to join: your own domain's company, or an approved company picked by name at sign-up. Only a request;
+        // the owner approves it
+        allow create: if signedIn() && uid() == memberId && verified()
+          && (companyId == emailDomain() || get(/databases/$(database)/documents/companies/$(companyId)).data.status == 'active')
           && request.resource.data.status == 'pending-approval';
         allow update: if signedIn() && (ownsCompany(companyId) || isAdmin())
           && changed().hasOnly(['status']) && request.resource.data.status in ['active', 'rejected'];

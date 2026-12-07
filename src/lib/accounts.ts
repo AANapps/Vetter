@@ -24,6 +24,9 @@ export interface CompanySetup {
   // What the company does, its teams, tools and processes, in its own words: its first Company Map is drafted from
   // this (prompt-first, 2026-12-01). Kept on the person's own account, which only they and the company owner can read
   about?: string;
+  // Joining a company already on Corprax instead of setting one up: its id, picked by name at sign-up. Its owner
+  // approves them (user, 2026-12-07)
+  joinCompanyId?: string;
 }
 
 /**
@@ -156,6 +159,11 @@ export async function refreshVerification(user: FirebaseUser) {
 export async function finishCompanySetup(account: Account) {
   const setup = account.companySetup ?? { name: '', website: '', noWorkEmail: true };
   const batch = writeBatch(db());
+  if (setup.joinCompanyId) {
+    batch.set(memberRef(setup.joinCompanyId, account.uid), { name: account.name, email: account.email, status: 'pending-approval', requestedAt: serverTimestamp() });
+    batch.update(userRef(account.uid), { status: 'pending-approval', companyId: setup.joinCompanyId });
+    return batch.commit();
+  }
   if (setup.noWorkEmail || isFreeEmail(account.email)) {
     const id = `review-${account.uid}`;
     batch.set(companyRef(id), {
@@ -190,6 +198,23 @@ export async function finishCompanySetup(account: Account) {
     batch.update(userRef(account.uid), { status: 'active', companyId: domain });
   }
   return batch.commit();
+}
+
+// Companies on Corprax a sign-up can ask to join, found by name (approved ones only; their records are public)
+let activeCompanies: Promise<{ id: string; name: string; website: string }[]> | null = null;
+export async function findCompanies(text: string) {
+  activeCompanies ??= getDocs(query(collection(db(), 'companies'), where('status', '==', 'active')))
+    .then((snap) => snap.docs.map((d) => ({ id: d.id, name: String(d.data().name ?? ''), website: String(d.data().website ?? '') })))
+    .catch((err) => {
+      activeCompanies = null;
+      throw err;
+    });
+  const q = text.trim().toLowerCase();
+  if (q.length < 2) return [];
+  return (await activeCompanies)
+    .filter((c) => c.name.toLowerCase().includes(q) || c.id.includes(q))
+    .sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name))
+    .slice(0, 8);
 }
 
 // The company an email domain already belongs to, to tell a sign-up they'll be joining it

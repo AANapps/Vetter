@@ -1,0 +1,94 @@
+import React, { useEffect, useState } from 'react';
+import { Building2, Check } from 'lucide-react';
+import { findCompanies } from '../lib/accounts';
+
+export type JoinChoice = { id: string; name: string } | null;
+
+// Business sign-up: set up a new company, or join one already on Corprax by typing its name (its owner approves)
+export const CompanyModeSwitch: React.FC<{ joining: boolean; onChange: (joining: boolean) => void }> = ({ joining, onChange }) => (
+  <div role="radiogroup" aria-label="Company" className="grid grid-cols-2 gap-1 p-1 bg-white rounded-lg ring-1 ring-slate-200">
+    {[
+      { v: false, label: 'Set up a new company' },
+      { v: true, label: 'Join a company' },
+    ].map((o) => (
+      <button
+        key={o.label}
+        type="button"
+        role="radio"
+        aria-checked={joining === o.v}
+        onClick={() => onChange(o.v)}
+        className={`py-1.5 rounded-md text-xs font-semibold ${joining === o.v ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+      >
+        {o.label}
+      </button>
+    ))}
+  </div>
+);
+
+export const CompanyJoinPicker: React.FC<{ value: JoinChoice; onChange: (c: JoinChoice) => void; inputClass: string; id: string }> = ({ value, onChange, inputClass, id }) => {
+  const [text, setText] = useState(value?.name ?? '');
+  const [matches, setMatches] = useState<{ id: string; name: string; website: string }[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (value && text === value.name) return setMatches([]);
+    let live = true;
+    const t = setTimeout(() => {
+      findCompanies(text)
+        .then((m) => live && (setMatches(m), setError(null)))
+        .catch(() => live && setError("Couldn't search companies. Check your connection."));
+    }, 200);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [text, value]);
+
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-xs font-semibold text-slate-700">
+        Company to join
+      </label>
+      <input
+        id={id}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (value) onChange(null);
+        }}
+        placeholder="Type your company's name"
+        autoComplete="off"
+        className={inputClass}
+      />
+      {value ? (
+        <p className="flex items-center gap-1.5 text-[11px] text-emerald-800">
+          <Check className="w-3.5 h-3.5" /> You'll ask to join {value.name}. Its owner approves you before you can see anything.
+        </p>
+      ) : matches.length > 0 ? (
+        <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-48 overflow-y-auto">
+          {matches.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setText(c.name);
+                  onChange({ id: c.id, name: c.name });
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-indigo-50"
+              >
+                <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-slate-900 truncate">{c.name}</span>
+                  {(c.website || !c.id.startsWith('review-')) && <span className="block text-[11px] text-slate-500 truncate">{c.website || c.id}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        text.trim().length >= 2 && !error && <p className="text-[11px] text-slate-500">No company by that name yet. Ask its owner to sign up first, or set up a new company.</p>
+      )}
+      {error && <p className="text-[11px] text-rose-700">{error}</p>}
+    </div>
+  );
+};

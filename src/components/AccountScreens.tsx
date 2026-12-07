@@ -3,6 +3,7 @@ import { WORK_OPEN } from '../lib/features';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
+import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice } from './CompanyJoinPicker';
 import { User as FirebaseUser } from 'firebase/auth';
 import { Briefcase, CheckCircle2, Clock, Mail, Search, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { isFreeEmail } from '../lib/emailDomains';
@@ -141,6 +142,9 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
   const [role, setRole] = useState<'candidate' | 'recruiter'>('candidate');
   const [name, setName] = useState(user.displayName ?? '');
   const [companyName, setCompanyName] = useState('');
+  // Joining a company already on Corprax instead of setting one up
+  const [joining, setJoining] = useState(false);
+  const [joinCompany, setJoinCompany] = useState<JoinChoice>(null);
   const [website, setWebsite] = useState('');
   const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
   // Pre-filled from the public workflow demo's "Map my workflow", if the visitor came from there
@@ -157,13 +161,14 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (role === 'recruiter' && joining && !joinCompany) return setError('Pick your company from the list, or set up a new company.');
     setBusy(true);
     setError(null);
     try {
       await createAccount(user, {
         role,
         name,
-        ...(role === 'recruiter' && { company: { name: companyName.trim(), website: website.trim(), noWorkEmail: free, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
+        ...(role === 'recruiter' && { company: joining && joinCompany ? { name: joinCompany.name, website: '', noWorkEmail: false, joinCompanyId: joinCompany.id } : { name: companyName.trim(), website: website.trim(), noWorkEmail: free, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
       });
     } catch (err) {
       setError(accountError(err));
@@ -205,6 +210,11 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
       </div>
       {role === 'recruiter' && (
         <div className="p-4 bg-slate-50 rounded-xl space-y-3">
+              <CompanyModeSwitch joining={joining} onChange={setJoining} />
+              {joining ? (
+                <CompanyJoinPicker id="g-join" value={joinCompany} onChange={setJoinCompany} inputClass={inputClass} />
+              ) : (
+              <>
           <div>
             <label htmlFor="g-company" className="block text-xs font-semibold text-slate-700 mb-1">
               Company name
@@ -240,6 +250,8 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
               Google account instead.
             </p>
           )}
+              </>
+              )}
         </div>
       )}
       {error && <p className="text-xs font-semibold text-slate-800">{error}</p>}
