@@ -850,11 +850,20 @@ const JOB_SIM_PARTS: [string, string, number][] = [
   ['report', 'Report back', 7],
 ];
 function jobSimPlan(plan: TestPlan): TestPlan {
+  // A focused plan (only what the company asked to test) keeps its own parts, in its order, each slot once
+  if (String(plan.focus ?? '').trim()) {
+    const slots = JOB_SIM_PARTS.map(([ref]) => ref);
+    const seen = new Set<string>();
+    const items = (plan.items ?? [])
+      .filter((item) => slots.includes(item.ref) && !seen.has(item.ref) && seen.add(item.ref))
+      .map((item) => ({ ref: item.ref, taskRef: '', type: 'part', title: String(item.title ?? '').trim() || item.ref, brief: item.brief ?? '', points: 0, minutes: Math.min(40, Math.max(1, Number(item.minutes) || 10)), software: item.software ?? '', softwareKind: item.softwareKind ?? '', appId: item.appId ?? '' }));
+    if (items.some((item) => item.ref !== 'briefing')) return { ...plan, focus: String(plan.focus).trim(), aiLayer: plan.aiLayer ?? false, items };
+  }
   const items = JOB_SIM_PARTS.map(([ref, title, minutes]) => {
     const given = plan.items?.find((item) => item.ref === ref) ?? plan.items?.find((item) => String(item.title ?? '').toLowerCase().startsWith(title.toLowerCase()));
     return { ref, taskRef: '', type: 'part', title: given?.title?.trim() || title, brief: given?.brief ?? '', points: 0, minutes, software: given?.software ?? '', softwareKind: given?.softwareKind ?? '', appId: given?.appId ?? '' };
   });
-  return { ...plan, items };
+  return { ...plan, focus: '', items };
 }
 export const isJobSimPlan = (plan?: TestPlan) => !!plan?.items?.length && plan.items.every((item) => item.type === 'part');
 
@@ -875,10 +884,14 @@ async function writeJobSimDay(
   } catch {
     current = undefined;
   }
-  // The AI-at-work layer: the company's switch on the plan (on by default); a day being changed keeps what it had
-  const aiLayer = extra.plan?.aiLayer ?? (extra.current ? !!extra.current.questions[0]?.desktop?.apps.includes('agents') : true);
+  // A focused day (the company asked to test only one thing): from the plan, or the day being changed
+  const focus = String(extra.plan?.focus ?? (current as { focus?: string } | undefined)?.focus ?? '').trim();
+  // The AI-at-work layer: the company's switch on the plan (on by default, off on a focused day: nothing they didn't
+  // ask for); a day being changed keeps what it had
+  const aiLayer = extra.plan?.aiLayer ?? (extra.current ? !!extra.current.questions[0]?.desktop?.apps.includes('agents') : !focus);
   const base = {
     aiLayer,
+    ...(focus && { focus }),
     job: request.job,
     jobTitle: request.jobTitle,
     company: request.company,
@@ -993,7 +1006,7 @@ async function writeJobSimDay(
   list.start('script', 'Writing the day against that data: the emails, who writes back, each part’s brief and how it’s marked…');
   const sc = await writeScript(world);
   if (sc.failure) return { failure: sc.failure };
-  let raw = { ...world, ...sc.script, customApps: apps } as unknown as RawJobSim;
+  let raw = { ...world, ...sc.script, customApps: apps, ...(focus && { focus }) } as unknown as RawJobSim;
 
   list.start('check', 'Working out every answer from the data and checking each part can be marked…');
   let made = assembleJobSim(raw, ctx.business, false, initial, aiLayer);
@@ -1012,7 +1025,7 @@ async function writeJobSimDay(
     }
     const again = await writeScript(fixedWorld, made.problems, raw);
     if (again.script) {
-      const next = { ...fixedWorld, ...again.script, customApps: apps } as unknown as RawJobSim;
+      const next = { ...fixedWorld, ...again.script, customApps: apps, ...(focus && { focus }) } as unknown as RawJobSim;
       const remade = assembleJobSim(next, ctx.business, false, initial, aiLayer);
       // The fix is kept when it passes, or when the first version can't stand even with its broken checks left out
       if (!remade.problems.length || !assembleJobSim(raw, ctx.business, true, kept.initial, aiLayer).test) {
@@ -1221,7 +1234,7 @@ export async function buildPlan(state: ChatState, plan: TestPlan, ctx: ChatConte
   const messages: ChatMessage[] = [...state.messages, { role: 'user', text: 'Build it.' }];
   const request = chatRequest(state, messages, ctx);
   if (isJobSimPlan(plan)) {
-    const list = checklist(progress, [['plan', 'Plan the five parts of the day with you'], ...JOB_SIM_STEPS]);
+    const list = checklist(progress, [['plan', plan.focus ? 'Plan exactly what you asked to test' : 'Plan the five parts of the day with you'], ...JOB_SIM_STEPS]);
     const day = await writeJobSimDay(request, ctx, { plan, research: state.research }, list);
     return {
       ...state,

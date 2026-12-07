@@ -27,6 +27,8 @@ export interface JobSimRequest {
   research?: string;
   // The plan agreed in the chat: its five parts, cast and blueprint
   plan?: { title?: string; description?: string; company?: string; setting?: string; people?: string[]; blueprint?: string[]; items?: { ref: string; title: string; brief: string; minutes: number; software?: string; appId?: string }[] };
+  // A focused day: the one thing the company asked to test, and nothing else (see FOCUSED below)
+  focus?: string;
   // The AI-at-work layer (agents with planted mistakes, capability-tagged checks): the company's switch, on by default
   aiLayer?: boolean;
   // A day already written, to change as asked or to fix
@@ -161,8 +163,10 @@ const SCRIPT_KEYS = ['reply', 'briefs', 'briefsWithoutAi', 'inbox', 'replies', '
 // uses that the library doesn't have yet, which Corprax builds (empty strings when there's none)
 const appBrief = { type: 'object', properties: { id: str, label: str, brief: str }, required: ['id', 'label', 'brief'], additionalProperties: false };
 const newApp = { type: 'object', properties: { app: str, product: str, label: str, brief: str }, required: ['app', 'product', 'label', 'brief'], additionalProperties: false };
+// A focused day's own parts, in order (the standard day leaves this [])
+const partSpec = { type: 'object', properties: { id: { type: 'string', enum: ['briefing', 'core', 'curveball', 'juggling', 'report'] }, title: str, minutes: { type: 'number' } }, required: ['id', 'title', 'minutes'], additionalProperties: false };
 const STAGE_SCHEMAS = {
-  world: pick(WORLD_KEYS, { planted: strs, libraryApps: { type: 'array', items: appBrief }, newApp }),
+  world: pick(WORLD_KEYS, { planted: strs, libraryApps: { type: 'array', items: appBrief }, newApp, parts: { type: 'array', items: partSpec }, title: str }),
   desk: pick(DESK_KEYS, { planted: strs }),
   script: pick(SCRIPT_KEYS),
 };
@@ -172,7 +176,8 @@ const STAGE_NOTES = {
 and checks, all against what you write now). The company, the role, the cast, the apps on the desktop, the library apps
 and any new app for the day the plan describes, and the plan of what's planted. planted: one line each for every issue
 to plant and exactly where it will be (sheet and rows, table, page, file, function, app record), the curveball's
-change, the judgement call, and the key figures and names the data, emails and checks will need.`,
+change, the judgement call, and the key figures and names the data, emails and checks will need. parts [] and
+title "" (the standard five parts), unless FOCUSED below says otherwise.`,
   desk: `WRITE NOW: THE COMPUTER'S CONTENTS ONLY (the second of three steps): the sheets, tables, pages, files, work and project
 pre-loaded for THE SETTING above, for exactly its apps (an app it doesn't list stays empty: "" or []), with its cast,
 company and figures. Build every planted issue into the data exactly where THE SETTING says, and prepare the curveball
@@ -311,6 +316,26 @@ revenue number from it, and an area manager asks to leave their store out of the
 Report back: email the Operations Director the summary with the workbook attached, marked on naming the stores that
 missed and why, and on flagging the duplicates and the corrected target.`;
 
+// When the company asked to test one specific thing only. Overrides THE STRUCTURE and TO FIT 40 MINUTES above
+const focusedRules = (focus: string) => `FOCUSED: THE COMPANY ASKED TO TEST ONLY THIS, AND NOTHING ELSE:
+${focus.slice(0, 4000)}
+
+This overrides THE STRUCTURE, TO FIT 40 MINUTES and A MODEL DAY above. Follow the company's decision strictly:
+- Every task, email, file, record and check is about exactly what the company asked for. Nothing else goes in: no
+  curveball, no juggling, no grey-area decision, no report back, no briefing, no unrelated emails, no other skills,
+  unless THE COMPANY'S request, the plan or THE COMPANY WANTS THIS CHANGED asks for it. Keep everything it has added.
+- Simulate it exactly as it's really done: the real product's screens, settings, options, field names, file formats,
+  defaults, limits, validation and error messages, and the specific configuration the company named, from the research
+  and the plan. A person who does this for a living must find nothing wrong.
+- parts (world step): the day's parts in order, only the ones asked for. The marked work goes in "core" (title it after
+  the work, e.g. "Import the contact list", minutes sized to it, usually 8 to 25); use "curveball", "juggling" and
+  "report" only as further slots for further things the company asked for, each titled after its work; "briefing"
+  (not marked) only if asked for. title: "<Role> Job Simulation: <what it tests>". Briefs for parts not in the day are "".
+- Every check is in one of the day's parts. Each part has 2 to 6 checks; 3 to 12 in all. Inbox: only emails the work
+  needs (often one: the request). A planted issue only where it's part of the work asked for (e.g. a bad row in the
+  file to import), never a new task.
+- apps: only the app or apps the work happens in, plus Mail.`;
+
 const stageOf = (req: JobSimRequest) => (req.stage === 'script' || req.stage === 'desk' ? req.stage : 'world');
 
 export async function writeJobSim(body: unknown, apiKey: string | undefined, model: string): Promise<{ status: number; json: unknown }> {
@@ -325,6 +350,7 @@ export async function writeJobSim(body: unknown, apiKey: string | undefined, mod
   const plan = req.plan
     ? `THE PLAN THE COMPANY AGREED (follow it):\n${[
         req.plan.title && `Title: ${req.plan.title}`,
+        req.focus?.trim() && `Focused on (only this): ${req.focus}`,
         req.plan.setting && `Setting: ${req.plan.setting}`,
         req.plan.people?.length && `People:\n${req.plan.people.join('\n')}`,
         req.plan.blueprint?.length && `What the hire needs:\n${req.plan.blueprint.join('\n')}`,
@@ -364,6 +390,7 @@ export async function writeJobSim(body: unknown, apiKey: string | undefined, mod
           .join('\n\n')}`
       : '',
     req.aiLayer === false ? NO_AI_LAYER : AI_LAYER_RULES,
+    req.focus?.trim() ? focusedRules(req.focus) : '',
     STAGE_NOTES[stageOf(req)],
   ]
     .filter(Boolean)

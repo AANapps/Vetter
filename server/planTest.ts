@@ -2,7 +2,7 @@ import { curveballGuide } from './curveballs.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
-import { MAX_PROMPT, PRICES, apiFailure, researchJob, researchSoftware } from './generateTest.js';
+import { MAX_PROMPT, PRICES, apiFailure, researchJob, researchRequirement, researchSoftware } from './generateTest.js';
 import { ChatRequest, backgroundNote, levelPick, styleGuide, stylesNote } from './testChat.js';
 
 /**
@@ -22,11 +22,13 @@ const schemaFor = (styles?: string[], jobSim = false) => {
   const types = ITEM_TYPES.filter((t) => t !== 'part');
   const allowed = jobSim ? ['part'] : styles?.length ? types.filter((t) => styles.includes(t) || (t === 'desktop' && styles.includes('app'))) : types;
   const plan = schema.properties.plan;
+  // A job simulation's plan says whether it's focused on one thing the company asked to test only ("" for a full day)
+  const extra = jobSim ? { focus: { type: 'string' } } : {};
   return {
     ...schema,
     properties: {
       ...schema.properties,
-      plan: { ...plan, properties: { ...plan.properties, items: { ...plan.properties.items, items: { ...plan.properties.items.items, properties: { ...plan.properties.items.items.properties, type: { type: 'string', enum: allowed.length ? allowed : ITEM_TYPES } } } } } },
+      plan: { ...plan, required: [...plan.required, ...Object.keys(extra)], properties: { ...plan.properties, ...extra, items: { ...plan.properties.items, items: { ...plan.properties.items.items, properties: { ...plan.properties.items.items.properties, type: { type: 'string', enum: allowed.length ? allowed : ITEM_TYPES } } } } } },
     },
   };
 };
@@ -190,7 +192,29 @@ HOW TO TALK
 - With a plan, say in a sentence or two what the day covers and why, then offer one specific way to sharpen it. The
   company sees the plan under your reply and presses Build once it's happy, so never say it has been built.
 
-THE PLAN: always exactly these five items, in this order, every one type "part", taskRef "", points 0:
+FULL DAY OR FOCUSED: decide from the conversation and set focus.
+- FOCUSED: when the company asks to test one specific thing ONLY (a process, a feature, a configuration, a task: e.g.
+  "just test importing and exporting data in ClickData", "only how they set up a VLOOKUP", "test them on our month-end
+  close checklist and nothing else"), focus is that, in one or two sentences, in the company's own terms, with every
+  detail it gave (the product, version, settings, file types, rules). The plan then has ONLY that: see FOCUSED PLAN.
+  Never add a briefing, curveball, juggling, judgement call, report back or any other skill they didn't ask for.
+- FULL DAY: otherwise (they describe a role or paste a job description, or ask for a general test), focus is "" and
+  the plan is the five parts below.
+- Later messages keep the mode, strictly following the company's decisions: "add a curveball" or "also test X" on a
+  focused plan adds exactly that as a further part (focus is updated to include it) and nothing else; "make it a full
+  day" switches to FULL DAY.
+
+FOCUSED PLAN: one to four items, type "part", taskRef "", points 0, in the order the work is done. The first (and
+usually only) is ref "core", titled after the work (e.g. "Import and export contacts in ClickData"), minutes sized to
+it (usually 8 to 25). Further things the company asks for use refs "curveball", "juggling", then "report", in that
+order, each titled after its own work, whatever it is; ref "briefing" (2 min, not marked) only if they ask for one.
+Each brief says exactly what the candidate does, step by step, in which app, with which settings and data, the edge
+cases inside that work (a malformed row, a wrong delimiter, a duplicate, a field mapping that doesn't match), and what
+a strong answer shows. Copy the real product's screens, option names, defaults and behaviour from the RESEARCH, and the
+exact configuration the company named. setting: 1 to 2 sentences; people: 1 to 3; title "<Role> Job Simulation: <what
+it tests>"; blueprint only the skills the focus covers.
+
+THE PLAN (FULL DAY): always exactly these five items, in this order, every one type "part", taskRef "", points 0:
   ref "briefing", minutes 2: "Briefing" (not marked): who they are, the company, their manager, their tools.
   ref "core", minutes 12: "Core task": the most important work of THIS job, simple first, then harder.
   ref "curveball", minutes 6: "Curveball": something changes or goes wrong and they adapt their work. Start from
@@ -222,7 +246,12 @@ MADE FOR THIS COMPANY AND THIS JOB
 - difficulty is one of: ${req.levels.join(', ')}; usually the middle one, or what the job's seniority says. passingScore 70.
 - category and roles: from the job.
 
-software and lookUp: "" (the response's; each part has its own software and appId).
+software: "" (the response's; each part has its own software and appId).
+lookUp: when the company named a specific product, feature, process or configuration (e.g. "ClickData CSV import with
+custom delimiters", "Xero bank rules", "Salesforce lead assignment rules") that the RESEARCH below doesn't cover in full
+detail (its exact screens, options, fields, defaults, file formats, limits and error messages)${research ? '' : ' (there is no research yet)'}, put it here, naming
+the product and the exact process or setting, and send only reply "" and existing, with no plan; Corprax researches it
+in depth and asks you again. Otherwise "".
 ${appLibrary(req as AppsRequest, true)}
 ${req.wantExisting ? `LIBRARY PICKS: "existing" lists up to 4 tests from the LIBRARY that genuinely fit the job alongside the simulation, best first, each with a one-sentence reason. Only ids from the library.` : 'Return an empty "existing" list.'}
 
@@ -294,9 +323,10 @@ export async function planTest(body: unknown, apiKey: string | undefined, model:
     let message = await turn(client, model, req, research);
     if (failed(message)) return failed(message)!;
     let out = parse(message);
-    if (req.kind !== 'simulation' && out.lookUp && !sameProduct(out.lookUp, researchedFor)) {
-      const brief = [`The software: ${out.lookUp}`, req.job, ...req.messages.filter((m) => m.role === 'user').map((m) => m.text)].filter(Boolean).join('\n\n');
-      const found = await researchSoftware(client, model, brief).catch((err) => (console.error('[plan-test] research failed', err), ''));
+    if (out.lookUp && !sameProduct(out.lookUp, researchedFor)) {
+      const brief = [`The ${req.kind === 'simulation' ? 'requirement' : 'software'}: ${out.lookUp}`, req.job, ...req.messages.filter((m) => m.role === 'user').map((m) => m.text)].filter(Boolean).join('\n\n');
+      // A job simulation goes into the exact process or configuration the company named, down to every option
+      const found = await (req.kind === 'simulation' ? researchRequirement : researchSoftware)(client, model, brief).catch((err) => (console.error('[plan-test] research failed', err), ''));
       // Added to the notes on the job, which stay
       research = [research, found ? `${out.lookUp.toUpperCase()}:\n${found}` : `Nothing could be found on the web about ${out.lookUp}; build it from what you know.`].filter(Boolean).join('\n\n');
       researchedFor = out.lookUp;

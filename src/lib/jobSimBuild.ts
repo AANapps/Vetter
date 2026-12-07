@@ -3,7 +3,7 @@ import { DeskBlock, DeskPage, DesktopConfig, desktopApps, desktopValue, emptyDes
 import type { AgentsConfig, BoardConfig, CalendarConfig, ChatConfig, CrmConfig, DeskAppsConfig, DeskWorkApp, FormsConfig, HelpdeskConfig, KbConfig, Ticket } from './deskApps';
 import { isCapability } from './capabilities';
 import { checkSheet, parseWorkbook, workbookStarter } from './spreadsheet';
-import { JobSimCheck, JobSimPart, jobSimulation } from '../data/modules/jobSimKit';
+import { JobSimCheck, JobSimPart, JobSimPartSpec, jobSimulation } from '../data/modules/jobSimKit';
 import { categoriesFor, companySector } from './sectors';
 import { matchesExpected, readPath } from './appSimulation';
 import { withData } from './libraryApps';
@@ -40,7 +40,11 @@ export interface RawJobSim {
   skillsTested: string[];
   scenario: string;
   briefing: string;
-  briefs: Record<JobSimPart, string>;
+  briefs: Partial<Record<JobSimPart, string>>;
+  // A focused day (the company asked to test only one thing): what it's limited to, and its own parts in order
+  focus?: string;
+  parts?: JobSimPartSpec[];
+  title?: string;
   user: { name: string; role: string };
   time: string;
   apps: string[];
@@ -80,6 +84,15 @@ export interface DayApp {
 }
 
 const PARTS: JobSimPart[] = ['core', 'curveball', 'juggling', 'report'];
+// A focused day's parts as the AI wrote them: known slots, each once, with a title and minutes
+export function focusedParts(raw: Pick<RawJobSim, 'focus' | 'parts'>): JobSimPartSpec[] | undefined {
+  if (!raw.focus?.trim() || !Array.isArray(raw.parts)) return undefined;
+  const seen = new Set<string>();
+  const parts = raw.parts
+    .filter((p) => (p?.id === 'briefing' || PARTS.includes(p?.id as JobSimPart)) && !seen.has(p.id) && seen.add(p.id))
+    .map((p) => ({ id: p.id, title: String(p.title ?? '').trim() || p.id, minutes: Math.min(40, Math.max(1, Number(p.minutes) || 5)) }));
+  return parts.some((p) => p.id !== 'briefing') ? parts : undefined;
+}
 const lower = (s: string) => String(s ?? '').trim().toLowerCase();
 // A cell as the AI wrote it: plain numbers become numbers, formulas and text stay as they are
 const cell = (v: string): string | number | null => {
@@ -404,8 +417,12 @@ export function assembleJobSim(raw: RawJobSim, business?: Business, lenient = fa
     }
     checks.push([c.part, c.description, input, expected, ...(isCapability(c.capability) ? [c.capability] : [])] as JobSimCheck);
   }
-  for (const part of PARTS) if (!checks.some((c) => c[0] === part)) problems.push(`Nothing is marked in the ${part} part.`);
-  if (!checks.some((c) => c[0] === 'report' && typeof c[3] !== 'string')) problems.push('The report back has no rubric-marked email to the manager.');
+  const parts = focusedParts(raw);
+  if (raw.focus?.trim() && !parts) problems.push('This is a focused day, but parts lists no marked part (core, curveball, juggling or report).');
+  const marked = parts ? parts.filter((p) => p.id !== 'briefing').map((p) => p.id as JobSimPart) : PARTS;
+  for (const part of marked) if (!checks.some((c) => c[0] === part)) problems.push(`Nothing is marked in the ${part} part.`);
+  for (const c of checks) if (!marked.includes(c[0])) problems.push(`A check ("${c[1]}") is in the ${c[0]} part, which isn't one of the day's parts.`);
+  if (marked.includes('report') && !checks.some((c) => c[0] === 'report' && typeof c[3] !== 'string')) problems.push('The report back has no rubric-marked email to the manager.');
   if (aiLayer && desktop.apps.includes('agents')) {
     if (!checks.some((c) => c[2].startsWith('agentcaught:'))) problems.push('The AI-at-work layer has no agentcaught: check on the agent\'s draft with five planted mistakes.');
     if (!checks.some((c) => c[2].startsWith('agent:') && /:(clean|approved)$/.test(c[2]))) problems.push('The AI-at-work layer has no check on the delegated task (agent:<task>:clean or :approved).');
@@ -425,6 +442,7 @@ export function assembleJobSim(raw: RawJobSim, business?: Business, lenient = fa
     const stamp = Date.now().toString(36);
     test = jobSimulation({
       testId: '',
+      ...(parts && { parts, title: raw.title }),
       questionId: `q-${stamp}-desk0`,
       role: raw.role || desktop.user.role,
       company: raw.company || business?.name || 'the company',

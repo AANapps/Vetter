@@ -602,6 +602,25 @@ export async function researchJob(client: Anthropic, model: string, prompt: stri
   return searchAndNote(client, model, `The job the company is hiring for:\n\n${prompt.slice(0, MAX_PROMPT)}`, JOB_RESEARCH, 'the job');
 }
 
+// Researches exactly what the company asked a job simulation to test (a process, a feature, a configuration), down to
+// every screen, option and error, so the simulation copies it faithfully
+export async function researchRequirement(client: Anthropic, model: string, prompt: string): Promise<string> {
+  return searchAndNote(client, model, `What the company wants candidates tested on:\n\n${prompt.slice(0, MAX_PROMPT)}`, REQUIREMENT_RESEARCH, 'the requirement');
+}
+
+const REQUIREMENT_RESEARCH = `A job simulation is being built that tests candidates on exactly the process, feature or configuration below, in a working copy of the real software or setting. It must be simulated so accurately that someone who does this every day finds nothing wrong.
+Search the web (the vendor's official documentation and help centre, release notes, admin guides, community forums, tutorials, standards) and write compact notes for the developer rebuilding it. Go into the nooks and crannies:
+- what the process or setting is for, and where it lives in the product (menu path, screen and tab names)
+- every step in order, with the exact labels of buttons, menus, fields, toggles and dialogs
+- every option and setting involved: allowed values, defaults, what each one changes, and how options interact
+- data and file formats: accepted types, encodings, delimiters, headers, field mappings, size and row limits, date
+  and number formats
+- validation, warnings and error messages, word for word where you can find them, and what triggers each
+- edge cases and common mistakes (and what they cause), and how a person checks the result was right
+- differences between editions, plans or versions that matter, if any; if the company named one, that one
+- realistic example data for it
+Only facts you found or can be confident of; say plainly what you couldn't confirm. Under 1,200 words. No preamble.`;
+
 const SOFTWARE_RESEARCH = `A skills test is being written for this job, including an interactive simulation candidates work in, so they can show they can really do the job.
 Find the one thing the simulation should copy: the main software product the job or test names, or, for hands-on work, the specific device, equipment or machine (and the procedure done on it, e.g. "iPhone 13 screen replacement"). If neither is named or implied, reply with exactly NONE.
 Then search the web (official docs, help centres, repair guides such as iFixit, service manuals, tutorials) and write compact notes for a developer rebuilding it.
@@ -622,6 +641,10 @@ Only facts you found or can be confident of. Under 900 words. No preamble.`;
 
 const JOB_RESEARCH = `A skills test is being written for this job, with interactive simulations candidates work in, so they show they can really do it. Every task in them must be something a person in this job really does, done the way it's really done, so that someone who does the job for a living recognises all of it and finds nothing wrong.
 Search the web (professional and regulatory bodies, official guidance, training and qualification syllabuses, job profiles, vendor help centres, trade guides) and write compact notes for the test designer. Work in the country the company is in; if that's unclear, the UK.
+- FIRST, if the company named anything specific (a process, a product feature, a configuration, a setting, a file
+  format, an internal procedure), go deepest on that: where it lives, every step with exact labels, every option and
+  default, accepted formats and limits, validation and error messages, edge cases and common mistakes. If they asked to
+  test only that, spend most of the notes on it
 - the job in a sentence, at the level asked for, and what it is NOT (tasks that belong to another role, e.g. a dental nurse charts what the dentist calls out but doesn't diagnose)
 - the real daily and weekly tasks, most common and most important first
 - the key procedures step by step, in the order that matters, with the checks, the common mistakes and what they cause
