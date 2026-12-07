@@ -1116,3 +1116,10 @@ html:has([role='dialog']) .react-flow *, html:has([role='dialog']) .react-flow *
 /* Dot grid behind the automation and agent builders; fainter in dark mode */
 .dot-grid { background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 18px 18px; }
 html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 1px, transparent 1px); }
+
+/* The build card's changing line (BuildingCard.tsx): each line fades up, then dots count along */
+@keyframes build-ticker { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.build-ticker { animation: build-ticker 0.35s ease-out both; }
+@keyframes build-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75%, 100% { content: '...'; } }
+.build-dots::after { content: '...'; display: inline-block; width: 1.2em; text-align: left; animation: build-dots 1.2s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .build-ticker { animation: none; } .build-dots::after { animation: none; } }

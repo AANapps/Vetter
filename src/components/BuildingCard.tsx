@@ -4,7 +4,43 @@ import type { BuildStep } from "../lib/testChat";
 
 // Shown in the creator's preview while Corprax builds: a cog turning, then a hammer knocking, then the tabs of the test
 // settling into place, round and round, with what it's doing right now underneath
-// One step (writing a simulation's page) can take minutes, so how long it's been going shows beside it
+// One step (writing a simulation's page) can take minutes, so how long it's been going shows beside it, and a line
+// under the checklist keeps changing to say what's being made within that step
+
+// What's going on inside each step, a line at a time (by the checklist's step ids, src/lib/testChat.ts)
+const TICKER: Record<string, string[]> = {
+  research: ["Reading up on how the job is really done", "Looking up the software's screens and settings", "Checking the terms people in the job use", "Noting the edge cases that trip people up"],
+  plan: ["Weighing what matters most in the role", "Sizing each part to the time", "Matching tasks to the job description"],
+  world: ["Casting the colleagues for the day", "Filling the spreadsheet with realistic rows", "Planting the issues to spot", "Writing the intranet pages", "Calculating the month's figures", "Setting up the desktop", "Naming the files on the desktop"],
+  apps: ["Prototyping the app's main screen", "Wiring up the buttons and menus", "Loading the day's records into the app", "Matching the real product's layout", "Opening the app out of sight to test it", "Fixing a screen that didn't load"],
+  script: ["Drafting the manager's first email", "Timing when each email lands", "Writing who replies, and what they say", "Deciding how each task is marked", "Writing each part's brief", "Linking the emails to the data"],
+  write: ["Writing the scenarios", "Calculating the figures in each question", "Choosing believable wrong answers", "Writing the model answers", "Checking the wording is clear"],
+  spec: ["Comparing the simulation with the real job", "Checking each step is in the right order", "Removing anything the role wouldn't do"],
+  build: ["Prototyping the app's screens", "Wiring up the controls", "Drawing the layout", "Filling it with realistic data", "Testing every button works", "Fixing anything that didn't respond"],
+  check: ["Calculating every answer from the data", "Making sure nothing passes before they start", "Checking every email address is real", "Fixing a check that couldn't be marked", "Re-running the marks"],
+  read: ["Reading your message", "Checking the apps load", "Working out what to change"],
+};
+const FALLBACK = ["Prototyping the simulation", "Calculating the figures", "Fixing the details", "Wiring the apps together", "Checking the marks"];
+
+// Each line in turn, every couple of seconds, fading in
+const Ticker: React.FC<{ stepId?: string }> = ({ stepId }) => {
+  const lines = (stepId && TICKER[stepId]) || FALLBACK;
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    setI(0);
+    const t = setInterval(() => setI((n) => n + 1), 2400);
+    return () => clearInterval(t);
+  }, [stepId]);
+  const line = lines[i % lines.length];
+  return (
+    <p className="mt-4 h-5 text-xs text-indigo-600 font-medium" aria-hidden>
+      <span key={`${stepId}-${i}`} className="build-ticker inline-block">
+        {line}
+        <span className="build-dots" />
+      </span>
+    </p>
+  );
+};
 export const BuildingCard: React.FC<{
   title: string;
   stage: string;
@@ -100,6 +136,7 @@ export const BuildingCard: React.FC<{
             ))}
           </ul>
         )}
+        {!compact && <Ticker stepId={steps?.find((step) => step.status === "doing")?.id} />}
       </div>
     </div>
   );
