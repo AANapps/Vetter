@@ -51,7 +51,7 @@ async function query(env: Env, token: string, collection: string, where?: [strin
       },
     }),
   });
-  if (!res.ok) throw new Error(`Firestore ${collection}: ${res.status}`);
+  if (!res.ok) throw new Error(`database ${collection}: ${res.status} ${((await res.json().catch(() => ({}))) as { error?: { message?: string } })?.error?.message ?? ''}`.trim());
   return ((await res.json()) as { document?: Doc }[]).flatMap((r) => (r.document ? [r.document] : []));
 }
 
@@ -253,6 +253,8 @@ export async function affiliate(body: unknown, env: Env, authorization?: string,
     return { status: 200, json: { billing: true, stats: await statsFor(env, who.token, who.uid, str(mine, 'code')) } };
   } catch (err) {
     console.error('[affiliate]', err);
-    return { status: 502, json: { error: "Couldn't work out the earnings just now. Try again in a moment." } };
+    // The reason too (a Stripe or database message, never a key), so a problem can be found from what the page shows
+    const why = String(err instanceof Error ? err.message : err).replace(/(sk|rk)_(live|test)_\w+/g, '[key]').slice(0, 200);
+    return { status: 502, json: { error: `Couldn't work out the earnings just now (${why}).` } };
   }
 }
