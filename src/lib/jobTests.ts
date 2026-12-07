@@ -1,3 +1,4 @@
+import { candidateOrigin } from './hireHost';
 import { AiMode, AssessmentTest, JobInvitation, JobPosting, JobTestAttempt, TestResult, User, isJobSim, timerOf } from '../types';
 import { jobPath } from './jobSeo';
 import { AGENTS_NOTE } from '../data/modules/jobSimKit';
@@ -212,4 +213,4 @@ export function withInvitation(job: JobPosting, candidateId: string, change: Par
 }
 
 // The link a company shares: the job's own page, where anyone can take its tests and apply
-export const jobLink = (job: JobPosting) => `${window.location.origin}${jobPath(job)}`;
+export const jobLink = (job: JobPosting) => `${candidateOrigin()}${jobPath(job)}`;

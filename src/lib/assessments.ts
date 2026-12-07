@@ -8,6 +8,7 @@
  * answers once, before it expires. They never see or change the company's map, workflows, agents or systems
  * (firestore.rules: assessmentSessions). Employers review the answers themselves.
  */
+import { candidateOrigin } from './hireHost';
 import { collection, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where, type Unsubscribe } from 'firebase/firestore';
 import { db, firebaseEnabled } from './firebase';
 import { NODE_KINDS, nodeById, type CompanyModel, type CompanyNode } from './companyModel';
@@ -146,4 +147,4 @@ export async function reviewSession(token: string, review: AssessmentSession['re
   await updateDoc(ref(token), { review, ...(status && { status }) });
 }
 
-export const sessionLink = (token: string) => `${window.location.origin}/assess/${token}`;
+export const sessionLink = (token: string) => `${candidateOrigin()}/assess/${token}`;

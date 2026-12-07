@@ -1,34 +1,62 @@
 /**
- * hire.corprax.app (user, 2026-12-06, option A): a front door for Corprax Hire. Its home page is the Hire landing page
- * (#/business/hire); everything else, and signing in or up, happens on the main site, so everyone signs in once, in
- * one place (sign-ins don't carry across subdomains). Any other address on the subdomain goes to the same address on
- * the main site; sign-in and sign-up go there with the form open (?auth=sign-up).
+ * hire.corprax.app (user, 2026-12-06, widened 2026-12-07): the candidate site. Its home page is the Hire landing page
+ * (#/business/hire), and everything candidates use lives there: the job seekers' landing (#/jobseekers), tests, job
+ * simulations (/assess/<link> too), jobs and applying, profile, ranked, courses. Companies sign in and work on the main
+ * site (corprax.app): its company pages (/business/…, #/business, /admin) go there from the subdomain, and candidate
+ * pages on the main site go to the subdomain. Sign-ins don't carry across subdomains, so each side signs in on its own.
  */
 export const onHireHost = typeof window !== 'undefined' && /^hire\./i.test(window.location.hostname);
 
-// The main site's origin: hire.corprax.app → corprax.app
-export const mainOrigin = () => `${window.location.protocol}//${window.location.hostname.replace(/^hire\./i, '')}${window.location.port ? `:${window.location.port}` : ''}`;
+const port = () => (window.location.port ? `:${window.location.port}` : '');
 
-const isHireLanding = (u: URL) => u.pathname === '/' && !u.search && (u.hash === '' || u.hash.startsWith('#/business/hire'));
+// The main site's origin: hire.corprax.app → corprax.app
+export const mainOrigin = () => `${window.location.protocol}//${window.location.hostname.replace(/^hire\./i, '')}${port()}`;
+
+// The candidate site's origin, when there is one: corprax.app → hire.corprax.app. Local and preview addresses have none
+// (everything stays on them)
+export const hireOrigin = (): string | null => {
+  if (onHireHost) return window.location.origin;
+  const host = window.location.hostname.replace(/^www\./i, '');
+  return /(^|\.)corprax\.app$/i.test(host) ? `${window.location.protocol}//hire.${host}${port()}` : null;
+};
+
+// Where candidate links point (a job's link, a job simulation's link): the candidate site, or here when there's none
+export const candidateOrigin = () => hireOrigin() ?? window.location.origin;
+
+// A company page: the company side's pages, the companies landing (not its Hire page) and the team's admin page
+const isCompanyAddress = (u: URL) =>
+  /^\/(business|admin)(\/|$)/.test(u.pathname) || (u.hash.startsWith('#/business') && !u.hash.startsWith('#/business/hire'));
+
+// A candidate page on the main site: anything that isn't a company page, the home page or the Hire landing (both stay
+// for companies), or a sign-in/billing return
+export const isCandidateAddress = (u: URL) =>
+  !isCompanyAddress(u) && !(u.pathname === '/' && (u.hash === '' || u.hash.startsWith('#/business/hire') || u.hash === '#/pricing')) && !u.search;
 
 const toMain = (u: URL) => `${mainOrigin()}${u.pathname}${u.search}${u.hash}`;
+const toHire = (u: URL) => `${hireOrigin()}${u.pathname}${u.search}${u.hash}`;
 
-// Run before the app draws. True when the page is leaving for the main site
+// Run before the app draws. True when the page is leaving for the other site
 export function setUpHireHost(): boolean {
-  if (!onHireHost) return false;
   const here = new URL(window.location.href);
-  if (!isHireLanding(here)) {
+  if (!onHireHost) {
+    // A job simulation's link needs no account: straight to the candidate site
+    if (hireOrigin() && /^\/assess\//.test(here.pathname)) {
+      window.location.replace(toHire(here));
+      return true;
+    }
+    return false;
+  }
+  if (isCompanyAddress(here)) {
     window.location.replace(toMain(here));
     return true;
   }
-  if (!here.hash) window.history.replaceState(null, '', '/#/business/hire');
-  // Moving anywhere else in the app goes to the main site
+  // Moving to a company page goes to the main site
   for (const k of ['pushState', 'replaceState'] as const) {
     const orig = window.history[k].bind(window.history);
     window.history[k] = (state: unknown, title: string, url?: string | URL | null) => {
       if (url != null) {
         const u = new URL(String(url), window.location.href);
-        if (!isHireLanding(u)) {
+        if (isCompanyAddress(u)) {
           window.location.href = toMain(u);
           return;
         }
@@ -39,14 +67,32 @@ export function setUpHireHost(): boolean {
   return false;
 }
 
-// Sign-in or sign-up asked for on the subdomain: on the main site, with the form open
+// Signed out or a candidate on the main site, at a candidate page: to the candidate site. Signed in as a company on the
+// candidate site: to the main site. True when the page is leaving
+export function sendToOwnSite(who: 'visitor' | 'candidate' | 'company'): boolean {
+  const here = new URL(window.location.href);
+  if (onHireHost) {
+    if (who !== 'company') return false;
+    window.location.replace(`${mainOrigin()}/`);
+    return true;
+  }
+  if (!hireOrigin() || who === 'company') return false;
+  // A candidate's home is on the candidate site too
+  if (isCandidateAddress(here) || (who === 'candidate' && here.pathname === '/' && !here.search)) {
+    window.location.replace(toHire(here));
+    return true;
+  }
+  return false;
+}
+
+// Company sign-in or sign-up asked for on the subdomain: on the main site, with the form open
 export function authOnMain(mode: 'sign-in' | 'sign-up', role?: 'candidate' | 'recruiter') {
   window.location.href = `${mainOrigin()}/?auth=${mode}${role ? `&role=${role}` : ''}#/business/hire`;
 }
 
-// On the main site: the form asked for from the subdomain, once (the address is tidied)
+// The form asked for from the other site, once (the address is tidied)
 export function authFromAddress(): { mode: 'sign-in' | 'sign-up'; role?: 'candidate' | 'recruiter' } | null {
-  if (typeof window === 'undefined' || onHireHost) return null;
+  if (typeof window === 'undefined') return null;
   const q = new URLSearchParams(window.location.search);
   const mode = q.get('auth');
   if (mode !== 'sign-in' && mode !== 'sign-up') return null;

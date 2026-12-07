@@ -11,7 +11,7 @@ const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
 // /assess/<link> is a candidate's job simulation from a company's map: standalone, no account, nothing else of the app
 const assessToken = window.location.pathname.match(/^\/assess\/([A-Za-z0-9_-]{24,})\/?$/)?.[1];
 
-// hire.corprax.app shows only the Hire landing page; anything else is on the main site (src/lib/hireHost.ts)
+// hire.corprax.app is the candidate site, corprax.app the company site; each sends the other's pages across (src/lib/hireHost.ts)
 const leaving = setUpHireHost();
 
 if (!leaving) createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : <App />);

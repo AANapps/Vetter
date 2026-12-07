@@ -79,7 +79,7 @@ import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
-import { authFromAddress, authOnMain, onHireHost } from './lib/hireHost';
+import { authFromAddress, authOnMain, hireOrigin, onHireHost, sendToOwnSite } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -287,9 +287,12 @@ export default function App() {
   const { loading: accountLoading, user, account, company } = useAccount();
   // Opened from hire.corprax.app's buttons: the form they pressed, open here (src/lib/hireHost.ts)
   const [authDialog, setAuthDialog] = useState<{ mode: AuthMode; reason?: string; role?: 'candidate' | 'recruiter' } | null>(() => authFromAddress());
-  // On hire.corprax.app nobody signs in: the main site does it
+  // Companies sign in on the main site, candidates on hire.corprax.app (src/lib/hireHost.ts)
   useEffect(() => {
-    if (onHireHost && authDialog) authOnMain(authDialog.mode === 'sign-in' ? 'sign-in' : 'sign-up', authDialog.role ?? 'recruiter');
+    if (!authDialog) return;
+    const mode = authDialog.mode === 'sign-in' ? 'sign-in' : 'sign-up';
+    if (onHireHost && authDialog.role === 'recruiter') authOnMain(mode, 'recruiter');
+    else if (!onHireHost && authDialog.role === 'candidate' && hireOrigin()) window.location.href = `${hireOrigin()}/?auth=${mode}&role=candidate#/jobseekers`;
   }, [authDialog]);
   const isVisitor = firebaseEnabled && !user;
   // Runs the action for someone signed in; asks a visitor to create an account first
@@ -465,7 +468,10 @@ export default function App() {
   const [trainingFocus, setTrainingFocus] = useState<string | null>(null);
   // Each guide has its own page at /guides/<slug>/
   const [guideSlug, setGuideSlug] = useState<string | null>(() => guideSlugFromPath(window.location.pathname));
+  // The address, so moving page can send them to the other site
+  const [href, setHref] = useState(() => window.location.href);
   const syncPagesFromUrl = () => {
+    setHref(window.location.href);
     setHiringHome(isHiringHash());
     setGuideSlug(guideSlugFromPath(window.location.pathname));
     setTestPageId(idFromHash('tests'));
@@ -958,6 +964,12 @@ export default function App() {
     if (!firebaseEnabled || accountLoading || user) return;
     if (window.location.pathname === '/' && !window.location.search && !window.location.hash) navigateTo('/#/business/hire', true);
   }, [user, accountLoading, hiringHome, currentTab]);
+
+  // Candidate pages live on hire.corprax.app and company pages on the main site: each address goes to its own site
+  useEffect(() => {
+    if (!firebaseEnabled || accountLoading || (user && !account)) return;
+    sendToOwnSite(!user ? 'visitor' : account!.role === 'candidate' ? 'candidate' : 'company');
+  }, [user, account?.role, accountLoading, href]);
 
   // Where they've applied is kept with each application; it comes back with them on any device
   const ownApplications = cloud?.profiles.find((p) => p.id === candidate.id);
