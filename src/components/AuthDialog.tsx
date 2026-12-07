@@ -1,3 +1,4 @@
+import { authOnMain, onHireHost } from '../lib/hireHost';
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { WORK_OPEN } from '../lib/features';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
@@ -232,7 +233,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                     role === r.id ? 'border-indigo-500 bg-indigo-50 text-indigo-900' : 'border-slate-200 text-slate-700 hover:border-slate-400'
                   }`}
                 >
-                  <input type="radio" name="role" checked={role === r.id} onChange={() => setRole(r.id)} className="sr-only" />
+                  <input type="radio" name="role" checked={role === r.id} onChange={() => (onHireHost && r.id === 'recruiter' ? authOnMain('sign-up', 'recruiter') : setRole(r.id))} className="sr-only" />
                   <r.icon className="w-5 h-5" />
                   {r.label}
                 </label>

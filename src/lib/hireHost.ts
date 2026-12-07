@@ -23,9 +23,12 @@ export const hireOrigin = (): string | null => {
 // Where candidate links point (a job's link, a job simulation's link): the candidate site, or here when there's none
 export const candidateOrigin = () => hireOrigin() ?? window.location.origin;
 
-// A company page: the company side's pages, the companies landing (not its Hire page) and the team's admin page
+// A company page: the company side's pages, the companies landing and the team's admin page. On the candidate site the
+// Hire landing and its plans count too: candidates never see a company page (user, 2026-12-07)
 const isCompanyAddress = (u: URL) =>
-  /^\/(business|admin)(\/|$)/.test(u.pathname) || (u.hash.startsWith('#/business') && !u.hash.startsWith('#/business/hire'));
+  /^\/(business|admin)(\/|$)/.test(u.pathname) ||
+  (u.hash.startsWith('#/business') && (onHireHost || !u.hash.startsWith('#/business/hire'))) ||
+  (onHireHost && u.hash === '#/pricing');
 
 // A candidate page on the main site: anything that isn't a company page, the home page or the Hire landing (both stay
 // for companies), or a sign-in/billing return
@@ -50,6 +53,8 @@ export function setUpHireHost(): boolean {
     window.location.replace(toMain(here));
     return true;
   }
+  // The candidate site opens on the job seekers' landing
+  if (here.pathname === '/' && !here.hash) window.history.replaceState(null, '', `/${here.search}#/jobseekers`);
   // Moving to a company page goes to the main site
   for (const k of ['pushState', 'replaceState'] as const) {
     const orig = window.history[k].bind(window.history);
@@ -68,12 +73,12 @@ export function setUpHireHost(): boolean {
 }
 
 // Signed out or a candidate on the main site, at a candidate page: to the candidate site. Signed in as a company on the
-// candidate site: to the main site. True when the page is leaving
+// candidate site: to the main site (the Corprax team count as candidates there). True when the page is leaving
 export function sendToOwnSite(who: 'visitor' | 'candidate' | 'company'): boolean {
   const here = new URL(window.location.href);
   if (onHireHost) {
     if (who !== 'company') return false;
-    window.location.replace(`${mainOrigin()}/`);
+    window.location.replace(`${mainOrigin()}/?auth=sign-in&role=recruiter#/business/hire`);
     return true;
   }
   if (!hireOrigin() || who === 'company') return false;

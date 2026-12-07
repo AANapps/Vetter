@@ -839,6 +839,9 @@ export default function App() {
       ? 'candidate'
       : account.role === 'recruiter'
       ? 'recruiter'
+      : // On the candidate site the Corprax team are candidates too
+      account.role === 'admin' && onHireHost
+      ? 'candidate'
       : account.role === 'admin'
       ? // The Corprax team have a candidate profile too: a candidate-only page (Work mode opened in a new tab, their
         // profile) opens in the candidate view, not the business one
@@ -846,11 +849,13 @@ export default function App() {
         ? 'candidate'
         : 'admin'
       : 'candidate';
+    // A company on the candidate site: off to the main site, without drawing the company side here
+    if (onHireHost && role === 'recruiter') return;
     if (role !== activeRole) handleRoleChange(role);
     else syncPagesFromUrl();
     setRoleSettledFor(user?.uid ?? '');
   }, [accountLoading, account?.role, user?.uid]);
-  const expectedRole: UserRole = account?.role === 'recruiter' ? 'recruiter' : account?.role === 'admin' ? 'admin' : 'candidate';
+  const expectedRole: UserRole = account?.role === 'recruiter' ? 'recruiter' : account?.role === 'admin' ? (onHireHost ? 'candidate' : 'admin') : 'candidate';
   const navPending =
     firebaseEnabled &&
     (accountLoading ||
@@ -962,13 +967,13 @@ export default function App() {
   // landing is at /#/jobseekers
   useEffect(() => {
     if (!firebaseEnabled || accountLoading || user) return;
-    if (window.location.pathname === '/' && !window.location.search && !window.location.hash) navigateTo('/#/business/hire', true);
+    if (window.location.pathname === '/' && !window.location.search && !window.location.hash) navigateTo(onHireHost ? '/#/jobseekers' : '/#/business/hire', true);
   }, [user, accountLoading, hiringHome, currentTab]);
 
   // Candidate pages live on hire.corprax.app and company pages on the main site: each address goes to its own site
   useEffect(() => {
     if (!firebaseEnabled || accountLoading || (user && !account)) return;
-    sendToOwnSite(!user ? 'visitor' : account!.role === 'candidate' ? 'candidate' : 'company');
+    sendToOwnSite(!user ? 'visitor' : account!.role === 'recruiter' || (account!.role === 'admin' && !onHireHost) ? 'company' : 'candidate');
   }, [user, account?.role, accountLoading, href]);
 
   // Where they've applied is kept with each application; it comes back with them on any device
@@ -2041,7 +2046,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 // From the home page's hiring side, sign-up starts as a company
                 onJoin: () => setAuthDialog({ mode: 'sign-up', role: hiringHome ? 'recruiter' : undefined }),
                 // Looking for work / For companies, from a small menu beside Join (each side gets its own subdomain later)
-                side: hiringHome ? 'business' : 'candidates',
+                // The candidate site has no company side to switch to
+                ...(!onHireHost && { side: hiringHome ? ('business' as const) : ('candidates' as const) }),
                 onSide: (a: 'candidates' | 'business') => {
                   // Once each side has its own subdomain (VITE_COMPANY_SITE / VITE_TALENT_SITE, e.g. https://work.domain),
                   // the menu goes there; until then both sides live on this site
