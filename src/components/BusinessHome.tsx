@@ -1,4 +1,3 @@
-import { JobAdReading, readJobAd } from '../lib/jobAdClassifier';
 import { useCurrency } from '../lib/currency';
 import { TRAINING, asksForTraining, searchTraining } from '../data/trainingCatalogue';
 import React, { useEffect, useRef, useState } from 'react';
@@ -47,8 +46,10 @@ interface BusinessHomeProps {
   onEditWithAI: (testId: string) => void;
   // Sends a saved test to candidates: through the job it's on, or a new job made for it
   onSendTest: (testId: string) => void;
-  // A pasted job ad for a launch role (src/lib/jobAdClassifier.ts): the job opens with Corprax's ready tests, to post
-  onJobAd?: (ad: JobAdReading, text: string) => void;
+  // Once a test is made in the chat: add it to a job (filled in from a job description pasted in the chat), or copy a
+  // link to send it on its own
+  onAddToJob?: (testId: string) => void;
+  onCopyTestLink?: (testId: string) => void;
   // Shown above the starters, e.g. check-ins on people hired 30 and 90 days ago
   notice?: React.ReactNode;
   // Saves a hand edit made in the preview
@@ -140,7 +141,8 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
   onBuildPlan,
   onEditWithAI,
   onSendTest,
-  onJobAd,
+  onAddToJob,
+  onCopyTestLink,
   notice,
   onUpdateTest,
   seed,
@@ -253,11 +255,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
       runPlan(t, build.kind, build.chat, build.plan);
       return;
     }
-    // A pasted job ad for a launch role: straight to the job with Corprax's ready tests (no AI, no wait), then the link
-    if (onJobAd && !turns.length && t.length >= 250) {
-      const reading = readJobAd(t);
-      if (reading.role) return onJobAd(reading, t);
-    }
+    // (A pasted job description goes through the chat; the job is made at the end, from the test's card)
     // Asking for training (not to build it): Corprax's live, tutor-led catalogue answers straight away, without AI
     const found = asksForTraining(t) && !/\b(create|build|make|write|generate|design)\b/i.test(t) ? searchTraining(t, 4) : [];
     if (found.length) {
@@ -394,7 +392,8 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   onEditCopy={onEditCopy}
                   onBuildWithAI={planFrom}
                   onEditWithAI={onEditWithAI}
-                  onSendTest={onSendTest}
+                  onSendTest={onAddToJob ?? onSendTest}
+                  onCopyLink={onCopyTestLink}
                   onSeePlans={onSeePlans}
                   onOpenTest={onOpenTest}
                   onPreview={setPreviewId}
@@ -588,8 +587,9 @@ const AdvisorReply: React.FC<{
   onQuickReply?: (text: string) => void;
   onEditWithAI: (testId: string) => void;
   onSendTest: (testId: string) => void;
+  onCopyLink?: (testId: string) => void;
   onOpenTraining?: (id: string) => void;
-}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, onQuickReply }) => (
+}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, onQuickReply }) => (
   <div className="flex gap-3">
     <AiMark className="w-7 h-7 mt-0.5" />
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
@@ -693,12 +693,20 @@ const AdvisorReply: React.FC<{
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            {/* The next step once it's made: send it to candidates (training goes to the team from the Training page) */}
+            {/* The next step once it's made: add it to a job, or send it on its own by link (training goes to the team from the Training page) */}
             {turn.created.testId && !turn.created.draft && turn.created.kind !== 'training' && (
-              <button onClick={() => onSendTest(turn.created!.testId!)} className="px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg inline-flex items-center gap-1.5">
-                <Send className="w-3.5 h-3.5" />
-                Send to candidates
-              </button>
+              <>
+                <button onClick={() => onSendTest(turn.created!.testId!)} className="px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg inline-flex items-center gap-1.5">
+                  <Briefcase className="w-3.5 h-3.5" />
+                  Add to a job
+                </button>
+                {onCopyLink && (
+                  <button onClick={() => onCopyLink(turn.created!.testId!)} title="Send the test on its own, without a job: results come back to you" className="px-3 py-2 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 hover:border-indigo-400 rounded-lg inline-flex items-center gap-1.5">
+                    <Send className="w-3.5 h-3.5" />
+                    Copy link to send
+                  </button>
+                )}
+              </>
             )}
             {turn.created.testId && (
               <button onClick={() => onPreview(turn.created!.testId!)} className="px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:border-indigo-400 rounded-lg inline-flex items-center gap-1.5">

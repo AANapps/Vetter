@@ -57,6 +57,7 @@ import { Account, accountError, setHiddenTests, signOut, updateAccountName, upda
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
+import { readJobAd } from './lib/jobAdClassifier';
 import { SavedChat, SavedTurn, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrent, slimTurns, today as chatToday } from './lib/chatHistory';
 import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
@@ -84,7 +85,7 @@ import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
-import { authFromAddress, authOnMain, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin } from './lib/hireHost';
+import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -826,7 +827,7 @@ export default function App() {
       text: draft
         ? `Your ${what} "${test.title}" is saved as a draft, so you can pick it up any time from your test library. What would you like to do next?`
         : test.purpose === 'hiring'
-        ? `Done! Your job simulation "${test.title}" is saved. Pick the job to send it to candidates for. What would you like to do next?`
+        ? `Done! Your job simulation "${test.title}" is saved. Add it to a job, or copy its link to send it on its own.`
         : `Done! Your ${what} "${test.title}" is saved in your test library. What would you like to do next?`,
       created: {
         title: test.title,
@@ -1193,6 +1194,25 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       setJobForSend(true);
       setPlanJobTests([testId]);
     }
+  };
+
+  // From the home chat, once a test is made: add it to a job (a new one is filled in from the job description pasted in
+  // the chat), or send it on its own by link
+  const addTestToJob = (testId: string) => {
+    if (ourJobs.some((j) => j.testIds.includes(testId))) return sendTest(testId);
+    const ad = advisorTurns.find((t) => t.role === 'user' && t.text.trim().length >= 250)?.text.trim();
+    if (ad) setPlanJobAd({ title: readJobAd(ad).title, description: ad });
+    setJobForSend(true);
+    setPlanJobTests([testId]);
+  };
+  // A link to the test on its own: results come back to the company (refFromHash), no job needed
+  const copyTestLink = (testId: string) => {
+    if (!recruiterBusiness) return;
+    const link = `${candidateOrigin()}/#/tests/${encodeURIComponent(testId)}?ref=${encodeURIComponent(recruiterBusiness.id)}`;
+    navigator.clipboard?.writeText(link).then(
+      () => showToast('Link copied. Anyone who takes the test from it appears in your Candidates with their results.', 6000),
+      () => showToast(link, 10000)
+    );
   };
 
   const openTestPage = (testId: string) => {
@@ -2548,6 +2568,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               }
               turns={advisorTurns}
               onTurns={setAdvisorTurns}
+              onAddToJob={addTestToJob}
+              onCopyTestLink={copyTestLink}
               onNewChat={newHomeChat}
               chatHistory={chatHistory}
               onOpenChat={(chat) => switchHomeChat(chat)}
@@ -2574,14 +2596,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   <OutcomeSummary rows={allLeadRows} />
                 ) : undefined
               }
-              onJobAd={(ad, text) => {
-                // Corprax's ready-made job simulation only where the plan has it; the skills tests on every plan
-                const ids = ad.testIds.filter((id) => tests.some((t) => t.id === id && listed(t)) && (planAccess.can('library-job-sims') || !isJobSim(tests.find((t) => t.id === id)!)));
-                setPlanJobAd({ title: ad.title, description: text });
-                setJobForSend(true);
-                setPlanJobTests(ids);
-                showToast(`This looks like a ${ad.role === 'Customer Support Agent' ? 'Customer Support' : ad.role} job. Corprax picked ${ids.length} ready tests from your ad: check them and post.`, 6000);
-              }}
               onUpdateTest={(test) => {
                 // A change keeps the saved test's place: its id, owner, level family and kind
                 const before = tests.find((t) => t.id === test.id);
@@ -3127,7 +3141,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             const id = saveNewTest(test);
             builtInCreator.current = { test, kind, testId: id };
             deleteTestDraft(generator.resume?.id);
-            if (!generator.jobId) showToast(test.purpose === 'training' ? `"${test.title}" saved to your training.` : test.purpose === 'hiring' ? `"${test.title}" saved as a job simulation. Pick the job to send it to.` : `"${test.title}" saved to your tests.`);
+            if (!generator.jobId) showToast(test.purpose === 'training' ? `"${test.title}" saved to your training.` : test.purpose === 'hiring' ? `"${test.title}" saved as a job simulation. Add it to a job, or copy its link to send it on its own.` : `"${test.title}" saved to your tests.`);
             markPlanBuilt(id);
             return id;
           }}
