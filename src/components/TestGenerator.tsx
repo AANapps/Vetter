@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowUp, Check, ChevronDown, ChevronUp, Library, Loader2, Maximize2, Minus, Square, Wand2, X } from 'lucide-react';
 import { AssessmentTest, Business, JobPosting, QuestionType, TEST_DIFFICULTIES, TestDifficulty, TestDraft, TestKind, levelName } from '../types';
+import type { BuilderPending, BuilderRestore } from '../lib/builderSession';
 import { QUESTION_STYLES } from '../lib/questionTypes';
 import { DraftPreview, Dropdown, draftProblems, finaliseDraft } from './DraftPreview';
 import { BuildingCard } from './BuildingCard';
@@ -52,6 +53,10 @@ interface TestGeneratorProps {
   // research on the job)
   plan?: TestPlan;
   planChat?: ChatState;
+  // Reopened after a refresh (src/lib/builderSession.ts): the chat as it was, and what was running, started again
+  restore?: BuilderRestore;
+  // Keeps the builder's state as it changes, so a refresh can bring it back
+  onSession?: (state: BuilderRestore) => void;
   onClose: () => void;
 }
 
@@ -70,7 +75,7 @@ const PICKABLE: QuestionType[] = ['choice', 'multi', 'text', 'written', 'order',
 const PICKABLE_STYLES = PICKABLE.map((type) => QUESTION_STYLES.find((s) => s.type === type)!).filter(Boolean);
 
 // Build a test by talking to Corprax: describe the job, get a draft, then ask for changes until it's right
-export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tests, onOpenTest, onSaveTest, onAddToJob, onSendTest, editing, onUpdateTest, onEditDraft, onSaveDraft, resume, seed, autoSend, background: backgroundGiven, kind: kindAsked, plan, planChat, onClose }) => {
+export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tests, onOpenTest, onSaveTest, onAddToJob, onSendTest, editing, onUpdateTest, onEditDraft, onSaveDraft, resume, seed, autoSend, background: backgroundGiven, kind: kindAsked, plan, planChat, restore, onSession, onClose }) => {
   const background = backgroundGiven ?? resume?.background;
   // The saved test being changed, opened from its job or from a draft of changes to it
   const [original] = useState(() => editing ?? (resume?.editsTestId ? tests.find((t) => t.id === resume.editsTestId) : undefined));
@@ -98,7 +103,24 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
     ? `I've read the ${job.title} job description. Tell me what matters most in this hire, or just ask me to write a first draft and we'll refine it together.`
     : `Tell me about the role or the test you want: what the person does day to day, the tools they use and the level. I'll write a first draft and we'll refine it together.`;
   const [chat, setChat] = useState<ChatState>(() =>
-    resume
+    restore
+      ? {
+          messages: (() => {
+            // A message that was being answered goes again, so it's taken off the end here
+            const m = restore.chat.messages;
+            const last = m[m.length - 1];
+            const p = restore.pending;
+            return p?.type === 'send' && last?.role === 'user' ? m.slice(0, -1) : m;
+          })(),
+          ...(restore.chat.draft && { draft: restore.chat.draft }),
+          existing: restore.chat.existing.flatMap(({ testId, reason }) => {
+            const test = tests.find((t) => t.id === testId);
+            return test ? [{ test, reason }] : [];
+          }),
+          research: restore.chat.research,
+          researchedFor: restore.chat.researchedFor,
+        }
+      : resume
       ? {
           messages: resume.messages?.length ? resume.messages : [{ role: 'assistant', text: greeting }],
           draft: resume.test,
@@ -268,6 +290,35 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' });
   }, [chat.messages.length, working]);
 
+  // What's running, kept with the chat so a refresh starts it again; cleared once it's finished
+  const pending = useRef<BuilderPending | null>(null);
+  const keep = () =>
+    onSession?.({
+      chat: {
+        messages: chat.messages,
+        ...(chat.draft && { draft: chat.draft }),
+        existing: chat.existing.map((s) => ({ testId: s.test.id, reason: s.reason })),
+        research: chat.research,
+        researchedFor: chat.researchedFor,
+      },
+      pending: pending.current,
+    });
+  useEffect(keep, [chat]);
+  useEffect(() => {
+    if (!working) {
+      pending.current = null;
+      keep();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [working]);
+  // Leaving mid-build asks first: the build starts again on coming back, but what was under way is redone
+  useEffect(() => {
+    if (!working) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [working]);
+
   // again: the last message sent once more, in place of it and the failed reply
   // Each message's run, so a stopped one that finishes late changes nothing
   const runs = useRef(0);
@@ -281,6 +332,7 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
     const message = build ? 'Apply changes' : text.trim();
     if (!message || working) return;
     if (!again && !build) setInput('');
+    pending.current = { type: 'send', text: message, build };
     setWorking(true);
     const dropped = again ? { ...chat, messages: chat.messages.slice(0, -2) } : chat;
     // Building again after a failure: the checklist it came from gets its button back
@@ -340,6 +392,7 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
   // The plan agreed in the home chat, written out in full, its simulations built and every question checked
   const runBuild = async () => {
     if (!plan || !planChat || working) return;
+    pending.current = { type: 'plan' };
     setWorking(true);
     setStage('');
     setSteps([]);
@@ -397,7 +450,16 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
   // Once only, even if React mounts the chat twice: a plan is built, a seed sent
   const autoSent = useRef(false);
   useEffect(() => {
-    if (autoSent.current || resume) return;
+    if (autoSent.current) return;
+    // After a refresh: what was running starts again
+    if (restore) {
+      autoSent.current = true;
+      const p = restore.pending;
+      if (p?.type === 'plan' && !restore.chat.draft) runBuild();
+      else if (p?.type === 'send') send(p.build ? 'Apply changes' : p.text, false, p.build);
+      return;
+    }
+    if (resume) return;
     if (plan && planChat) {
       autoSent.current = true;
       runBuild();

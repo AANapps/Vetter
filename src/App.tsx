@@ -58,6 +58,7 @@ import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEdito
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
 import { readJobAd } from './lib/jobAdClassifier';
+import { BuilderOpen, BuilderRestore, clearBuilder, loadBuilder, saveBuilderOpen, saveBuilderState } from './lib/builderSession';
 import { SavedChat, SavedTurn, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrent, slimTurns, today as chatToday } from './lib/chatHistory';
 import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
@@ -258,6 +259,8 @@ type GeneratorOpen = {
   planChat?: ChatState;
   // Opened from the job form: the form (kept as a draft of this job) comes back when the builder closes
   returnToJob?: string;
+  // Reopened after a refresh (src/lib/builderSession.ts)
+  restore?: BuilderRestore;
 };
 
 export default function App() {
@@ -805,7 +808,21 @@ export default function App() {
     if (generator) return showToast("You've got one being built already. Open it from the tab in the corner, and close it before starting another.");
     builtInCreator.current = null;
     setGenerator(g);
+    // Kept on this device, so a refresh mid-build brings the builder back
+    const company = testOwnerFor(g.jobId)?.id;
+    if (company) saveBuilderOpen(company, { ...g, autoSend: undefined } as BuilderOpen);
   };
+  // After a refresh: the builder that was open comes back, and what it was doing starts again
+  const builderRestored = useRef(false);
+  useEffect(() => {
+    if (builderRestored.current || generator || activeRole !== 'recruiter' || !recruiterBusiness || !tests.length) return;
+    builderRestored.current = true;
+    const saved = loadBuilder(recruiterBusiness.id);
+    if (!saved) return;
+    if (saved.open.editTestId && !tests.some((t) => t.id === saved.open.editTestId)) return clearBuilder(recruiterBusiness.id);
+    setGenerator({ ...(saved.open as GeneratorOpen), ...(saved.state && { restore: saved.state }) });
+    if (saved.state?.pending) showToast('Picking up where the AI test builder left off: what was being built starts again.', 6000);
+  }, [activeRole, recruiterBusiness, tests.length, generator]);
   // The home chat as the creator is told it: what the company said and picked, in order, and what Corprax asked
   const homeChatSummary = (turns: AdvisorTurn[]) =>
     turns
@@ -3114,6 +3131,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           tests={tests}
           onOpenTest={(testId) => {
             setGenerator(null);
+            const company = testOwnerFor(generator.jobId)?.id;
+            if (company) clearBuilder(company);
             if (generator.fromHome) reportBuild();
             // Built from the job form: back to the form, the test on it
             if (generator.returnToJob) return setJobFormDraftId(generator.returnToJob);
@@ -3132,6 +3151,11 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           kind={generator.kind}
           plan={generator.plan}
           planChat={generator.planChat}
+          restore={generator.restore}
+          onSession={(state) => {
+            const company = testOwnerFor(generator.jobId)?.id;
+            if (company) saveBuilderState(company, state);
+          }}
           onSaveDraft={async (record) => {
             const ok = await saveTestDraft(record);
             if (ok && !record.editsTestId) builtInCreator.current = { test: record.test, kind: record.kind ?? generator.kind ?? 'simulation', draft: true };
@@ -3153,6 +3177,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           }}
           onClose={() => {
             setGenerator(null);
+            const company = testOwnerFor(generator.jobId)?.id;
+            if (company) clearBuilder(company);
             if (generator.fromHome) reportBuild();
             if (generator.returnToJob) setJobFormDraftId(generator.returnToJob);
             if (!planToBuilder.current) setPlanBuilding(null);
