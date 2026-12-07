@@ -85,13 +85,14 @@ async function passesOf(env: Env, customer: Customer): Promise<{ id: string; end
 }
 
 // The plan the Corprax team set on the company's record, read with the person's own sign-in
-async function recordOf(env: Env, token: string, companyId: string): Promise<{ plan: PlanId; ownerUid: string; name: string }> {
+async function recordOf(env: Env, token: string, companyId: string): Promise<{ plan: PlanId; ownerUid: string; name: string; referredBy?: string }> {
   const project = env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID || '';
   const res = await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/companies/${encodeURIComponent(companyId)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const fields = res.ok ? (((await res.json()) as { fields?: Record<string, { stringValue?: string }> }).fields ?? {}) : {};
-  return { plan: planFromRecord(fields.plan?.stringValue), ownerUid: fields.ownerUid?.stringValue ?? '', name: fields.name?.stringValue ?? companyId };
+  const referredBy = fields.referredBy?.stringValue;
+  return { plan: planFromRecord(fields.plan?.stringValue), ownerUid: fields.ownerUid?.stringValue ?? '', name: fields.name?.stringValue ?? companyId, ...(referredBy && { referredBy }) };
 }
 
 export interface Billing extends PlanStatus {
@@ -136,6 +137,12 @@ export async function billingFor(env: Env, companyId: string, token: string): Pr
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
   const record = await recordOf(env, token, companyId);
   const customer = await billingCustomer(env, companyId, record.name);
+  // The affiliate who brought the company in (server/affiliates.ts): kept on its Stripe customer, where its payments are,
+  // so commissions are worked out from Stripe. Set once; the company record can't change it afterwards
+  if (record.referredBy && !customer.metadata?.affiliate) {
+    customer.metadata = { ...customer.metadata, affiliate: record.referredBy };
+    await stripe(env, 'POST', `/customers/${customer.id}`, { 'metadata[affiliate]': record.referredBy }).catch((err) => console.error('[billing] couldn’t tag the affiliate', err));
+  }
   const [subscription, passes, credit] = await Promise.all([subscriptionOf(env, customer), passesOf(env, customer), balanceFor(env, companyId)]);
   const subPlan = (subscription?.metadata?.plan as PlanId | undefined) ?? 'free';
   // The plan a month is counted on: a subscription or the team's; passes add jobs (and their own AI) on top

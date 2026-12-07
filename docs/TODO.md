@@ -71,6 +71,10 @@ To do, in order:
 - [ ] Enforce plan limits on the server
 - [ ] Set SITE_URL=https://corprax.app on Vercel; Search Console + Bing, submit sitemap
 
+**Affiliates (built 2026-12-07, docs/affiliates.md)**
+- [ ] Deploy rules; check one real referred payment shows on /affiliates and /admin#affiliates
+- [ ] Lawyer review of the affiliate terms
+
 **Pilot**
 - [ ] 3–5 companies hiring a Data Analyst or Customer Support role now; free pilot, then charge
 

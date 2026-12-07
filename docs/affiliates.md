@@ -1,0 +1,24 @@
+# Affiliate programme (2026-12-07)
+
+Modelled on ClickFunnels' programme. Anyone with a Corprax account (a candidate account is fine) joins at **corprax.app/affiliates**.
+
+| | |
+|---|---|
+| Direct commission | 30% of every payment a referred company makes (plan subscriptions, job passes), for as long as it pays |
+| Second tier | 5% of payments by companies referred by affiliates who joined through your link. No deeper tiers |
+| Link | `corprax.app/?ref=CODE` (companies), `corprax.app/affiliates?ref=CODE` (new affiliates) |
+| Cookie | 45 days, latest link wins; once a company is set up its affiliate never changes |
+| Hold | Commission clears 30 days after each payment; refunds come off |
+| Payout | Monthly, manual bank transfer by the Corprax team once £50 has cleared; recorded in /admin#affiliates |
+| Excluded | AI credit top-ups, self-referral (blocked by the rules), Corprax's own plan grants |
+
+## How it works
+- `src/lib/affiliates.ts`: `captureRef()` keeps `?ref=` for 45 days; new companies get `referredBy` (checked: real code, not yourself); joining creates `affiliates/{uid}` + `affiliateCodes/{code}`, with `parent` from the ref.
+- `server/billing.ts` copies the company's `referredBy` to its Stripe billing customer (`metadata.affiliate`).
+- `server/affiliates.ts` (`/api/affiliate`) works out earnings from Stripe charges every time (no webhook, no stored commissions). Payouts made are `affiliatePayouts` docs (admin-only writes).
+- Bank details: `affiliatePrivate/{uid}`, only the affiliate and admins read it.
+
+## Still to do
+- Firestore rules deploy (affiliates, affiliateCodes, affiliatePrivate, affiliatePayouts, companies.referredBy).
+- Lawyer check of the affiliate terms on the page; affiliates outside the UK; collecting tax info if needed.
+- No click counts or marketing assets yet.

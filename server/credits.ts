@@ -39,6 +39,19 @@ export type Caller =
 const projectOf = (env: Env) => env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID || '';
 const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 
+// Anyone signed in (a candidate too): their uid, from a verified sign-in token; null if there isn't one
+export async function signedIn(authorization: string | undefined, env: Env): Promise<{ uid: string; token: string } | null> {
+  const token = authorization?.match(/^Bearer (.+)$/)?.[1];
+  const project = projectOf(env);
+  if (!token || !project) return null;
+  try {
+    const { payload } = await jwtVerify(token, keys, { issuer: `https://securetoken.google.com/${project}`, audience: project });
+    return payload.sub ? { uid: String(payload.sub), token } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function whoIsAsking(authorization: string | undefined, env: Env): Promise<Caller> {
   const token = authorization?.match(/^Bearer (.+)$/)?.[1];
   const project = projectOf(env);

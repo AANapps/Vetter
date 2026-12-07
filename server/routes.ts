@@ -29,6 +29,7 @@ import { fillAction, mapAgent } from './mapAgent.js';
 import { connectors } from './connectors.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
+import { affiliate } from './affiliates.js';
 import { aiLeft, billingFor, buyPass, canTopUp, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
 import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature } from './plans.js';
 
@@ -219,6 +220,7 @@ async function adminBilling(
 export const API_ROUTES: Record<string, Handler> = {
   '/api/credits': logged('credits', credits),
   '/api/billing': logged('billing', billing),
+  '/api/affiliate': logged('affiliate', (body, env, meta) => affiliate(body, env, meta?.authorization)),
   '/api/generate-test': logged('generate-test', billed('generate-test', (body, env) => generateTest(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   '/api/test-chat': logged('test-chat', billed('test-chat', (body, env) => testChat(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   // A new test in stages, each request short enough for the host's time limit: the plan, then every section written in

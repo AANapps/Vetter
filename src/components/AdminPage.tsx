@@ -7,6 +7,7 @@ import {
   FlaskConical,
   Globe,
   GraduationCap,
+  Handshake,
   Library,
   LogOut,
   RefreshCw,
@@ -42,6 +43,7 @@ import { LibraryVisibilityAdmin } from "./LibraryVisibilityAdmin";
 import { AdminTestLab } from "./AdminTestLab";
 import { AdminAppEditor } from "./AdminAppEditor";
 import { CompanyPlansAdmin, PlanTiersAdmin } from "./PlansAdmin";
+import { AffiliatesAdmin } from "./AffiliatesAdmin";
 
 /**
  * /admin: the Corprax team's own page. Signed out, it's a sign-in screen; the panel only shows for an account whose
@@ -494,6 +496,7 @@ const TABS = [
   { id: "plans", label: "Plans and billing", icon: CreditCard },
   { id: "library", label: "Library", icon: Library },
   { id: "signups", label: "Sign-ups", icon: GraduationCap },
+  { id: "affiliates", label: "Affiliates", icon: Handshake },
 ] as const;
 type AdminTab = (typeof TABS)[number]["id"];
 const tabFromHash = (): AdminTab => {
@@ -621,6 +624,9 @@ export const AdminPage: React.FC = () => {
               </div>
               <div hidden={tab !== "signups"}>
                 <CourseSignups />
+              </div>
+              <div hidden={tab !== "affiliates"}>
+                <AffiliatesAdmin />
               </div>
             </div>
           </div>

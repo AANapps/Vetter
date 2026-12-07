@@ -4,6 +4,8 @@ import {AdminPage} from './components/AdminPage.tsx';
 import {AssessmentPage} from './components/AssessmentPage.tsx';
 import './index.css';
 import { setUpHireHost } from './lib/hireHost';
+import { captureRef } from './lib/affiliates';
+import { AffiliatePage } from './components/AffiliatePage.tsx';
 
 // /admin is the Corprax team's own page, separate from the app
 const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
@@ -11,10 +13,16 @@ const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
 // /assess/<link> is a candidate's job simulation from a company's map: standalone, no account, nothing else of the app
 const assessToken = window.location.pathname.match(/^\/assess\/([A-Za-z0-9_-]{24,})\/?$/)?.[1];
 
+// An affiliate's ?ref= link: remembered for 45 days (src/lib/affiliates.ts)
+captureRef();
+
+// /affiliates: the affiliate programme, its own page on either site
+const isAffiliatePath = /^\/affiliates\/?$/.test(window.location.pathname);
+
 // hire.corprax.app is the candidate site, corprax.app the company site; each sends the other's pages across (src/lib/hireHost.ts)
 const leaving = setUpHireHost();
 
-if (!leaving) createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : <App />);
+if (!leaving) createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : isAffiliatePath ? <AffiliatePage /> : <App />);
 
 // The boot screen (index.html) fades once the app has drawn: by then it shows the same loader, or the page itself
 const boot = document.getElementById('boot');

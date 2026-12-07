@@ -26,7 +26,8 @@ export const candidateOrigin = () => hireOrigin() ?? window.location.origin;
 // A company page: the company side's pages, the companies landing and the team's admin page. On the candidate site the
 // Hire landing and its plans count too: candidates never see a company page (user, 2026-12-07)
 const isCompanyAddress = (u: URL) =>
-  /^\/(business|admin)(\/|$)/.test(u.pathname) ||
+  // (and the affiliate programme, which lives on the main site so one sign-in holds the affiliate's account)
+  /^\/(business|admin|affiliates)(\/|$)/.test(u.pathname) ||
   (u.hash.startsWith('#/business') && (onHireHost || !u.hash.startsWith('#/business/hire'))) ||
   (onHireHost && u.hash === '#/pricing');
 

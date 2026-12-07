@@ -1,5 +1,6 @@
 import { imageFromFile } from '../lib/imageUpload';
 import React, { useEffect, useRef, useState } from 'react';
+import { mainOrigin } from '../lib/hireHost';
 import { AiMark, BrandSparkle, BrandWordmark } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
@@ -329,6 +330,11 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <span>Switch to {v.label}</span>
                   </button>
                 ))}
+                {accounts && (
+                  <a role="menuitem" href={`${mainOrigin()}/affiliates`} className="block text-center py-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                    Earn 30% as an affiliate
+                  </a>
+                )}
                 {accounts && (
                   <button
                     role="menuitem"

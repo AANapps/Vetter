@@ -395,6 +395,39 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.userId == uid() && changed().hasOnly(['read']);
     }
 
+    // The affiliate programme (server/affiliates.ts, docs/affiliates.md). Anyone signed in can join once: their code is
+    // claimed in affiliateCodes in the same batch, and the affiliate whose link they came through becomes their parent.
+    // Neither changes afterwards except by the Corprax team
+    match /affiliates/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && uid() == userId && verified()
+        && request.resource.data.keys().hasOnly(['code', 'name', 'parent', 'createdAt'])
+        && request.resource.data.code is string && request.resource.data.code.matches('[a-z0-9-]{3,40}')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && getAfter(/databases/$(database)/documents/affiliateCodes/$(request.resource.data.code)).data.uid == uid()
+        && (!('parent' in request.resource.data) || (request.resource.data.parent is string
+          && request.resource.data.parent != request.resource.data.code
+          && exists(/databases/$(database)/documents/affiliateCodes/$(request.resource.data.parent))));
+      allow update, delete: if isAdmin();
+    }
+    match /affiliateCodes/{code} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == uid()
+        && getAfter(/databases/$(database)/documents/affiliates/$(uid())).data.code == code;
+      allow delete: if isAdmin();
+    }
+    // How an affiliate wants to be paid: only they and the Corprax team see it
+    match /affiliatePrivate/{userId} {
+      allow read: if signedIn() && (uid() == userId || isAdmin());
+      allow write: if signedIn() && uid() == userId && request.resource.data.keys().hasOnly(['payout', 'updatedAt'])
+        && request.resource.data.payout is string && request.resource.data.payout.size() <= 1000;
+    }
+    // Payouts the Corprax team has made
+    match /affiliatePayouts/{payoutId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == uid());
+      allow create, delete: if isAdmin();
+    }
+
     match /companies/{companyId} {
       // Approved companies are public (the Companies page); signed-in people can see the rest, so a sign-up can be
       // told it's joining an existing one
@@ -408,7 +441,11 @@ service cloud.firestore {
           && request.resource.data.domain == companyId && request.resource.data.status == 'active')
         // Without a work email, a company waits for review
         || (companyId == 'review-' + uid() && request.resource.data.status == 'pending-review')
-      ));
+      ))
+        // The affiliate whose link it came through (server/affiliates.ts): a real one, and never the sign-up themselves
+        && (!('referredBy' in request.resource.data) || (request.resource.data.referredBy is string
+          && exists(/databases/$(database)/documents/affiliateCodes/$(request.resource.data.referredBy))
+          && get(/databases/$(database)/documents/affiliateCodes/$(request.resource.data.referredBy)).data.uid != uid()));
 
       allow update: if isAdmin()
         || (signedIn() && resource.data.ownerUid == uid()
