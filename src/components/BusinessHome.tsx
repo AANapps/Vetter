@@ -42,6 +42,8 @@ interface BusinessHomeProps {
   onBuild: React.Dispatch<React.SetStateAction<HomeBuild | null>>;
   // Build: the AI test builder opens on the agreed plan (with the chat's state and the job it's for) and builds it
   onBuildPlan: (plan: TestPlan, chat: ChatState, kind: TestKind, jobId?: string) => void;
+  // Whether a plan's builder is open now, or its build is kept as a draft (so its button opens rather than builds)
+  planState?: (plan: TestPlan) => 'open' | 'draft' | undefined;
   // Opens a saved test in the AI test builder to change by asking
   onEditWithAI: (testId: string) => void;
   // Sends a saved test to candidates: through the job it's on, or a new job made for it
@@ -139,6 +141,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
   build,
   onBuild,
   onBuildPlan,
+  planState,
   onEditWithAI,
   onSendTest,
   onAddToJob,
@@ -235,9 +238,12 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
     onTurns((prev) => prev.map((t) => (t.plan === old ? { ...t, plan: next } : t)));
     onBuild((b) => (b && b.plan === old ? { ...b, plan: next } : b));
   };
-  const buildIt = () => {
-    if (!build?.planning || !build.plan || build.working) return;
-    onBuildPlan(build.plan, build.chat, build.kind, jobFor.current);
+  // Any plan in the chat can be opened in the builder, any time (after a refresh too): the one being planned with its
+  // chat, an earlier one on its own
+  const buildIt = (plan?: TestPlan) => {
+    if (working) return;
+    if (build?.planning && build.plan && (!plan || plan === build.plan)) return onBuildPlan(build.plan, build.chat, build.kind, jobFor.current);
+    if (plan) onBuildPlan(plan, { messages: [], existing: [] }, build?.kind ?? 'simulation', jobFor.current);
   };
   const stop = () => {
     stopAiRun();
@@ -399,7 +405,9 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   onPreview={setPreviewId}
                   onTopUp={() => setTopUpOpen(true)}
                   canBuild={!!turn.plan && !!build?.planning && build.plan === turn.plan && !working}
-                  onBuild={buildIt}
+                  onBuild={() => buildIt(turn.plan)}
+                  planState={turn.plan && planState?.(turn.plan)}
+                  busy={working}
                   onChangePlan={(next) => turn.plan && changePlan(turn.plan, next)}
                   onOpenLibrary={() => onGoTo('business-tests')}
                   onOpenTraining={onOpenTraining}
@@ -483,7 +491,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                 Planning <b className="text-slate-900">{build.plan.title || 'your test'}</b>: ask for any change, then build it in the AI test builder.
               </span>
               <span className="shrink-0 flex items-center gap-3">
-                <button type="button" onClick={buildIt} className="font-semibold text-indigo-700 hover:text-indigo-900">
+                <button type="button" onClick={() => buildIt()} className="font-semibold text-indigo-700 hover:text-indigo-900">
                   Build
                 </button>
                 <button type="button" onClick={() => onBuild(null)} className="font-semibold text-slate-500 hover:text-slate-900">
@@ -576,6 +584,8 @@ const AdvisorReply: React.FC<{
   onTopUp: () => void;
   // This reply's plan is the one up for Build
   canBuild: boolean;
+  planState?: 'open' | 'draft';
+  busy?: boolean;
   onBuild: () => void;
   onChangePlan: (plan: TestPlan) => void;
   onOpenLibrary: () => void;
@@ -589,7 +599,7 @@ const AdvisorReply: React.FC<{
   onSendTest: (testId: string) => void;
   onCopyLink?: (testId: string) => void;
   onOpenTraining?: (id: string) => void;
-}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, onQuickReply }) => (
+}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, onQuickReply }) => (
   <div className="flex gap-3">
     <AiMark className="w-7 h-7 mt-0.5" />
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
@@ -630,7 +640,7 @@ const AdvisorReply: React.FC<{
         </div>
       )}
 
-      {turn.plan && <PlanCard plan={turn.plan} canBuild={canBuild} onBuild={onBuild} onChange={onChangePlan} />}
+      {turn.plan && <PlanCard plan={turn.plan} canBuild={canBuild} state={planState} busy={busy} onBuild={onBuild} onChange={onChangePlan} />}
 
       {/* Training they want built: one card to create it */}
       {turn.brief && turn.intent === 'training' && (
@@ -879,7 +889,7 @@ const AdvisorReply: React.FC<{
 // case and task in the order the candidate meets them, each just its number and title. Opening one shows its type,
 // time, the software it's done in (picked by Corprax: an app from its library when one fits, or built new) and the prompt
 // it's written from, which the company can change while the plan can still be built. Messages change it too
-const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; onBuild: () => void; onChange: (plan: TestPlan) => void }> = ({ plan, canBuild, onBuild, onChange }) => {
+const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | 'draft'; busy?: boolean; onBuild: () => void; onChange: (plan: TestPlan) => void }> = ({ plan, canBuild, state, busy, onBuild, onChange }) => {
   const label = (type: string) => QUESTION_STYLES.find((s) => s.type === type)?.label ?? type;
   const minutes = plan.items.reduce((n, item) => n + (Number(item.minutes) || 0), 0);
   const skills = (plan.blueprint ?? []).map((line) => line.split('|')[0].trim()).filter(Boolean);
@@ -960,16 +970,16 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; onBuild: () => voi
         })}
       </ol>
       {day && <AiLayerSwitch on={plan.aiLayer !== false} editable={canBuild} onChange={(aiLayer) => onChange({ ...plan, aiLayer })} />}
-      {canBuild && (
-        <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-          <button onClick={onBuild} className="px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg inline-flex items-center gap-1.5">
-            <Wand2 className="w-4 h-4" />
-            Build in AI test builder
-            <ArrowRight className="w-4 h-4" />
-          </button>
-          <span className="text-xs text-slate-500">Open a question to change its prompt, or ask below.</span>
-        </div>
-      )}
+      {/* Always there, so the builder can be opened again (after a refresh too): open, its draft, or a build */}
+      <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+        <button onClick={onBuild} disabled={busy} className="px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 rounded-lg inline-flex items-center gap-1.5">
+          <Wand2 className="w-4 h-4" />
+          {state === 'open' ? 'Open AI test builder' : state === 'draft' ? 'Open draft in AI test builder' : 'Build in AI test builder'}
+          <ArrowRight className="w-4 h-4" />
+        </button>
+        {canBuild && !state && <span className="text-xs text-slate-500">Open a question to change its prompt, or ask below.</span>}
+        {state === 'draft' && <span className="text-xs text-slate-500">Saved automatically, so nothing is lost.</span>}
+      </div>
     </div>
   );
 };

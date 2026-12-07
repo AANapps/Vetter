@@ -58,7 +58,7 @@ import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEdito
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
 import { readJobAd } from './lib/jobAdClassifier';
-import { BuilderOpen, BuilderRestore, clearBuilder, loadBuilder, saveBuilderOpen, saveBuilderState } from './lib/builderSession';
+import { BuilderOpen, BuilderRestore, clearBuilder, loadBuilder, planDraftId, saveBuilderOpen, saveBuilderState } from './lib/builderSession';
 import { SavedChat, SavedTurn, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrent, slimTurns, today as chatToday } from './lib/chatHistory';
 import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
@@ -261,6 +261,8 @@ type GeneratorOpen = {
   returnToJob?: string;
   // Reopened after a refresh (src/lib/builderSession.ts)
   restore?: BuilderRestore;
+  // The draft it autosaves into (a home chat plan's own, see planDraftId)
+  draftId?: string;
 };
 
 export default function App() {
@@ -815,6 +817,8 @@ export default function App() {
   };
   // After a refresh: the builder that was open comes back, and what it was doing starts again
   const builderRestored = useRef(false);
+  // The draft the open builder last autosaved into, removed once the test itself is saved
+  const autoDraft = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (builderRestored.current || generator || !builderSlot || !tests.length) return;
     builderRestored.current = true;
@@ -2595,9 +2599,18 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               build={homeBuild}
               onBuild={setHomeBuild}
               // Build opens the AI test builder on the plan agreed in the chat; the finished test is reported back here
-              onBuildPlan={(plan, chat, kind, jobId) =>
-                openGenerator({ plan, planChat: chat, kind, ...(jobId && { jobId }), fromHome: true, background: homeChatSummary(advisorTurns) })
-              }
+              onBuildPlan={(plan, chat, kind, jobId) => {
+                // The plan's builder already open: it's in the corner. Built before: its autosaved draft opens
+                const id = planDraftId(plan);
+                if (generator) return showToast(generator.draftId === id || generator.resume?.id === id ? "It's open: find the AI test builder in the corner." : "You've got one being built already. Open it from the tab in the corner, and close it before starting another.");
+                const kept = testDrafts.find((d) => d.id === id);
+                if (kept) return openGenerator({ jobId: kept.jobId ?? jobId, resume: kept, fromHome: true });
+                openGenerator({ plan, planChat: chat, kind, ...(jobId && { jobId }), fromHome: true, background: homeChatSummary(advisorTurns), draftId: id });
+              }}
+              planState={(plan) => {
+                const id = planDraftId(plan);
+                return generator && (generator.draftId === id || generator.resume?.id === id) ? 'open' : testDrafts.some((d) => d.id === id) ? 'draft' : undefined;
+              }}
               onEditWithAI={(testId) => enhanceTest(testId)}
               onCreateTraining={(brief) => (aiAllowed ? setTrainingBuild({ brief }) : setPlansOpen(true))}
               onSendTest={sendTest}
@@ -3143,6 +3156,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           onUpdateTest={(test) => {
             handleUpdateTest(test);
             deleteTestDraft(generator.resume?.id);
+            deleteTestDraft(autoDraft.current);
             showToast(`Changes to "${test.title}" saved.`);
           }}
           seed={generator.seed}
@@ -3152,6 +3166,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           plan={generator.plan}
           planChat={generator.planChat}
           restore={generator.restore}
+          draftId={generator.draftId}
+          onAutoSave={(record) => {
+            autoDraft.current = record.id;
+            void saveTestDraft(record);
+            // Closed without saving, the home chat says it's kept as a draft
+            if (!record.editsTestId && !builtInCreator.current?.testId) builtInCreator.current = { test: record.test, kind: record.kind ?? generator.kind ?? 'simulation', draft: true };
+          }}
           onSession={(state) => {
             if (builderSlot) saveBuilderState(builderSlot, state);
           }}
@@ -3164,6 +3185,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             const id = saveNewTest(test);
             builtInCreator.current = { test, kind, testId: id };
             deleteTestDraft(generator.resume?.id);
+            deleteTestDraft(autoDraft.current);
             if (!generator.jobId) showToast(test.purpose === 'training' ? `"${test.title}" saved to your training.` : test.purpose === 'hiring' ? `"${test.title}" saved as a job simulation. Add it to a job, or copy its link to send it on its own.` : `"${test.title}" saved to your tests.`);
             markPlanBuilt(id);
             return id;

@@ -57,6 +57,10 @@ interface TestGeneratorProps {
   restore?: BuilderRestore;
   // Keeps the builder's state as it changes, so a refresh can bring it back
   onSession?: (state: BuilderRestore) => void;
+  // The draft's id (a plan from the home chat always builds into the same one), and its autosave: the draft is kept
+  // as it changes, as if Save draft were pressed, so nothing is lost on a refresh or close
+  draftId?: string;
+  onAutoSave?: (record: TestDraft) => void;
   onClose: () => void;
 }
 
@@ -75,7 +79,7 @@ const PICKABLE: QuestionType[] = ['choice', 'multi', 'text', 'written', 'order',
 const PICKABLE_STYLES = PICKABLE.map((type) => QUESTION_STYLES.find((s) => s.type === type)!).filter(Boolean);
 
 // Build a test by talking to Corprax: describe the job, get a draft, then ask for changes until it's right
-export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tests, onOpenTest, onSaveTest, onAddToJob, onSendTest, editing, onUpdateTest, onEditDraft, onSaveDraft, resume, seed, autoSend, background: backgroundGiven, kind: kindAsked, plan, planChat, restore, onSession, onClose }) => {
+export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tests, onOpenTest, onSaveTest, onAddToJob, onSendTest, editing, onUpdateTest, onEditDraft, onSaveDraft, resume, seed, autoSend, background: backgroundGiven, kind: kindAsked, plan, planChat, restore, onSession, draftId: draftIdGiven, onAutoSave, onClose }) => {
   const background = backgroundGiven ?? resume?.background;
   // The saved test being changed, opened from its job or from a draft of changes to it
   const [original] = useState(() => editing ?? (resume?.editsTestId ? tests.find((t) => t.id === resume.editsTestId) : undefined));
@@ -142,7 +146,7 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
   );
   // What's been saved, to tell whether closing loses anything
   const [savedChat] = useState(() => chat);
-  const [draftId] = useState(() => resume?.id ?? `draft-${Date.now()}`);
+  const [draftId] = useState(() => resume?.id ?? draftIdGiven ?? `draft-${Date.now()}`);
   const [input, setInput] = useState(seed ?? '');
   const [working, setWorking] = useState(false);
   // What Corprax is doing right now, as it reports it
@@ -271,9 +275,21 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
     if (saved) onClose();
   };
 
+  // Autosave: a draft that's changed is kept a moment after the work stops
+  const autoSaved = useRef(savedChat.draft);
+  useEffect(() => {
+    if (!onAutoSave || working || !chat.draft || chat.draft === autoSaved.current) return;
+    const t = setTimeout(() => {
+      autoSaved.current = chat.draft;
+      if (draft) onAutoSave(record(draft));
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat, working]);
+
   const close = () => {
     if (working) return;
-    if (draft && chat !== savedChat && !window.confirm(original ? 'Close without saving your changes? Use Save draft to keep them and come back to them.' : 'Close without saving? Use Save draft to keep this test and come back to it.')) return;
+    if (!onAutoSave && draft && chat !== savedChat && !window.confirm(original ? 'Close without saving your changes? Use Save draft to keep them and come back to them.' : 'Close without saving? Use Save draft to keep this test and come back to it.')) return;
     onClose();
   };
 

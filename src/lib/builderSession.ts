@@ -87,3 +87,12 @@ export function clearBuilder(companyId: string) {
     /* nothing to clear */
   }
 }
+
+// The draft a plan from the home chat is built into: the same plan always autosaves to the same draft, so the chat's
+// button can open it again
+export function planDraftId(plan: { title?: string; items?: { ref?: string; title?: string; brief?: string }[] }): string {
+  const text = `${plan.title ?? ''}|${(plan.items ?? []).map((i) => `${i.ref}:${i.title}:${i.brief}`).join('|')}`;
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return `draft-plan-${(h >>> 0).toString(36)}`;
+}
