@@ -255,12 +255,26 @@ const AutoJoin: React.FC<{ name: string }> = ({ name }) => {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!user || !account) return;
+    // Each step says what failed, so a refusal can be told apart from a connection problem
+    const step = async (what: string, f: () => Promise<unknown>) => {
+      try {
+        await f();
+      } catch (err) {
+        const code = (err as { code?: string })?.code ?? '';
+        console.error(`Affiliate setup: ${what} failed`, err);
+        throw new Error(
+          code === 'permission-denied'
+            ? `Couldn’t ${what}: the database refused it (account: ${account.role}/${account.status}, email verified: ${user.emailVerified ? 'yes' : 'no'}). Send this to the Corprax team.`
+            : `Couldn’t ${what} (${code || (err instanceof Error ? err.message : 'connection')}). Refresh the page to try again.`
+        );
+      }
+    };
     (async () => {
       // The business account's company, made as any company sign-up's is (src/lib/accounts.ts)
-      if (account.role === 'recruiter' && account.status === 'setup') await finishCompanySetup(account as Account);
-      await joinAffiliates(user, name);
+      if (account.role === 'recruiter' && account.status === 'setup') await step('set up your company', () => finishCompanySetup(account as Account));
+      await step('join the affiliate programme', () => user.getIdToken(true).then(() => joinAffiliates(user, name)));
       localStorage.removeItem(SIGNUP_KEY);
-    })().catch((err) => setError(err instanceof Error && !/permission/i.test(err.message) ? err.message : 'Couldn’t set up your affiliate account. Refresh the page to try again.'));
+    })().catch((err) => setError(err.message));
   }, [user?.uid]);
   return error ? <p className="text-sm text-rose-700 text-center">{error}</p> : <Pulse label="Setting up your account" />;
 };
