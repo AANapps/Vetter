@@ -57,6 +57,7 @@ import { Account, accountError, setHiddenTests, signOut, updateAccountName, upda
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
+import { SavedChat, SavedTurn, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrent, slimTurns, today as chatToday } from './lib/chatHistory';
 import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
 import { LeadChange } from './components/LeadsView';
@@ -697,35 +698,54 @@ export default function App() {
       (activeRole === 'candidate' && j.status !== 'draft' && (j.id === jobPageId || j.invitations.some((i) => i.candidateId === candidate.id) || candidate.appliedJobIds.includes(j.id)))
   );
 
-  // The home chat is kept on this device per company, so a reload doesn't lose what was said and picked. Library tests in
-  // it are stored by id and looked up again
-  const homeChatKey = activeRole === 'recruiter' && recruiterBusiness ? `vetter.homeChat.${recruiterBusiness.id}` : null;
+  // The home chat is kept on this device per company, so a reload doesn't lose what was said and picked. Each day opens
+  // on a new chat; earlier ones are in the chat history (src/lib/chatHistory.ts). Library tests in it are stored by id
+  // and looked up again
+  const homeChatCompany = activeRole === 'recruiter' && recruiterBusiness ? recruiterBusiness.id : null;
   const homeChatLoaded = useRef<string | null>(null);
+  const homeChat = useRef<{ id: string; day: string }>({ id: '', day: '' });
+  const [chatHistory, setChatHistory] = useState<SavedChat[]>([]);
+  const turnsFrom = (saved: SavedTurn[]): AdvisorTurn[] =>
+    saved.map(({ existingIds, ...t }) => ({
+      ...t,
+      ...(existingIds && { existing: existingIds.flatMap(({ testId, reason }) => tests.filter((x) => x.id === testId).map((test) => ({ test, reason }))) }),
+    }));
   useEffect(() => {
-    if (!homeChatKey || homeChatLoaded.current === homeChatKey || !tests.length) return;
-    homeChatLoaded.current = homeChatKey;
-    try {
-      const saved = JSON.parse(localStorage.getItem(homeChatKey) ?? 'null') as (AdvisorTurn & { existingIds?: { testId: string; reason: string }[] })[] | null;
-      if (!saved?.length) return;
-      setAdvisorTurns(
-        saved.map(({ existingIds, ...t }) => ({
-          ...t,
-          ...(existingIds && { existing: existingIds.flatMap(({ testId, reason }) => tests.filter((x) => x.id === testId).map((test) => ({ test, reason }))) }),
-        }))
-      );
-    } catch {
-      // Storage refused or the saved chat is unreadable: start a new one
-    }
-  }, [homeChatKey, tests.length]);
+    if (!homeChatCompany || homeChatLoaded.current === homeChatCompany || !tests.length) return;
+    homeChatLoaded.current = homeChatCompany;
+    const current = loadCurrent(homeChatCompany);
+    homeChat.current = { id: current.id, day: current.day };
+    setAdvisorTurns(turnsFrom(current.turns));
+    setChatHistory(loadHistory(homeChatCompany));
+  }, [homeChatCompany, tests.length]);
   useEffect(() => {
-    if (!homeChatKey || homeChatLoaded.current !== homeChatKey) return;
-    try {
-      const slim = advisorTurns.slice(-40).map(({ existing, ...t }) => ({ ...t, ...(existing?.length && { existingIds: existing.map((e) => ({ testId: e.test.id, reason: e.reason })) }) }));
-      localStorage.setItem(homeChatKey, JSON.stringify(slim));
-    } catch {
-      // Private windows can refuse storage; the chat then lasts for this visit
-    }
-  }, [advisorTurns, homeChatKey]);
+    if (!homeChatCompany || homeChatLoaded.current !== homeChatCompany) return;
+    saveCurrent(homeChatCompany, homeChat.current.id, advisorTurns);
+  }, [advisorTurns, homeChatCompany]);
+  // The chat on screen moves into the history, and another (or a new one) takes its place
+  const switchHomeChat = (to?: SavedChat) => {
+    if (!homeChatCompany) return setAdvisorTurns(to ? turnsFrom(to.turns) : []);
+    archive(homeChatCompany, { id: homeChat.current.id, title: '', day: homeChat.current.day || chatToday(), updated: Date.now(), turns: slimTurns(advisorTurns) });
+    if (to) removeFromHistory(homeChatCompany, to.id);
+    homeChat.current = { id: to?.id ?? newChatId(), day: chatToday() };
+    setAdvisorTurns(to ? turnsFrom(to.turns) : []);
+    setHomeBuild(null);
+    setChatHistory(loadHistory(homeChatCompany));
+  };
+  const newHomeChat = () => (advisorTurns.length ? switchHomeChat() : setAdvisorTurns([]));
+  const deleteHomeChat = (id: string) => {
+    if (!homeChatCompany) return;
+    removeFromHistory(homeChatCompany, id);
+    setChatHistory(loadHistory(homeChatCompany));
+  };
+  // Left open past midnight: the next day starts on a new chat when the page is looked at again
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === 'visible' && homeChat.current.day && homeChat.current.day !== chatToday() && advisorTurns.length) switchHomeChat();
+    };
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  });
   // Tests written by AI: the Corprax team always has them; companies spend their plan's AI allowance
   // Every company can build with AI: the server spends the plan's AI allowance (a £2 trial on Free), then bought credit,
   // and asks for a plan or a top-up when it's gone (server/billing.ts)
@@ -2064,7 +2084,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         }}
         activeRole={activeRole}
         pending={navPending}
-        onNewChat={() => setAdvisorTurns([])}
+        onNewChat={newHomeChat}
         workspaces={workspacesOn}
         work={
           activeRole === 'candidate' && !isVisitor
@@ -2528,6 +2548,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               }
               turns={advisorTurns}
               onTurns={setAdvisorTurns}
+              onNewChat={newHomeChat}
+              chatHistory={chatHistory}
+              onOpenChat={(chat) => switchHomeChat(chat)}
+              onDeleteChat={deleteHomeChat}
               build={homeBuild}
               onBuild={setHomeBuild}
               // Build opens the AI test builder on the plan agreed in the chat; the finished test is reported back here
