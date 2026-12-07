@@ -964,7 +964,7 @@ export default function App() {
           const claims = code === 'permission-denied' && user ? (await user.getIdTokenResult().catch(() => null))?.claims : null;
           showToast(
             code === 'permission-denied'
-              ? `Couldn't save your profile: the database refused it (account: ${account?.role ?? 'none'}, email verified: ${claims?.email_verified === true ? 'yes' : 'no'}, signed in as ${user?.uid === candidate.id ? 'this profile' : 'someone else'}). Send this to the Corprax team.`
+              ? `Couldn't save your profile: the database refused it (account: ${account?.role ?? 'none'}, profile role: ${candidate.role}, email verified: ${claims?.email_verified === true ? 'yes' : 'no'}, signed in as ${user?.uid === candidate.id ? 'this profile' : 'someone else'}). Send this to the Corprax team.`
               : /maximum size|exceeds|too large/i.test(msg) || code === 'invalid-argument'
               ? "Couldn't save your profile: it's too large. Try a smaller photo."
               : `Couldn't save your profile (${code || 'connection'}). Check your connection and try again.`,

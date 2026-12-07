@@ -19,4 +19,6 @@ export async function loadProfile(uid: string): Promise<User | null> {
   return { ...profile, appliedJobIds: profile.appliedJobIds ?? [], id: uid, avatarUrl: initialsAvatar(profile.name) };
 }
 
-export const saveProfile = (profile: User) => setDoc(profileRef(profile.id), { ...publicProfile(profile), updatedAt: serverTimestamp() });
+// Always a candidate profile under its own id: the rules allow nothing else (firestore.rules, profiles), and a Corprax
+// team account's candidate view must never save another role
+export const saveProfile = (profile: User) => setDoc(profileRef(profile.id), { ...publicProfile(profile), id: profile.id, role: 'candidate', updatedAt: serverTimestamp() });
