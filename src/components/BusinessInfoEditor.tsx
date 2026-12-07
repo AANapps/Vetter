@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, X } from 'lucide-react';
+import { Building2, Upload, X } from 'lucide-react';
+import { imageFromFile, isRealImage } from '../lib/imageUpload';
 import { Business } from '../types';
 import { Pic } from './Pic';
 
@@ -21,6 +22,8 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
     websiteUrl: business.websiteUrl,
     description: business.description,
   });
+  const [uploading, setUploading] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
   const set = (k: keyof BusinessInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setInfo((p) => ({ ...p, [k]: e.target.value }));
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
         onSubmit={(e) => {
           e.preventDefault();
           if (!info.name.trim()) return;
-          onSave({ ...info, name: info.name.trim(), websiteUrl: info.websiteUrl.trim(), logo: info.logo.trim() });
+          onSave({ ...info, name: info.name.trim(), websiteUrl: info.websiteUrl.trim(), logo: isRealImage(info.logo.trim()) ? info.logo.trim() : '' });
         }}
         className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto"
       >
@@ -48,7 +51,7 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
         </button>
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center">
-            {info.logo ? <Pic src={info.logo} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" /> : <Building2 className="w-5 h-5 text-slate-400" />}
+            {info.logo ? <Pic src={info.logo} alt="" referrerPolicy="no-referrer" className={`w-full h-full ${isRealImage(info.logo) ? 'object-contain bg-white' : 'object-cover'}`} /> : <Building2 className="w-5 h-5 text-slate-400" />}
           </div>
           <div>
             <h2 className="text-lg font-bold text-slate-900">Company info</h2>
@@ -64,10 +67,40 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
             <span className="text-xs font-semibold text-slate-700">Website</span>
             <input value={info.websiteUrl} onChange={set('websiteUrl')} placeholder="https://" className={inputClass} />
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">Logo (image link)</span>
-            <input value={info.logo} onChange={set('logo')} placeholder="https://…/logo.png" className={inputClass} />
-          </label>
+          {/* Upload a logo (shrunk and kept with the company), or paste a link to one. It also becomes the desktop
+              wallpaper in this company's job simulations */}
+          <div className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-700">Logo</span>
+            <div className="flex gap-1.5">
+              <label className="shrink-0 h-[38px] px-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                {uploading ? 'Adding…' : 'Upload'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setUploading(true);
+                    setLogoError(null);
+                    try {
+                      const logo = await imageFromFile(file, { size: 512, square: false });
+                      setInfo((prev) => ({ ...prev, logo }));
+                    } catch (err) {
+                      setLogoError(err instanceof Error ? err.message : 'That image couldn’t be added.');
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                />
+              </label>
+              <input value={info.logo.startsWith('data:') ? '' : info.logo} onChange={set('logo')} placeholder={info.logo.startsWith('data:') && isRealImage(info.logo) ? 'Uploaded ✓ (or paste a link)' : 'or paste an image link'} className={inputClass} />
+            </div>
+            {logoError && <span className="block text-[11px] text-rose-700">{logoError}</span>}
+            <span className="block text-[11px] text-slate-500">Also the desktop wallpaper in your job simulations.</span>
+          </div>
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-700">Industry</span>
             <input value={info.industry} onChange={set('industry')} placeholder="e.g. Fintech" className={inputClass} />

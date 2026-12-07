@@ -103,7 +103,7 @@ export interface DeskSlot {
   render: (ctx: DeskCtx) => React.ReactNode;
 }
 
-export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean }> = ({
+export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: string }> = ({
   question: q,
   answer,
   onChange,
@@ -112,6 +112,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   slot,
   readOnly,
   frameless,
+  wallpaper,
 }) => {
   // The basic apps are always there; the AI assistant only where the desktop has it
   const cfg = useMemo(() => ({ ...q.desktop!, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), hasDirectory(q.desktop!)) }), [q.desktop]);
@@ -449,6 +450,16 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
           }
         }}
       >
+        {/* The hiring company's logo as the wallpaper, as on a work laptop (user, 2026-12-07) */}
+        {wallpaper && (
+          <div className="absolute inset-0 grid place-items-center pointer-events-none" aria-hidden="true">
+            <div className="flex flex-col items-center gap-3 opacity-90">
+              <div className="rounded-3xl bg-white/90 shadow-2xl ring-1 ring-white/40 p-6 sm:p-8">
+                <img src={wallpaper} alt="" referrerPolicy="no-referrer" className="block w-[min(32vw,320px)] h-[min(22vh,180px)] object-contain" />
+              </div>
+            </div>
+          </div>
+        )}
         {briefing && <Briefing cfg={cfg} phases={phases} left={phaseLeft} onStart={() => advance(0)} />}
         {/* Shortcuts down the left, as on any desktop: click to select, double-click (or Enter) to open */}
         <div className="absolute inset-y-0 left-0 p-2 flex flex-col flex-wrap content-start gap-1" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>

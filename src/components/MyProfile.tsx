@@ -18,7 +18,9 @@ import {
   Plus,
   Sparkles,
   Target,
+  Camera,
 } from 'lucide-react';
+import { imageFromFile } from '../lib/imageUpload';
 import { AssessmentTest, Business, CandidateJobMatch, JobPosting, JobProfile, TestRole, User } from '../types';
 import { Pic } from './Pic';
 import { CertificationList, EducationList, ExperienceList, ProfileLinks } from './ExperienceList';
@@ -65,6 +67,8 @@ interface MyProfileProps {
   onToggleHidden: (testId: string) => void;
   // Saves a new name on their account; unset for visitors
   onRename?: (name: string) => void;
+  // Upload a profile photo, or take it off (null)
+  onPhoto?: (photo: string | null) => void;
   // Shows their profile as other people see it
   onPreview?: () => void;
 }
@@ -150,6 +154,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
   const skills = [...shown.verifiedSkills].sort((a, b) => b.score - a.score);
   const [allSkills, setAllSkills] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
@@ -164,9 +169,49 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                 <div className="absolute inset-[6px] rounded-full overflow-hidden bg-slate-100">
                   <Pic src={candidate.avatarUrl} alt={candidate.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                 </div>
+                {/* Change the photo: upload one (cropped square and shrunk), or take it off */}
+                {p.onPhoto && (
+                  <>
+                    <label
+                      title={candidate.photo ? 'Change your photo' : 'Add a photo'}
+                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-slate-300 shadow-sm grid place-items-center text-slate-600 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span className="sr-only">{candidate.photo ? 'Change your photo' : 'Add a photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="sr-only"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          try {
+                            p.onPhoto?.(await imageFromFile(file, { size: 256, square: true }));
+                          } catch (err) {
+                            setPhotoError(err instanceof Error ? err.message : 'That photo couldn’t be added.');
+                          }
+                        }}
+                      />
+                    </label>
+                    {candidate.photo && (
+                      <button onClick={() => p.onPhoto?.(null)} className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] text-slate-500 hover:text-rose-700">
+                        Remove photo
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
 
               <div className="min-w-0 flex-1 space-y-1">
+                {photoError && (
+                  <p className="text-[11px] text-rose-700" role="alert">
+                    {photoError}{' '}
+                    <button onClick={() => setPhotoError(null)} className="underline">
+                      OK
+                    </button>
+                  </p>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   {naming !== null && p.onRename ? (
                     <form

@@ -1,4 +1,5 @@
 import { CANDIDATE_SCORES } from './lib/features';
+import { isRealImage } from './lib/imageUpload';
 import { hasFeature } from '../server/plans';
 import { TrainingCatalogue } from './components/TrainingCatalogue';
 import type { IntegrityReport } from './lib/integrity';
@@ -877,7 +878,8 @@ export default function App() {
         if (cancelled) return;
         // Progress made in this browser before it was saved to their account is kept
         const local = candidateRef.current.id === candidateAccountUid ? candidateRef.current : null;
-        setCandidate({ ...(saved ?? local ?? profileFor(account)), name: account.name, email: account.email, avatarUrl: initialsAvatar(account.name) });
+        const mine = saved ?? local ?? profileFor(account);
+        setCandidate({ ...mine, name: account.name, email: account.email, avatarUrl: mine.photo || initialsAvatar(account.name) });
         setProfileSync({ uid: candidateAccountUid, canSave: true });
       })
       .catch((err) => {
@@ -895,7 +897,7 @@ export default function App() {
   // Their name follows the account
   useEffect(() => {
     if (!account || candidate.id !== account.uid || candidate.name === account.name) return;
-    setCandidate((prev) => ({ ...prev, name: account.name, avatarUrl: initialsAvatar(account.name) }));
+    setCandidate((prev) => ({ ...prev, name: account.name, avatarUrl: prev.photo || initialsAvatar(account.name) }));
   }, [account?.name]);
 
   // The job they said they're after at sign-up goes on their profile once it's loaded (saving follows), and a job they
@@ -1303,11 +1305,17 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     />
   );
 
+  // Your own photo, uploaded from your profile (or taken off): saved with your profile like the rest of it
+  const setMyPhoto = (photo: string | null) =>
+    setCandidate((prev) => {
+      const { photo: _old, ...rest } = prev;
+      return photo ? { ...rest, photo, avatarUrl: photo } : { ...rest, avatarUrl: initialsAvatar(prev.name) };
+    });
   // Your own name, from the candidate view: saved on your account, so it follows you everywhere
   const renameMe = (name: string) => {
     const next = name.trim();
     if (!next) return;
-    setCandidate((prev) => ({ ...prev, name: next, avatarUrl: initialsAvatar(next) }));
+    setCandidate((prev) => ({ ...prev, name: next, avatarUrl: prev.photo || initialsAvatar(next) }));
     if (firebaseEnabled && account) {
       updateAccountName(account.uid, next)
         .then(() => showToast('Name saved.'))
@@ -1337,7 +1345,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   const editBusiness = (businessId: string, info: BusinessInfo) => {
-    setBusinessEdits((prev) => ({ ...prev, [businessId]: info }));
+    setBusinessEdits((prev) => ({ ...prev, [businessId]: { ...info, logo: info.logo || initialsAvatar(info.name) } }));
     if (firebaseEnabled) {
       updateCompanyInfo(businessId, {
         name: info.name,
@@ -2289,6 +2297,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               }
               onUpdateStudies={(studies) => setCandidate((prev) => ({ ...prev, ...studies }))}
               onRename={isVisitor ? undefined : renameMe}
+              onPhoto={isVisitor ? undefined : setMyPhoto}
               onPreviewProfile={allCandidates.some((c) => c.id === candidate.id) ? () => setProfilePersonId(candidate.id) : undefined}
               onUpdateExperience={(details) => {
                 setCandidate((prev) => ({ ...prev, ...details }));
@@ -3110,6 +3119,12 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       {activeTest && (
         <TestRunner
           test={activeTest}
+          // The hiring company's logo (one it uploaded or linked, not the initials) is the job simulation's wallpaper
+          wallpaper={(() => {
+            const bizId = (activeTestJobId && jobs.find((j) => j.id === activeTestJobId)?.businessId) || activeTest.businessId;
+            const logo = bizId ? businesses.find((b) => b.id === bizId)?.logo : undefined;
+            return isRealImage(logo) ? logo : undefined;
+          })()}
           brand={(() => {
             // A job's company on the Scale plan puts its own name and logo on the test
             const biz = activeTestJobId ? businesses.find((b) => b.id === jobs.find((j) => j.id === activeTestJobId)?.businessId) : undefined;
@@ -3170,6 +3185,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       {trialTest && !trialTest.test.guide && (
         <TestRunner
           test={trialTest.test}
+          wallpaper={isRealImage(recruiterBusiness?.logo) ? recruiterBusiness!.logo : undefined}
           training={trialTest.test.purpose === 'training'}
           savedNote="Saved for your team as a trial. It isn't on any leaderboard or among any job's candidates."
           onClose={() => setTrialTest(null)}

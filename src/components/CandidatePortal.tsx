@@ -49,6 +49,7 @@ interface CandidatePortalProps {
   onUpdateStudies: (studies: Studies) => void;
   // Changes their name on their account; unset for visitors
   onRename?: (name: string) => void;
+  onPhoto?: (photo: string | null) => void;
   // Opens their profile as other people see it
   onPreviewProfile?: () => void;
   onUpdateExperience: (details: ExperienceDetails) => void;
@@ -89,6 +90,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   onUpdateProfiles,
   onUpdateStudies,
   onRename,
+  onPhoto,
   onPreviewProfile,
   onUpdateExperience,
   onUpdateEducation,
@@ -231,6 +233,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
           onOpenJob={onOpenJob}
           onToggleHidden={onToggleHidden}
           onRename={onRename}
+          onPhoto={onPhoto}
           onPreview={onPreviewProfile}
         />
       )}

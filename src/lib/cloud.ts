@@ -105,7 +105,7 @@ export const publicProfile = (p: User) => {
 };
 
 const profileFrom = (id: string, { updatedAt: _, ...data }: Partial<User> & { updatedAt?: unknown }): User =>
-  ({ verifiedSkills: [], testResults: [], ...data, id, email: '', appliedJobIds: [], avatarUrl: initialsAvatar(data.name ?? '') }) as User;
+  ({ verifiedSkills: [], testResults: [], ...data, id, email: '', appliedJobIds: [], avatarUrl: data.photo || initialsAvatar(data.name ?? '') }) as User;
 
 // A draft with its test's library apps filled in (src/lib/appRefs.ts), the same object while nothing changes
 const drafts = new WeakMap<TestDraft, TestDraft>();

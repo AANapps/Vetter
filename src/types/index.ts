@@ -93,6 +93,8 @@ export interface User {
   email: string;
   role: UserRole;
   avatarUrl: string;
+  // A photo they uploaded (a small data URL, src/lib/imageUpload.ts); avatarUrl shows it, or their initials without one
+  photo?: string;
   title: string;
   businessId?: string; // Set for business users: the company they hire for
   location: string;
