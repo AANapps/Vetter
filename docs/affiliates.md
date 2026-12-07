@@ -2,7 +2,7 @@
 
 Modelled on ClickFunnels' programme. People sign up at **corprax.app/affiliates** (name, email, password or Google; nothing else asked) and get a **business account**: their company is named after them and set up like any company sign-up once they verify (work email: active straight away; personal email: Corprax team review, as for every company). They use the normal company flows and open the portal from **Affiliate dashboard** in the account menu. Existing Corprax accounts sign in on the page and join with one click.
 
-Affiliates pay a **membership of $50/month, charged in USD, with a 14-day free trial on the first membership** (MEMBERSHIP_CENTS in server/affiliates.ts) through Stripe Checkout; the portal opens after the first payment. Commission on payments made while the membership has lapsed is held, and lost if it isn't renewed within 30 days of lapsing; payouts only go to active members.
+Affiliates pay a **membership of $50/month, charged in USD, with a 14-day free trial on the first membership**. **The membership includes Corprax on the Starter plan** for the company the affiliate owns (server/billing.ts counts a live membership as Starter), so the fee buys software they use (also keeps it clear of 'pay to join' schemes). Affiliates get their own company `aff-<uid>`, active straight away without the company check (rules allow it once they've joined the programme). Risk: someone who joins but never starts the trial still has an active free-plan company (MEMBERSHIP_CENTS in server/affiliates.ts) through Stripe Checkout; the portal opens after the first payment. Commission on payments made while the membership has lapsed is held, and lost if it isn't renewed within 30 days of lapsing; payouts only go to active members.
 
 | | |
 |---|---|

@@ -68,6 +68,11 @@ export const AffiliatePage: React.FC = () => {
           </a>
           {user && (
             <span className="flex items-center gap-4 min-w-0">
+              {affiliate && (
+                <a href="/#/business/hire" className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5">
+                  Open Corprax <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              )}
               <span className="text-xs text-slate-500 truncate hidden sm:inline">{user.email}</span>
               <button onClick={() => signOut()} className="text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
                 <LogOut className="w-3.5 h-3.5" />
@@ -143,7 +148,7 @@ const Pitch: React.FC = () => (
 
     <ol className="space-y-6">
       {[
-        ['Join', `Create your account. Membership is free for ${TRIAL_DAYS} days, then ${MEMBERSHIP_PRICE} a month, and includes a full Corprax business account.`],
+        ['Join', `Membership is free for ${TRIAL_DAYS} days, then ${MEMBERSHIP_PRICE} a month, and includes Corprax on the Starter plan: post jobs, send job simulations and hire with it yourself.`],
         ['Share your link', `Any company that signs up within ${COOKIE_DAYS} days of clicking it is credited to you for good.`],
         ['Get paid', `Commission clears ${HOLD_DAYS} days after each payment and is paid by bank transfer every month once it passes ${gbp(MIN_PAYOUT_PENCE)}.`],
       ].map(([t, d], i) => (
@@ -321,8 +326,9 @@ const AutoJoin: React.FC<{ name: string }> = ({ name }) => {
     };
     (async () => {
       // The business account's company, made as any company sign-up's is (src/lib/accounts.ts)
-      if (account.role === 'recruiter' && account.status === 'setup') await step('set up your company', () => finishCompanySetup(account as Account));
+      // Joined first: their company is allowed straight away once they're an affiliate (firestore.rules)
       await step('join the affiliate programme', () => user.getIdToken(true).then(() => joinAffiliates(user, name)));
+      if (account.role === 'recruiter' && account.status === 'setup') await step('set up your company', () => finishCompanySetup(account as Account));
       localStorage.removeItem(SIGNUP_KEY);
     })().catch((err) => setError(err.message));
   }, [user?.uid]);
@@ -643,7 +649,7 @@ const StartMembership: React.FC<{ name: string }> = ({ name }) => {
       <BadgeCheck className="w-8 h-8 text-slate-900 mx-auto" />
       <h1 className="text-xl font-semibold">Start your {TRIAL_DAYS}-day free trial</h1>
       <p className="text-sm text-slate-600">
-        {name.split(' ')[0]}, your affiliate account is ready. Try membership free for {TRIAL_DAYS} days, then it's <strong>{MEMBERSHIP_PRICE} a month</strong>. It opens your portal and links,
+        {name.split(' ')[0]}, your affiliate account is ready. Try membership free for {TRIAL_DAYS} days, then it's <strong>{MEMBERSHIP_PRICE} a month</strong>. It includes Corprax on the Starter plan, opens your portal and links,
         and you earn {pct(DIRECT_RATE)} recurring on your companies and {pct(SECOND_TIER_RATE)} on your affiliates' companies while it's active.
       </p>
       <button
@@ -700,7 +706,7 @@ const MembershipCard: React.FC<{ membership: Membership; known?: boolean }> = ({
         )}
       </p>
       <p className="text-xs text-slate-600">
-        Commission is paid only while your membership is active. If it lapses, commission is held for {LAPSE_DAYS} days; renew within that time to keep it.
+        Includes Corprax on the Starter plan for your company. Commission is paid only while your membership is active. If it lapses, commission is held for {LAPSE_DAYS} days; renew within that time to keep it.
       </p>
       <button
         disabled={busy}
@@ -992,7 +998,8 @@ const Terms: React.FC<{ collapsible?: boolean }> = ({ collapsible }) => {
           Corprax. Commission from breaking these terms isn't paid, and the account can be closed.
         </li>
         <li>
-          Earning needs an active affiliate membership ({MEMBERSHIP_PRICE} a month after a {TRIAL_DAYS}-day free trial on your first membership). Commission on payments made while it has lapsed is held, and is lost
+          Earning needs an active affiliate membership ({MEMBERSHIP_PRICE} a month after a {TRIAL_DAYS}-day free trial on your first membership), which
+        includes Corprax on the Starter plan for your company while it's active. Commission on payments made while it has lapsed is held, and is lost
           if the membership isn't renewed within {LAPSE_DAYS} days of lapsing. Payouts are only made while it's active.
         </li>
         <li>You're responsible for your own tax. Commission is paid to you as an independent affiliate, not an employee or agent of Ad Astra Network Ltd.</li>

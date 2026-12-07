@@ -66,6 +66,9 @@ service cloud.firestore {
           || (request.resource.data.status == 'pending-approval'
             && exists(/databases/$(database)/documents/companies/$(request.resource.data.companyId))
             && getAfter(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(uid())).data.status == 'pending-approval')
+          // An affiliate's own company
+          || (request.resource.data.status == 'active' && request.resource.data.companyId == 'aff-' + uid()
+            && companyAfter('aff-' + uid()).ownerUid == uid())
           // No work email: waiting for the Corprax team
           || (request.resource.data.status == 'pending-review' && request.resource.data.companyId == 'review-' + uid()
             && companyAfter('review-' + uid()).ownerUid == uid())
@@ -446,6 +449,10 @@ service cloud.firestore {
           && request.resource.data.domain == companyId && request.resource.data.status == 'active')
         // Without a work email, a company waits for review
         || (companyId == 'review-' + uid() && request.resource.data.status == 'pending-review')
+        // An affiliate's own company: active straight away once they've joined the programme (their membership
+        // includes a paid plan, server/affiliates.ts)
+        || (companyId == 'aff-' + uid() && request.resource.data.status == 'active'
+          && exists(/databases/$(database)/documents/affiliates/$(uid())))
       ))
         // The affiliate whose link it came through (server/affiliates.ts): a real one, and never the sign-up themselves
         && (!('referredBy' in request.resource.data) || (request.resource.data.referredBy is string

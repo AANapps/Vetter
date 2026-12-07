@@ -156,6 +156,24 @@ function standing(spans: [number, number][], t: number, now: number): 'ok' | 'he
   return after ? 'ok' : 'held';
 }
 
+// A live membership (trial included), a few minutes at a time: it comes with the Starter plan for the company the
+// affiliate owns (server/billing.ts), so the fee pays for software they use (user, 2026-12-07)
+export const MEMBERSHIP_PLAN = 'starter' as const;
+const memberCache = new Map<string, { at: number; live: boolean }>();
+export async function isMember(env: Env, uid: string): Promise<boolean> {
+  const hit = memberCache.get(uid);
+  if (hit && Date.now() - hit.at < 300_000) return hit.live;
+  const customer = await memberCustomer(env, uid);
+  const live = customer
+    ? (await stripe<{ data: { status: string }[] }>(env, 'GET', '/subscriptions', { customer: customer.id, status: 'all', limit: 10 })).data.some((x) =>
+        ['active', 'trialing', 'past_due'].includes(x.status)
+      )
+    : false;
+  memberCache.set(uid, { at: Date.now(), live });
+  return live;
+}
+export const forgetMember = (uid: string) => memberCache.delete(uid);
+
 export async function startMembership(env: Env, uid: string, email: string | undefined, origin: string): Promise<string> {
   const customer = (await memberCustomer(env, uid, email, true))!;
   const before = await stripe<{ data: unknown[] }>(env, 'GET', '/subscriptions', { customer: customer.id, status: 'all', limit: 1 });
@@ -249,7 +267,10 @@ export async function affiliate(body: unknown, env: Env, authorization?: string,
     if (!mine) return { status: 404, json: { error: 'You’re not an affiliate yet.' } };
     if (req.action === 'subscribe') return { status: 200, json: { url: await startMembership(env, who.uid, req.email, req.origin ?? '') } };
     if (req.action === 'manage') return { status: 200, json: { url: await membershipPortal(env, who.uid, req.origin ?? '') } };
-    if (req.fresh) cache.delete(str(mine, 'code'));
+    if (req.fresh) {
+      cache.delete(str(mine, 'code'));
+      forgetMember(who.uid);
+    }
     return { status: 200, json: { billing: true, stats: await statsFor(env, who.token, who.uid, str(mine, 'code')) } };
   } catch (err) {
     console.error('[affiliate]', err);

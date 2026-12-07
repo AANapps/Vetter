@@ -1,3 +1,4 @@
+import { isMember, MEMBERSHIP_PLAN } from './affiliates.js';
 import { Env, allowanceUsed, balanceFor, billingOn, ledger, stripe } from './credits.js';
 import { Interval, PASS_DAYS, PLANS, PlanId, PlanStatus, RANK, SUBSCRIPTIONS, TierSettings, applyTiers, hasFeature, higher, planFromRecord, pricePence } from './plans.js';
 
@@ -146,7 +147,9 @@ export async function billingFor(env: Env, companyId: string, token: string): Pr
   const [subscription, passes, credit] = await Promise.all([subscriptionOf(env, customer), passesOf(env, customer), balanceFor(env, companyId)]);
   const subPlan = (subscription?.metadata?.plan as PlanId | undefined) ?? 'free';
   // The plan a month is counted on: a subscription or the team's; passes add jobs (and their own AI) on top
-  const base = higher(record.plan, subPlan);
+  // An affiliate's membership comes with the Starter plan for the company they own (server/affiliates.ts)
+  const member = record.ownerUid ? await isMember(env, record.ownerUid).catch(() => false) : false;
+  const base = higher(higher(record.plan, subPlan), member ? MEMBERSHIP_PLAN : 'free');
   const plan = passes.length && base === 'free' ? 'per-job' : base;
   const period = subscription ? periodOf(subscription) : null;
 
