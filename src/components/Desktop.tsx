@@ -35,7 +35,7 @@ import { ChatMessages } from './AiChat';
 import { AppWindow } from './AppWindow';
 import { CodeField } from './CodeField';
 import { DeskProject, TestRun, runDeskTests } from '../lib/deskCode';
-import { BarChart3, GripHorizontal, BookOpen, CalendarDays, ClipboardList, Contact, FileType2, Headphones, KanbanSquare, MessagesSquare, Sparkles, Users, Wrench, Zap } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, GripHorizontal, BookOpen, CalendarDays, ClipboardList, Contact, FileType2, Headphones, KanbanSquare, MessagesSquare, Sparkles, Users, Wrench, Zap } from 'lucide-react';
 import { PeopleApp } from './desk/PeopleApp';
 import { Avatar as DeskAvatar, DeskCtx } from './desk/shared';
 import { FilesApp, Folder } from './desk/FilesApp';
@@ -692,7 +692,17 @@ const Briefing: React.FC<{ cfg: DesktopConfig; phases: DeskPhase[]; left: number
 // Along the top of the desktop: the day's parts, the one running with its clock, and what it asks for
 const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null; onNext: () => void }> = ({ phases, at, left, onNext }) => {
   const [shown, setShown] = useState(true);
-  useEffect(() => setShown(true), [at]);
+  // The part being looked at: any part reached so far, back and forth (user, 2026-12-07). The clock stays with the part
+  // the day is at, and every part's work stays open in the apps
+  const [view, setView] = useState(at);
+  useEffect(() => {
+    setShown(true);
+    setView(at);
+  }, [at]);
+  const look = (i: number) => {
+    setView(Math.max(0, Math.min(at, i)));
+    setShown(true);
+  };
   // The part's brief card can be dragged anywhere over the desktop; it stays where it was put for the next part
   const [off, setOff] = useState({ x: 0, y: 0 });
   const drag = (e: React.PointerEvent) => {
@@ -708,22 +718,28 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
-  const cur = phases[at];
+  const cur = phases[view] ?? phases[at];
   const last = at === phases.length - 1;
   const over = left !== null && left <= 0;
   return (
     <div className="relative z-[72] shrink-0 bg-white border-b border-slate-200 select-text" data-ref="phase-bar">
       <div className="flex items-center gap-1.5 px-2 py-1 overflow-x-auto">
         {phases.map((p, i) => (
-          <span
+          <button
             key={p.id}
+            onClick={() => look(i)}
+            disabled={i > at}
             aria-current={i === at ? 'step' : undefined}
-            className={`shrink-0 flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold ${i === at ? 'bg-indigo-600 text-white' : i < at ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
+            aria-pressed={shown && i === view}
+            title={i > at ? 'Not reached yet' : i === at ? 'The part you’re on: see its brief' : 'Look back at this part’s brief (its work is still open)'}
+            className={`shrink-0 flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold disabled:cursor-default ${
+              i === at ? 'bg-indigo-600 text-white hover:bg-indigo-500' : i < at ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500'
+            } ${shown && i === view && i !== at ? 'ring-2 ring-emerald-400' : ''}`}
           >
             {i < at ? <Check className="w-3 h-3" /> : <span>{i + 1}</span>}
             <span className={i === at ? '' : 'hidden lg:inline'}>{p.title}</span>
             <span className="opacity-70">{p.minutes}m</span>
-          </span>
+          </button>
         ))}
         <span className={`ml-auto shrink-0 flex items-center gap-1 text-xs font-bold tabular-nums ${over ? 'text-rose-600' : left !== null && left <= 60 ? 'text-amber-600' : 'text-slate-700'}`} title="Time left in this part">
           <Clock className="w-3.5 h-3.5" />
@@ -735,7 +751,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
-        <button onClick={() => setShown((v) => !v)} aria-expanded={shown} aria-label={shown ? 'Hide this part’s brief' : 'Show this part’s brief'} className="shrink-0 h-6 px-2 flex items-center gap-1 rounded-md hover:bg-slate-100 text-slate-600 text-[11px] font-semibold">
+        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide this part’s brief' : 'Show this part’s brief'} className="shrink-0 h-6 px-2 flex items-center gap-1 rounded-md hover:bg-slate-100 text-slate-600 text-[11px] font-semibold">
           This part
           {shown ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
@@ -750,14 +766,22 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
           <div onPointerDown={drag} className="shrink-0 h-8 pl-3.5 pr-1 flex items-center gap-2 bg-slate-50 border-b border-slate-200 cursor-move select-none touch-none">
             <GripHorizontal className="w-3.5 h-3.5 text-slate-400" />
             <span className="flex-1 truncate text-[12px] font-semibold text-slate-900">
-              {at + 1}. {cur.title}
+              {view + 1}. {cur.title}
+              {view < at && <span className="ml-2 font-normal text-emerald-700">Earlier part · its work is still open</span>}
             </span>
+            {/* Back and forth through the parts reached so far */}
+            <button onClick={() => look(view - 1)} disabled={view === 0} aria-label="Previous part" title="Previous part" className="w-6 h-6 grid place-items-center rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 disabled:hover:bg-transparent">
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button onClick={() => look(view + 1)} disabled={view >= at} aria-label="Next part" title={view >= at ? 'This is the part you’re on' : 'Next part'} className="w-6 h-6 grid place-items-center rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 disabled:hover:bg-transparent">
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
             <button onClick={() => setShown(false)} aria-label="Close this part’s brief" title="Close (This part opens it again)" className="w-6 h-6 grid place-items-center rounded hover:bg-slate-200 text-slate-500">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
           <p className="overflow-y-auto px-3.5 py-2.5 text-[12.5px] leading-relaxed text-slate-700 whitespace-pre-line select-text">
-            {last && over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : cur.brief}
+            {view === at && last && over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : cur.brief}
           </p>
         </div>
       )}
