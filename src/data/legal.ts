@@ -9,7 +9,7 @@
 
 export const LEGAL_DETAILS = {
   // The company that runs Corprax, as registered
-  entity: '[Company legal name]',
+  entity: 'Ad Astra Network Ltd',
   address: '[Registered address]',
   companyNumber: '[Company number]',
   icoNumber: '[ICO registration number]',
