@@ -49,6 +49,8 @@ export interface Account {
   companyId?: string;
   // A photo they uploaded (company staff; candidates keep theirs on their profile), a small data URL
   photo?: string;
+  // Their job title (company staff), shown under their name
+  title?: string;
   // What a company sign-up entered, used once the email is verified
   companySetup?: CompanySetup;
 }
@@ -280,6 +282,8 @@ export const renameAccount = (uid: string, name: string) => updateDoc(userRef(ui
 
 // Your own name, on your account (the rules let anyone change only their name)
 export const updateAccountName = (uid: string, name: string) => updateDoc(userRef(uid), { name: name.trim() });
+// Your own name and job title (company staff's profile)
+export const updateAccountDetails = (uid: string, d: { name: string; title: string }) => updateDoc(userRef(uid), { name: d.name.trim(), title: d.title.trim().slice(0, 100) });
 // Your own photo (src/lib/imageUpload.ts), or null to take it off
 export const updateAccountPhoto = (uid: string, photo: string | null) => updateDoc(userRef(uid), { photo: photo ?? deleteField() });
 

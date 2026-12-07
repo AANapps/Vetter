@@ -108,6 +108,8 @@ interface NavigationProps {
   // Company staff: upload their own photo from the account menu, or take it off (null); hasPhoto when they have one
   onPhoto?: (photo: string | null) => void;
   hasPhoto?: boolean;
+  // Company staff: open their own profile (photo, name, job title, company details)
+  onOpenProfile?: () => void;
   // The signed-in candidate's notifications, newest first
   notifications?: NavNotification[];
   onOpenNotification?: (id: string) => void;
@@ -141,6 +143,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   userAvatar,
   onPhoto,
   hasPhoto,
+  onOpenProfile,
   userName,
   userTitle,
   notifications,
@@ -182,7 +185,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-slate-900 truncate">{userName}</div>
                     <div className="text-xs text-slate-500 line-clamp-2">{userTitle}</div>
-                    {onPhoto && (
+                    {onPhoto && !onOpenProfile && (
                       <div className="mt-1 flex items-center gap-2 text-[11px]">
                         <label className="font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer">
                           {hasPhoto ? 'Change photo' : 'Add photo'}
@@ -211,6 +214,18 @@ export const Navigation: React.FC<NavigationProps> = ({
                     )}
                   </div>
                 </div>
+                {activeRole !== 'candidate' && onOpenProfile && (
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      onOpenProfile();
+                      setIsMeOpen(false);
+                    }}
+                    className="w-full py-1.5 text-xs font-semibold text-indigo-700 bg-white rounded-full"
+                  >
+                    Your profile
+                  </button>
+                )}
                 {activeRole === 'candidate' && (
                   <button
                     role="menuitem"

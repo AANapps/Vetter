@@ -52,8 +52,9 @@ service cloud.firestore {
 
       allow update: if signedIn() && (
         isAdmin()
-        // Your own name
-        || (uid() == userId && changed().hasOnly(['name']))
+        // Your own name and job title
+        || (uid() == userId && changed().hasOnly(['name', 'title'])
+          && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 100)))
         // Your own photo: a small uploaded image (src/lib/imageUpload.ts), or taken off
         || (uid() == userId && changed().hasOnly(['photo'])
           && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() < 400000 && request.resource.data.photo.matches('data:image/.*'))))
