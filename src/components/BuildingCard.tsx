@@ -4,43 +4,40 @@ import type { BuildStep } from "../lib/testChat";
 
 // Shown in the creator's preview while Corprax builds: a cog turning, then a hammer knocking, then the tabs of the test
 // settling into place, round and round, with what it's doing right now underneath
-// One step (writing a simulation's page) can take minutes, so how long it's been going shows beside it, and a line
-// under the checklist keeps changing to say what's being made within that step
+// One step (writing a simulation's page) can take minutes, so how long it's been going shows beside it, and a progress
+// bar under the checklist keeps moving
 
-// What's going on inside each step, a line at a time (by the checklist's step ids, src/lib/testChat.ts)
-const TICKER: Record<string, string[]> = {
-  research: ["Reading up on how the job is really done", "Looking up the software's screens and settings", "Checking the terms people in the job use", "Noting the edge cases that trip people up"],
-  plan: ["Weighing what matters most in the role", "Sizing each part to the time", "Matching tasks to the job description"],
-  world: ["Casting the colleagues for the day", "Filling the spreadsheet with realistic rows", "Planting the issues to spot", "Writing the intranet pages", "Calculating the month's figures", "Setting up the desktop", "Naming the files on the desktop"],
-  apps: ["Prototyping the app's main screen", "Wiring up the buttons and menus", "Loading the day's records into the app", "Matching the real product's layout", "Opening the app out of sight to test it", "Fixing a screen that didn't load"],
-  script: ["Drafting the manager's first email", "Timing when each email lands", "Writing who replies, and what they say", "Deciding how each task is marked", "Writing each part's brief", "Linking the emails to the data"],
-  write: ["Writing the scenarios", "Calculating the figures in each question", "Choosing believable wrong answers", "Writing the model answers", "Checking the wording is clear"],
-  spec: ["Comparing the simulation with the real job", "Checking each step is in the right order", "Removing anything the role wouldn't do"],
-  build: ["Prototyping the app's screens", "Wiring up the controls", "Drawing the layout", "Filling it with realistic data", "Testing every button works", "Fixing anything that didn't respond"],
-  check: ["Calculating every answer from the data", "Making sure nothing passes before they start", "Checking every email address is real", "Fixing a check that couldn't be marked", "Re-running the marks"],
-  read: ["Reading your message", "Checking the apps load", "Working out what to change"],
-};
-const FALLBACK = ["Prototyping the simulation", "Calculating the figures", "Fixing the details", "Wiring the apps together", "Checking the marks"];
+// Words for the wait, in the spirit of Claude's own, one every few seconds beside the progress
+const WORDS = ["Discombobulating", "Doodle-daddling", "Noodling", "Tinkering", "Percolating", "Fiddle-faddling", "Whirring", "Cogitating", "Conjuring", "Brewing", "Finagling", "Puttering", "Hammering", "Wrangling", "Clattering", "Mulling", "Jiggery-pokering", "Whittling", "Kerfuffling", "Assembling"];
 
-// Each line in turn, every couple of seconds, fading in
-const Ticker: React.FC<{ stepId?: string }> = ({ stepId }) => {
-  const lines = (stepId && TICKER[stepId]) || FALLBACK;
-  const [i, setI] = useState(0);
+// Progress: steps done, plus the step under way creeping towards (never reaching) its end, so long steps still move
+const Progress: React.FC<{ steps: BuildStep[] }> = ({ steps }) => {
+  const at = steps.findIndex((step) => step.status === "doing");
+  const done = steps.filter((step) => step.status === "done").length;
+  const [since, setSince] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [word, setWord] = useState(() => Math.floor(Math.random() * WORDS.length));
+  useEffect(() => setSince(Date.now()), [at]);
   useEffect(() => {
-    setI(0);
-    const t = setInterval(() => setI((n) => n + 1), 2400);
-    return () => clearInterval(t);
-  }, [stepId]);
-  const line = lines[i % lines.length];
+    const tick = setInterval(() => setNow(Date.now()), 500);
+    const words = setInterval(() => setWord((w) => (w + 1 + Math.floor(Math.random() * 3)) % WORDS.length), 3200);
+    return () => (clearInterval(tick), clearInterval(words));
+  }, []);
+  const part = at >= 0 ? 0.92 * (1 - Math.exp(-(now - since) / 45000)) : 0;
+  const pct = Math.min(99, Math.round(((done + part) / steps.length) * 100));
   return (
-    <p className="mt-4 h-5 text-xs text-indigo-600 font-medium" aria-hidden>
-      <span key={`${stepId}-${i}`} className="build-ticker inline-block">
-        {line}
-        <span className="build-dots" />
-      </span>
-    </p>
+    <div className="mt-4 w-full">
+      <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Build progress">
+        <span className="block h-full rounded-full bg-indigo-500 transition-[width] duration-500 ease-out" style={{ width: `${Math.max(3, pct)}%` }} />
+      </div>
+      <div className="mt-2 flex items-center justify-between text-xs">
+        <span key={word} className="build-word text-slate-500">{WORDS[word]}…</span>
+        <span className="text-slate-400 tabular-nums">{pct}%</span>
+      </div>
+    </div>
   );
 };
+
 export const BuildingCard: React.FC<{
   title: string;
   stage: string;
@@ -104,9 +101,11 @@ export const BuildingCard: React.FC<{
             </span>
           )}
         </p>
-        <div className="mt-3 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
-          <span className="build-bar block h-full w-1/3 rounded-full bg-indigo-500" />
-        </div>
+        {(compact || !steps?.length) && (
+          <div className="mt-3 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
+            <span className="build-bar block h-full w-1/3 rounded-full bg-indigo-500" />
+          </div>
+        )}
         {!compact && !!steps?.length && (
           <ul className="mt-4 w-full space-y-2 text-left" aria-label="What Corprax is doing">
             {steps.map((step) => (
@@ -136,7 +135,7 @@ export const BuildingCard: React.FC<{
             ))}
           </ul>
         )}
-        {!compact && <Ticker stepId={steps?.find((step) => step.status === "doing")?.id} />}
+        {!compact && !!steps?.length && <Progress steps={steps} />}
       </div>
     </div>
   );
