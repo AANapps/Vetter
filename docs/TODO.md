@@ -56,6 +56,28 @@ To do, in order:
 6. **Roles needing a new desktop app** (about 1–2 weeks each): IT Support (admin console), Cloud (cloud console + terminal), Accountant (ledger), Digital Marketing (ads/analytics), UX/UI (design canvas), Network (topology + CLI).
 7. **Across all**: AI overlay in every job sim; capability scores on profiles; Judge0 key for coding (SD, AI/ML, QA, Cloud); courses/training per role; a sample job ad per role.
 
+## Launch checklist (2026-12-07, current)
+
+**Blockers before any real candidate or company**
+- [ ] Deploy Firestore rules (profile saves fail live without it; also staff photos, map, leads): `firebase deploy --only firestore:rules --project vetter-7b06f`
+- [ ] Firebase Auth → Authorized domains: add hire.corprax.app (Google sign-in on the candidate site)
+- [ ] Live run-through, two browsers: company posts a job on corprax.app → candidate signs up on hire.corprax.app, takes the job sim (full screen, paste, agents, back/forth, feedback-only result) → company sees score, answers, desktop replay. Check the "loads forever after sign-in" report
+- [ ] Remove the 5 sample candidates from the live site
+- [ ] Legal: ICO registration + number, registered address (LEGAL_DETAILS), lawyer review
+- [ ] Legal fixes: profiles (integrity reports, hidden results) are publicly readable; "Suspected cheating" auto-archive must be flag-only or human-reviewed (UK GDPR Art. 22)
+
+**Before charging**
+- [ ] Stripe: finish the test run, decide VAT (Stripe Tax), switch to live keys
+- [ ] Enforce plan limits on the server
+- [ ] Set SITE_URL=https://corprax.app on Vercel; Search Console + Bing, submit sitemap
+
+**Pilot**
+- [ ] 3–5 companies hiring a Data Analyst or Customer Support role now; free pilot, then charge
+
+**Not on the launch path (library sims are used)**: AI-made job sims/skills tests/guided training with the real AI, the blank-menu bug, Work (closed).
+
+**Done 2026-12-07**: hire.corprax.app candidate site (company pages only on corprax.app); Hire default landing; job sims full screen with slim bar, movable brief, back/forth through parts; agents only use what's given; candidates get feedback not scores (companies see scores), 14-day retakes; spreadsheet paste; photo/logo uploads, logo wallpaper; stale sign-in token fix; legal entity + company number.
+
 ## Launch to-do list (agreed 2026-11-24)
 
 The user confirmed on 2026-11-24 that the Firestore rules are deployed (latest) and the Anthropic credit is topped up: older notes below saying "deploy the rules" or "credit out" are out of date. The user chose to set aside for now: the 5 sample candidates, test answers being public (anti-cheat step 1) and similar trust items.
