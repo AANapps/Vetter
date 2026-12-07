@@ -25,7 +25,7 @@ import { IntegrationsMarquee } from './IntegrationsMarquee';
 import { AgentWorkflowDemo } from './MapPreview';
 import { DRAFT_KEY, WorkflowExplorer } from './WorkflowExplorer';
 import { WorkChatDemo } from './WorkDemo';
-import { WORK_OPEN } from '../lib/features';
+import { AFFILIATES_OPEN, WORK_OPEN } from '../lib/features';
 
 // What Corprax does for a company beyond hiring: the Company Map and what runs on it (docs/company-model.md)
 const OPERATE = [
@@ -699,7 +699,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
         <a href="/about/" className="hover:text-slate-900">About Corprax</a>
         <a href="/guides/" className="hover:text-slate-900">Guides</a>
         <a href="/jobs/" className="hover:text-slate-900">Jobs</a>
-        <a href="/affiliates" className="hover:text-slate-900">Affiliates</a>
+        {AFFILIATES_OPEN && <a href="/affiliates" className="hover:text-slate-900">Affiliates</a>}
         <a href="/privacy/" className="hover:text-slate-900">Privacy</a>
         <a href="/terms/" className="hover:text-slate-900">Terms</a>
       </footer>

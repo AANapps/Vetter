@@ -6,6 +6,7 @@ import './index.css';
 import { setUpHireHost } from './lib/hireHost';
 import { captureRef } from './lib/affiliates';
 import { AffiliatePage } from './components/AffiliatePage.tsx';
+import { AFFILIATES_OPEN } from './lib/features';
 
 // /admin is the Corprax team's own page, separate from the app
 const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
@@ -16,8 +17,8 @@ const assessToken = window.location.pathname.match(/^\/assess\/([A-Za-z0-9_-]{24
 // An affiliate's ?ref= link: remembered for 45 days (src/lib/affiliates.ts)
 captureRef();
 
-// /affiliates: the affiliate programme, its own page on either site
-const isAffiliatePath = /^\/affiliates\/?$/.test(window.location.pathname);
+// /affiliates: the affiliate programme, its own page on either site (hidden while AFFILIATES_OPEN is false)
+const isAffiliatePath = AFFILIATES_OPEN && /^\/affiliates\/?$/.test(window.location.pathname);
 
 // hire.corprax.app is the candidate site, corprax.app the company site; each sends the other's pages across (src/lib/hireHost.ts)
 const leaving = setUpHireHost();

@@ -15,3 +15,7 @@ export const LAUNCH_ROLES = ['Data Analyst', 'Customer Support Agent'] as const;
 // Candidates never see a score, rank number or percentage for their own tests: they get feedback (what went well, what
 // to work on). Companies still see scores; leaderboards show names in order without numbers (user, 2026-12-07)
 export const CANDIDATE_SCORES = false;
+
+// The affiliate programme (/affiliates) is hidden for now (user, 2026-12-07): no footer link, no account-menu portal,
+// and /affiliates opens the normal app. Referral links (?ref=) are still remembered; /admin#affiliates stays.
+export const AFFILIATES_OPEN = false;

@@ -81,7 +81,7 @@ import type { MapSource } from './lib/modelStore';
 const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage').then((m) => ({ default: m.CompanyMapPage })));
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
-import { WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
+import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
 import { authFromAddress, authOnMain, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
@@ -2094,7 +2094,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         }
         userAvatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
         {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true) })}
-        {...(isAffiliate && { affiliatePortal: `${mainOrigin()}/affiliates` })}
+        {...(AFFILIATES_OPEN && isAffiliate ? { affiliatePortal: `${mainOrigin()}/affiliates` } : {})}
         userName={activeRole === 'candidate' ? candidate.name : staffUser.name}
         userTitle={
           activeRole === 'candidate'
