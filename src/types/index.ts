@@ -591,6 +591,8 @@ export interface JobPosting {
   businessId?: string;
   // Who wrote the listing: the company itself, or the Corprax team on its behalf
   postedBy?: 'company' | 'vetter';
+  // The person who posted it (a company member, or someone on the Corprax team), shown small beside the job
+  author?: { uid: string; name: string };
   location: string;
   workType: 'Remote' | 'Hybrid' | 'On-site';
   salaryRange: string;

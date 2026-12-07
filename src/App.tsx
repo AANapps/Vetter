@@ -1767,13 +1767,22 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   // A new job is in its company's sector unless it was given one
-  const handleCreateJob = (newJob: JobPosting) => {
+  // Who posted a job: kept from the first save, so editing someone else's job doesn't take it over
+  const withAuthor = (job: JobPosting): JobPosting => {
+    if (job.author) return job;
+    const earlier = jobs.find((j) => j.id === job.id)?.author;
+    if (earlier) return { ...job, author: earlier };
+    return account ? { ...job, author: { uid: account.uid, name: account.name } } : job;
+  };
+  const handleCreateJob = (job: JobPosting) => {
+    const newJob = withAuthor(job);
     const companySector = businesses.find((b) => b.id === newJob.businessId)?.sector;
     return setJobs((prev) => [{ ...(companySector && { sector: companySector }), ...newJob }, ...prev]);
   };
 
   // A job saved as it is: a draft, or a draft being posted (the same job, so it isn't listed twice)
-  const upsertJob = (job: JobPosting) => {
+  const upsertJob = (draft: JobPosting) => {
+    const job = withAuthor(draft);
     const companySector = businesses.find((b) => b.id === job.businessId)?.sector;
     return setJobs((prev) =>
       prev.some((j) => j.id === job.id) ? prev.map((j) => (j.id === job.id ? { ...j, ...job } : j)) : [{ ...(companySector && { sector: companySector }), ...job }, ...prev]

@@ -1,6 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pic } from './Pic';
+import { JobAuthor } from './JobAuthor';
 import { BackButton } from './BackButton';
 import { CheckCircle2, ChevronLeft, ChevronRight, MapPin, Play, Send, X } from 'lucide-react';
 import { AssessmentTest, Business, CandidateJobMatch, JobPosting, User } from '../types';
@@ -413,7 +414,7 @@ const JobHeader: React.FC<{
       </div>
       <div className="space-y-1 min-w-0">
         <div className="text-xs text-slate-500">
-          {job.companyName} &middot; {job.department}
+          {job.companyName} &middot; {job.department} <JobAuthor job={job} />
         </div>
         <Title className="text-lg font-bold text-slate-900 tracking-tight">{job.title}</Title>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">

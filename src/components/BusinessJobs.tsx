@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pic } from './Pic';
+import { JobAuthor } from './JobAuthor';
 import { BackButton } from './BackButton';
 import { backOr } from '../lib/back';
 import { AssessmentTest, Business, JobPosting, TestDraft, TrialResult, User } from '../types';
@@ -375,6 +376,7 @@ const JobList: React.FC<BusinessJobsProps> = ({
                         {!business && <div className="text-[11px] font-semibold text-indigo-700">{job.companyName}</div>}
                         <div className="flex items-center gap-2">
                           <span className="text-base font-bold text-slate-900 group-hover:text-indigo-700">{job.title}</span>
+                          <JobAuthor job={job} />
                           {job.status !== 'active' && (
                             <span className="text-[10px] font-semibold uppercase text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{job.status}</span>
                           )}
@@ -603,7 +605,10 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
       <div className="space-y-2">
         {!business && <div className="text-xs font-semibold text-indigo-700">{job.companyName}</div>}
         <div className="flex items-start justify-between gap-4">
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{job.title}</h1>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{job.title}</h1>
+            <JobAuthor job={job} className="block text-xs" />
+          </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setAsCandidate(true)}
@@ -1500,6 +1505,7 @@ const AllListings: React.FC<{
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
                       <span className="truncate">{job.companyName}</span>
+                      <JobAuthor job={job} />
                       {own && <span className="shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">Yours</span>}
                     </span>
                     <span className="block text-base font-bold text-slate-900 truncate">{job.title}</span>
