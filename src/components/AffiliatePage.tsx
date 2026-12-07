@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Clock, Copy, Handshake, LogOut, PoundSterling, Repeat, Users } from 'lucide-react';
+import { ArrowRight, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
 import { firebaseEnabled } from '../lib/firebase';
 import { useAccount } from '../lib/useAccount';
 import { refreshVerification, resendVerification, signOut } from '../lib/accounts';
@@ -16,6 +16,10 @@ import {
   fetchStats,
   joinAffiliates,
   loadPayoutDetails,
+  myPayouts,
+  mySubAffiliates,
+  Payout,
+  SubAffiliate,
   recruitLink,
   savePayoutDetails,
   watchAffiliate,
@@ -46,10 +50,10 @@ export const AffiliatePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       <header className="bg-white border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <a href="/" className="font-bold text-slate-900 flex items-center gap-2">
             <Handshake className="w-5 h-5 text-indigo-600" />
-            Corprax affiliates
+            Corprax affiliate portal
           </a>
           {user ? (
             <span className="flex items-center gap-3 min-w-0">
@@ -68,7 +72,7 @@ export const AffiliatePage: React.FC = () => {
           )}
         </div>
       </header>
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-10">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
         {!firebaseEnabled ? (
           <p className="text-sm text-slate-600 text-center">Accounts aren't set up on this site (demo mode).</p>
         ) : loading || (user && affiliate === undefined) ? (
@@ -88,6 +92,12 @@ export const AffiliatePage: React.FC = () => {
                   <button onClick={() => setAuth('sign-up')} className="h-10 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2">
                     Become an affiliate <ArrowRight className="w-4 h-4" />
                   </button>
+                  <p className="text-xs text-slate-500">
+                    Already an affiliate?{' '}
+                    <button onClick={() => setAuth('sign-in')} className="font-semibold text-indigo-700 hover:underline">
+                      Sign in to your portal
+                    </button>
+                  </p>
                 </div>
               ) : !user.emailVerified ? (
                 <Verify />
@@ -220,9 +230,29 @@ const CopyLink: React.FC<{ label: string; hint: string; link: string }> = ({ lab
   );
 };
 
+// The affiliate portal: where an affiliate tracks what they've earned, what's clearing, what's been paid, and their team.
+// Sections in the address (/affiliates#commissions) so a refresh or a bookmark lands on the same one
+const SECTIONS = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'commissions', label: 'Commissions', icon: Receipt },
+  { id: 'payouts', label: 'Payouts', icon: Wallet },
+  { id: 'team', label: 'Your affiliates', icon: Users },
+  { id: 'details', label: 'Payment details', icon: Landmark },
+  { id: 'terms', label: 'Terms', icon: FileText },
+] as const;
+type Section = (typeof SECTIONS)[number]['id'];
+const sectionFromHash = (): Section => (SECTIONS.find((x) => `#${x.id}` === window.location.hash)?.id ?? 'overview');
+
 const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affiliate }) => {
+  const [section, setSectionState] = useState<Section>(sectionFromHash);
+  const setSection = (x: Section) => {
+    setSectionState(x);
+    history.replaceState(null, '', `#${x}`);
+  };
   const [stats, setStats] = useState<AffiliateStats | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'off' | string>('loading');
+  const [payouts, setPayouts] = useState<Payout[] | null>(null);
+  const [team, setTeam] = useState<SubAffiliate[] | null>(null);
   const [payout, setPayout] = useState('');
   const [payoutSaved, setPayoutSaved] = useState<string | null>(null);
 
@@ -235,6 +265,8 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
         setState('ready');
       })
       .catch((err) => setState(err instanceof Error ? err.message : 'Couldn’t load your earnings.'));
+    myPayouts(uid).then(setPayouts, () => setPayouts([]));
+    mySubAffiliates(affiliate.code).then(setTeam, () => setTeam([]));
   };
   useEffect(() => {
     load();
@@ -244,110 +276,248 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
     });
   }, [uid]);
 
-  const tiles = stats
-    ? [
-        { label: 'Owed to you now', value: gbp(stats.owed), note: stats.canPayOut ? 'Paid in the next monthly payout' : `Paid once it reaches ${gbp(MIN_PAYOUT_PENCE)}` },
-        { label: 'Clearing', value: gbp(stats.pending), note: `Payments from the last ${HOLD_DAYS} days` },
-        { label: 'Paid so far', value: gbp(stats.paid) },
-        { label: 'Companies signed up', value: String(stats.signups), note: `${stats.payingCompanies} paying` },
-        { label: 'Your affiliates', value: String(stats.subAffiliates), note: `You earn ${pct(SECOND_TIER_RATE)} of their sales` },
-      ]
-    : [];
+  const earnings =
+    state === 'loading' ? (
+      <Pulse label="Loading your earnings" />
+    ) : state === 'off' ? (
+      <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">Payments aren't switched on yet, so there's nothing earned yet. Your links already work.</p>
+    ) : state !== 'ready' ? (
+      <p className="text-sm text-rose-700">{state}</p>
+    ) : null;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Hi {affiliate.name.split(' ')[0]}</h1>
-        <p className="text-sm text-slate-600">
-          You earn {pct(DIRECT_RATE)} of what your companies pay and {pct(SECOND_TIER_RATE)} of what your affiliates' companies pay, every month they pay.
-        </p>
-      </div>
-
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
-        <CopyLink label="Your link for companies" hint={`A company that signs up within ${COOKIE_DAYS} days of clicking it is yours for good.`} link={companyLink(affiliate.code)} />
-        <CopyLink label="Your link for new affiliates" hint={`Affiliates who join through it are on your team: you earn ${pct(SECOND_TIER_RATE)} of their companies' payments.`} link={recruitLink(affiliate.code)} />
-      </section>
-
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold">Earnings</h2>
-          <button onClick={() => load(true)} className="text-xs font-semibold text-indigo-700 hover:underline">
-            Refresh
-          </button>
-        </div>
-        {state === 'loading' ? (
-          <Pulse label="Loading your earnings" />
-        ) : state === 'off' ? (
-          <p className="text-sm text-slate-600">Payments aren't switched on yet, so there's nothing to earn on. Your links already work.</p>
-        ) : state !== 'ready' ? (
-          <p className="text-sm text-rose-700">{state}</p>
-        ) : (
-          stats && (
-            <>
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-                {tiles.map((t) => (
-                  <div key={t.label} className="bg-white border border-slate-200 rounded-xl p-4">
-                    <p className="text-[11px] font-semibold text-slate-500">{t.label}</p>
-                    <p className="text-xl font-bold mt-1">{t.value}</p>
-                    {t.note && <p className="text-[11px] text-slate-500 mt-0.5">{t.note}</p>}
-                  </div>
-                ))}
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-                {stats.lines.length === 0 ? (
-                  <p className="p-4 text-sm text-slate-600">No commission yet. Share your link: it shows here as soon as one of your companies pays.</p>
-                ) : (
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-[11px] text-slate-500 uppercase tracking-wider">
-                      <tr className="border-b border-slate-200">
-                        <th className="px-4 py-2 font-semibold">Date</th>
-                        <th className="px-4 py-2 font-semibold">Company</th>
-                        <th className="px-4 py-2 font-semibold text-right">Payment</th>
-                        <th className="px-4 py-2 font-semibold text-right">You earn</th>
-                        <th className="px-4 py-2 font-semibold">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {stats.lines.map((l, i) => (
-                        <tr key={i} className="border-b border-slate-100 last:border-0">
-                          <td className="px-4 py-2 whitespace-nowrap">{day(l.at)}</td>
-                          <td className="px-4 py-2">
-                            {l.company}
-                            {l.via && <span className="block text-[11px] text-slate-500">via {l.via} ({pct(l.rate)})</span>}
-                          </td>
-                          <td className="px-4 py-2 text-right whitespace-nowrap">{gbp(l.sale)}</td>
-                          <td className="px-4 py-2 text-right font-semibold whitespace-nowrap">{gbp(l.pence)}</td>
-                          <td className="px-4 py-2 text-xs whitespace-nowrap">{l.cleared ? <span className="text-emerald-700">Cleared</span> : <span className="text-slate-500">Clears {day(l.clears)}</span>}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            </>
-          )
-        )}
-      </section>
-
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-        <h2 className="font-bold">How you're paid</h2>
-        <p className="text-xs text-slate-600">
-          Your bank details (UK: name, sort code, account number; elsewhere: IBAN and SWIFT). Only you and the Corprax team see this.
-        </p>
-        <textarea value={payout} onChange={(e) => setPayout(e.target.value)} rows={3} maxLength={1000} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col md:flex-row gap-6">
+      <nav aria-label="Affiliate portal" className="flex md:flex-col gap-1 overflow-x-auto md:w-52 md:shrink-0 md:sticky md:top-6 md:self-start -mx-4 px-4 md:mx-0 md:px-0">
+        {SECTIONS.map((x) => (
           <button
-            disabled={payout.trim() === (payoutSaved ?? '').trim()}
-            onClick={() => savePayoutDetails(uid, payout).then(() => setPayoutSaved(payout), () => setPayoutSaved(null))}
-            className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-sm font-semibold"
+            key={x.id}
+            onClick={() => setSection(x.id)}
+            aria-current={section === x.id ? 'page' : undefined}
+            className={`shrink-0 px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 text-left ${section === x.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
           >
-            Save
+            <x.icon className="w-4 h-4" />
+            {x.label}
           </button>
-          {payoutSaved !== null && payout.trim() === payoutSaved.trim() && payoutSaved && <span className="text-xs text-emerald-700">Saved</span>}
+        ))}
+      </nav>
+
+      <div className="flex-1 min-w-0 space-y-6">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">{SECTIONS.find((x) => x.id === section)!.label}</h1>
+            {section === 'overview' && (
+              <p className="text-sm text-slate-600">
+                Hi {affiliate.name.split(' ')[0]}. You earn {pct(DIRECT_RATE)} of what your companies pay and {pct(SECOND_TIER_RATE)} of what your affiliates' companies pay.
+              </p>
+            )}
+          </div>
+          {['overview', 'commissions', 'payouts', 'team'].includes(section) && (
+            <button onClick={() => load(true)} className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:underline">
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            </button>
+          )}
         </div>
-      </section>
-      <Terms />
+
+        {section === 'overview' && (
+          <>
+            {earnings ??
+              (stats && (
+                <>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <Tile label="Owed to you" value={gbp(stats.owed)} note={stats.canPayOut ? 'In the next monthly payout' : `Paid once it reaches ${gbp(MIN_PAYOUT_PENCE)}`} strong />
+                    <Tile label="Clearing" value={gbp(stats.pending)} note={`Payments from the last ${HOLD_DAYS} days`} />
+                    <Tile label="Paid so far" value={gbp(stats.paid)} />
+                    <Tile label="Earned in total" value={gbp(stats.cleared + stats.pending)} />
+                    <Tile label="Companies signed up" value={String(stats.signups)} />
+                    <Tile label="Paying companies" value={String(stats.payingCompanies)} />
+                    <Tile label="Your affiliates" value={String(stats.subAffiliates)} />
+                    <Tile label="Commission rate" value={`${pct(DIRECT_RATE)} + ${pct(SECOND_TIER_RATE)}`} />
+                  </div>
+                  <MonthlyChart stats={stats} />
+                </>
+              ))}
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
+              <CopyLink label="Your link for companies" hint={`A company that signs up within ${COOKIE_DAYS} days of clicking it is yours for good.`} link={companyLink(affiliate.code)} />
+              <CopyLink label="Your link for new affiliates" hint={`Affiliates who join through it are on your team: you earn ${pct(SECOND_TIER_RATE)} of their companies' payments.`} link={recruitLink(affiliate.code)} />
+            </section>
+            {payoutSaved === '' && (
+              <p className="text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3">
+                Add your bank details under{' '}
+                <button onClick={() => setSection('details')} className="font-semibold underline">
+                  Payment details
+                </button>{' '}
+                so we can pay you.
+              </p>
+            )}
+          </>
+        )}
+
+        {section === 'commissions' && (earnings ?? (stats && <Commissions stats={stats} />))}
+
+        {section === 'payouts' && (
+          <>
+            {stats && (
+              <p className="text-sm text-slate-600">
+                {stats.canPayOut
+                  ? `${gbp(stats.owed)} is owed to you and goes out in the next monthly payout.`
+                  : `${gbp(stats.owed)} cleared so far. Payouts go out monthly once ${gbp(MIN_PAYOUT_PENCE)} has cleared.`}
+              </p>
+            )}
+            {payouts === null ? (
+              <Pulse label="Loading payouts" />
+            ) : payouts.length === 0 ? (
+              <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">No payouts yet.</p>
+            ) : (
+              <Table head={['Date', 'Amount', 'Reference']} rows={payouts.map((p) => [p.at ? day(p.at) : '—', gbp(p.pence), p.note || '—'])} />
+            )}
+          </>
+        )}
+
+        {section === 'team' && (
+          <>
+            <section className="bg-white border border-slate-200 rounded-2xl p-5">
+              <CopyLink label="Your link for new affiliates" hint={`You earn ${pct(SECOND_TIER_RATE)} of what their companies pay.`} link={recruitLink(affiliate.code)} />
+            </section>
+            {team === null ? (
+              <Pulse label="Loading your affiliates" />
+            ) : team.length === 0 ? (
+              <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">Nobody has joined through your link yet.</p>
+            ) : (
+              <Table
+                head={['Affiliate', 'Joined', 'You’ve earned from them']}
+                rows={team.map((t) => [
+                  t.name,
+                  t.joined ? day(t.joined) : '—',
+                  stats ? gbp(stats.lines.filter((l) => l.tier === 2 && l.via === t.name).reduce((sum, l) => sum + l.pence, 0)) : '—',
+                ])}
+              />
+            )}
+          </>
+        )}
+
+        {section === 'details' && (
+          <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+            <p className="text-sm text-slate-600">
+              Your bank details for payouts (UK: account name, sort code, account number; elsewhere: IBAN and SWIFT). Only you and the Corprax team see them.
+            </p>
+            <textarea value={payout} onChange={(e) => setPayout(e.target.value)} rows={4} maxLength={1000} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <div className="flex items-center gap-3">
+              <button
+                disabled={payout.trim() === (payoutSaved ?? '').trim()}
+                onClick={() => savePayoutDetails(uid, payout).then(() => setPayoutSaved(payout), () => setPayoutSaved(null))}
+                className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-sm font-semibold"
+              >
+                Save
+              </button>
+              {!!payoutSaved && payout.trim() === payoutSaved.trim() && <span className="text-xs text-emerald-700">Saved</span>}
+            </div>
+          </section>
+        )}
+
+        {section === 'terms' && <Terms />}
+      </div>
     </div>
+  );
+};
+
+const Tile: React.FC<{ label: string; value: string; note?: string; strong?: boolean }> = ({ label, value, note, strong }) => (
+  <div className={`rounded-xl p-4 border ${strong ? 'bg-indigo-50 border-indigo-200' : 'bg-white border-slate-200'}`}>
+    <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+    <p className="text-xl font-bold mt-1">{value}</p>
+    {note && <p className="text-[11px] text-slate-500 mt-0.5">{note}</p>}
+  </div>
+);
+
+const Table: React.FC<{ head: string[]; rows: React.ReactNode[][] }> = ({ head, rows }) => (
+  <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+    <table className="w-full text-sm">
+      <thead className="text-left text-[11px] text-slate-500 uppercase tracking-wider">
+        <tr className="border-b border-slate-200">
+          {head.map((h) => (
+            <th key={h} className="px-4 py-2 font-semibold">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i} className="border-b border-slate-100 last:border-0">
+            {r.map((c, j) => (
+              <td key={j} className="px-4 py-2">
+                {c}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+// Commission earned each month, the last six
+const MonthlyChart: React.FC<{ stats: AffiliateStats }> = ({ stats }) => {
+  const now = new Date();
+  const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - 5 + i, 1));
+  const totals = months.map((m) =>
+    stats.lines.filter((l) => {
+      const d = new Date(l.at);
+      return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth();
+    }).reduce((t, l) => t + l.pence, 0)
+  );
+  const max = Math.max(...totals, 1);
+  return (
+    <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+      <h2 className="text-sm font-bold">Commission by month</h2>
+      <div className="flex items-end gap-3 h-36">
+        {months.map((m, i) => (
+          <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+            <span className="text-[11px] text-slate-600">{totals[i] ? gbp(totals[i]) : ''}</span>
+            <div className="w-full max-w-12 rounded-t bg-indigo-500" style={{ height: `${Math.max(totals[i] ? 4 : 1, (totals[i] / max) * 100)}%`, opacity: totals[i] ? 1 : 0.15 }} />
+            <span className="text-[11px] text-slate-500">{m.toLocaleDateString('en-GB', { month: 'short' })}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const Commissions: React.FC<{ stats: AffiliateStats }> = ({ stats }) => {
+  const [show, setShow] = useState<'all' | 1 | 2>('all');
+  const lines = stats.lines.filter((l) => show === 'all' || l.tier === show);
+  return (
+    <>
+      <div className="flex gap-1">
+        {(
+          [
+            ['all', 'All'],
+            [1, `Your companies (${pct(DIRECT_RATE)})`],
+            [2, `Your affiliates' (${pct(SECOND_TIER_RATE)})`],
+          ] as const
+        ).map(([v, label]) => (
+          <button key={String(v)} onClick={() => setShow(v)} className={`px-3 py-1.5 rounded-full text-xs font-semibold ${show === v ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {lines.length === 0 ? (
+        <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">No commission yet. It shows here as soon as one of your companies pays.</p>
+      ) : (
+        <Table
+          head={['Date', 'Company', 'Payment', 'You earn', 'Status']}
+          rows={lines.map((l) => [
+            <span className="whitespace-nowrap">{day(l.at)}</span>,
+            <>
+              {l.company}
+              {l.via && <span className="block text-[11px] text-slate-500">via {l.via}</span>}
+            </>,
+            gbp(l.sale),
+            <span className="font-semibold">{gbp(l.pence)}</span>,
+            l.cleared ? <span className="text-xs text-emerald-700">Cleared</span> : <span className="text-xs text-slate-500 whitespace-nowrap">Clears {day(l.clears)}</span>,
+          ])}
+        />
+      )}
+    </>
   );
 };
 

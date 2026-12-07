@@ -1,5 +1,5 @@
 import { User as FirebaseUser } from 'firebase/auth';
-import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
 import { auth, db, firebaseEnabled } from './firebase';
 import { mainOrigin } from './hireHost';
 import type { AffiliateStats } from '../../server/affiliates';
@@ -109,3 +109,21 @@ export type AffiliateRow = { uid: string; name: string; code: string; parent: st
 export const fetchAllAffiliates = (fresh = false) => call<{ billing: boolean; affiliates?: AffiliateRow[] }>({ action: 'all', fresh });
 export const recordPayout = (uid: string, pence: number, note: string) =>
   addDoc(collection(db(), 'affiliatePayouts'), { uid, pence, note: note.slice(0, 300), at: serverTimestamp(), by: auth().currentUser?.uid ?? '' });
+
+// Payouts made to them, newest first
+export type Payout = { pence: number; note: string; at: string };
+export async function myPayouts(uid: string): Promise<Payout[]> {
+  const snap = await getDocs(query(collection(db(), 'affiliatePayouts'), where('uid', '==', uid)));
+  return snap.docs
+    .map((d) => ({ pence: Number(d.data().pence ?? 0), note: String(d.data().note ?? ''), at: d.data().at?.toDate?.().toISOString() ?? '' }))
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+// The affiliates who joined through their link
+export type SubAffiliate = { name: string; code: string; joined: string };
+export async function mySubAffiliates(code: string): Promise<SubAffiliate[]> {
+  const snap = await getDocs(query(collection(db(), 'affiliates'), where('parent', '==', code)));
+  return snap.docs
+    .map((d) => ({ name: String(d.data().name ?? ''), code: String(d.data().code ?? ''), joined: d.data().createdAt?.toDate?.().toISOString() ?? '' }))
+    .sort((a, b) => b.joined.localeCompare(a.joined));
+}
