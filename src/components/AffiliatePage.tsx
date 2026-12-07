@@ -18,7 +18,7 @@ import {
   loadPayoutDetails,
   LAPSE_DAYS,
   manageMembership,
-  MEMBERSHIP_PENCE,
+  MEMBERSHIP_PRICE,
   Membership,
   startMembership,
   myPayouts,
@@ -108,7 +108,7 @@ const Pitch: React.FC = () => (
       <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Earn {pct(DIRECT_RATE)} of every payment, every month</h1>
       <p className="text-slate-600">
         Share Corprax with companies that hire. When they sign up through your link and pay, you earn {pct(DIRECT_RATE)} of what they pay for as long as
-        they stay. Bring in other affiliates and earn {pct(SECOND_TIER_RATE)} of their sales too. Affiliate membership is {gbp(MEMBERSHIP_PENCE)} a month.
+        they stay. Bring in other affiliates and earn {pct(SECOND_TIER_RATE)} of their sales too. Affiliate membership is {MEMBERSHIP_PRICE} a month.
       </p>
     </div>
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -187,7 +187,7 @@ const AccountForm: React.FC = () => {
       {mode === 'sign-up' && (
         <label className="flex items-start gap-2 text-xs text-slate-700">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-indigo-600" />
-          <span>I agree to the affiliate terms below. Membership is {gbp(MEMBERSHIP_PENCE)} a month, started after you verify your email.</span>
+          <span>I agree to the affiliate terms below. Membership is {MEMBERSHIP_PRICE} a month, started after you verify your email.</span>
         </label>
       )}
       {error && <p className="text-xs text-rose-700">{error}</p>}
@@ -285,7 +285,7 @@ const Join: React.FC<{ name: string }> = ({ name: initial }) => {
       }}
     >
       <h2 className="text-lg font-bold">Add the affiliate programme to your account</h2>
-      <p className="text-xs text-slate-500">You keep your Corprax account as it is. Membership is {gbp(MEMBERSHIP_PENCE)} a month, started on the next step.</p>
+      <p className="text-xs text-slate-500">You keep your Corprax account as it is. Membership is {MEMBERSHIP_PRICE} a month, started on the next step.</p>
       <label className="block space-y-1">
         <span className="text-xs font-semibold text-slate-700">Your name (or business name)</span>
         <input required value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
@@ -548,7 +548,7 @@ const StartMembership: React.FC<{ name: string }> = ({ name }) => {
       <BadgeCheck className="w-8 h-8 text-indigo-600 mx-auto" />
       <h1 className="text-xl font-bold">Start your affiliate membership</h1>
       <p className="text-sm text-slate-600">
-        {name.split(' ')[0]}, your affiliate account is ready. Membership is <strong>{gbp(MEMBERSHIP_PENCE)} a month</strong>: it opens your portal and links,
+        {name.split(' ')[0]}, your affiliate account is ready. Membership is <strong>{MEMBERSHIP_PRICE} a month</strong>: it opens your portal and links,
         and you earn {pct(DIRECT_RATE)} recurring on your companies and {pct(SECOND_TIER_RATE)} on your affiliates' companies while it's active.
       </p>
       <button
@@ -556,7 +556,7 @@ const StartMembership: React.FC<{ name: string }> = ({ name }) => {
         onClick={() => openStripe(startMembership, setError, setBusy)}
         className="h-10 px-6 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold"
       >
-        {busy ? 'Opening…' : `Subscribe for ${gbp(MEMBERSHIP_PENCE)}/month`}
+        {busy ? 'Opening…' : `Subscribe for ${MEMBERSHIP_PRICE}/month`}
       </button>
       {error && <p className="text-xs text-rose-700">{error}</p>}
       <p className="text-[11px] text-slate-500">Paid securely with Stripe. Cancel any time from your portal.</p>
@@ -590,7 +590,7 @@ const MembershipCard: React.FC<{ membership: Membership }> = ({ membership }) =>
   return (
     <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
       <p className="text-sm">
-        <span className="font-semibold">Affiliate membership, {gbp(MEMBERSHIP_PENCE)} a month: </span>
+        <span className="font-semibold">Affiliate membership, {MEMBERSHIP_PRICE} a month: </span>
         {membership.active ? (
           <span className="text-emerald-700">
             active{membership.renewsAt && (membership.cancelsAtEnd ? `, ends ${day(membership.renewsAt)}` : `, renews ${day(membership.renewsAt)}`)}
@@ -741,7 +741,7 @@ const Terms: React.FC = () => (
         Corprax. Commission from breaking these terms isn't paid, and the account can be closed.
       </li>
       <li>
-        Earning needs an active affiliate membership ({gbp(MEMBERSHIP_PENCE)} a month). Commission on payments made while it has lapsed is held, and is lost
+        Earning needs an active affiliate membership ({MEMBERSHIP_PRICE} a month). Commission on payments made while it has lapsed is held, and is lost
         if the membership isn't renewed within {LAPSE_DAYS} days of lapsing. Payouts are only made while it's active.
       </li>
       <li>You're responsible for your own tax. Commission is paid to you as an independent affiliate, not an employee or agent of Ad Astra Network Ltd.</li>

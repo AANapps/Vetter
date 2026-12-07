@@ -19,7 +19,10 @@ export const MIN_PAYOUT_PENCE = 5000;
 export const COOKIE_DAYS = 45;
 // Affiliates pay for a membership to earn (user, 2026-12-07). Commission from while it has lapsed is held, and lost once
 // it's been lapsed for more than LAPSE_DAYS (as ClickFunnels does)
-export const MEMBERSHIP_PENCE = 1900;
+// $50 a month, charged in US dollars (user, 2026-12-07); commissions and payouts stay in pounds
+export const MEMBERSHIP_CENTS = 5000;
+export const MEMBERSHIP_CURRENCY = 'usd';
+export const MEMBERSHIP_PRICE = `$${MEMBERSHIP_CENTS / 100}`;
 export const LAPSE_DAYS = 30;
 
 type Value = { stringValue?: string; integerValue?: string; doubleValue?: number; timestampValue?: string };
@@ -94,15 +97,15 @@ async function memberCustomer(env: Env, uid: string, email?: string, create = fa
   return stripe<MemberCustomer>(env, 'POST', '/customers', { ...(email && { email }), 'metadata[praxaAffiliate]': uid }, `praxa-affiliate-${uid}`);
 }
 async function membershipPrice(env: Env): Promise<string> {
-  const key = 'praxa_affiliate_membership_month';
+  const key = `praxa_affiliate_membership_month_${MEMBERSHIP_CURRENCY}`;
   const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
-  if (found.data[0]?.unit_amount === MEMBERSHIP_PENCE) return found.data[0].id;
+  if (found.data[0]?.unit_amount === MEMBERSHIP_CENTS) return found.data[0].id;
   const price = await stripe<{ id: string }>(
     env,
     'POST',
     '/prices',
-    { currency: 'gbp', unit_amount: MEMBERSHIP_PENCE, 'recurring[interval]': 'month', 'product_data[name]': 'Corprax affiliate membership', lookup_key: key, transfer_lookup_key: 'true' },
-    `praxa-affiliate-price-${MEMBERSHIP_PENCE}`
+    { currency: MEMBERSHIP_CURRENCY, unit_amount: MEMBERSHIP_CENTS, 'recurring[interval]': 'month', 'product_data[name]': 'Corprax affiliate membership', lookup_key: key, transfer_lookup_key: 'true' },
+    `praxa-affiliate-price-${MEMBERSHIP_CURRENCY}-${MEMBERSHIP_CENTS}`
   );
   return price.id;
 }
