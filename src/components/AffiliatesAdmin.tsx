@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { AffiliateRow, MIN_PAYOUT_PENCE, fetchAllAffiliates, loadPayoutDetails, recordPayout } from '../lib/affiliates';
+import { AffiliateRow, MIN_PAYOUT_PENCE, PayoutDetails, fetchAllAffiliates, formatPayout, loadPayoutDetails, payoutProblems, recordPayout } from '../lib/affiliates';
 
 const gbp = (pence: number) => `£${(pence / 100).toFixed(2)}`;
 
@@ -9,7 +9,7 @@ const gbp = (pence: number) => `£${(pence / 100).toFixed(2)}`;
 export const AffiliatesAdmin: React.FC = () => {
   const [rows, setRows] = useState<AffiliateRow[] | null>(null);
   const [state, setState] = useState<string | null>('loading');
-  const [details, setDetails] = useState<Record<string, string>>({});
+  const [details, setDetails] = useState<Record<string, PayoutDetails | null>>({});
 
   const load = (fresh = false) => {
     setState('loading');
@@ -28,7 +28,9 @@ export const AffiliatesAdmin: React.FC = () => {
   const pay = async (a: AffiliateRow) => {
     const owed = a.stats?.owed ?? 0;
     if (!owed) return;
-    if (!details[a.uid]) return window.alert(`${a.name} hasn't added their bank details yet.`);
+    const d = details[a.uid];
+    if (!d) return window.alert(`${a.name} hasn't added their bank details yet.`);
+    if (Object.keys(payoutProblems(d)).length) return window.alert(`${a.name}'s bank details are incomplete. Ask them to fix them in their portal.`);
     const note = window.prompt(`Record a payout of ${gbp(owed)} to ${a.name}? Make the bank transfer first. Add a reference (optional):`, '');
     if (note === null) return;
     await recordPayout(a.uid, owed, note).catch((err) => window.alert(err instanceof Error ? err.message : 'Couldn’t record it.'));
@@ -84,7 +86,7 @@ export const AffiliatesAdmin: React.FC = () => {
                   <td className="py-2 pr-3 text-right">{a.stats ? gbp(a.stats.pending) : '—'}</td>
                   <td className="py-2 pr-3 text-right">{a.stats ? gbp(a.stats.paid) : '—'}</td>
                   <td className="py-2 pr-3 text-right font-semibold">{a.stats ? gbp(a.stats.owed) : 'Couldn’t load'}</td>
-                  <td className="py-2 pr-3 text-xs text-slate-600 whitespace-pre-line max-w-[16rem]">{details[a.uid] || <span className="text-slate-400">Not added</span>}</td>
+                  <td className="py-2 pr-3 text-xs text-slate-600 whitespace-pre-line max-w-[16rem]">{details[a.uid] ? formatPayout(details[a.uid]) : <span className="text-slate-400">Not added</span>}</td>
                   <td className="py-2 text-right">
                     {a.stats?.canPayOut && (
                       <button onClick={() => pay(a)} className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap">

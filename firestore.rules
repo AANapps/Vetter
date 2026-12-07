@@ -419,8 +419,13 @@ service cloud.firestore {
     // How an affiliate wants to be paid: only they and the Corprax team see it
     match /affiliatePrivate/{userId} {
       allow read: if signedIn() && (uid() == userId || isAdmin());
-      allow write: if signedIn() && uid() == userId && request.resource.data.keys().hasOnly(['payout', 'updatedAt'])
-        && request.resource.data.payout is string && request.resource.data.payout.size() <= 1000;
+      allow write: if signedIn() && uid() == userId && request.resource.data.keys().hasOnly(['details', 'updatedAt'])
+        && request.resource.data.details is map
+        && request.resource.data.details.keys().hasOnly(['payee', 'accountName', 'businessName', 'companyNumber', 'vatNumber', 'addressLine', 'city',
+          'postcode', 'country', 'method', 'sortCode', 'accountNumber', 'iban', 'swift', 'bankName', 'bankCountry', 'email'])
+        && request.resource.data.details.payee in ['individual', 'business']
+        && request.resource.data.details.method in ['uk', 'international']
+        && request.resource.data.details.accountName is string && request.resource.data.details.accountName.size() <= 140;
     }
     // Payouts the Corprax team has made
     match /affiliatePayouts/{payoutId} {

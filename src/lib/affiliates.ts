@@ -86,8 +86,106 @@ export async function joinAffiliates(user: FirebaseUser, name: string) {
   throw new Error('Couldn’t make your affiliate code. Try again.');
 }
 
-export const loadPayoutDetails = async (uid: string) => ((await getDoc(doc(db(), 'affiliatePrivate', uid)).catch(() => null))?.data()?.payout as string | undefined) ?? '';
-export const savePayoutDetails = (uid: string, payout: string) => setDoc(doc(db(), 'affiliatePrivate', uid), { payout: payout.trim().slice(0, 1000), updatedAt: serverTimestamp() });
+// How an affiliate is paid (bank transfer, by the Corprax team): kept in affiliatePrivate/{uid}, read only by them and
+// the team. UK accounts by sort code and account number; anywhere else by IBAN and SWIFT/BIC
+export type PayoutDetails = {
+  payee: 'individual' | 'business';
+  accountName: string;
+  businessName?: string;
+  companyNumber?: string;
+  vatNumber?: string;
+  addressLine: string;
+  city: string;
+  postcode: string;
+  country: string;
+  method: 'uk' | 'international';
+  sortCode?: string;
+  accountNumber?: string;
+  iban?: string;
+  swift?: string;
+  bankName?: string;
+  bankCountry?: string;
+  email?: string;
+};
+export const EMPTY_PAYOUT: PayoutDetails = { payee: 'individual', accountName: '', addressLine: '', city: '', postcode: '', country: 'United Kingdom', method: 'uk' };
+
+const digits = (v = '') => v.replace(/\D/g, '');
+const compact = (v = '') => v.replace(/\s+/g, '').toUpperCase();
+// An IBAN's own check (ISO 13616): move the first four characters to the end, letters to numbers, the result mod 97 is 1
+export function ibanValid(raw: string): boolean {
+  const iban = compact(raw);
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) return false;
+  const moved = iban.slice(4) + iban.slice(0, 4);
+  let rest = 0;
+  for (const ch of moved) {
+    const n = /[A-Z]/.test(ch) ? String(ch.charCodeAt(0) - 55) : ch;
+    for (const d of n) rest = (rest * 10 + Number(d)) % 97;
+  }
+  return rest === 1;
+}
+
+// What's wrong or missing, by field (empty when the details are complete and well-formed)
+export function payoutProblems(d: PayoutDetails): Partial<Record<keyof PayoutDetails, string>> {
+  const p: Partial<Record<keyof PayoutDetails, string>> = {};
+  if (d.accountName.trim().length < 2) p.accountName = 'Enter the name on the account.';
+  if (d.payee === 'business' && !d.businessName?.trim()) p.businessName = 'Enter the business name.';
+  if (!d.addressLine.trim()) p.addressLine = 'Enter the address.';
+  if (!d.city.trim()) p.city = 'Enter the town or city.';
+  if (!d.postcode.trim()) p.postcode = 'Enter the postcode.';
+  if (!d.country.trim()) p.country = 'Enter the country.';
+  if (d.method === 'uk') {
+    if (digits(d.sortCode).length !== 6) p.sortCode = 'A sort code is 6 digits, e.g. 12-34-56.';
+    if (!/^\d{8}$/.test(digits(d.accountNumber))) p.accountNumber = 'A UK account number is 8 digits.';
+  } else {
+    if (!ibanValid(d.iban ?? '')) p.iban = 'That IBAN isn’t valid. Check it against your bank statement.';
+    if (!/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(compact(d.swift))) p.swift = 'A SWIFT/BIC code is 8 or 11 characters, e.g. NWBKGB2L.';
+    if (!d.bankName?.trim()) p.bankName = 'Enter the bank’s name.';
+    if (!d.bankCountry?.trim()) p.bankCountry = 'Enter the bank’s country.';
+  }
+  if (d.email?.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())) p.email = 'That email doesn’t look right.';
+  return p;
+}
+
+// Tidied for saving: codes in their usual form, only the fields for the chosen method and payee
+export function cleanPayout(d: PayoutDetails): PayoutDetails {
+  const t = (v?: string) => (v ?? '').trim().slice(0, 140);
+  const sc = digits(d.sortCode);
+  return {
+    payee: d.payee,
+    accountName: t(d.accountName),
+    ...(d.payee === 'business' && { businessName: t(d.businessName), companyNumber: t(d.companyNumber), vatNumber: compact(d.vatNumber).slice(0, 20) }),
+    addressLine: t(d.addressLine),
+    city: t(d.city),
+    postcode: t(d.postcode).toUpperCase(),
+    country: t(d.country),
+    method: d.method,
+    ...(d.method === 'uk'
+      ? { sortCode: `${sc.slice(0, 2)}-${sc.slice(2, 4)}-${sc.slice(4, 6)}`, accountNumber: digits(d.accountNumber) }
+      : { iban: compact(d.iban).replace(/(.{4})/g, '$1 ').trim(), swift: compact(d.swift), bankName: t(d.bankName), bankCountry: t(d.bankCountry) }),
+    ...(d.email?.trim() && { email: d.email.trim().slice(0, 140) }),
+  };
+}
+
+// As the Corprax team reads it to make the transfer
+export function formatPayout(d: PayoutDetails | null): string {
+  if (!d) return '';
+  return [
+    d.payee === 'business' ? `${d.businessName} (business)${d.companyNumber ? ` · Co. ${d.companyNumber}` : ''}${d.vatNumber ? ` · VAT ${d.vatNumber}` : ''}` : 'Individual',
+    `Account name: ${d.accountName}`,
+    d.method === 'uk' ? `Sort code ${d.sortCode} · Account ${d.accountNumber}` : `IBAN ${d.iban} · SWIFT ${d.swift}\n${d.bankName}, ${d.bankCountry}`,
+    `${d.addressLine}, ${d.city} ${d.postcode}, ${d.country}`,
+    d.email ? `Remittance: ${d.email}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export async function loadPayoutDetails(uid: string): Promise<PayoutDetails | null> {
+  const snap = await getDoc(doc(db(), 'affiliatePrivate', uid)).catch(() => null);
+  const d = snap?.data()?.details as PayoutDetails | undefined;
+  return d && d.accountName ? { ...EMPTY_PAYOUT, ...d } : null;
+}
+export const savePayoutDetails = (uid: string, d: PayoutDetails) => setDoc(doc(db(), 'affiliatePrivate', uid), { details: cleanPayout(d), updatedAt: serverTimestamp() });
 
 async function call<T>(payload: unknown): Promise<T> {
   const token = await auth().currentUser?.getIdToken();
