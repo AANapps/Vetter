@@ -844,9 +844,10 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
               detail={draft ? `${countOf(draft)} ${countOf(draft) === 1 ? 'question' : 'questions'} · about ${minutesOf(draft)} min` : working ? 'Building…' : 'Appears here as candidates will see it'}
             />
             <div className="relative flex-1 min-h-0">
-            {/* While Corprax works on a draft already there, the building card sits over it, the draft blurred behind */}
+            {/* While Corprax works on a draft already there, the building card sits over it, the draft blurred behind (above the
+                desktop preview, whose windows go up to z-80) */}
             {working && draft && (
-              <div className="absolute inset-0 z-10 p-4 flex items-center justify-center build-veil">
+              <div className="absolute inset-0 z-[100] p-4 flex items-center justify-center build-veil">
                 <BuildingCard title={buildingTitle} stage={stage} steps={steps} />
               </div>
             )}
