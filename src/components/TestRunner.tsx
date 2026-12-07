@@ -237,6 +237,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
   // covered until the candidate goes back. Not in a preview or training
   const wantsFullscreen = (!preview || !!practice) && !training && !instant && typeof document !== 'undefined' && !!document.fullscreenEnabled;
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
+  // The Corprax team's run went full screen as it opened: back out when it closes
+  useEffect(() => {
+    if (!instant) return;
+    return () => {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    };
+  }, [instant]);
   const enterFullscreen = () => {
     if (wantsFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
   };

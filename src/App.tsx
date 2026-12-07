@@ -1030,9 +1030,14 @@ export default function App() {
   const openWork = () => (workspacesOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
   // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
   // stays in beta
+  // The Corprax team's runs skip the intro, so full screen is asked for on the click that starts them
+  const runAsAdmin = (test: AssessmentTest) => {
+    if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    setAdminRun(test);
+  };
   const startTest = (test: AssessmentTest) =>
     isPraxaAdmin
-      ? setAdminRun(test)
+      ? runAsAdmin(test)
       : activeRole !== 'candidate'
       ? setTrialTest({ test })
       : isVisitor && isPublic(test) && guestCanTake(test)
@@ -1687,7 +1692,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // A candidate starting one of a job's tests from the job: the company sees them on the job from now
   const startJobTest = (test: AssessmentTest, jobId: string) => {
     if (isPraxaAdmin) {
-      setAdminRun(test);
+      runAsAdmin(test);
       return;
     }
     if (activeRole !== 'candidate') {

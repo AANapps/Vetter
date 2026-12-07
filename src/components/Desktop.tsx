@@ -35,7 +35,7 @@ import { ChatMessages } from './AiChat';
 import { AppWindow } from './AppWindow';
 import { CodeField } from './CodeField';
 import { DeskProject, TestRun, runDeskTests } from '../lib/deskCode';
-import { BarChart3, BookOpen, CalendarDays, ClipboardList, Contact, FileType2, Headphones, KanbanSquare, MessagesSquare, Sparkles, Users, Wrench, Zap } from 'lucide-react';
+import { BarChart3, GripHorizontal, BookOpen, CalendarDays, ClipboardList, Contact, FileType2, Headphones, KanbanSquare, MessagesSquare, Sparkles, Users, Wrench, Zap } from 'lucide-react';
 import { PeopleApp } from './desk/PeopleApp';
 import { Avatar as DeskAvatar, DeskCtx } from './desk/shared';
 import { FilesApp, Folder } from './desk/FilesApp';
@@ -693,6 +693,21 @@ const Briefing: React.FC<{ cfg: DesktopConfig; phases: DeskPhase[]; left: number
 const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null; onNext: () => void }> = ({ phases, at, left, onNext }) => {
   const [shown, setShown] = useState(true);
   useEffect(() => setShown(true), [at]);
+  // The part's brief card can be dragged anywhere over the desktop; it stays where it was put for the next part
+  const [off, setOff] = useState({ x: 0, y: 0 });
+  const drag = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    const start = { x: e.clientX - off.x, y: e.clientY - off.y };
+    const move = (ev: PointerEvent) =>
+      setOff({ x: Math.max(-8, Math.min(window.innerWidth - 200, ev.clientX - start.x)), y: Math.max(-40, Math.min(window.innerHeight - 160, ev.clientY - start.y)) });
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   const cur = phases[at];
   const last = at === phases.length - 1;
   const over = left !== null && left <= 0;
@@ -726,12 +741,25 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
         </button>
       </div>
       {shown && (
-        <p className="absolute left-2 top-full mt-1.5 w-[min(560px,calc(100%-1rem))] max-h-[50vh] overflow-y-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-900/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-slate-700 whitespace-pre-line" data-ref="phase-brief">
-          <span className="font-semibold text-slate-900">
-            {at + 1}. {cur.title}:{' '}
-          </span>
-          {last && over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : cur.brief}
-        </p>
+        <div
+          className="absolute left-2 top-full mt-1.5 w-[min(560px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-lg bg-white shadow-xl ring-1 ring-slate-900/10 overflow-hidden"
+          style={{ transform: `translate(${off.x}px, ${off.y}px)` }}
+          data-ref="phase-brief"
+        >
+          {/* Its title bar: drag to move, × to close (This part opens it again) */}
+          <div onPointerDown={drag} className="shrink-0 h-8 pl-3.5 pr-1 flex items-center gap-2 bg-slate-50 border-b border-slate-200 cursor-move select-none touch-none">
+            <GripHorizontal className="w-3.5 h-3.5 text-slate-400" />
+            <span className="flex-1 truncate text-[12px] font-semibold text-slate-900">
+              {at + 1}. {cur.title}
+            </span>
+            <button onClick={() => setShown(false)} aria-label="Close this part’s brief" title="Close (This part opens it again)" className="w-6 h-6 grid place-items-center rounded hover:bg-slate-200 text-slate-500">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <p className="overflow-y-auto px-3.5 py-2.5 text-[12.5px] leading-relaxed text-slate-700 whitespace-pre-line select-text">
+            {last && over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : cur.brief}
+          </p>
+        </div>
       )}
     </div>
   );
