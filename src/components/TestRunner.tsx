@@ -637,6 +637,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
         company={cfg.company}
         startApp={slot.id}
         slot={{ ...slot, render }}
+        frameless
       />
     );
   };
@@ -781,7 +782,72 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden text-slate-900 font-sans">
+      {/* A job simulation is a real desktop, full screen: one slim strip with where they are, the brief, the clock and
+          moving on (user, 2026-12-07), instead of the header and footer that squeezed the apps */}
+      {onDesktop && (
+        <div className="h-9 shrink-0 bg-slate-900 text-slate-100 px-2 flex items-center gap-2 text-xs" data-ref="sim-strip">
+          <button onClick={() => (preview ? onClose() : setConfirmingExit(true))} className="h-7 px-2 rounded-md hover:bg-white/10 text-slate-300 hover:text-white font-medium">
+            Exit
+          </button>
+          <span className="font-semibold truncate min-w-0 max-w-[28vw]" title={test.title}>
+            {test.title}
+          </span>
+          {instant && <span className="px-1.5 py-px rounded bg-amber-400/20 text-amber-200 text-[10px] font-bold uppercase tracking-wide shrink-0">{runLabel ?? 'Admin run · not saved'}</span>}
+          {/* Progress: the part they're on, back and forward, and how much is answered */}
+          <span className={`mx-auto items-center gap-1.5 min-w-0 ${groups.length > 1 ? 'flex' : 'hidden'}`}>
+            <button onClick={() => groupIndex > 0 && goToGroup(groupIndex - 1)} disabled={groupIndex === 0} aria-label="Previous part" className="w-6 h-6 grid place-items-center rounded hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent">
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <span className="whitespace-nowrap truncate tabular-nums" title={groupLabel(groupIndex)}>
+              <span className="text-slate-400">Part {groupIndex + 1} of {groups.length} &middot;</span> {groupLabel(groupIndex)}
+            </span>
+            <button onClick={() => groupIndex < groups.length - 1 && goToGroup(groupIndex + 1)} disabled={groupIndex >= groups.length - 1} aria-label="Next part" className="w-6 h-6 grid place-items-center rounded hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent">
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+            <span className="hidden md:block w-20 h-1 rounded-full bg-white/15 overflow-hidden" aria-hidden="true">
+              <span className="block h-full bg-sky-400 rounded-full transition-all" style={{ width: `${questionCount ? (answeredCount / questionCount) * 100 : 0}%` }} />
+            </span>
+            <span className="hidden md:inline text-slate-400 tabular-nums whitespace-nowrap">
+              {answeredCount}/{questionCount}
+            </span>
+          </span>
+          {groups.length === 1 && <span className="mx-auto" />}
+          {!codeOnDesk && (
+            <button
+              onClick={() => setBriefView(briefView === 'min' ? 'open' : 'min')}
+              aria-pressed={briefView !== 'min'}
+              className={`h-7 px-2.5 rounded-md font-semibold inline-flex items-center gap-1.5 ${briefView !== 'min' ? 'bg-white text-slate-900' : 'hover:bg-white/10'}`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Brief
+            </button>
+          )}
+          <span className="flex items-center gap-1.5 font-mono tabular-nums font-semibold px-1.5" title={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left'}>
+            <Clock className="w-3.5 h-3.5 text-amber-400" />
+            {formatTime(secondsRemaining)}
+          </span>
+          <span className="w-6 h-6 grid place-items-center text-slate-400" title={`Monitored: tab and window switches, resizing, copy and paste, and screens connected${flags.total ? ` · ${flags.total} recorded` : ''}`}>
+            <Eye className="w-3.5 h-3.5" />
+          </span>
+          {onSlide < slideCount - 1 ? (
+            <button onClick={() => setSlide(onSlide + 1)} className="h-7 px-3 rounded-md bg-sky-500 hover:bg-sky-400 text-white font-semibold inline-flex items-center gap-1 whitespace-nowrap">
+              Next: {partNo}.{onSlide + 2}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          ) : isLastGroup ? (
+            <button onClick={handleSubmitTest} disabled={isSubmitting} className="h-7 px-3 rounded-md bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-semibold whitespace-nowrap">
+              {isSubmitting ? 'Marking…' : 'Submit test'}
+            </button>
+          ) : (
+            <button onClick={() => goToGroup(groupIndex + 1)} className="h-7 px-3 rounded-md bg-sky-500 hover:bg-sky-400 text-white font-semibold inline-flex items-center gap-1 whitespace-nowrap">
+              Next: {firstOf(groupIndex + 1)}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
       {/* Top Header Bar */}
+      {!onDesktop && (
       <div className="h-14 border-b border-slate-200 bg-white px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 shadow-xs">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <BackButton onClick={() => (preview ? onClose() : setConfirmingExit(true))}>Exit</BackButton>
@@ -837,7 +903,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
           </button>
         </div>
       </div>
+      )}
 
+      {/* Notices: on the desktop they float over it rather than push it down */}
+      <div className={onDesktop ? 'absolute top-10 left-1/2 -translate-x-1/2 z-[90] w-[min(720px,calc(100%-1rem))] space-y-1.5 [&>*]:rounded-lg [&>*]:shadow-lg [&>*]:border' : 'contents'}>
       {/* Every question seen: from now on, quitting locks the test */}
       {sawAllNotice && (
         <div className="px-6 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3" role="alert">
@@ -868,6 +937,8 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
           </button>
         </div>
       )}
+
+      </div>
 
       {showWorkspace && !onDesktop && (
         <WorkspaceTabs
@@ -907,13 +978,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
         {/* A hands-on task: its window on the left, the brief and the questions about it on the right */}
         {currentGroup.task ? (
           <>
-            <div className="flex-1 min-w-0 p-3 bg-slate-100">
+            <div className={`flex-1 min-w-0 bg-slate-100 ${onDesktop ? '' : 'p-3'}`}>
               {currentQ.type === 'case' ? (
                 <CaseMaterial key={currentQ.id} question={currentQ} />
               ) : onDesktop ? (
                 <div className="relative h-full">
                   {currentQ.type === 'desktop' ? (
-                    <Desktop key={currentQ.id} question={currentQ.desktop?.phases?.length || !aiHere ? currentQ : { ...currentQ, desktop: { ...currentQ.desktop!, apps: [...currentQ.desktop!.apps, 'ai'] } }} answer={currentCode} onChange={handleCodeChange} company={test.scenario?.company ?? test.companyName} startApp={currentQ.desktop?.phases?.length ? undefined : firstWorkApp(currentQ.desktop!)} />
+                    <Desktop key={currentQ.id} question={currentQ.desktop?.phases?.length || !aiHere ? currentQ : { ...currentQ, desktop: { ...currentQ.desktop!, apps: [...currentQ.desktop!.apps, 'ai'] } }} answer={currentCode} onChange={handleCodeChange} company={test.scenario?.company ?? test.companyName} startApp={currentQ.desktop?.phases?.length ? undefined : firstWorkApp(currentQ.desktop!)} frameless />
                   ) : (
                     shellDesktop((ctx) => taskWindow(ctx))
                   )}
@@ -921,7 +992,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                   {briefView !== 'min' && (
                     <aside
                       aria-label="Your brief"
-                      className={`absolute right-3 top-24 bottom-14 z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
+                      className={`absolute right-3 top-12 bottom-14 z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
                     >
                       <div className="h-10 shrink-0 flex items-center gap-1 pl-4 pr-1.5 border-b border-slate-200">
                         <span className="text-xs font-semibold text-slate-700 flex-1 truncate">Your brief and what&rsquo;s marked</span>
@@ -1280,6 +1351,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
       </div>
 
       {/* Moving through the test: back, where you are and how much is answered, then next (or submit on the last) */}
+      {!onDesktop && (
       <footer className="shrink-0 border-t border-slate-200 bg-white px-4 sm:px-6 py-3 flex items-center gap-4">
         {onDesktop && !codeOnDesk && (
           <button
@@ -1385,6 +1457,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
           </button>
         )}
       </footer>
+      )}
 
       {/* Back after leaving the tab: it's recorded, and leaving the test itself means starting again */}
       {leftTab && !confirmingExit && !isSubmitting && !showCompletionModal && (

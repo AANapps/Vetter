@@ -103,7 +103,7 @@ export interface DeskSlot {
   render: (ctx: DeskCtx) => React.ReactNode;
 }
 
-export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean }> = ({
+export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean }> = ({
   question: q,
   answer,
   onChange,
@@ -111,6 +111,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   startApp,
   slot,
   readOnly,
+  frameless,
 }) => {
   // The basic apps are always there; the AI assistant only where the desktop has it
   const cfg = useMemo(() => ({ ...q.desktop!, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), hasDirectory(q.desktop!)) }), [q.desktop]);
@@ -431,7 +432,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
 
   const visible = open.filter((a) => !minimised.includes(a));
   return (
-    <div className="h-full flex flex-col rounded-lg overflow-hidden border border-slate-300 shadow-sm select-none" data-ref="desktop">
+    <div className={`h-full flex flex-col overflow-hidden select-none ${frameless ? '' : 'rounded-lg border border-slate-300 shadow-sm'}`} data-ref="desktop">
       {phases.length > 0 && !briefing && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
       {/* The screen: a wallpaper with the computer's shortcuts, and the open windows over it */}
       <div
@@ -696,13 +697,13 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
   const last = at === phases.length - 1;
   const over = left !== null && left <= 0;
   return (
-    <div className="shrink-0 bg-white border-b border-slate-200 select-text" data-ref="phase-bar">
-      <div className="flex items-center gap-1.5 px-2 py-1.5 overflow-x-auto">
+    <div className="relative z-[72] shrink-0 bg-white border-b border-slate-200 select-text" data-ref="phase-bar">
+      <div className="flex items-center gap-1.5 px-2 py-1 overflow-x-auto">
         {phases.map((p, i) => (
           <span
             key={p.id}
             aria-current={i === at ? 'step' : undefined}
-            className={`shrink-0 flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px] font-semibold ${i === at ? 'bg-indigo-600 text-white' : i < at ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
+            className={`shrink-0 flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold ${i === at ? 'bg-indigo-600 text-white' : i < at ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
           >
             {i < at ? <Check className="w-3 h-3" /> : <span>{i + 1}</span>}
             <span className={i === at ? '' : 'hidden lg:inline'}>{p.title}</span>
@@ -719,12 +720,13 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
-        <button onClick={() => setShown((v) => !v)} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className="shrink-0 w-7 h-7 grid place-items-center rounded-md hover:bg-slate-100 text-slate-500">
-          {shown ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        <button onClick={() => setShown((v) => !v)} aria-expanded={shown} aria-label={shown ? 'Hide this part’s brief' : 'Show this part’s brief'} className="shrink-0 h-6 px-2 flex items-center gap-1 rounded-md hover:bg-slate-100 text-slate-600 text-[11px] font-semibold">
+          This part
+          {shown ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
       </div>
       {shown && (
-        <p className="px-3 pb-2 text-[12.5px] leading-relaxed text-slate-700 whitespace-pre-line" data-ref="phase-brief">
+        <p className="absolute left-2 top-full mt-1.5 w-[min(560px,calc(100%-1rem))] max-h-[50vh] overflow-y-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-900/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-slate-700 whitespace-pre-line" data-ref="phase-brief">
           <span className="font-semibold text-slate-900">
             {at + 1}. {cur.title}:{' '}
           </span>
