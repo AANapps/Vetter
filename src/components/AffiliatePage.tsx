@@ -419,13 +419,29 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
     });
   }, [uid]);
 
-  const earnings =
+  // Every figure shows, at zero until (or unless) the earnings load; a short note says why they're not in yet
+  const shown: AffiliateStats = stats ?? {
+    code: affiliate.code,
+    signups: 0,
+    payingCompanies: 0,
+    subAffiliates: team?.length ?? 0,
+    pending: 0,
+    cleared: 0,
+    paid: (payouts ?? []).reduce((t, p) => t + p.pence, 0),
+    owed: 0,
+    held: 0,
+    lost: 0,
+    canPayOut: false,
+    membership: { active: false, everSubscribed: false },
+    lines: [],
+  };
+  const notice =
     state === 'loading' ? (
-      <Pulse label="Loading your earnings" />
+      <p className="text-xs text-slate-500">Loading your latest figures…</p>
     ) : state === 'off' ? (
-      <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">Payments aren't switched on yet, so there's nothing earned yet. Your links already work.</p>
+      <p className="text-xs text-slate-500">Payments aren't switched on yet, so nothing has been earned. Your links already work.</p>
     ) : state !== 'ready' ? (
-      <p className="text-sm text-rose-700">{state}</p>
+      <p className="text-xs text-rose-700">{state}</p>
     ) : null;
 
   // Not a member yet: membership first (the portal and links open once it's paid)
@@ -468,22 +484,22 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
         {lapsed && <LapsedBanner membership={lapsed} held={stats!.held} />}
         {section === 'overview' && (
           <>
-            {earnings ??
-              (stats && (
+            {notice}
+            {(
                 <>
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <Tile label="Owed to you" value={gbp(stats.owed)} note={stats.canPayOut ? 'In the next monthly payout' : `Paid once it reaches ${gbp(MIN_PAYOUT_PENCE)}`} strong />
-                    <Tile label="Clearing" value={gbp(stats.pending)} note={`Payments from the last ${HOLD_DAYS} days`} />
-                    <Tile label="Paid so far" value={gbp(stats.paid)} />
-                    <Tile label="Earned in total" value={gbp(stats.cleared + stats.pending)} />
-                    <Tile label="Companies signed up" value={String(stats.signups)} />
-                    <Tile label="Paying companies" value={String(stats.payingCompanies)} />
-                    <Tile label="Your affiliates" value={String(stats.subAffiliates)} />
+                    <Tile label="Owed to you" value={gbp(shown.owed)} note={shown.canPayOut ? 'In the next monthly payout' : `Paid once it reaches ${gbp(MIN_PAYOUT_PENCE)}`} strong />
+                    <Tile label="Clearing" value={gbp(shown.pending)} note={`Payments from the last ${HOLD_DAYS} days`} />
+                    <Tile label="Paid so far" value={gbp(shown.paid)} />
+                    <Tile label="Earned in total" value={gbp(shown.cleared + shown.pending)} />
+                    <Tile label="Companies signed up" value={String(shown.signups)} />
+                    <Tile label="Paying companies" value={String(shown.payingCompanies)} />
+                    <Tile label="Your affiliates" value={String(shown.subAffiliates)} />
                     <Tile label="Commission rate" value={`${pct(DIRECT_RATE)} + ${pct(SECOND_TIER_RATE)}`} />
                   </div>
-                  <MonthlyChart stats={stats} />
+                  <MonthlyChart stats={shown} />
                 </>
-              ))}
+              )}
             <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
               <CopyLink label="Your link for companies" hint={`A company that signs up within ${COOKIE_DAYS} days of clicking it is yours for good.`} link={companyLink(affiliate.code)} />
               <CopyLink label="Your link for new affiliates" hint={`Affiliates who join through it are on your team: you earn ${pct(SECOND_TIER_RATE)} of their companies' payments.`} link={recruitLink(affiliate.code)} />
@@ -500,23 +516,27 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
           </>
         )}
 
-        {section === 'commissions' && (earnings ?? (stats && <Commissions stats={stats} />))}
+        {section === 'commissions' && (
+          <>
+            {notice}
+            <Commissions stats={shown} />
+          </>
+        )}
 
         {section === 'payouts' && (
           <>
-            {stats && (
+            {notice}
+            {(
               <p className="text-sm text-slate-600">
-                {stats.canPayOut
-                  ? `${gbp(stats.owed)} is owed to you and goes out in the next monthly payout.`
-                  : `${gbp(stats.owed)} cleared so far. Payouts go out monthly once ${gbp(MIN_PAYOUT_PENCE)} has cleared.`}
+                {shown.canPayOut
+                  ? `${gbp(shown.owed)} is owed to you and goes out in the next monthly payout.`
+                  : `${gbp(shown.owed)} cleared so far. Payouts go out monthly once ${gbp(MIN_PAYOUT_PENCE)} has cleared.`}
               </p>
             )}
             {payouts === null ? (
               <Pulse label="Loading payouts" />
-            ) : payouts.length === 0 ? (
-              <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">No payouts yet.</p>
             ) : (
-              <Table head={['Date', 'Amount', 'Reference']} rows={payouts.map((p) => [p.at ? day(p.at) : '—', gbp(p.pence), p.note || '—'])} />
+              <Table head={['Date', 'Amount', 'Reference']} rows={payouts.map((p) => [p.at ? day(p.at) : '—', gbp(p.pence), p.note || '—'])} empty="No payouts yet." />
             )}
           </>
         )}
@@ -528,22 +548,26 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
             </section>
             {team === null ? (
               <Pulse label="Loading your affiliates" />
-            ) : team.length === 0 ? (
-              <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">Nobody has joined through your link yet.</p>
             ) : (
               <Table
+                empty="Nobody has joined through your link yet."
                 head={['Affiliate', 'Joined', 'You’ve earned from them']}
                 rows={team.map((t) => [
                   t.name,
                   t.joined ? day(t.joined) : '—',
-                  stats ? gbp(stats.lines.filter((l) => l.tier === 2 && l.via === t.name).reduce((sum, l) => sum + l.pence, 0)) : '—',
+                  gbp(shown.lines.filter((l) => l.tier === 2 && l.via === t.name).reduce((sum, l) => sum + l.pence, 0)),
                 ])}
               />
             )}
           </>
         )}
 
-        {section === 'membership' && (earnings ?? (stats && <MembershipCard membership={stats.membership} />))}
+        {section === 'membership' && (
+          <>
+            {notice}
+            <MembershipCard membership={shown.membership} known={!!stats} />
+          </>
+        )}
 
         {section === 'details' && (
           <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
@@ -625,7 +649,7 @@ const LapsedBanner: React.FC<{ membership: Membership; held: number }> = ({ memb
   );
 };
 
-const MembershipCard: React.FC<{ membership: Membership }> = ({ membership }) => {
+const MembershipCard: React.FC<{ membership: Membership; known?: boolean }> = ({ membership, known = true }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -637,6 +661,10 @@ const MembershipCard: React.FC<{ membership: Membership }> = ({ membership }) =>
             {membership.trialEndsAt ? `free trial until ${day(membership.trialEndsAt)}` : 'active'}
             {!membership.trialEndsAt && membership.renewsAt && (membership.cancelsAtEnd ? `, ends ${day(membership.renewsAt)}` : `, renews ${day(membership.renewsAt)}`)}
           </span>
+        ) : !known ? (
+          <span className="text-slate-500">checking…</span>
+        ) : !membership.everSubscribed ? (
+          <span className="text-slate-600">not started</span>
         ) : (
           <span className="text-amber-700">lapsed{membership.lapsedAt && ` on ${day(membership.lapsedAt)}`}</span>
         )}
@@ -649,7 +677,7 @@ const MembershipCard: React.FC<{ membership: Membership }> = ({ membership }) =>
         onClick={() => openStripe(membership.active ? manageMembership : startMembership, setError, setBusy)}
         className="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-sm font-semibold"
       >
-        {busy ? 'Opening…' : membership.active ? 'Manage billing (card, invoices, cancel)' : 'Renew membership'}
+        {busy ? 'Opening…' : membership.active ? 'Manage billing (card, invoices, cancel)' : membership.everSubscribed ? 'Renew membership' : `Start ${TRIAL_DAYS}-day free trial`}
       </button>
       {error && <p className="text-xs text-rose-700">{error}</p>}
     </section>
@@ -664,7 +692,7 @@ const Tile: React.FC<{ label: string; value: string; note?: string; strong?: boo
   </div>
 );
 
-const Table: React.FC<{ head: string[]; rows: React.ReactNode[][] }> = ({ head, rows }) => (
+const Table: React.FC<{ head: string[]; rows: React.ReactNode[][]; empty?: string }> = ({ head, rows, empty }) => (
   <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
     <table className="w-full text-sm">
       <thead className="text-left text-[11px] text-slate-500 uppercase tracking-wider">
@@ -677,6 +705,13 @@ const Table: React.FC<{ head: string[]; rows: React.ReactNode[][] }> = ({ head, 
         </tr>
       </thead>
       <tbody>
+        {rows.length === 0 && (
+          <tr>
+            <td colSpan={head.length} className="px-4 py-3 text-sm text-slate-500">
+              {empty ?? 'Nothing yet.'}
+            </td>
+          </tr>
+        )}
         {rows.map((r, i) => (
           <tr key={i} className="border-b border-slate-100 last:border-0">
             {r.map((c, j) => (
@@ -736,10 +771,9 @@ const Commissions: React.FC<{ stats: AffiliateStats }> = ({ stats }) => {
           </button>
         ))}
       </div>
-      {lines.length === 0 ? (
-        <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-4">No commission yet. It shows here as soon as one of your companies pays.</p>
-      ) : (
+      {(
         <Table
+          empty="No commission yet. It shows here as soon as one of your companies pays."
           head={['Date', 'Company', 'Payment', 'You earn', 'Status']}
           rows={lines.map((l) => [
             <span className="whitespace-nowrap">{day(l.at)}</span>,
