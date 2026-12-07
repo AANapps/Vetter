@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
 import { Pic } from './Pic';
 import { AssessmentTest, Business, FeedComment, JobPosting, SocialState, User, isPublic } from '../types';
@@ -166,7 +167,7 @@ export const DiscoverFeed: React.FC<DiscoverFeedProps> = ({
             <option value="">{shareableTests.length === 0 ? 'Take a test to share a result' : 'Attach a result (optional)'}</option>
             {shareableTests.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.title} · {getBestTestScore(candidate, t.id)}/100
+                {t.title}{CANDIDATE_SCORES ? ` · ${getBestTestScore(candidate, t.id)}/100` : ''}
               </option>
             ))}
           </select>
@@ -439,9 +440,9 @@ const ResultChip: React.FC<{ test: AssessmentTest; score?: number; rank?: number
     <div className="min-w-0">
       <div className="text-[11px] font-mono uppercase tracking-wider text-indigo-700 font-bold">{test.category}</div>
       <div className="text-xs font-semibold text-slate-900 truncate">{test.title}</div>
-      {rank !== undefined && <div className="text-[11px] text-slate-500 mt-0.5">#{rank} on this test</div>}
+      {CANDIDATE_SCORES && rank !== undefined && <div className="text-[11px] text-slate-500 mt-0.5">#{rank} on this test</div>}
     </div>
-    {score !== undefined && (
+    {CANDIDATE_SCORES && score !== undefined && (
       <div className="text-2xl font-bold text-indigo-700 font-mono tabular-nums shrink-0">
         {score}
         <span className="text-xs text-slate-400 font-normal">/100</span>

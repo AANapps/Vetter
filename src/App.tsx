@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from './lib/features';
 import { hasFeature } from '../server/plans';
 import { TrainingCatalogue } from './components/TrainingCatalogue';
 import type { IntegrityReport } from './lib/integrity';
@@ -926,7 +927,7 @@ export default function App() {
       }),
       testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: waiting.startedAt, sawAll: true }],
     }));
-    showToast(`Your score on "${waiting.testTitle}": ${waiting.score}/100. It's saved to your profile.`, 10000);
+    showToast(CANDIDATE_SCORES ? `Your score on "${waiting.testTitle}": ${waiting.score}/100. It's saved to your profile.` : `Your result on "${waiting.testTitle}" is saved to your profile.`, 10000);
   }, [candidate.id, profileSync?.uid, activeRole, isVisitor, tests.length]);
   useEffect(() => {
     const picked = (e: Event) => {
@@ -1443,10 +1444,12 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     if (job) {
       const progress = jobTestProgress(job, updatedCandidate);
       const applied = candidate.appliedJobIds?.includes(job.id);
-      const scored = `${progress.total > 1 ? 'You averaged' : 'You scored'} ${progress.score}/100 on ${job.title}'s ${progress.total > 1 ? 'tests' : 'test'}`;
+      const scored = CANDIDATE_SCORES
+        ? `${progress.total > 1 ? 'You averaged' : 'You scored'} ${progress.score}/100 on ${job.title}'s ${progress.total > 1 ? 'tests' : 'test'}`
+        : `${job.title}'s ${progress.total > 1 ? 'tests are' : 'test is'} done`;
       if (progress.status === 'completed' && job.testsRequired && !applied) {
         handleApplyJob(job.id);
-        showToast(`${scored}. Your application to ${job.companyName} has been sent with your score.`);
+        showToast(`${scored}. Your application to ${job.companyName} has been sent with your ${CANDIDATE_SCORES ? 'score' : 'result'}.`);
         // Kept in the bell too, so they have a record of it after the toast has gone
         const at = new Date().toISOString();
         setNotifications((prev) => [
@@ -1454,9 +1457,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           ...prev,
         ]);
       } else if (progress.status === 'completed') {
-        showToast(`${scored}. ${job.companyName} sees your score.`);
+        showToast(`${scored}. ${job.companyName} sees your ${CANDIDATE_SCORES ? 'score' : 'result'}.`);
       } else {
-        showToast(`You scored ${finalScore}/100. ${progress.done} of ${progress.total} of ${job.title}'s tests done.`);
+        showToast(`${CANDIDATE_SCORES ? `You scored ${finalScore}/100. ` : ''}${progress.done} of ${progress.total} of ${job.title}'s tests done.`);
       }
       // Started from the job's own page: stay there
       if (!jobPageId) goToTab('jobs');
@@ -1899,7 +1902,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           text: n.kind === 'applied' ? `Application sent to ${job.companyName} for ${job.title}` : `${job.companyName} invited you to take the tests for ${job.title}`,
           detail:
             n.kind === 'applied'
-              ? `Sent when you finished the job's tests${n.score !== undefined ? `, with your score of ${n.score}/100` : ''}`
+              ? `Sent when you finished the job's tests${CANDIDATE_SCORES && n.score !== undefined ? `, with your score of ${n.score}/100` : ''}`
               : `${job.testIds.length} ${job.testIds.length === 1 ? 'test' : 'tests'}${job.closingDate ? ` · closes ${new Date(job.closingDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}`,
           when: new Date(n.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
           read: n.read,
@@ -3215,6 +3218,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       {profilePerson && (
         <PersonProfileModal
           person={profilePerson}
+          showScores={activeRole !== 'candidate' || CANDIDATE_SCORES}
           isYou={activeRole === 'candidate' && profilePerson.id === candidate.id}
           isFollowing={social.following.includes(profilePerson.id)}
           onToggleFollow={activeRole === 'candidate' ? () => toggleFollow(profilePerson.id) : undefined}

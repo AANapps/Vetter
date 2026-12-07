@@ -5,6 +5,7 @@ import { Pic } from './Pic';
 import { RankDisc } from './RankDisc';
 import { fitTone } from '../lib/fitReasons';
 import { User } from '../types';
+import { CANDIDATE_SCORES } from '../lib/features';
 
 export const formatDuration = (seconds?: number) => {
   if (seconds === undefined) return '—';
@@ -31,6 +32,8 @@ interface LeaderboardTableProps {
   // A company looking: each candidate's fit for its job, as a column, and opening their profile from their name
   fitOf?: (candidate: User) => number | undefined;
   onOpenPerson?: (candidateId: string) => void;
+  // Scores beside each name: companies see them; candidates see names in order only (src/lib/features.ts)
+  showScores?: boolean;
 }
 
 const COLS = {
@@ -52,7 +55,9 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   bare,
   fitOf,
   onOpenPerson,
+  showScores = CANDIDATE_SCORES,
 }) => {
+  const scores = showScores;
   const full = variant === 'full';
   const withFit = full && !!fitOf;
   const cols = withFit ? COLS.fit : COLS[variant];
@@ -93,7 +98,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             </span>
           );
         })()}
-        <span className="flex flex-col items-end gap-1">
+        {!scores ? <span aria-hidden="true" /> : <span className="flex flex-col items-end gap-1">
           <span className={`font-mono font-bold tabular-nums leading-none ${full ? 'text-base' : 'text-sm'} text-slate-900`}>
             {e.score}
             {full && <span className="text-[10px] font-medium text-slate-400">/100</span>}
@@ -103,7 +108,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               <span className="block h-full rounded-full bg-indigo-500" style={{ width: `${e.score}%` }} />
             </span>
           )}
-        </span>
+        </span>}
         {full && <span className="hidden sm:block text-right text-xs font-mono tabular-nums text-slate-500">{formatDuration(e.durationSeconds)}</span>}
         {full && <span className="hidden md:block text-right text-xs font-mono tabular-nums text-slate-400">{e.completedAt}</span>}
       </li>
@@ -155,7 +160,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           <span className="text-center">#</span>
           <span>Candidate</span>
           {withFit && <span className="text-right">Fit</span>}
-          <span className="text-right">Score</span>
+          <span className="text-right">{scores ? 'Score' : ''}</span>
           {full && <span className="hidden sm:block text-right">Time</span>}
           {full && <span className="hidden md:block text-right">Date</span>}
         </div>

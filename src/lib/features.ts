@@ -11,3 +11,7 @@ export const WORK_OPEN = false;
 // The roles Corprax launches with: shown first to visitors ("pick a role, start now"). The rest of the library stays
 // browsable. Next: Sales and Customer Success
 export const LAUNCH_ROLES = ['Data Analyst', 'Customer Support Agent'] as const;
+
+// Candidates never see a score, rank number or percentage for their own tests: they get feedback (what went well, what
+// to work on). Companies still see scores; leaderboards show names in order without numbers (user, 2026-12-07)
+export const CANDIDATE_SCORES = false;

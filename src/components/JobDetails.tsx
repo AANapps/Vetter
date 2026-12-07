@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pic } from './Pic';
 import { BackButton } from './BackButton';
@@ -177,7 +178,9 @@ const TestBlock: React.FC<{ item: JobTest }> = ({ item: t }) => {
 
       <div className="mt-auto space-y-1.5">
         <div className="flex items-baseline justify-between text-xs">
-          {taken ? (
+          {taken && !CANDIDATE_SCORES ? (
+            <span className="font-semibold text-emerald-700">Done</span>
+          ) : taken ? (
             <span className="font-mono font-bold tabular-nums text-slate-900">
               {t.score}
               <span className="text-slate-400 font-medium">/100</span>
@@ -187,7 +190,7 @@ const TestBlock: React.FC<{ item: JobTest }> = ({ item: t }) => {
           )}
         </div>
         <div className="relative h-1.5 rounded-full bg-slate-100">
-          {taken && <div className="absolute inset-y-0 left-0 rounded-full bg-indigo-500" style={{ width: `${Math.min(t.score!, 100)}%` }} />}
+          {taken && <div className="absolute inset-y-0 left-0 rounded-full bg-indigo-500" style={{ width: `${CANDIDATE_SCORES ? Math.min(t.score!, 100) : 100}%` }} />}
         </div>
       </div>
     </li>
@@ -370,7 +373,7 @@ const TestRow: React.FC<{
         {score === undefined ? (
           <span className="text-[11px] font-medium text-amber-700">Not taken</span>
         ) : (
-          <span className="font-mono font-bold tabular-nums text-slate-900">{score}/100</span>
+          <span className="font-mono font-bold tabular-nums text-slate-900">{CANDIDATE_SCORES ? `${score}/100` : 'Done'}</span>
         )}
         {attemptsLeft === 0 ? (
           <span className="text-[11px] font-medium text-slate-500">No attempts left</span>

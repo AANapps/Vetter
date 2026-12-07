@@ -65,6 +65,8 @@ export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, curre
             slots={SLOTS}
             pinned={yourEntry}
             onClaim={onTakeTest}
+            // A company (it can open people) sees the scores; candidates see names in order
+            showScores={!!onOpenPerson}
             {...(fitJob && { fitOf: (c) => (jobTestProgress(fitJob, c).done ? calculateCandidateJobMatch(c, fitJob).overallFitPercentage : undefined) })}
             {...(onOpenPerson && { onOpenPerson: (id) => onOpenPerson(id, fitJob?.id) })}
           />

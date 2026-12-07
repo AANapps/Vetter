@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
 import {
   ArrowRight,
@@ -261,9 +262,9 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 {
-                  label: 'Test scores',
+                  label: CANDIDATE_SCORES ? 'Test scores' : 'Tests taken',
                   value: String(praxaTaken),
-                  sub: skills[0] ? `Best: ${skills[0].score} in ${skills[0].skillName}` : 'Take your first test',
+                  sub: skills[0] ? (CANDIDATE_SCORES ? `Best: ${skills[0].score} in ${skills[0].skillName}` : `Latest skill: ${skills[0].skillName}`) : 'Take your first test',
                   icon: <Award className="w-4 h-4" />,
                   tone: 'text-indigo-600 bg-indigo-50',
                   onClick: () => (skills[0] ? p.onOpenTest(skills[0].testId) : p.onFindTests()),
@@ -315,7 +316,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                     className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full bg-slate-50 border border-slate-200 hover:border-indigo-300 text-xs font-medium text-slate-800"
                   >
                     {sk.skillName}
-                    <span className={`px-1.5 rounded-full text-[10px] font-bold tabular-nums ${sk.score >= 80 ? 'bg-emerald-100 text-emerald-800' : sk.score >= 60 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-700'}`}>{sk.score}</span>
+                    {CANDIDATE_SCORES && <span className={`px-1.5 rounded-full text-[10px] font-bold tabular-nums ${sk.score >= 80 ? 'bg-emerald-100 text-emerald-800' : sk.score >= 60 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-700'}`}>{sk.score}</span>}
                   </button>
                 ))}
                 {skills.length > 5 && <span className="text-xs text-slate-500">+{skills.length - 5} more below</span>}
@@ -597,16 +598,16 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                         <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700">{s.skillName}</span>
                         <span className="block text-xs text-slate-500">
                           {s.level}
-                          {r && ` · #${r.rank} of ${r.of}`}
+                          {CANDIDATE_SCORES && r && ` · #${r.rank} of ${r.of}`}
                         </span>
-                        <span className="mt-1.5 block h-1.5 rounded-full bg-slate-100 overflow-hidden max-w-xs">
+                        {CANDIDATE_SCORES && <span className="mt-1.5 block h-1.5 rounded-full bg-slate-100 overflow-hidden max-w-xs">
                           <span
                             className="block h-full rounded-full bg-indigo-500"
                             style={{ width: `${s.score}%` }}
                           />
-                        </span>
+                        </span>}
                       </span>
-                      <span className="font-mono text-xl font-bold tabular-nums text-slate-900">{s.score}</span>
+                      {CANDIDATE_SCORES && <span className="font-mono text-xl font-bold tabular-nums text-slate-900">{s.score}</span>}
                     </button>
                   </li>
                 );

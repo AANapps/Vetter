@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useEffect } from 'react';
 import { Pic } from './Pic';
 import { AssessmentTest, Business, User } from '../types';
@@ -20,6 +21,8 @@ interface PersonProfileModalProps {
   onOpenTest: (testId: string) => void;
   // A company viewing: asks them to join its team; 'invited' or 'member' once they have been
   team?: { status: 'none' | 'invited' | 'member'; onInvite: () => void };
+  // A company viewing sees scores; candidates see skills and tests taken (src/lib/features.ts)
+  showScores?: boolean;
 }
 
 // Someone's profile: who they are, their Corprax test scores and every test they've taken that the viewer may see
@@ -36,6 +39,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
   showIntegrity,
   onOpenTest,
   team,
+  showScores = CANDIDATE_SCORES,
 }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -106,15 +110,15 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
         {person.bio && <p className="text-sm text-slate-600 leading-relaxed">{person.bio}</p>}
 
         <div className="space-y-2">
-          <h3 className="text-xs font-bold text-slate-900">Test scores</h3>
+          <h3 className="text-xs font-bold text-slate-900">{showScores ? 'Test scores' : 'Skills shown in tests'}</h3>
           {skills.length === 0 ? (
-            <p className="text-xs text-slate-500">No test scores yet.</p>
+            <p className="text-xs text-slate-500">{showScores ? 'No test scores yet.' : 'No tests taken yet.'}</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {skills.map((s) => (
                 <span key={s.skillId} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white ring-1 ring-slate-200">
                   <span className="text-xs font-semibold text-slate-800">{s.skillName}</span>
-                  <span className="text-xs font-bold font-mono tabular-nums text-slate-900">{s.score}</span>
+                  {showScores && <span className="text-xs font-bold font-mono tabular-nums text-slate-900">{s.score}</span>}
                 </span>
               ))}
             </div>
@@ -130,6 +134,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
             businesses={businesses}
             companyResultsFor={companyResultsFor}
             showIntegrity={showIntegrity}
+            showScores={showScores}
             onOpenTest={(testId) => {
               onClose();
               onOpenTest(testId);

@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Briefcase, Check, ChevronRight, Clock, ListChecks, Monitor, Play, Search, Sparkles, X } from 'lucide-react';
 import { AssessmentTest, JobPosting, TEST_DIFFICULTIES, TestDifficulty, TestRole, User, isJobSim, isPublic, levelName } from '../types';
@@ -503,7 +504,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                             <Clock className="w-3 h-3" />~{t.estimatedMinutes} min
                           </span>
                           <span className="tl-chip">5 timed parts</span>
-                          {score !== undefined && <span className="tl-chip !text-emerald-700 !font-semibold">Best {score}</span>}
+                          {score !== undefined && <span className="tl-chip !text-emerald-700 !font-semibold">{CANDIDATE_SCORES ? `Best ${score}` : 'Taken'}</span>}
                         </div>
                         <button onClick={() => onStartTest(t)} className={`mt-auto h-9 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 ${score === undefined ? 'tl-primary' : 'tl-ghost'}`}>
                           <Play className="w-3.5 h-3.5 fill-current" />

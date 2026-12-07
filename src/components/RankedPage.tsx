@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Trophy, Users } from 'lucide-react';
 import { AssessmentTest, JobPosting, User, isPublic, levelName } from '../types';
@@ -75,7 +76,7 @@ export const RankedPage: React.FC<{
           <Trophy className="w-6 h-6 text-amber-500" />
           Ranked
         </h1>
-        <p className="text-sm text-slate-600 mt-1">Leaderboards for every test. Each candidate's best score counts, and ties go to the faster time.</p>
+        <p className="text-sm text-slate-600 mt-1">Leaderboards for every test: everyone who has taken it, best first.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)] gap-6 items-start">
@@ -131,7 +132,7 @@ export const RankedPage: React.FC<{
                     </div>
                     {/* The top three, padded with the open place and not yet ranked when fewer have taken it */}
                     <div className="w-[calc(100%+2.5rem)] -mx-5 flex-1">
-                      <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare />
+                      <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={CANDIDATE_SCORES || !!onOpenPerson} />
                     </div>
                     <div className="w-full flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-100 pt-3">
                       <span className="inline-flex items-center gap-1">
@@ -185,16 +186,19 @@ const TestBoard: React.FC<{
           onClick={() => onOpenTest(board.test.id)}
           className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-1.5"
         >
-          {yours ? 'Improve your rank' : 'Take this test'}
+          {yours ? (CANDIDATE_SCORES ? 'Improve your rank' : 'Take it again') : 'Take this test'}
           <ArrowRight className="w-4 h-4" />
         </button>
         {board.entries.length > 0 && (
           <dl className="w-full grid grid-cols-3 gap-2">
-            {[
-              ['Ranked', stats.candidatesRanked],
-              ['Top score', stats.topScore],
-              ['Average', stats.averageScore],
-            ].map(([label, value]) => (
+            {(CANDIDATE_SCORES || onOpenPerson
+              ? [
+                  ['Ranked', stats.candidatesRanked],
+                  ['Top score', stats.topScore],
+                  ['Average', stats.averageScore],
+                ]
+              : [['Ranked', stats.candidatesRanked]]
+            ).map(([label, value]) => (
               <div key={label} className="rounded-lg bg-slate-50 px-3 py-2">
                 <dt className="text-[11px] text-slate-500">{label}</dt>
                 <dd className="text-lg font-bold font-mono tabular-nums text-slate-900">{value}</dd>
@@ -238,6 +242,7 @@ const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void;
         onClaim={onClaim}
         fitOf={fitOf}
         onOpenPerson={onOpenPerson}
+        showScores={CANDIDATE_SCORES || !!onOpenPerson}
       />
     </div>
   );

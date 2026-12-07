@@ -338,6 +338,8 @@ export const CandidateProfilePage: React.FC<CandidateProfilePageProps> = ({
                 candidates={candidates}
                 businesses={businesses}
                 companyResultsFor={business ? business.id : 'all'}
+                // Only companies (and the Corprax team) open this page: they see the scores
+                showScores
                 showIntegrity
                 onOpenTest={onOpenTest}
                 emptyText="No tests taken yet."

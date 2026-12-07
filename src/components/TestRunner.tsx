@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import { RichText, TaskPrompt, splitParts } from './RichText';
 import { Desktop } from './Desktop';
 import { firstWorkApp, taskDesktop, taskSlot } from '../lib/taskDesktop';
@@ -206,6 +207,8 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
   const [questionScores, setQuestionScores] = useState<Record<string, number>>({});
   const [questionFeedback, setQuestionFeedback] = useState<Record<string, string[]>>({});
   const [showCompletionModal, setShowCompletionModal] = useState(false);
+  // What went well on each task: the checks it passed (candidates see feedback, not scores)
+  const [questionStrengths, setQuestionStrengths] = useState<Record<string, string[]>>({});
   const [finalScore, setFinalScore] = useState(0);
   const [finalRank, setFinalRank] = useState<{ rank: number; of: number } | null>(null);
   // Module tests: the score by level and by area, and the level reached
@@ -543,6 +546,15 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
     });
     setQuestionScores(perQuestion);
     setQuestionFeedback(feedback);
+    setQuestionStrengths(
+      Object.fromEntries(
+        test.questions.map((q) => {
+          const run = graded.runs[q.id];
+          const passed = run && 'testCaseResults' in run ? run.testCaseResults.filter((r) => r.passed).map((r) => r.description) : [];
+          return [q.id, passed.length ? passed : perQuestion[q.id] === 100 ? ['Right answer'] : []];
+        })
+      )
+    );
     setFinalScore(score);
     // The AI overlay's checks, scored apart from the job score (with the AI's marks on any writing in them)
     const tagged = test.questions.flatMap((q) => (graded.runs[q.id] && 'testCaseResults' in graded.runs[q.id] ? graded.runs[q.id].testCaseResults : []).map((r) => ({ ...r, capability: q.testCases?.find((tc) => tc.id === r.id)?.capability })));
@@ -1606,13 +1618,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
             </div>
             <h3 className="text-lg font-bold text-slate-900">Your test is marked</h3>
             <p className="text-sm text-slate-600">
-              Create a free account to see your score, the feedback on each task and your rank. Your result goes on your profile, where employers can find it.
+              Create a free account to see your feedback: what went well and what to work on. Your result goes on your profile, where employers can find it.
             </p>
             <button
               onClick={guest.onSignUp}
               className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg transition-colors flex items-center justify-center gap-2"
             >
-              <span>Create free account to see my score</span>
+              <span>Create free account to see my feedback</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button onClick={onClose} className="text-xs text-slate-500 hover:text-slate-700">
@@ -1645,6 +1657,8 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                       ? 'This is how candidates are scored. Nothing is saved.'
                       : savedNote
                       ? savedNote
+                      : !CANDIDATE_SCORES && !training
+                      ? `Here’s your feedback. Your result is saved${isPublic(test) ? ' to your profile' : ` and shared with ${test.companyName}`}${retakeDays ? `; you can take it again in ${retakeDays} days` : ''}.`
                       : isPublic(test)
                       ? 'Your score is saved to your profile and this test’s leaderboard'
                       : `Your score is saved and shared with ${test.companyName}`}
@@ -1660,7 +1674,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                     {finalScore >= test.passingScore ? 'Well done: you’ve got the hang of it' : `Worth another go: ${test.passingScore} shows you’ve got it`}
                   </div>
                 </div>
-              ) : practice ? null : (
+              ) : practice || (!CANDIDATE_SCORES && !instant && !preview) ? null : (
                 <>
               {/* The score, and where it ranks on the test's leaderboard. No pass mark or badge: the score is the result */}
               <div className={`grid ${finalRank ? 'grid-cols-2' : 'grid-cols-1'} gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl text-center`}>
@@ -1683,9 +1697,50 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                 </>
               )}
 
-              {breakdown && breakdown.tiers.length > 0 && <ResultBreakdownPanel breakdown={breakdown} testLevel={test.difficulty} />}
-              {breakdown?.ai && <AiScorePanel ai={breakdown.ai} />}
+              {(CANDIDATE_SCORES || instant || preview || training) && breakdown && breakdown.tiers.length > 0 && <ResultBreakdownPanel breakdown={breakdown} testLevel={test.difficulty} />}
+              {(CANDIDATE_SCORES || instant || preview || training) && breakdown?.ai && <AiScorePanel ai={breakdown.ai} />}
 
+              {/* A candidate's result: feedback only, what went well and what to work on, with no numbers */}
+              {!CANDIDATE_SCORES && !instant && !preview && !training && (() => {
+                const tasks = ordered.filter((q) => q.type !== 'case');
+                const plain = (t: string) => t.replace(/\s*\(\d+\/100\)/g, '').replace(/\b\d+\/100\b/g, '').trim();
+                const well = tasks.flatMap((q) => (questionStrengths[q.id] ?? []).slice(0, 2).map((t) => ({ q, t: plain(t) }))).slice(0, 6);
+                const work = tasks.flatMap((q) => (questionFeedback[q.id] ?? []).slice(0, 2).map((t) => ({ q, t: plain(t) }))).filter((x) => x.t).slice(0, 8);
+                return (
+                  <div className="space-y-3">
+                    <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/60">
+                      <div className="text-xs font-bold text-emerald-900 mb-1.5">What went well</div>
+                      {well.length ? (
+                        <ul className="space-y-1 text-[12px] text-emerald-900 list-disc pl-4">
+                          {well.map((x, i) => (
+                            <li key={i}>
+                              <span className="text-emerald-700">{x.q.title}:</span> {x.t}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-[12px] text-emerald-900">You finished it: that’s the first step. The points below are the ones to work on.</p>
+                      )}
+                    </div>
+                    <div className="p-3 rounded-lg border border-amber-200 bg-amber-50/60">
+                      <div className="text-xs font-bold text-amber-900 mb-1.5">What to work on</div>
+                      {work.length ? (
+                        <ul className="space-y-1 text-[12px] text-amber-900 list-disc pl-4">
+                          {work.map((x, i) => (
+                            <li key={i}>
+                              <span className="text-amber-700">{x.q.title}:</span> {x.t}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-[12px] text-amber-900">Nothing stood out: every task met what was asked.</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {(CANDIDATE_SCORES || instant || preview || training) && (
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-1.5 max-h-64 overflow-y-auto">
                 <div className="font-bold text-slate-900">Score and feedback by task</div>
                 {ordered.filter((q) => q.type !== 'case').map((q, idx) => {
@@ -1726,6 +1781,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                   );
                 })}
               </div>
+              )}
 
               {Object.keys(aiMarked).length > 0 && (
                 <p className="text-[11px] text-slate-500">

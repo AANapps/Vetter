@@ -53,7 +53,8 @@ export function removeTestResults(user: User, testId: string): User {
 
 // ---- Attempts: every start is recorded; a library test can be retaken once the gap has passed since the last finish, or
 // since a start where they saw every question before leaving. Leaving before seeing them all doesn't lock it ----
-export const RETAKE_DAYS = 7;
+// 14 days between tries (user, 2026-12-07)
+export const RETAKE_DAYS = 14;
 const DAY = 86400000;
 const timeOf = (r: TestResult) => r.completedTime ?? `${r.completedAt}T23:59:59.000Z`;
 

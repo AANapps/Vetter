@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React from 'react';
 import { AssessmentTest, Business, TestDifficulty, User, isPublic } from '../types';
 import { tierIndex } from '../lib/modules';
@@ -21,12 +22,14 @@ interface TestHistoryProps {
   onToggleHidden?: (testId: string) => void;
   // Companies and the Corprax team see the integrity label on each test; candidates don't
   showIntegrity?: boolean;
+  // The scores: companies see them; a candidate sees which tests were taken (src/lib/features.ts)
+  showScores?: boolean;
 }
 
 const formatDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 // Every test someone has taken, best score first: Corprax's tests with their rank, and company tests where the viewer may see them
-export const TestHistory: React.FC<TestHistoryProps> = ({ person, tests, candidates, businesses, companyResultsFor, onOpenTest, emptyText, onToggleHidden, showIntegrity }) => {
+export const TestHistory: React.FC<TestHistoryProps> = ({ person, tests, candidates, businesses, companyResultsFor, onOpenTest, emptyText, onToggleHidden, showIntegrity, showScores = CANDIDATE_SCORES }) => {
   const hiddenIds = person.hiddenTestIds ?? [];
   // Everyone but the public sees every attempt and every start left unfinished
   const fullRecord = companyResultsFor !== null;
@@ -84,20 +87,20 @@ export const TestHistory: React.FC<TestHistoryProps> = ({ person, tests, candida
                 <span className="block text-xs text-slate-500">
                   {test.type === 'standard' ? test.difficulty : `${test.companyName}'s test`}
                   {reached && reached !== test.difficulty && ` (reached ${reached})`} &middot; {formatDay(last)}
-                  {attempts > 1 && (fullRecord ? ` · attempts: ${scores.join(', ')}` : ` · ${attempts} attempts`)}
+                  {attempts > 1 && (fullRecord && showScores ? ` · attempts: ${scores.join(', ')}` : ` · ${attempts} attempts`)}
                   {unfinished > 0 && <span className="text-amber-700"> · {unfinished} left unfinished</span>}
                   {hidden && fullRecord && <span className="text-slate-400"> · hidden from public profile</span>}
                   {sharedWith.length > 0 &&
                     ` · sent to ${sharedWith.map((id) => businesses.find((b) => b.id === id)?.name ?? 'a company').join(', ')}`}
                 </span>
               </span>
-              {rank !== undefined && (
+              {showScores && rank !== undefined && (
                 <span className="hidden sm:block text-xs text-slate-500 tabular-nums shrink-0">
                   #{rank} of {of}
                 </span>
               )}
               <span className="text-right shrink-0 w-14">
-                <span className={`block text-base font-bold font-mono tabular-nums ${attempts === 0 ? 'text-slate-400' : 'text-slate-900'}`}>{attempts === 0 ? '—' : best}</span>
+                <span className={`block text-base font-bold font-mono tabular-nums ${attempts === 0 ? 'text-slate-400' : 'text-slate-900'}`}>{attempts === 0 ? '—' : showScores ? best : <span className="font-sans text-xs font-semibold text-emerald-700">Taken</span>}</span>
               </span>
               {onOpenTest && <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />}
             </Row>

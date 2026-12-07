@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React from 'react';
 import { AssessmentTest, levelName } from '../types';
 
@@ -36,7 +37,7 @@ export const LevelPicker: React.FC<LevelPickerProps> = ({ versions, selectedId, 
           }`}
         >
           {compact ? SHORT[v.difficulty] ?? v.difficulty.slice(0, 3) : levelName(v.difficulty)}
-          {best !== undefined && <span className={`ml-1 font-mono ${active ? 'text-slate-300' : 'text-slate-400'}`}>{best}</span>}
+          {best !== undefined && <span className={`ml-1 font-mono ${active ? 'text-slate-300' : 'text-slate-400'}`}>{CANDIDATE_SCORES ? best : '✓'}</span>}
         </button>
       );
     })}

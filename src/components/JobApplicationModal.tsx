@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
 import { User, JobPosting, AssessmentTest, JobProfile } from '../types';
 import { attemptsAt, jobTestProgress, jobTestsOf } from '../lib/jobTests';
@@ -162,7 +163,7 @@ export const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
                       </span>
                     </span>
                     <span className={`font-mono font-bold tabular-nums shrink-0 ${score === undefined ? 'text-slate-400 font-medium' : 'text-slate-900'}`}>
-                      {score === undefined ? 'Not taken' : `${score}/100`}
+                      {score === undefined ? 'Not taken' : CANDIDATE_SCORES ? `${score}/100` : 'Done'}
                     </span>
                   </li>
                 );
@@ -174,7 +175,15 @@ export const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-xs text-emerald-900">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <div>
-                  <span className="font-bold">Done:</span> you {jobTests.length > 1 ? 'averaged' : 'scored'} <strong>{progress.score}/100</strong>. {job.companyName} sees your score.
+                  {CANDIDATE_SCORES ? (
+                    <>
+                      <span className="font-bold">Done:</span> you {jobTests.length > 1 ? 'averaged' : 'scored'} <strong>{progress.score}/100</strong>. {job.companyName} sees your score.
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-bold">Done:</span> your {jobTests.length > 1 ? 'results go' : 'result goes'} to {job.companyName} with your application.
+                    </>
+                  )}
                 </div>
               </div>
             ) : (

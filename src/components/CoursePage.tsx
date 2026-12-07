@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
 import { useCurrency } from '../lib/currency';
 import { BackButton } from './BackButton';
@@ -207,7 +208,7 @@ export const CoursePage: React.FC<CoursePageProps> = ({
                         </span>
                         {best !== null && best !== undefined ? (
                           <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-900">
-                            <BadgeCheck className="w-4 h-4 text-indigo-600" /> {best}/100
+                            <BadgeCheck className="w-4 h-4 text-indigo-600" /> {CANDIDATE_SCORES ? `${best}/100` : 'Taken'}
                           </span>
                         ) : (
                           <span className="text-xs font-semibold text-indigo-700">Take test</span>

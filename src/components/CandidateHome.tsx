@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
 import { Pic } from './Pic';
 import { AssessmentTest, Business, JobPosting, User } from '../types';
@@ -140,9 +141,9 @@ export const CandidateHome: React.FC<CandidateHomeProps> = ({ candidate, jobs, t
 
           <dl className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
             {[
-              { label: 'Test scores', value: candidate.verifiedSkills.length },
+              { label: CANDIDATE_SCORES ? 'Test scores' : 'Skills shown', value: candidate.verifiedSkills.length },
               { label: 'Tests taken', value: new Set(candidate.testResults.map((r) => r.testId)).size },
-              { label: 'Best score', value: bestScore ?? '–' },
+              CANDIDATE_SCORES ? { label: 'Best score', value: bestScore ?? '–' } : { label: 'Jobs applied', value: candidate.appliedJobIds?.length ?? 0 },
             ].map((s) => (
               <div key={s.label}>
                 <dd className="text-base font-bold text-slate-900 font-mono tabular-nums">{s.value}</dd>
@@ -232,9 +233,11 @@ export const CandidateHome: React.FC<CandidateHomeProps> = ({ candidate, jobs, t
                     <span className="block text-sm font-semibold text-slate-900 truncate">{job.title}</span>
                     <span className="block text-xs text-slate-500">Sent to {job.companyName}</span>
                   </span>
-                  <span className="text-sm font-bold font-mono tabular-nums text-slate-900">
-                    {progress.score}
-                  </span>
+                  {CANDIDATE_SCORES && (
+                    <span className="text-sm font-bold font-mono tabular-nums text-slate-900">
+                      {progress.score}
+                    </span>
+                  )}
                   <span className="text-xs font-semibold w-28 text-right text-slate-600">
                     {STATUS_LABELS[progress.status]}
                   </span>

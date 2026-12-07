@@ -1,3 +1,4 @@
+import { CANDIDATE_SCORES } from '../lib/features';
 import React from 'react';
 import { BackButton } from './BackButton';
 import { Eye, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Sparkles, UsersRound } from 'lucide-react';
@@ -247,7 +248,7 @@ export const TestPage: React.FC<TestPageProps> = ({
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>
-                {viewerRole !== 'candidate' ? 'Try' : yourEntry ? 'Retake' : 'Start'} {levelName(test.difficulty)} test
+                {viewerRole !== 'candidate' ? 'Try' : yourEntry ? 'Take again:' : 'Start'} {levelName(test.difficulty)} test
               </span>
             </button>
           )}
@@ -258,6 +259,7 @@ export const TestPage: React.FC<TestPageProps> = ({
             <div className="text-xs text-slate-500">Candidates ranked</div>
             <div className="text-2xl font-bold text-slate-900 font-mono tabular-nums">{stats.candidatesRanked}</div>
           </div>
+          {(CANDIDATE_SCORES || viewerRole !== 'candidate') && (
           <div>
             <div className="text-xs text-slate-500">Average score</div>
             <div className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
@@ -265,10 +267,11 @@ export const TestPage: React.FC<TestPageProps> = ({
               <span className="text-xs text-slate-400 font-normal">/100</span>
             </div>
           </div>
+          )}
           <div>
-            <div className="text-xs text-slate-500">{viewerRole === 'candidate' ? 'Your best' : 'Top score'}</div>
+            <div className="text-xs text-slate-500">{viewerRole === 'candidate' ? (CANDIDATE_SCORES ? 'Your best' : 'You') : 'Top score'}</div>
             <div className="text-2xl font-bold text-indigo-700 font-mono tabular-nums">
-              {viewerRole === 'candidate' ? (yourEntry ? `#${yourEntry.rank} · ${yourEntry.score}` : '—') : stats.topScore}
+              {viewerRole === 'candidate' ? (yourEntry ? (CANDIDATE_SCORES ? `#${yourEntry.rank} · ${yourEntry.score}` : 'Taken') : '—') : stats.topScore}
             </div>
           </div>
         </div>
@@ -348,7 +351,7 @@ export const TestPage: React.FC<TestPageProps> = ({
                   )}
                 </div>
                 <div className="text-right font-mono text-[11px] text-slate-500 shrink-0">
-                  <div>{q.weight}% of score</div>
+                  <div>{q.weight}% of the result</div>
                   <div>~{q.timeLimitMinutes} min</div>
                 </div>
               </li>
