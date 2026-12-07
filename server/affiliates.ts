@@ -17,6 +17,10 @@ export const SECOND_TIER_RATE = 0.05;
 export const HOLD_DAYS = 30;
 export const MIN_PAYOUT_PENCE = 5000;
 export const COOKIE_DAYS = 45;
+// Affiliates pay for a membership to earn (user, 2026-12-07). Commission from while it has lapsed is held, and lost once
+// it's been lapsed for more than LAPSE_DAYS (as ClickFunnels does)
+export const MEMBERSHIP_PENCE = 1900;
+export const LAPSE_DAYS = 30;
 
 type Value = { stringValue?: string; integerValue?: string; doubleValue?: number; timestampValue?: string };
 type Doc = { name: string; fields?: Record<string, Value> };
@@ -64,7 +68,8 @@ async function salesOf(env: Env, code: string): Promise<{ sales: Sale[]; custome
   return { sales: lists.flat(), customers: found.data.length };
 }
 
-export type CommissionLine = { company: string; at: string; sale: number; rate: number; pence: number; tier: 1 | 2; via?: string; clears: string; cleared: boolean };
+// standing: 'held' while their membership has lapsed (lost if it isn't back within 30 days), 'lost' once it is
+export type CommissionLine = { company: string; at: string; sale: number; rate: number; pence: number; tier: 1 | 2; via?: string; clears: string; cleared: boolean; standing: 'ok' | 'held' | 'lost' };
 export type AffiliateStats = {
   code: string;
   signups: number;
@@ -74,31 +79,120 @@ export type AffiliateStats = {
   cleared: number;
   paid: number;
   owed: number;
+  held: number;
+  lost: number;
   canPayOut: boolean;
+  membership: Membership;
   lines: CommissionLine[];
 };
+
+// The affiliate's own Stripe customer, for their membership (apart from any company's)
+type MemberCustomer = { id: string };
+async function memberCustomer(env: Env, uid: string, email?: string, create = false): Promise<MemberCustomer | null> {
+  const found = await stripe<{ data: MemberCustomer[] }>(env, 'GET', '/customers/search', { query: `metadata['praxaAffiliate']:'${uid.replace(/'/g, '')}'` });
+  if (found.data[0] || !create) return found.data[0] ?? null;
+  return stripe<MemberCustomer>(env, 'POST', '/customers', { ...(email && { email }), 'metadata[praxaAffiliate]': uid }, `praxa-affiliate-${uid}`);
+}
+async function membershipPrice(env: Env): Promise<string> {
+  const key = 'praxa_affiliate_membership_month';
+  const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
+  if (found.data[0]?.unit_amount === MEMBERSHIP_PENCE) return found.data[0].id;
+  const price = await stripe<{ id: string }>(
+    env,
+    'POST',
+    '/prices',
+    { currency: 'gbp', unit_amount: MEMBERSHIP_PENCE, 'recurring[interval]': 'month', 'product_data[name]': 'Corprax affiliate membership', lookup_key: key, transfer_lookup_key: 'true' },
+    `praxa-affiliate-price-${MEMBERSHIP_PENCE}`
+  );
+  return price.id;
+}
+
+type MemberSub = { status: string; start_date: number; ended_at?: number | null; cancel_at_period_end?: boolean; cancel_at?: number | null; current_period_end?: number; items?: { data: { current_period_end?: number }[] } };
+export type Membership = { active: boolean; everSubscribed: boolean; renewsAt?: string; cancelsAtEnd?: boolean; lapsedAt?: string; forfeitsAt?: string };
+// When they were members: each subscription from its start to its end (or now), merged
+async function membershipOf(env: Env, uid: string): Promise<{ membership: Membership; spans: [number, number][] }> {
+  const customer = await memberCustomer(env, uid);
+  const subs = customer ? (await stripe<{ data: MemberSub[] }>(env, 'GET', '/subscriptions', { customer: customer.id, status: 'all', limit: 100 })).data : [];
+  const now = Date.now() / 1000;
+  const live = subs.find((x) => ['active', 'trialing', 'past_due'].includes(x.status));
+  const spans = subs
+    .filter((x) => !['incomplete', 'incomplete_expired'].includes(x.status))
+    .map((x) => [x.start_date, x.ended_at ?? (['active', 'trialing', 'past_due'].includes(x.status) ? Infinity : now)] as [number, number])
+    .sort((a, b) => a[0] - b[0])
+    .reduce<[number, number][]>((out, sp) => {
+      const last = out[out.length - 1];
+      if (last && sp[0] <= last[1]) last[1] = Math.max(last[1], sp[1]);
+      else out.push([...sp]);
+      return out;
+    }, []);
+  const lastEnd = spans.length ? spans[spans.length - 1][1] : 0;
+  const end = live ? live.current_period_end ?? live.items?.data[0]?.current_period_end : undefined;
+  return {
+    spans,
+    membership: {
+      active: !!live,
+      everSubscribed: spans.length > 0,
+      ...(live && end && { renewsAt: new Date((live.cancel_at || end) * 1000).toISOString(), cancelsAtEnd: !!live.cancel_at_period_end || !!live.cancel_at }),
+      ...(!live && spans.length > 0 && { lapsedAt: new Date(lastEnd * 1000).toISOString(), forfeitsAt: new Date((lastEnd + LAPSE_DAYS * 86400) * 1000).toISOString() }),
+    },
+  };
+}
+// Whether commission on a sale at `t` counts: made while a member, or in a lapse of 30 days or less that ended (or
+// hasn't yet run 30 days: then it's held until they're back)
+function standing(spans: [number, number][], t: number, now: number): 'ok' | 'held' | 'lost' {
+  if (spans.some(([a, b]) => t >= a && t < b)) return 'ok';
+  const before = spans.filter(([, b]) => b <= t).pop();
+  const after = spans.find(([a]) => a > t);
+  if (!before) return 'lost';
+  const gapEnd = after ? after[0] : now;
+  if (gapEnd - before[1] > LAPSE_DAYS * 86400) return 'lost';
+  return after ? 'ok' : 'held';
+}
+
+export async function startMembership(env: Env, uid: string, email: string | undefined, origin: string): Promise<string> {
+  const customer = (await memberCustomer(env, uid, email, true))!;
+  const back = (env.SITE_URL || origin || 'https://corprax.app').replace(/\/+$/, '');
+  const session = await stripe<{ url: string }>(env, 'POST', '/checkout/sessions', {
+    mode: 'subscription',
+    customer: customer.id,
+    'line_items[0][price]': await membershipPrice(env),
+    'line_items[0][quantity]': 1,
+    'subscription_data[metadata][affiliateUid]': uid,
+    success_url: `${back}/affiliates?membership=started#overview`,
+    cancel_url: `${back}/affiliates#overview`,
+  });
+  return session.url;
+}
+export async function membershipPortal(env: Env, uid: string, origin: string): Promise<string> {
+  const customer = await memberCustomer(env, uid);
+  if (!customer) throw new Error('No membership yet.');
+  const back = (env.SITE_URL || origin || 'https://corprax.app').replace(/\/+$/, '');
+  return (await stripe<{ url: string }>(env, 'POST', '/billing_portal/sessions', { customer: customer.id, return_url: `${back}/affiliates#membership` })).url;
+}
 
 const cache = new Map<string, { at: number; value: AffiliateStats }>();
 
 async function statsFor(env: Env, token: string, uid: string, code: string): Promise<AffiliateStats> {
   const hit = cache.get(code);
   if (hit && Date.now() - hit.at < 120_000) return hit.value;
-  const [direct, subs, signups, payouts] = await Promise.all([
+  const [direct, subs, signups, payouts, member] = await Promise.all([
     salesOf(env, code),
     query(env, token, 'affiliates', ['parent', code]),
     query(env, token, 'companies', ['referredBy', code]).catch(() => []),
     query(env, token, 'affiliatePayouts', ['uid', uid]),
+    membershipOf(env, uid),
   ]);
   const subSales = await Promise.all(subs.map(async (d) => ({ name: str(d, 'name'), ...(await salesOf(env, str(d, 'code'))) })));
   const now = Date.now() / 1000;
   const line = (s: Sale, tier: 1 | 2, via?: string): CommissionLine => {
     const rate = tier === 1 ? DIRECT_RATE : SECOND_TIER_RATE;
     const clears = s.at + HOLD_DAYS * 86400;
-    return { company: s.company, at: new Date(s.at * 1000).toISOString(), sale: s.pence, rate, pence: Math.floor(s.pence * rate), tier, ...(via && { via }), clears: new Date(clears * 1000).toISOString(), cleared: clears <= now };
+    return { company: s.company, at: new Date(s.at * 1000).toISOString(), sale: s.pence, rate, pence: Math.floor(s.pence * rate), tier, ...(via && { via }), clears: new Date(clears * 1000).toISOString(), cleared: clears <= now, standing: standing(member.spans, s.at, now) };
   };
   const lines = [...direct.sales.map((s) => line(s, 1)), ...subSales.flatMap((x) => x.sales.map((s) => line(s, 2, x.name || 'a sub-affiliate')))].sort((a, b) => b.at.localeCompare(a.at));
   const sum = (ls: CommissionLine[]) => ls.reduce((t, l) => t + l.pence, 0);
-  const cleared = sum(lines.filter((l) => l.cleared));
+  const ok = lines.filter((l) => l.standing === 'ok');
+  const cleared = sum(ok.filter((l) => l.cleared));
   const paid = payouts.reduce((t, d) => t + num(d, 'pence'), 0);
   const owed = Math.max(0, cleared - paid);
   const value: AffiliateStats = {
@@ -106,11 +200,15 @@ async function statsFor(env: Env, token: string, uid: string, code: string): Pro
     signups: signups.length,
     payingCompanies: direct.sales.length ? new Set(direct.sales.map((s) => s.company)).size : 0,
     subAffiliates: subs.length,
-    pending: sum(lines.filter((l) => !l.cleared)),
+    pending: sum(ok.filter((l) => !l.cleared)),
     cleared,
     paid,
     owed,
-    canPayOut: owed >= MIN_PAYOUT_PENCE,
+    held: sum(lines.filter((l) => l.standing === 'held')),
+    lost: sum(lines.filter((l) => l.standing === 'lost')),
+    // Paid out only while their membership is live
+    canPayOut: owed >= MIN_PAYOUT_PENCE && member.membership.active,
+    membership: member.membership,
     lines: lines.slice(0, 300),
   };
   cache.set(code, { at: Date.now(), value });
@@ -118,8 +216,8 @@ async function statsFor(env: Env, token: string, uid: string, code: string): Pro
 }
 
 // /api/affiliate: an affiliate's own earnings ('stats'), or every affiliate's for the Corprax team ('all')
-export async function affiliate(body: unknown, env: Env, authorization?: string): Promise<{ status: number; json: unknown }> {
-  const req = (body ?? {}) as { action?: string; fresh?: boolean };
+export async function affiliate(body: unknown, env: Env, authorization?: string, origin?: string): Promise<{ status: number; json: unknown }> {
+  const req = { ...((body ?? {}) as { action?: string; fresh?: boolean; email?: string }), origin };
   const who = await signedIn(authorization, env);
   if (!who) return { status: 401, json: { error: 'Sign in to see your affiliate earnings.' } };
   if (!billingOn(env)) return { status: 200, json: { billing: false } };
@@ -140,6 +238,8 @@ export async function affiliate(body: unknown, env: Env, authorization?: string)
     }
     const mine = await getDoc(env, who.token, `affiliates/${encodeURIComponent(who.uid)}`);
     if (!mine) return { status: 404, json: { error: 'You’re not an affiliate yet.' } };
+    if (req.action === 'subscribe') return { status: 200, json: { url: await startMembership(env, who.uid, req.email, req.origin ?? '') } };
+    if (req.action === 'manage') return { status: 200, json: { url: await membershipPortal(env, who.uid, req.origin ?? '') } };
     if (req.fresh) cache.delete(str(mine, 'code'));
     return { status: 200, json: { billing: true, stats: await statsFor(env, who.token, who.uid, str(mine, 'code')) } };
   } catch (err) {

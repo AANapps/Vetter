@@ -42,7 +42,7 @@ export const AffiliatesAdmin: React.FC = () => {
         <div>
           <h2 className="font-bold">Affiliates</h2>
           <p className="text-xs text-slate-500">
-            30% of referred companies' payments, 5% second tier; clears after 30 days; pay monthly once {gbp(MIN_PAYOUT_PENCE)} is owed. Due this month:{' '}
+            30% of referred companies' payments, 5% second tier; clears after 30 days; paid monthly once {gbp(MIN_PAYOUT_PENCE)} is owed, only to active members. Due this month:{' '}
             <strong>{gbp(totalOwed)}</strong>
           </p>
         </div>
@@ -77,6 +77,7 @@ export const AffiliatesAdmin: React.FC = () => {
                       {a.code}
                       {a.parent && ` · under ${a.parent}`}
                       {a.stats && ` · ${a.stats.subAffiliates} affiliates`}
+                      {a.stats && (a.stats.membership.active ? ' · member' : a.stats.membership.everSubscribed ? ' · lapsed' : ' · not subscribed')}
                     </span>
                   </td>
                   <td className="py-2 pr-3 whitespace-nowrap">{a.stats ? `${a.stats.signups} signed up · ${a.stats.payingCompanies} paying` : '—'}</td>

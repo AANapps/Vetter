@@ -3,8 +3,8 @@ import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, serverTime
 import { auth, db, firebaseEnabled } from './firebase';
 import { mainOrigin } from './hireHost';
 import type { AffiliateStats } from '../../server/affiliates';
-export type { AffiliateStats, CommissionLine } from '../../server/affiliates';
-export { COOKIE_DAYS, DIRECT_RATE, HOLD_DAYS, MIN_PAYOUT_PENCE, SECOND_TIER_RATE } from '../../server/affiliates';
+export type { AffiliateStats, CommissionLine, Membership } from '../../server/affiliates';
+export { COOKIE_DAYS, DIRECT_RATE, HOLD_DAYS, LAPSE_DAYS, MEMBERSHIP_PENCE, MIN_PAYOUT_PENCE, SECOND_TIER_RATE } from '../../server/affiliates';
 
 /**
  * The affiliate programme on the site (server/affiliates.ts has the rates and the earnings). A link with ?ref=CODE is
@@ -103,6 +103,10 @@ async function call<T>(payload: unknown): Promise<T> {
 
 // Their earnings, worked out from Stripe; billing: false where payments aren't set up (no earnings to show)
 export const fetchStats = (fresh = false) => call<{ billing: boolean; stats?: AffiliateStats }>({ action: 'stats', fresh });
+
+// Their membership: Stripe's checkout to start it, and Stripe's billing page to change or cancel it
+export const startMembership = async () => (await call<{ url: string }>({ action: 'subscribe', email: auth().currentUser?.email ?? undefined })).url;
+export const manageMembership = async () => (await call<{ url: string }>({ action: 'manage' })).url;
 
 // The Corprax team: every affiliate, and recording a payout made
 export type AffiliateRow = { uid: string; name: string; code: string; parent: string; stats: AffiliateStats | null };

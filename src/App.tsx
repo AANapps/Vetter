@@ -82,7 +82,7 @@ import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
-import { authFromAddress, authOnMain, hireOrigin, onHireHost, sendToOwnSite, inviteLink } from './lib/hireHost';
+import { authFromAddress, authOnMain, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -342,7 +342,7 @@ export default function App() {
   // With accounts on, everything real comes from Firebase (src/lib/cloud.ts) and changes are written back there;
   // without them, the demo's example data lives in this browser
   const viewer: Viewer | null =
-    firebaseEnabled && user?.emailVerified && account?.status === 'active'
+    firebaseEnabled && user?.emailVerified && account?.status === 'active' && account.role !== 'affiliate'
       ? { uid: account.uid, role: account.role, companyId: companyBusiness?.id, email: account.email }
       : null;
   const reportCloudError = (err: unknown, what?: string) => showToast(`Couldn't ${what ?? 'save or load'}: ${accountError(err)}`);
@@ -836,6 +836,11 @@ export default function App() {
   // Once it's known who's looking, the address is checked against their side: another side's page sends them to their own
   useEffect(() => {
     if (firebaseEnabled && accountLoading) return;
+    // An affiliate-only account has no side here: its home is the affiliate portal
+    if (account?.role === 'affiliate') {
+      window.location.replace(`${mainOrigin()}/affiliates`);
+      return;
+    }
     const role: UserRole = !firebaseEnabled
       ? activeRole
       : !account

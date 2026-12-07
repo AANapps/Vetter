@@ -40,7 +40,8 @@ export interface CompanySetup {
  * - Sign-ups without a work email go to the Corprax team for review.
  */
 
-export type AccountRole = 'candidate' | 'recruiter' | 'admin';
+// 'affiliate': an account made only for the affiliate programme (corprax.app/affiliates), neither a candidate nor a company
+export type AccountRole = 'candidate' | 'recruiter' | 'admin' | 'affiliate';
 // setup: a company sign-up waiting on email verification before its company is created or joined
 export type AccountStatus = 'setup' | 'active' | 'pending-approval' | 'pending-review' | 'rejected';
 
@@ -132,6 +133,17 @@ export const createAccount = (
     ...(input.company && { companySetup: input.company }),
     createdAt: serverTimestamp(),
   });
+
+// An account only for the affiliate programme: no job-seeking or company side (src/components/AffiliatePage.tsx)
+export const createAffiliateAccount = (user: FirebaseUser, name: string) =>
+  setDoc(userRef(user.uid), { email: user.email, name: name.trim(), role: 'affiliate', status: 'active', createdAt: serverTimestamp() });
+export async function signUpAffiliate(input: { name: string; email: string; password: string }) {
+  if (input.password.length < 8) throw Object.assign(new Error(), { code: 'auth/weak-password' });
+  const { user } = await createUserWithEmailAndPassword(auth(), input.email.trim(), input.password);
+  await updateProfile(user, { displayName: input.name.trim() });
+  await createAffiliateAccount(user, input.name);
+  await sendEmailVerification(user);
+}
 
 // Signing in or up with a Google account. Its email comes verified; whether there's a Corprax account yet is returned
 export async function continueWithGoogle() {

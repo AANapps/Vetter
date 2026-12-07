@@ -220,7 +220,7 @@ async function adminBilling(
 export const API_ROUTES: Record<string, Handler> = {
   '/api/credits': logged('credits', credits),
   '/api/billing': logged('billing', billing),
-  '/api/affiliate': logged('affiliate', (body, env, meta) => affiliate(body, env, meta?.authorization)),
+  '/api/affiliate': logged('affiliate', (body, env, meta) => affiliate(body, env, meta?.authorization, meta?.origin)),
   '/api/generate-test': logged('generate-test', billed('generate-test', (body, env) => generateTest(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   '/api/test-chat': logged('test-chat', billed('test-chat', (body, env) => testChat(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   // A new test in stages, each request short enough for the host's time limit: the plan, then every section written in

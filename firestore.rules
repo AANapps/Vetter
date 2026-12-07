@@ -48,7 +48,9 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'status', 'companySetup', 'createdAt'])
         && ((request.resource.data.role == 'candidate' && request.resource.data.status == 'active')
-          || (request.resource.data.role == 'recruiter' && request.resource.data.status == 'setup'));
+          || (request.resource.data.role == 'recruiter' && request.resource.data.status == 'setup')
+          // An account only for the affiliate programme
+          || (request.resource.data.role == 'affiliate' && request.resource.data.status == 'active'));
 
       allow update: if signedIn() && (
         isAdmin()

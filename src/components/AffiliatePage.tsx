@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
 import { firebaseEnabled } from '../lib/firebase';
 import { useAccount } from '../lib/useAccount';
-import { refreshVerification, resendVerification, signOut } from '../lib/accounts';
+import { accountError, continueWithGoogle, createAffiliateAccount, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
 import {
   Affiliate,
   AffiliateStats,
@@ -16,6 +16,11 @@ import {
   fetchStats,
   joinAffiliates,
   loadPayoutDetails,
+  LAPSE_DAYS,
+  manageMembership,
+  MEMBERSHIP_PENCE,
+  Membership,
+  startMembership,
   myPayouts,
   mySubAffiliates,
   Payout,
@@ -24,7 +29,7 @@ import {
   savePayoutDetails,
   watchAffiliate,
 } from '../lib/affiliates';
-import { AuthDialog, AuthMode } from './AuthDialog';
+import { GoogleMark } from './AuthDialog';
 import { Pulse } from './Pulse';
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
@@ -36,7 +41,6 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'n
 export const AffiliatePage: React.FC = () => {
   const { loading, user, account } = useAccount();
   const [affiliate, setAffiliate] = useState<Affiliate | null | undefined>(undefined);
-  const [auth, setAuth] = useState<AuthMode | null>(null);
 
   useEffect(() => {
     document.title = 'Affiliate programme · Corprax';
@@ -63,13 +67,7 @@ export const AffiliatePage: React.FC = () => {
                 Sign out
               </button>
             </span>
-          ) : (
-            !loading && (
-              <button onClick={() => setAuth('sign-in')} className="text-sm font-semibold text-indigo-700 hover:underline">
-                Sign in
-              </button>
-            )
-          )}
+          ) : null}
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
@@ -86,21 +84,11 @@ export const AffiliatePage: React.FC = () => {
             <Pitch />
             <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-xl mx-auto">
               {!user ? (
-                <div className="text-center space-y-3">
-                  <h2 className="text-lg font-bold">Join in a minute, free</h2>
-                  <p className="text-sm text-slate-600">Create a Corprax account (or sign in to yours), then get your link.</p>
-                  <button onClick={() => setAuth('sign-up')} className="h-10 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2">
-                    Become an affiliate <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <p className="text-xs text-slate-500">
-                    Already an affiliate?{' '}
-                    <button onClick={() => setAuth('sign-in')} className="font-semibold text-indigo-700 hover:underline">
-                      Sign in to your portal
-                    </button>
-                  </p>
-                </div>
+                <AccountForm />
               ) : !user.emailVerified ? (
                 <Verify />
+              ) : account?.role === 'affiliate' ? (
+                <AutoJoin name={account.name || user.displayName || ''} />
               ) : (
                 <Join name={account?.name || user.displayName || ''} />
               )}
@@ -109,7 +97,6 @@ export const AffiliatePage: React.FC = () => {
           </>
         )}
       </main>
-      {auth && <AuthDialog initialMode={auth} initialRole="candidate" reason="Sign in or create an account to join the affiliate programme." onClose={() => setAuth(null)} />}
     </div>
   );
 };
@@ -121,7 +108,7 @@ const Pitch: React.FC = () => (
       <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Earn {pct(DIRECT_RATE)} of every payment, every month</h1>
       <p className="text-slate-600">
         Share Corprax with companies that hire. When they sign up through your link and pay, you earn {pct(DIRECT_RATE)} of what they pay for as long as
-        they stay. Bring in other affiliates and earn {pct(SECOND_TIER_RATE)} of their sales too.
+        they stay. Bring in other affiliates and earn {pct(SECOND_TIER_RATE)} of their sales too. Affiliate membership is {gbp(MEMBERSHIP_PENCE)} a month.
       </p>
     </div>
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -140,6 +127,116 @@ const Pitch: React.FC = () => (
     </div>
   </section>
 );
+
+// Signing up as an affiliate (an affiliate-only account: no job-seeking or company side), or signing in
+const AccountForm: React.FC = () => {
+  const [mode, setMode] = useState<'sign-up' | 'sign-in' | 'reset'>('sign-up');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const input = 'w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm';
+  const run = async (f: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await f();
+    } catch (err) {
+      setError(accountError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const google = () =>
+    run(async () => {
+      if (mode === 'sign-up' && !agreed) throw new Error('Tick that you agree to the affiliate terms first.');
+      const { user, hasAccount } = await continueWithGoogle();
+      if (!hasAccount) await createAffiliateAccount(user, user.displayName || user.email!.split('@')[0]);
+    });
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (mode === 'reset') return run(async () => (await resetPassword(email), setNote(`If there's an account for ${email}, a reset link is on its way.`)));
+        if (mode === 'sign-in') return run(() => signIn(email, password));
+        if (!agreed) return setError('Tick that you agree to the affiliate terms first.');
+        return run(() => signUpAffiliate({ name, email, password }));
+      }}
+    >
+      <h2 className="text-lg font-bold">{mode === 'sign-up' ? 'Become an affiliate' : mode === 'sign-in' ? 'Sign in to your portal' : 'Reset your password'}</h2>
+      {mode === 'sign-up' && (
+        <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name (or business name)" maxLength={100} autoComplete="name" className={input} />
+      )}
+      <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" className={input} />
+      {mode !== 'reset' && (
+        <input
+          required
+          type="password"
+          minLength={mode === 'sign-up' ? 8 : undefined}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder={mode === 'sign-up' ? 'Password (8+ characters)' : 'Password'}
+          autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+          className={input}
+        />
+      )}
+      {mode === 'sign-up' && (
+        <label className="flex items-start gap-2 text-xs text-slate-700">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-indigo-600" />
+          <span>I agree to the affiliate terms below. Membership is {gbp(MEMBERSHIP_PENCE)} a month, started after you verify your email.</span>
+        </label>
+      )}
+      {error && <p className="text-xs text-rose-700">{error}</p>}
+      {note && <p className="text-xs text-emerald-700">{note}</p>}
+      <button disabled={busy} className="w-full h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold">
+        {busy ? 'One moment…' : mode === 'sign-up' ? 'Create affiliate account' : mode === 'sign-in' ? 'Sign in' : 'Send reset link'}
+      </button>
+      {mode !== 'reset' && (
+        <button type="button" onClick={google} disabled={busy} className="w-full h-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold flex items-center justify-center gap-2">
+          <GoogleMark /> Continue with Google
+        </button>
+      )}
+      <p className="text-xs text-slate-500 text-center">
+        {mode === 'sign-up' ? (
+          <>
+            Already an affiliate, or have a Corprax account?{' '}
+            <button type="button" onClick={() => setMode('sign-in')} className="font-semibold text-indigo-700 hover:underline">
+              Sign in
+            </button>
+          </>
+        ) : (
+          <>
+            {mode === 'sign-in' && (
+              <>
+                <button type="button" onClick={() => setMode('reset')} className="font-semibold text-indigo-700 hover:underline">
+                  Forgot password?
+                </button>
+                {' · '}
+              </>
+            )}
+            <button type="button" onClick={() => setMode('sign-up')} className="font-semibold text-indigo-700 hover:underline">
+              New here? Become an affiliate
+            </button>
+          </>
+        )}
+      </p>
+    </form>
+  );
+};
+
+// An affiliate account, verified: its affiliate code is made straight away (the terms were agreed at sign-up)
+const AutoJoin: React.FC<{ name: string }> = ({ name }) => {
+  const { user } = useAccount();
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (user) joinAffiliates(user, name).catch((err) => setError(err instanceof Error && !/permission/i.test(err.message) ? err.message : 'Couldn’t set up your affiliate account. Refresh the page to try again.'));
+  }, [user?.uid]);
+  return error ? <p className="text-sm text-rose-700 text-center">{error}</p> : <Pulse label="Setting up your affiliate account" />;
+};
 
 const Verify: React.FC = () => {
   const { user } = useAccount();
@@ -187,7 +284,8 @@ const Join: React.FC<{ name: string }> = ({ name: initial }) => {
         }
       }}
     >
-      <h2 className="text-lg font-bold">Become an affiliate</h2>
+      <h2 className="text-lg font-bold">Add the affiliate programme to your account</h2>
+      <p className="text-xs text-slate-500">You keep your Corprax account as it is. Membership is {gbp(MEMBERSHIP_PENCE)} a month, started on the next step.</p>
       <label className="block space-y-1">
         <span className="text-xs font-semibold text-slate-700">Your name (or business name)</span>
         <input required value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
@@ -236,6 +334,7 @@ const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'commissions', label: 'Commissions', icon: Receipt },
   { id: 'payouts', label: 'Payouts', icon: Wallet },
+  { id: 'membership', label: 'Membership', icon: BadgeCheck },
   { id: 'team', label: 'Your affiliates', icon: Users },
   { id: 'details', label: 'Payment details', icon: Landmark },
   { id: 'terms', label: 'Terms', icon: FileText },
@@ -269,7 +368,10 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
     mySubAffiliates(affiliate.code).then(setTeam, () => setTeam([]));
   };
   useEffect(() => {
-    load();
+    // Back from Stripe's checkout: read the membership fresh, and take the marker out of the address
+    const back = new URLSearchParams(window.location.search).get('membership') === 'started';
+    if (back) history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+    load(back);
     loadPayoutDetails(uid).then((p) => {
       setPayout(p);
       setPayoutSaved(p);
@@ -284,6 +386,10 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
     ) : state !== 'ready' ? (
       <p className="text-sm text-rose-700">{state}</p>
     ) : null;
+
+  // Not a member yet: membership first (the portal and links open once it's paid)
+  if (stats && !stats.membership.everSubscribed) return <StartMembership name={affiliate.name} />;
+  const lapsed = stats && !stats.membership.active && stats.membership.everSubscribed ? stats.membership : null;
 
   return (
     <div className="flex flex-col md:flex-row gap-6">
@@ -318,6 +424,7 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
           )}
         </div>
 
+        {lapsed && <LapsedBanner membership={lapsed} held={stats!.held} />}
         {section === 'overview' && (
           <>
             {earnings ??
@@ -395,6 +502,8 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
           </>
         )}
 
+        {section === 'membership' && (earnings ?? (stats && <MembershipCard membership={stats.membership} />))}
+
         {section === 'details' && (
           <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
             <p className="text-sm text-slate-600">
@@ -417,6 +526,91 @@ const Dashboard: React.FC<{ uid: string; affiliate: Affiliate }> = ({ uid, affil
         {section === 'terms' && <Terms />}
       </div>
     </div>
+  );
+};
+
+const openStripe = async (f: () => Promise<string>, setError: (e: string | null) => void, setBusy: (b: boolean) => void) => {
+  setBusy(true);
+  setError(null);
+  try {
+    window.location.href = await f();
+  } catch (err) {
+    setError(err instanceof Error ? err.message : 'Couldn’t open the payment page.');
+    setBusy(false);
+  }
+};
+
+const StartMembership: React.FC<{ name: string }> = ({ name }) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-center">
+      <BadgeCheck className="w-8 h-8 text-indigo-600 mx-auto" />
+      <h1 className="text-xl font-bold">Start your affiliate membership</h1>
+      <p className="text-sm text-slate-600">
+        {name.split(' ')[0]}, your affiliate account is ready. Membership is <strong>{gbp(MEMBERSHIP_PENCE)} a month</strong>: it opens your portal and links,
+        and you earn {pct(DIRECT_RATE)} recurring on your companies and {pct(SECOND_TIER_RATE)} on your affiliates' companies while it's active.
+      </p>
+      <button
+        disabled={busy}
+        onClick={() => openStripe(startMembership, setError, setBusy)}
+        className="h-10 px-6 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold"
+      >
+        {busy ? 'Opening…' : `Subscribe for ${gbp(MEMBERSHIP_PENCE)}/month`}
+      </button>
+      {error && <p className="text-xs text-rose-700">{error}</p>}
+      <p className="text-[11px] text-slate-500">Paid securely with Stripe. Cancel any time from your portal.</p>
+    </div>
+  );
+};
+
+const LapsedBanner: React.FC<{ membership: Membership; held: number }> = ({ membership, held }) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const lost = membership.forfeitsAt && new Date(membership.forfeitsAt) < new Date();
+  return (
+    <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 flex flex-wrap items-center gap-3">
+      <p className="text-sm flex-1 min-w-[16rem]">
+        Your membership ended on {day(membership.lapsedAt!)}. Commission isn't paid while it's lapsed
+        {lost
+          ? `, and commission from more than ${LAPSE_DAYS} days into the lapse is lost.`
+          : `: renew by ${day(membership.forfeitsAt!)} to keep ${held ? gbp(held) + ' held' : 'what you earn meanwhile'}.`}
+      </p>
+      <button disabled={busy} onClick={() => openStripe(startMembership, setError, setBusy)} className="h-9 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-sm font-semibold">
+        {busy ? 'Opening…' : 'Renew membership'}
+      </button>
+      {error && <p className="w-full text-xs text-rose-700">{error}</p>}
+    </div>
+  );
+};
+
+const MembershipCard: React.FC<{ membership: Membership }> = ({ membership }) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+      <p className="text-sm">
+        <span className="font-semibold">Affiliate membership, {gbp(MEMBERSHIP_PENCE)} a month: </span>
+        {membership.active ? (
+          <span className="text-emerald-700">
+            active{membership.renewsAt && (membership.cancelsAtEnd ? `, ends ${day(membership.renewsAt)}` : `, renews ${day(membership.renewsAt)}`)}
+          </span>
+        ) : (
+          <span className="text-amber-700">lapsed{membership.lapsedAt && ` on ${day(membership.lapsedAt)}`}</span>
+        )}
+      </p>
+      <p className="text-xs text-slate-600">
+        Commission is paid only while your membership is active. If it lapses, commission is held for {LAPSE_DAYS} days; renew within that time to keep it.
+      </p>
+      <button
+        disabled={busy}
+        onClick={() => openStripe(membership.active ? manageMembership : startMembership, setError, setBusy)}
+        className="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-sm font-semibold"
+      >
+        {busy ? 'Opening…' : membership.active ? 'Manage billing (card, invoices, cancel)' : 'Renew membership'}
+      </button>
+      {error && <p className="text-xs text-rose-700">{error}</p>}
+    </section>
   );
 };
 
@@ -513,7 +707,15 @@ const Commissions: React.FC<{ stats: AffiliateStats }> = ({ stats }) => {
             </>,
             gbp(l.sale),
             <span className="font-semibold">{gbp(l.pence)}</span>,
-            l.cleared ? <span className="text-xs text-emerald-700">Cleared</span> : <span className="text-xs text-slate-500 whitespace-nowrap">Clears {day(l.clears)}</span>,
+            l.standing === 'lost' ? (
+              <span className="text-xs text-rose-700 whitespace-nowrap">Lost (membership lapsed)</span>
+            ) : l.standing === 'held' ? (
+              <span className="text-xs text-amber-700 whitespace-nowrap">Held: renew to keep</span>
+            ) : l.cleared ? (
+              <span className="text-xs text-emerald-700">Cleared</span>
+            ) : (
+              <span className="text-xs text-slate-500 whitespace-nowrap">Clears {day(l.clears)}</span>
+            ),
           ])}
         />
       )}
@@ -537,6 +739,10 @@ const Terms: React.FC = () => (
       <li>
         You can't earn on your own company or one you work for, buy your own sign-ups, send spam, bid on the Corprax name in search ads, or say you speak for
         Corprax. Commission from breaking these terms isn't paid, and the account can be closed.
+      </li>
+      <li>
+        Earning needs an active affiliate membership ({gbp(MEMBERSHIP_PENCE)} a month). Commission on payments made while it has lapsed is held, and is lost
+        if the membership isn't renewed within {LAPSE_DAYS} days of lapsing. Payouts are only made while it's active.
       </li>
       <li>You're responsible for your own tax. Commission is paid to you as an independent affiliate, not an employee or agent of Ad Astra Network Ltd.</li>
       <li>Corprax may change these terms or the rates with 30 days' notice; commission already earned is paid at the rate it was earned at.</li>
