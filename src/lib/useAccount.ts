@@ -35,6 +35,13 @@ export function useAccount(): AccountState {
         return;
       }
       setState((s) => ({ ...s, loading: true, user }));
+      // Verified in another tab, then back here: the user says verified but the sign-in token can still say not, and
+      // the database refuses every save until it's refreshed (up to an hour). Refresh it now when they disagree
+      if (user.emailVerified)
+        user
+          .getIdTokenResult()
+          .then((t) => (t.claims.email_verified === false ? user.getIdToken(true) : undefined))
+          .catch(() => {});
       let companyId: string | undefined;
       stopAccount = watchAccount(user.uid, (account) => {
         setState((s) => ({ ...s, loading: false, user, account }));

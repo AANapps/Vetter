@@ -952,7 +952,17 @@ export default function App() {
         .then(() => (lastSavedProfile.current = json))
         .catch((err) => {
           console.error('Saving profile failed', err);
-          showToast("Couldn't save your progress. Check your connection.");
+          // Say why, so a problem can be told apart from a bad connection
+          const code = (err as { code?: string })?.code ?? '';
+          const msg = String((err as Error)?.message ?? '');
+          showToast(
+            code === 'permission-denied'
+              ? "Couldn't save your profile: your sign-in needs refreshing. Sign out and back in, then try again."
+              : /maximum size|exceeds|too large/i.test(msg) || code === 'invalid-argument'
+              ? "Couldn't save your profile: it's too large. Try a smaller photo."
+              : `Couldn't save your profile (${code || 'connection'}). Check your connection and try again.`,
+            10000
+          );
         });
     }, 800);
     return () => clearTimeout(timer);
@@ -1313,11 +1323,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   );
 
   // Your own photo, uploaded from your profile (or taken off): saved with your profile like the rest of it
-  const setMyPhoto = (photo: string | null) =>
+  const setMyPhoto = (photo: string | null) => {
+    if (firebaseEnabled && !profileSync?.canSave) {
+      showToast("Your profile didn't load, so the photo can't be saved yet. Refresh the page and try again.", 10000);
+      return;
+    }
     setCandidate((prev) => {
       const { photo: _old, ...rest } = prev;
       return photo ? { ...rest, photo, avatarUrl: photo } : { ...rest, avatarUrl: initialsAvatar(prev.name) };
     });
+  };
   // Your own name, from the candidate view: saved on your account, so it follows you everywhere
   const renameMe = (name: string) => {
     const next = name.trim();
