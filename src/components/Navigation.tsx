@@ -108,7 +108,7 @@ interface NavigationProps {
   // Company staff: upload their own photo from the account menu, or take it off (null); hasPhoto when they have one
   onPhoto?: (photo: string | null) => void;
   hasPhoto?: boolean;
-  // Company staff: open their own profile (photo, name, job title, company details)
+  // Company staff: open the company profile (the owner edits it; everyone sets their own photo)
   onOpenProfile?: () => void;
   // The signed-in candidate's notifications, newest first
   notifications?: NavNotification[];
@@ -223,7 +223,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                     }}
                     className="w-full py-1.5 text-xs font-semibold text-indigo-700 bg-white rounded-full"
                   >
-                    Your profile
+                    Company profile
                   </button>
                 )}
                 {activeRole === 'candidate' && (

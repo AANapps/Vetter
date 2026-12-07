@@ -53,7 +53,7 @@ import { Award, CheckCircle2, GraduationCap, Settings, Users } from 'lucide-reac
 import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { loadProfile, saveProfile } from './lib/profiles';
-import { Account, accountError, setHiddenTests, signOut, updateAccountDetails, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
+import { Account, accountError, setHiddenTests, signOut, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
@@ -321,7 +321,7 @@ export default function App() {
       : undefined;
   const recruiter: User =
     companyBusiness && account
-      ? { ...INITIAL_RECRUITER, id: account.uid, name: account.name, email: account.email, avatarUrl: account.photo || initialsAvatar(account.name), title: account.title ? `${account.title}, ${company!.name}` : `Hiring at ${company!.name}`, businessId: companyBusiness.id }
+      ? { ...INITIAL_RECRUITER, id: account.uid, name: account.name, email: account.email, avatarUrl: account.photo || initialsAvatar(account.name), title: `Hiring at ${company!.name}`, businessId: companyBusiness.id }
       : INITIAL_RECRUITER;
   const [localJobs, setLocalJobs] = useState<JobPosting[]>(initialData.jobs);
   const [localTests, setLocalTests] = useState<AssessmentTest[]>(initialData.tests);
@@ -1287,15 +1287,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
   // The business and Corprax team views share the same pages
   const staffUser = activeRole === 'admin' ? { ...PRAXA_TEAM, ...(account?.photo && { avatarUrl: account.photo }) } : recruiter;
-  // Company staff's own profile (Your profile in the account menu), and the company's info editor opened from it
+  // The company profile (Company profile in the account menu), and the company's info editor opened from it
   const [staffProfileOpen, setStaffProfileOpen] = useState(false);
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
-  const saveStaffDetails = (d: { name: string; title: string }) => {
-    if (!firebaseEnabled || !account) return;
-    updateAccountDetails(account.uid, d)
-      .then(() => showToast('Profile saved.'))
-      .catch(reportCloudError);
-  };
   // Company staff (and the Corprax team) set their own photo from the account menu; it's kept on their account
   const setStaffPhoto = (photo: string | null) => {
     if (!firebaseEnabled || !account) return;
@@ -3271,17 +3265,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         );
       })()}
 
-      {staffProfileOpen && account && activeRole !== 'candidate' && (
+      {staffProfileOpen && account && activeRole !== 'candidate' && recruiterBusiness && (
         <StaffProfileDialog
-          name={account.name}
-          title={account.title ?? ''}
-          email={account.email}
-          photo={account.photo}
-          avatar={staffUser.avatarUrl}
-          company={recruiterBusiness ? { name: recruiterBusiness.name, logo: recruiterBusiness.logo } : undefined}
-          onSave={saveStaffDetails}
+          business={recruiterBusiness}
+          ownerName={company?.ownerName ?? ''}
+          isOwner={!!company && company.ownerUid === account.uid}
+          me={{ name: account.name, email: account.email, avatar: staffUser.avatarUrl, photo: account.photo }}
           onPhoto={setStaffPhoto}
-          onEditCompany={activeRole !== 'admin' && canEditBusiness(recruiterBusiness) ? () => {
+          onEditCompany={canEditBusiness(recruiterBusiness) ? () => {
             setStaffProfileOpen(false);
             setCompanyInfoOpen(true);
           } : undefined}
