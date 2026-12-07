@@ -528,16 +528,17 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     setEnd({ r: active.r + grid.length - 1, c: active.c + Math.max(...grid.map((r) => r.length)) - 1 });
   };
 
-  const onCopy = (e: React.ClipboardEvent, cut: boolean) => {
+  type ClipEvent = { preventDefault: () => void; clipboardData: DataTransfer | null };
+  const onCopy = (e: ClipEvent, cut: boolean) => {
     if (edit) return;
     e.preventDefault();
     const c = grab(cut);
-    e.clipboardData.setData('text/plain', c.tsv);
+    e.clipboardData?.setData('text/plain', c.tsv);
     setClip(c);
   };
 
-  const onPaste = (e: React.ClipboardEvent) => {
-    if (edit) return;
+  const onPaste = (e: ClipEvent) => {
+    if (edit || !e.clipboardData) return;
     e.preventDefault();
     const text = e.clipboardData.getData('text/plain');
     if (clip && text.replace(/\r/g, '') === clip.tsv) {
@@ -551,6 +552,28 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     if (grid && !text.includes('\t')) flash(`Pasted ${grid.length} rows split into ${grid[0]?.length ?? 1} columns.`);
     pasteGrid(grid ?? text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((line) => [line]));
   };
+
+  // On a desktop that turns text selection off, the browser sends copy, cut and paste to the page rather than to the
+  // grid, even with the grid focused: catch them there while the grid has focus (user, 2026-12-07: "paste is not allowed")
+  const clipRef = useRef({ onCopy, onPaste });
+  clipRef.current = { onCopy, onPaste };
+  useEffect(() => {
+    const mine = (e: Event) => {
+      const grid = gridRef.current;
+      return !!grid && document.activeElement === grid && (e.target === document.body || e.target === document.documentElement);
+    };
+    const copy = (e: ClipboardEvent) => mine(e) && clipRef.current.onCopy(e, false);
+    const cut = (e: ClipboardEvent) => mine(e) && clipRef.current.onCopy(e, true);
+    const paste = (e: ClipboardEvent) => mine(e) && clipRef.current.onPaste(e);
+    document.addEventListener('copy', copy);
+    document.addEventListener('cut', cut);
+    document.addEventListener('paste', paste);
+    return () => {
+      document.removeEventListener('copy', copy);
+      document.removeEventListener('cut', cut);
+      document.removeEventListener('paste', paste);
+    };
+  }, []);
 
   const pasteValues = () => {
     if (!clip) return flash('Copy some cells first (Ctrl+C), then paste their values.');
