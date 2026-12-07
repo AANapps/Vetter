@@ -96,14 +96,35 @@ export function authOnMain(mode: 'sign-in' | 'sign-up', role?: 'candidate' | 're
 }
 
 // The form asked for from the other site, once (the address is tidied)
+// A company's invite link (user, 2026-12-07): sign-up opens on "Join a company" with it picked; the owner still approves
+const INVITE_KEY = 'corprax.joinCompany';
+export const inviteLink = (companyId: string) => `${mainOrigin()}/?auth=sign-up&role=recruiter&join=${encodeURIComponent(companyId)}#/business/hire`;
+export const invitedCompanyId = (): string | null => {
+  try {
+    return sessionStorage.getItem(INVITE_KEY);
+  } catch {
+    return null;
+  }
+};
+
 export function authFromAddress(): { mode: 'sign-in' | 'sign-up'; role?: 'candidate' | 'recruiter' } | null {
   if (typeof window === 'undefined') return null;
   const q = new URLSearchParams(window.location.search);
   const mode = q.get('auth');
   if (mode !== 'sign-in' && mode !== 'sign-up') return null;
   const role = q.get('role');
+  // A company's invite link: the sign-up opens on joining that company
+  const join = q.get('join');
+  if (join && /^[\w.-]{1,120}$/.test(join)) {
+    try {
+      sessionStorage.setItem(INVITE_KEY, join);
+    } catch {
+      /* private mode: the picker still works by name */
+    }
+  }
   q.delete('auth');
   q.delete('role');
+  q.delete('join');
   const rest = q.toString();
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
   return { mode, ...((role === 'candidate' || role === 'recruiter') && { role }) };

@@ -82,7 +82,7 @@ import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
-import { authFromAddress, authOnMain, hireOrigin, onHireHost, sendToOwnSite } from './lib/hireHost';
+import { authFromAddress, authOnMain, hireOrigin, onHireHost, sendToOwnSite, inviteLink } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -3285,6 +3285,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             setStaffProfileOpen(false);
             setCompanyInfoOpen(true);
           } : undefined}
+          inviteLink={company && company.ownerUid === account.uid && company.status === 'active' ? inviteLink(company.id) : undefined}
           onClose={() => setStaffProfileOpen(false)}
         />
       )}

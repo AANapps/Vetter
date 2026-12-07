@@ -6,7 +6,7 @@ import { rememberSignUpRole } from '../lib/signUpRole';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
-import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice } from './CompanyJoinPicker';
+import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, useInvite } from './CompanyJoinPicker';
 import { AlertCircle, Briefcase, CheckCircle2, Search, X } from 'lucide-react';
 import { accountError, continueWithGoogle, createAccount, resetPassword, signIn, signUp } from '../lib/accounts';
 import { domainOf, domainsMatch, isFreeEmail } from '../lib/emailDomains';
@@ -36,6 +36,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   // Joining a company already on Corprax instead of setting one up
   const [joining, setJoining] = useState(false);
   const [joinCompany, setJoinCompany] = useState<JoinChoice>(null);
+  useInvite(setJoining, setJoinCompany);
   const [website, setWebsite] = useState('');
   const [noWorkEmail, setNoWorkEmail] = useState(false);
   // Pre-filled from the public workflow demo's "Map my workflow", if the visitor came from there

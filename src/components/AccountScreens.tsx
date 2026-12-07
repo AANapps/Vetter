@@ -3,7 +3,7 @@ import { WORK_OPEN } from '../lib/features';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
-import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice } from './CompanyJoinPicker';
+import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, useInvite } from './CompanyJoinPicker';
 import { User as FirebaseUser } from 'firebase/auth';
 import { Briefcase, CheckCircle2, Clock, Mail, Search, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { isFreeEmail } from '../lib/emailDomains';
@@ -23,6 +23,7 @@ import {
   signOut,
   watchMemberRequests,
 } from '../lib/accounts';
+import { invitedCompanyId } from '../lib/hireHost';
 import { Pulse } from './Pulse';
 import { usePlan } from '../lib/plan';
 
@@ -139,12 +140,13 @@ const inputClass =
 
 // The one question Google can't answer: are they looking for work or hiring (and if hiring, for which company)
 const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
-  const [role, setRole] = useState<'candidate' | 'recruiter'>('candidate');
+  const [role, setRole] = useState<'candidate' | 'recruiter'>(() => (invitedCompanyId() ? 'recruiter' : 'candidate'));
   const [name, setName] = useState(user.displayName ?? '');
   const [companyName, setCompanyName] = useState('');
   // Joining a company already on Corprax instead of setting one up
   const [joining, setJoining] = useState(false);
   const [joinCompany, setJoinCompany] = useState<JoinChoice>(null);
+  useInvite(setJoining, setJoinCompany);
   const [website, setWebsite] = useState('');
   const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
   // Pre-filled from the public workflow demo's "Map my workflow", if the visitor came from there

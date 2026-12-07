@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Camera, Crown, X } from 'lucide-react';
+import { Building2, Camera, Check, Copy, Crown, X } from 'lucide-react';
 import { Pic } from './Pic';
 import { Business } from '../types';
 import { imageFromFile, isRealImage } from '../lib/imageUpload';
@@ -15,9 +15,12 @@ export const StaffProfileDialog: React.FC<{
   onPhoto: (photo: string | null) => void;
   // The owner (and the Corprax team): open the company info editor
   onEditCompany?: () => void;
+  // The owner's link for colleagues: it opens sign-up on joining this company; the owner still approves each one
+  inviteLink?: string;
   onClose: () => void;
-}> = ({ business, ownerName, isOwner, me, onPhoto, onEditCompany, onClose }) => {
+}> = ({ business, ownerName, isOwner, me, onPhoto, onEditCompany, inviteLink, onClose }) => {
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -76,6 +79,29 @@ export const StaffProfileDialog: React.FC<{
           <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
             Only the company owner can change its name, picture and details. Colleagues join with their work email; the owner approves them on Team.
           </p>
+        )}
+
+        {inviteLink && (
+          <div className="space-y-1.5">
+            <span className="text-xs font-semibold text-slate-700">Invite colleagues</span>
+            <div className="flex gap-2">
+              <input readOnly value={inviteLink} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700" />
+              <button
+                type="button"
+                onClick={() =>
+                  navigator.clipboard.writeText(inviteLink).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  })
+                }
+                className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500">They sign up from it to join {business.name}. You approve each one before they get in.</p>
+          </div>
         )}
 
         {/* You, in the company: your own photo */}

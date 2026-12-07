@@ -1,8 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, Check } from 'lucide-react';
-import { findCompanies } from '../lib/accounts';
+import { companyForDomain, findCompanies } from '../lib/accounts';
+import { invitedCompanyId } from '../lib/hireHost';
 
 export type JoinChoice = { id: string; name: string } | null;
+
+// Came from a company's invite link: start on joining it, with it picked
+export function useInvite(setJoining: (j: boolean) => void, setJoinCompany: (c: JoinChoice) => void) {
+  useEffect(() => {
+    const id = invitedCompanyId();
+    if (!id) return;
+    setJoining(true);
+    companyForDomain(id)
+      .then((c) => c && c.status === 'active' && setJoinCompany({ id: c.id, name: c.name }))
+      .catch(() => {});
+  }, []);
+}
 
 // Business sign-up: set up a new company, or join one already on Corprax by typing its name (its owner approves)
 export const CompanyModeSwitch: React.FC<{ joining: boolean; onChange: (joining: boolean) => void }> = ({ joining, onChange }) => (
@@ -29,6 +42,10 @@ export const CompanyJoinPicker: React.FC<{ value: JoinChoice; onChange: (c: Join
   const [text, setText] = useState(value?.name ?? '');
   const [matches, setMatches] = useState<{ id: string; name: string; website: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Picked from outside (an invite link): show its name
+  useEffect(() => {
+    if (value) setText(value.name);
+  }, [value?.id]);
 
   useEffect(() => {
     if (value && text === value.name) return setMatches([]);
