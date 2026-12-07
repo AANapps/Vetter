@@ -185,11 +185,11 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
         <p className="text-sm text-slate-600">Signed in as {user.email}. One question before you start.</p>
       </div>
       <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="sr-only">I'm</legend>
+        <legend className="sr-only">Account type</legend>
         {(
           [
             { id: 'candidate', label: "I'm looking for work", icon: Search },
-            { id: 'recruiter', label: "I'm hiring", icon: Briefcase },
+            { id: 'recruiter', label: 'Business account', icon: Briefcase },
           ] as const
         ).map((r) => (
           <label

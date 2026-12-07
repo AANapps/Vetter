@@ -229,11 +229,11 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
           )}
           {mode === 'sign-up' && (
             <fieldset className="grid grid-cols-2 gap-2">
-              <legend className="sr-only">I'm</legend>
+              <legend className="sr-only">Account type</legend>
               {(
                 [
                   { id: 'candidate', label: "I'm looking for work", icon: Search },
-                  { id: 'recruiter', label: "I'm hiring", icon: Briefcase },
+                  { id: 'recruiter', label: 'Business account', icon: Briefcase },
                 ] as const
               ).map((r) => (
                 <label
