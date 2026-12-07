@@ -802,6 +802,8 @@ export default function App() {
     setHomeSeed({ text, ...(jobId && { jobId }) });
     goToTab('business-home');
   };
+  // Where the open builder is kept on this device: the signed-in company, or the Corprax team
+  const builderSlot = activeRole === 'admin' ? 'corprax-team' : activeRole === 'recruiter' ? recruiterBusiness?.id : undefined;
   const openGenerator = (g: GeneratorOpen) => {
     if (!aiAllowed) return setPlansOpen(true);
     // One build at a time: a minimised one would be lost if another replaced it
@@ -809,20 +811,19 @@ export default function App() {
     builtInCreator.current = null;
     setGenerator(g);
     // Kept on this device, so a refresh mid-build brings the builder back
-    const company = testOwnerFor(g.jobId)?.id;
-    if (company) saveBuilderOpen(company, { ...g, autoSend: undefined } as BuilderOpen);
+    if (builderSlot) saveBuilderOpen(builderSlot, { ...g, autoSend: undefined } as BuilderOpen);
   };
   // After a refresh: the builder that was open comes back, and what it was doing starts again
   const builderRestored = useRef(false);
   useEffect(() => {
-    if (builderRestored.current || generator || activeRole !== 'recruiter' || !recruiterBusiness || !tests.length) return;
+    if (builderRestored.current || generator || !builderSlot || !tests.length) return;
     builderRestored.current = true;
-    const saved = loadBuilder(recruiterBusiness.id);
+    const saved = loadBuilder(builderSlot);
     if (!saved) return;
-    if (saved.open.editTestId && !tests.some((t) => t.id === saved.open.editTestId)) return clearBuilder(recruiterBusiness.id);
+    if (saved.open.editTestId && !tests.some((t) => t.id === saved.open.editTestId)) return clearBuilder(builderSlot);
     setGenerator({ ...(saved.open as GeneratorOpen), ...(saved.state && { restore: saved.state }) });
     if (saved.state?.pending) showToast('Picking up where the AI test builder left off: what was being built starts again.', 6000);
-  }, [activeRole, recruiterBusiness, tests.length, generator]);
+  }, [builderSlot, tests.length, generator]);
   // The home chat as the creator is told it: what the company said and picked, in order, and what Corprax asked
   const homeChatSummary = (turns: AdvisorTurn[]) =>
     turns
@@ -3131,8 +3132,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           tests={tests}
           onOpenTest={(testId) => {
             setGenerator(null);
-            const company = testOwnerFor(generator.jobId)?.id;
-            if (company) clearBuilder(company);
+            if (builderSlot) clearBuilder(builderSlot);
             if (generator.fromHome) reportBuild();
             // Built from the job form: back to the form, the test on it
             if (generator.returnToJob) return setJobFormDraftId(generator.returnToJob);
@@ -3153,8 +3153,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           planChat={generator.planChat}
           restore={generator.restore}
           onSession={(state) => {
-            const company = testOwnerFor(generator.jobId)?.id;
-            if (company) saveBuilderState(company, state);
+            if (builderSlot) saveBuilderState(builderSlot, state);
           }}
           onSaveDraft={async (record) => {
             const ok = await saveTestDraft(record);
@@ -3177,8 +3176,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           }}
           onClose={() => {
             setGenerator(null);
-            const company = testOwnerFor(generator.jobId)?.id;
-            if (company) clearBuilder(company);
+            if (builderSlot) clearBuilder(builderSlot);
             if (generator.fromHome) reportBuild();
             if (generator.returnToJob) setJobFormDraftId(generator.returnToJob);
             if (!planToBuilder.current) setPlanBuilding(null);
@@ -3225,7 +3223,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               if (!aiAllowed) return setPlansOpen(true);
               const jobId = draftBuilder.jobId;
               setDraftBuilder(null);
-              setGenerator({ jobId, resume: { id: `draft-${Date.now()}`, businessId: saved.businessId ?? '', ...(jobId && { jobId }), editsTestId: saved.id, test: { ...test, id: saved.id }, updatedAt: '' } });
+              openGenerator({ jobId, resume: { id: `draft-${Date.now()}`, businessId: saved.businessId ?? '', ...(jobId && { jobId }), editsTestId: saved.id, test: { ...test, id: saved.id }, updatedAt: '' } });
             };
           })()}
         />
