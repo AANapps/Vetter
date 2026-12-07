@@ -11,10 +11,10 @@ export const LEGAL_DETAILS = {
   // The company that runs Corprax, as registered
   entity: 'Ad Astra Network Ltd',
   address: '[Registered address]',
-  companyNumber: '[Company number]',
+  companyNumber: '16418208',
   icoNumber: '[ICO registration number]',
   // Where privacy questions and requests go
-  email: '[privacy contact email]',
+  email: 'info@adastranetwork.co.uk',
 };
 
 export interface LegalSection {
