@@ -4,7 +4,7 @@ import { auth, db, firebaseEnabled } from './firebase';
 import { mainOrigin } from './hireHost';
 import type { AffiliateStats } from '../../server/affiliates';
 export type { AffiliateStats, CommissionLine, Membership } from '../../server/affiliates';
-export { COOKIE_DAYS, DIRECT_RATE, HOLD_DAYS, LAPSE_DAYS, MEMBERSHIP_PRICE, MIN_PAYOUT_PENCE, SECOND_TIER_RATE } from '../../server/affiliates';
+export { COOKIE_DAYS, DIRECT_RATE, HOLD_DAYS, LAPSE_DAYS, MEMBERSHIP_PRICE, TRIAL_DAYS, MIN_PAYOUT_PENCE, SECOND_TIER_RATE } from '../../server/affiliates';
 
 /**
  * The affiliate programme on the site (server/affiliates.ts has the rates and the earnings). A link with ?ref=CODE is

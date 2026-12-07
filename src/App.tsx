@@ -56,6 +56,7 @@ import { loadProfile, saveProfile } from './lib/profiles';
 import { Account, accountError, setHiddenTests, signOut, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
+import { watchAffiliate } from './lib/affiliates';
 import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
 import { LeadChange } from './components/LeadsView';
@@ -342,7 +343,7 @@ export default function App() {
   // With accounts on, everything real comes from Firebase (src/lib/cloud.ts) and changes are written back there;
   // without them, the demo's example data lives in this browser
   const viewer: Viewer | null =
-    firebaseEnabled && user?.emailVerified && account?.status === 'active' && account.role !== 'affiliate'
+    firebaseEnabled && user?.emailVerified && account?.status === 'active'
       ? { uid: account.uid, role: account.role, companyId: companyBusiness?.id, email: account.email }
       : null;
   const reportCloudError = (err: unknown, what?: string) => showToast(`Couldn't ${what ?? 'save or load'}: ${accountError(err)}`);
@@ -836,11 +837,6 @@ export default function App() {
   // Once it's known who's looking, the address is checked against their side: another side's page sends them to their own
   useEffect(() => {
     if (firebaseEnabled && accountLoading) return;
-    // An affiliate-only account has no side here: its home is the affiliate portal
-    if (account?.role === 'affiliate') {
-      window.location.replace(`${mainOrigin()}/affiliates`);
-      return;
-    }
     const role: UserRole = !firebaseEnabled
       ? activeRole
       : !account
@@ -1292,6 +1288,12 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
   // The business and Corprax team views share the same pages
   const staffUser = activeRole === 'admin' ? { ...PRAXA_TEAM, ...(account?.photo && { avatarUrl: account.photo }) } : recruiter;
+  // Affiliates get their portal in the account menu (src/lib/affiliates.ts)
+  const [isAffiliate, setIsAffiliate] = useState(false);
+  useEffect(() => {
+    if (!firebaseEnabled || !user) return setIsAffiliate(false);
+    return watchAffiliate(user.uid, (a) => setIsAffiliate(!!a));
+  }, [user?.uid]);
   // The company profile (Company profile in the account menu), and the company's info editor opened from it
   const [staffProfileOpen, setStaffProfileOpen] = useState(false);
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
@@ -2092,6 +2094,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         }
         userAvatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
         {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true) })}
+        {...(isAffiliate && { affiliatePortal: `${mainOrigin()}/affiliates` })}
         userName={activeRole === 'candidate' ? candidate.name : staffUser.name}
         userTitle={
           activeRole === 'candidate'

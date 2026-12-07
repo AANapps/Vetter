@@ -40,8 +40,7 @@ export interface CompanySetup {
  * - Sign-ups without a work email go to the Corprax team for review.
  */
 
-// 'affiliate': an account made only for the affiliate programme (corprax.app/affiliates), neither a candidate nor a company
-export type AccountRole = 'candidate' | 'recruiter' | 'admin' | 'affiliate';
+export type AccountRole = 'candidate' | 'recruiter' | 'admin';
 // setup: a company sign-up waiting on email verification before its company is created or joined
 export type AccountStatus = 'setup' | 'active' | 'pending-approval' | 'pending-review' | 'rejected';
 
@@ -134,15 +133,14 @@ export const createAccount = (
     createdAt: serverTimestamp(),
   });
 
-// An account only for the affiliate programme: no job-seeking or company side (src/components/AffiliatePage.tsx)
+// An affiliate signing up (src/components/AffiliatePage.tsx) gets a business account, set up without asking anything:
+// the company is named after them (they can rename it), and it's made like any company sign-up's once they verify
+// (user, 2026-12-07)
+const affiliateCompany = (name: string, email: string): CompanySetup => ({ name: name.trim(), website: '', noWorkEmail: isFreeEmail(email) });
 export const createAffiliateAccount = (user: FirebaseUser, name: string) =>
-  setDoc(userRef(user.uid), { email: user.email, name: name.trim(), role: 'affiliate', status: 'active', createdAt: serverTimestamp() });
+  createAccount(user, { role: 'recruiter', name, company: affiliateCompany(name, user.email ?? '') });
 export async function signUpAffiliate(input: { name: string; email: string; password: string }) {
-  if (input.password.length < 8) throw Object.assign(new Error(), { code: 'auth/weak-password' });
-  const { user } = await createUserWithEmailAndPassword(auth(), input.email.trim(), input.password);
-  await updateProfile(user, { displayName: input.name.trim() });
-  await createAffiliateAccount(user, input.name);
-  await sendEmailVerification(user);
+  await signUp({ role: 'recruiter', name: input.name, email: input.email, password: input.password, company: affiliateCompany(input.name, input.email) });
 }
 
 // Signing in or up with a Google account. Its email comes verified; whether there's a Corprax account yet is returned

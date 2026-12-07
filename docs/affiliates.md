@@ -1,8 +1,8 @@
 # Affiliate programme (2026-12-07)
 
-Modelled on ClickFunnels' programme. People sign up at **corprax.app/affiliates** with an affiliate-only account (role `affiliate`: no job-seeker or company side; the main app sends them back to the portal). Existing Corprax accounts can sign in there and add the programme.
+Modelled on ClickFunnels' programme. People sign up at **corprax.app/affiliates** (name, email, password or Google; nothing else asked) and get a **business account**: their company is named after them and set up like any company sign-up once they verify (work email: active straight away; personal email: Corprax team review, as for every company). They use the normal company flows and open the portal from **Affiliate dashboard** in the account menu. Existing Corprax accounts sign in on the page and join with one click.
 
-Affiliates pay a **membership of $50/month, charged in USD** (MEMBERSHIP_CENTS in server/affiliates.ts) through Stripe Checkout; the portal opens after the first payment. Commission on payments made while the membership has lapsed is held, and lost if it isn't renewed within 30 days of lapsing; payouts only go to active members.
+Affiliates pay a **membership of $50/month, charged in USD, with a 14-day free trial on the first membership** (MEMBERSHIP_CENTS in server/affiliates.ts) through Stripe Checkout; the portal opens after the first payment. Commission on payments made while the membership has lapsed is held, and lost if it isn't renewed within 30 days of lapsing; payouts only go to active members.
 
 | | |
 |---|---|

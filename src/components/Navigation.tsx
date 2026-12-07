@@ -5,7 +5,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -110,6 +110,8 @@ interface NavigationProps {
   hasPhoto?: boolean;
   // Company staff: open the company profile (the owner edits it; everyone sets their own photo)
   onOpenProfile?: () => void;
+  // Affiliates (src/lib/affiliates.ts): their affiliate portal's address
+  affiliatePortal?: string;
   // The signed-in candidate's notifications, newest first
   notifications?: NavNotification[];
   onOpenNotification?: (id: string) => void;
@@ -144,6 +146,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onPhoto,
   hasPhoto,
   onOpenProfile,
+  affiliatePortal,
   userName,
   userTitle,
   notifications,
@@ -329,6 +332,12 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <span>Switch to {v.label}</span>
                   </button>
                 ))}
+                {affiliatePortal && (
+                  <a role="menuitem" href={affiliatePortal} className="w-full flex items-center justify-center gap-2 py-1.5 text-xs font-semibold text-indigo-700 bg-white rounded-full">
+                    <Handshake className="w-3.5 h-3.5" />
+                    Affiliate dashboard
+                  </a>
+                )}
                 {accounts && (
                   <button
                     role="menuitem"

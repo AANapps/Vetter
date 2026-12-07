@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
 import { firebaseEnabled } from '../lib/firebase';
 import { useAccount } from '../lib/useAccount';
-import { accountError, continueWithGoogle, createAffiliateAccount, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
+import { Account, accountError, continueWithGoogle, createAffiliateAccount, finishCompanySetup, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
 import {
   Affiliate,
   AffiliateStats,
@@ -19,6 +19,7 @@ import {
   LAPSE_DAYS,
   manageMembership,
   MEMBERSHIP_PRICE,
+  TRIAL_DAYS,
   Membership,
   startMembership,
   myPayouts,
@@ -87,7 +88,7 @@ export const AffiliatePage: React.FC = () => {
                 <AccountForm />
               ) : !user.emailVerified ? (
                 <Verify />
-              ) : account?.role === 'affiliate' ? (
+              ) : signedUpHere() && account ? (
                 <AutoJoin name={account.name || user.displayName || ''} />
               ) : (
                 <Join name={account?.name || user.displayName || ''} />
@@ -108,7 +109,7 @@ const Pitch: React.FC = () => (
       <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Earn {pct(DIRECT_RATE)} of every payment, every month</h1>
       <p className="text-slate-600">
         Share Corprax with companies that hire. When they sign up through your link and pay, you earn {pct(DIRECT_RATE)} of what they pay for as long as
-        they stay. Bring in other affiliates and earn {pct(SECOND_TIER_RATE)} of their sales too. Affiliate membership is {MEMBERSHIP_PRICE} a month.
+        they stay. Bring in other affiliates and earn {pct(SECOND_TIER_RATE)} of their sales too. Affiliate membership: {TRIAL_DAYS}-day free trial, then {MEMBERSHIP_PRICE} a month.
       </p>
     </div>
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -154,7 +155,10 @@ const AccountForm: React.FC = () => {
     run(async () => {
       if (mode === 'sign-up' && !agreed) throw new Error('Tick that you agree to the affiliate terms first.');
       const { user, hasAccount } = await continueWithGoogle();
-      if (!hasAccount) await createAffiliateAccount(user, user.displayName || user.email!.split('@')[0]);
+      if (!hasAccount) {
+        markSignedUpHere();
+        await createAffiliateAccount(user, user.displayName || user.email!.split('@')[0]);
+      }
     });
   return (
     <form
@@ -164,6 +168,7 @@ const AccountForm: React.FC = () => {
         if (mode === 'reset') return run(async () => (await resetPassword(email), setNote(`If there's an account for ${email}, a reset link is on its way.`)));
         if (mode === 'sign-in') return run(() => signIn(email, password));
         if (!agreed) return setError('Tick that you agree to the affiliate terms first.');
+        markSignedUpHere();
         return run(() => signUpAffiliate({ name, email, password }));
       }}
     >
@@ -187,7 +192,7 @@ const AccountForm: React.FC = () => {
       {mode === 'sign-up' && (
         <label className="flex items-start gap-2 text-xs text-slate-700">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-indigo-600" />
-          <span>I agree to the affiliate terms below. Membership is {MEMBERSHIP_PRICE} a month, started after you verify your email.</span>
+          <span>I agree to the affiliate terms below. Membership is free for {TRIAL_DAYS} days, then {MEMBERSHIP_PRICE} a month.</span>
         </label>
       )}
       {error && <p className="text-xs text-rose-700">{error}</p>}
@@ -228,14 +233,36 @@ const AccountForm: React.FC = () => {
   );
 };
 
-// An affiliate account, verified: its affiliate code is made straight away (the terms were agreed at sign-up)
+// Signed up on this page (terms agreed then): once verified, their business account is set up and they join the
+// programme without another step. Kept in this browser, where they come back to after verifying
+const SIGNUP_KEY = 'corprax.affiliateSignup';
+const markSignedUpHere = () => {
+  try {
+    localStorage.setItem(SIGNUP_KEY, '1');
+  } catch {
+    /* they'll see the Join step instead */
+  }
+};
+const signedUpHere = () => {
+  try {
+    return localStorage.getItem(SIGNUP_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 const AutoJoin: React.FC<{ name: string }> = ({ name }) => {
-  const { user } = useAccount();
+  const { user, account } = useAccount();
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (user) joinAffiliates(user, name).catch((err) => setError(err instanceof Error && !/permission/i.test(err.message) ? err.message : 'Couldn’t set up your affiliate account. Refresh the page to try again.'));
+    if (!user || !account) return;
+    (async () => {
+      // The business account's company, made as any company sign-up's is (src/lib/accounts.ts)
+      if (account.role === 'recruiter' && account.status === 'setup') await finishCompanySetup(account as Account);
+      await joinAffiliates(user, name);
+      localStorage.removeItem(SIGNUP_KEY);
+    })().catch((err) => setError(err instanceof Error && !/permission/i.test(err.message) ? err.message : 'Couldn’t set up your affiliate account. Refresh the page to try again.'));
   }, [user?.uid]);
-  return error ? <p className="text-sm text-rose-700 text-center">{error}</p> : <Pulse label="Setting up your affiliate account" />;
+  return error ? <p className="text-sm text-rose-700 text-center">{error}</p> : <Pulse label="Setting up your account" />;
 };
 
 const Verify: React.FC = () => {
@@ -285,7 +312,7 @@ const Join: React.FC<{ name: string }> = ({ name: initial }) => {
       }}
     >
       <h2 className="text-lg font-bold">Add the affiliate programme to your account</h2>
-      <p className="text-xs text-slate-500">You keep your Corprax account as it is. Membership is {MEMBERSHIP_PRICE} a month, started on the next step.</p>
+      <p className="text-xs text-slate-500">You keep your Corprax account as it is. Membership: {TRIAL_DAYS}-day free trial, then {MEMBERSHIP_PRICE} a month.</p>
       <label className="block space-y-1">
         <span className="text-xs font-semibold text-slate-700">Your name (or business name)</span>
         <input required value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
@@ -546,9 +573,9 @@ const StartMembership: React.FC<{ name: string }> = ({ name }) => {
   return (
     <div className="max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-center">
       <BadgeCheck className="w-8 h-8 text-indigo-600 mx-auto" />
-      <h1 className="text-xl font-bold">Start your affiliate membership</h1>
+      <h1 className="text-xl font-bold">Start your {TRIAL_DAYS}-day free trial</h1>
       <p className="text-sm text-slate-600">
-        {name.split(' ')[0]}, your affiliate account is ready. Membership is <strong>{MEMBERSHIP_PRICE} a month</strong>: it opens your portal and links,
+        {name.split(' ')[0]}, your affiliate account is ready. Try membership free for {TRIAL_DAYS} days, then it's <strong>{MEMBERSHIP_PRICE} a month</strong>. It opens your portal and links,
         and you earn {pct(DIRECT_RATE)} recurring on your companies and {pct(SECOND_TIER_RATE)} on your affiliates' companies while it's active.
       </p>
       <button
@@ -556,10 +583,10 @@ const StartMembership: React.FC<{ name: string }> = ({ name }) => {
         onClick={() => openStripe(startMembership, setError, setBusy)}
         className="h-10 px-6 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold"
       >
-        {busy ? 'Opening…' : `Subscribe for ${MEMBERSHIP_PRICE}/month`}
+        {busy ? 'Opening…' : `Start free trial`}
       </button>
       {error && <p className="text-xs text-rose-700">{error}</p>}
-      <p className="text-[11px] text-slate-500">Paid securely with Stripe. Cancel any time from your portal.</p>
+      <p className="text-[11px] text-slate-500">Card details through Stripe; nothing is charged for {TRIAL_DAYS} days. Cancel any time from your portal.</p>
     </div>
   );
 };
@@ -593,7 +620,8 @@ const MembershipCard: React.FC<{ membership: Membership }> = ({ membership }) =>
         <span className="font-semibold">Affiliate membership, {MEMBERSHIP_PRICE} a month: </span>
         {membership.active ? (
           <span className="text-emerald-700">
-            active{membership.renewsAt && (membership.cancelsAtEnd ? `, ends ${day(membership.renewsAt)}` : `, renews ${day(membership.renewsAt)}`)}
+            {membership.trialEndsAt ? `free trial until ${day(membership.trialEndsAt)}` : 'active'}
+            {!membership.trialEndsAt && membership.renewsAt && (membership.cancelsAtEnd ? `, ends ${day(membership.renewsAt)}` : `, renews ${day(membership.renewsAt)}`)}
           </span>
         ) : (
           <span className="text-amber-700">lapsed{membership.lapsedAt && ` on ${day(membership.lapsedAt)}`}</span>
@@ -741,7 +769,7 @@ const Terms: React.FC = () => (
         Corprax. Commission from breaking these terms isn't paid, and the account can be closed.
       </li>
       <li>
-        Earning needs an active affiliate membership ({MEMBERSHIP_PRICE} a month). Commission on payments made while it has lapsed is held, and is lost
+        Earning needs an active affiliate membership ({MEMBERSHIP_PRICE} a month after a {TRIAL_DAYS}-day free trial on your first membership). Commission on payments made while it has lapsed is held, and is lost
         if the membership isn't renewed within {LAPSE_DAYS} days of lapsing. Payouts are only made while it's active.
       </li>
       <li>You're responsible for your own tax. Commission is paid to you as an independent affiliate, not an employee or agent of Ad Astra Network Ltd.</li>

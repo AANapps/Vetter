@@ -24,6 +24,8 @@ export const MEMBERSHIP_CENTS = 5000;
 export const MEMBERSHIP_CURRENCY = 'usd';
 export const MEMBERSHIP_PRICE = `$${MEMBERSHIP_CENTS / 100}`;
 export const LAPSE_DAYS = 30;
+// A free trial on their first membership only (user, 2026-12-07)
+export const TRIAL_DAYS = 14;
 
 type Value = { stringValue?: string; integerValue?: string; doubleValue?: number; timestampValue?: string };
 type Doc = { name: string; fields?: Record<string, Value> };
@@ -111,7 +113,7 @@ async function membershipPrice(env: Env): Promise<string> {
 }
 
 type MemberSub = { status: string; start_date: number; ended_at?: number | null; cancel_at_period_end?: boolean; cancel_at?: number | null; current_period_end?: number; items?: { data: { current_period_end?: number }[] } };
-export type Membership = { active: boolean; everSubscribed: boolean; renewsAt?: string; cancelsAtEnd?: boolean; lapsedAt?: string; forfeitsAt?: string };
+export type Membership = { active: boolean; everSubscribed: boolean; trialEndsAt?: string; renewsAt?: string; cancelsAtEnd?: boolean; lapsedAt?: string; forfeitsAt?: string };
 // When they were members: each subscription from its start to its end (or now), merged
 async function membershipOf(env: Env, uid: string): Promise<{ membership: Membership; spans: [number, number][] }> {
   const customer = await memberCustomer(env, uid);
@@ -130,11 +132,13 @@ async function membershipOf(env: Env, uid: string): Promise<{ membership: Member
     }, []);
   const lastEnd = spans.length ? spans[spans.length - 1][1] : 0;
   const end = live ? live.current_period_end ?? live.items?.data[0]?.current_period_end : undefined;
+  const trialEnd = live?.status === 'trialing' ? (live as MemberSub & { trial_end?: number }).trial_end : undefined;
   return {
     spans,
     membership: {
       active: !!live,
       everSubscribed: spans.length > 0,
+      ...(trialEnd && { trialEndsAt: new Date(trialEnd * 1000).toISOString() }),
       ...(live && end && { renewsAt: new Date((live.cancel_at || end) * 1000).toISOString(), cancelsAtEnd: !!live.cancel_at_period_end || !!live.cancel_at }),
       ...(!live && spans.length > 0 && { lapsedAt: new Date(lastEnd * 1000).toISOString(), forfeitsAt: new Date((lastEnd + LAPSE_DAYS * 86400) * 1000).toISOString() }),
     },
@@ -154,6 +158,7 @@ function standing(spans: [number, number][], t: number, now: number): 'ok' | 'he
 
 export async function startMembership(env: Env, uid: string, email: string | undefined, origin: string): Promise<string> {
   const customer = (await memberCustomer(env, uid, email, true))!;
+  const before = await stripe<{ data: unknown[] }>(env, 'GET', '/subscriptions', { customer: customer.id, status: 'all', limit: 1 });
   const back = (env.SITE_URL || origin || 'https://corprax.app').replace(/\/+$/, '');
   const session = await stripe<{ url: string }>(env, 'POST', '/checkout/sessions', {
     mode: 'subscription',
@@ -161,6 +166,7 @@ export async function startMembership(env: Env, uid: string, email: string | und
     'line_items[0][price]': await membershipPrice(env),
     'line_items[0][quantity]': 1,
     'subscription_data[metadata][affiliateUid]': uid,
+    ...(before.data.length === 0 && { 'subscription_data[trial_period_days]': TRIAL_DAYS }),
     success_url: `${back}/affiliates?membership=started#overview`,
     cancel_url: `${back}/affiliates#overview`,
   });
