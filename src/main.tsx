@@ -14,8 +14,8 @@ const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
 // /assess/<link> is a candidate's job simulation from a company's map: standalone, no account, nothing else of the app
 const assessToken = window.location.pathname.match(/^\/assess\/([A-Za-z0-9_-]{24,})\/?$/)?.[1];
 
-// An affiliate's ?ref= link: remembered for 45 days (src/lib/affiliates.ts)
-captureRef();
+// An affiliate's ?ref= link: remembered for 45 days (src/lib/affiliates.ts); off while AFFILIATES_OPEN is false
+if (AFFILIATES_OPEN) captureRef();
 
 // /affiliates: the affiliate programme, its own page on either site (hidden while AFFILIATES_OPEN is false)
 const isAffiliatePath = AFFILIATES_OPEN && /^\/affiliates\/?$/.test(window.location.pathname);

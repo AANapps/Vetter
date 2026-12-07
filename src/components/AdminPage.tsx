@@ -44,6 +44,7 @@ import { AdminTestLab } from "./AdminTestLab";
 import { AdminAppEditor } from "./AdminAppEditor";
 import { CompanyPlansAdmin, PlanTiersAdmin } from "./PlansAdmin";
 import { AffiliatesAdmin } from "./AffiliatesAdmin";
+import { AFFILIATES_OPEN } from "../lib/features";
 
 /**
  * /admin: the Corprax team's own page. Signed out, it's a sign-in screen; the panel only shows for an account whose
@@ -499,9 +500,11 @@ const TABS = [
   { id: "affiliates", label: "Affiliates", icon: Handshake },
 ] as const;
 type AdminTab = (typeof TABS)[number]["id"];
+// Affiliates tab hidden while AFFILIATES_OPEN is false
+const SHOWN_TABS = TABS.filter((t) => AFFILIATES_OPEN || t.id !== "affiliates");
 const tabFromHash = (): AdminTab => {
   const h = window.location.hash.replace("#", "");
-  return (TABS.find((t) => t.id === h)?.id ?? "approvals") as AdminTab;
+  return (SHOWN_TABS.find((t) => t.id === h)?.id ?? "approvals") as AdminTab;
 };
 
 const AdminTabs: React.FC<{ tab: AdminTab; onTab: (t: AdminTab) => void }> = ({
@@ -514,7 +517,7 @@ const AdminTabs: React.FC<{ tab: AdminTab; onTab: (t: AdminTab) => void }> = ({
     aria-orientation="vertical"
     className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible border-b md:border-b-0 border-slate-200 -mx-4 px-4 md:mx-0 md:px-0 md:w-52 md:shrink-0 md:sticky md:top-6 md:self-start"
   >
-    {TABS.map(({ id, label, icon: Icon }) => (
+    {SHOWN_TABS.map(({ id, label, icon: Icon }) => (
       <button
         key={id}
         role="tab"
@@ -625,9 +628,11 @@ export const AdminPage: React.FC = () => {
               <div hidden={tab !== "signups"}>
                 <CourseSignups />
               </div>
-              <div hidden={tab !== "affiliates"}>
-                <AffiliatesAdmin />
-              </div>
+              {AFFILIATES_OPEN && (
+                <div hidden={tab !== "affiliates"}>
+                  <AffiliatesAdmin />
+                </div>
+              )}
             </div>
           </div>
         </div>

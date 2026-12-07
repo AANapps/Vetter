@@ -13,6 +13,7 @@ import { collection, deleteField, doc, getDoc, getDocs, onSnapshot, query, serve
 import { auth, db } from './firebase';
 import { domainOf, isFreeEmail } from './emailDomains';
 import { validRef } from './affiliates';
+import { AFFILIATES_OPEN } from './features';
 import type { SectorId } from './sectors';
 
 // What a company sign-up gives before its email is verified, kept on the account until the company is made
@@ -174,7 +175,7 @@ export async function finishCompanySetup(account: Account) {
   const setup = account.companySetup ?? { name: '', website: '', noWorkEmail: true };
   const batch = writeBatch(db());
   // Came through an affiliate's link in the last 45 days: the company is theirs (server/affiliates.ts)
-  const referredBy = setup.joinCompanyId ? null : await validRef(account.uid).catch(() => null);
+  const referredBy = setup.joinCompanyId || !AFFILIATES_OPEN ? null : await validRef(account.uid).catch(() => null);
   if (setup.joinCompanyId) {
     batch.set(memberRef(setup.joinCompanyId, account.uid), { name: account.name, email: account.email, status: 'pending-approval', requestedAt: serverTimestamp() });
     batch.update(userRef(account.uid), { status: 'pending-approval', companyId: setup.joinCompanyId });

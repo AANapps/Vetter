@@ -1291,7 +1291,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // Affiliates get their portal in the account menu (src/lib/affiliates.ts)
   const [isAffiliate, setIsAffiliate] = useState(false);
   useEffect(() => {
-    if (!firebaseEnabled || !user) return setIsAffiliate(false);
+    if (!AFFILIATES_OPEN || !firebaseEnabled || !user) return setIsAffiliate(false);
     return watchAffiliate(user.uid, (a) => setIsAffiliate(!!a));
   }, [user?.uid]);
   // The company profile (Company profile in the account menu), and the company's info editor opened from it
