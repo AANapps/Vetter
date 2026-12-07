@@ -28,7 +28,8 @@ export interface CompanySetup {
   // Joining a company already on Corprax instead of setting one up: its id, picked by name at sign-up. Its owner
   // approves them (user, 2026-12-07)
   joinCompanyId?: string;
-  // Set up from the affiliate programme: their own company, active straight away (no company check), id aff-<uid>
+  // Set up from the affiliate programme (named after them); otherwise made like any company sign-up's, company check
+  // included
   affiliate?: boolean;
 }
 
@@ -174,21 +175,6 @@ export async function finishCompanySetup(account: Account) {
   const batch = writeBatch(db());
   // Came through an affiliate's link in the last 45 days: the company is theirs (server/affiliates.ts)
   const referredBy = setup.joinCompanyId ? null : await validRef(account.uid).catch(() => null);
-  if (setup.affiliate) {
-    // An affiliate's own company (firestore.rules allows it once they've joined the programme)
-    const id = `aff-${account.uid}`;
-    batch.set(companyRef(id), {
-      name: setup.name,
-      website: setup.website,
-      ownerUid: account.uid,
-      ownerName: account.name,
-      ...(referredBy && { referredBy }),
-      status: 'active',
-      createdAt: serverTimestamp(),
-    });
-    batch.update(userRef(account.uid), { status: 'active', companyId: id });
-    return batch.commit();
-  }
   if (setup.joinCompanyId) {
     batch.set(memberRef(setup.joinCompanyId, account.uid), { name: account.name, email: account.email, status: 'pending-approval', requestedAt: serverTimestamp() });
     batch.update(userRef(account.uid), { status: 'pending-approval', companyId: setup.joinCompanyId });
