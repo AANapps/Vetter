@@ -952,6 +952,13 @@ export default function App() {
     if (candidateRef.current.id !== VISITOR.id) setCandidate(VISITOR);
   }, [user, accountLoading]);
 
+  // Hire is the default landing (user, 2026-12-07): a visitor at the bare address gets the Hire page; the job seekers'
+  // landing is at /#/jobseekers
+  useEffect(() => {
+    if (!firebaseEnabled || accountLoading || user) return;
+    if (window.location.pathname === '/' && !window.location.search && !window.location.hash) navigateTo('/#/business/hire', true);
+  }, [user, accountLoading, hiringHome, currentTab]);
+
   // Where they've applied is kept with each application; it comes back with them on any device
   const ownApplications = cloud?.profiles.find((p) => p.id === candidate.id);
   useEffect(() => {
@@ -2028,7 +2035,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   // the menu goes there; until then both sides live on this site
                   const site = a === 'business' ? import.meta.env.VITE_COMPANY_SITE : import.meta.env.VITE_TALENT_SITE;
                   if (site && !window.location.origin.startsWith(site)) window.location.href = site;
-                  else navigateTo(a === 'business' ? '/#/business' : '/');
+                  else navigateTo(a === 'business' ? '/#/business/hire' : '/#/jobseekers');
                 },
               }
             : undefined
@@ -2302,7 +2309,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {!detailPage && (isVisitor || hiringHome) && activeRole === 'candidate' && currentTab === 'home' && (
             <VisitorHome
               audience={hiringHome ? 'business' : 'candidates'}
-              onAudienceChange={(a) => navigateTo(a === 'business' ? '/#/business' : '/')}
+              onAudienceChange={(a) => navigateTo(a === 'business' ? '/#/business/hire' : '/#/jobseekers')}
               tests={sectorTests}
               jobs={jobs}
               onOpenTest={openTestPage}
