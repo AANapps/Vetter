@@ -949,15 +949,22 @@ export default function App() {
     if (json === lastSavedProfile.current) return;
     const timer = setTimeout(() => {
       saveProfile(candidate)
+        // Refused: the sign-in token may be out of date (e.g. it predates verifying the email). Refresh it, try once more
+        .catch(async (err) => {
+          if ((err as { code?: string })?.code !== 'permission-denied' || !user) throw err;
+          await user.getIdToken(true);
+          return saveProfile(candidate);
+        })
         .then(() => (lastSavedProfile.current = json))
-        .catch((err) => {
+        .catch(async (err) => {
           console.error('Saving profile failed', err);
           // Say why, so a problem can be told apart from a bad connection
           const code = (err as { code?: string })?.code ?? '';
           const msg = String((err as Error)?.message ?? '');
+          const claims = code === 'permission-denied' && user ? (await user.getIdTokenResult().catch(() => null))?.claims : null;
           showToast(
             code === 'permission-denied'
-              ? "Couldn't save your profile: your sign-in needs refreshing. Sign out and back in, then try again."
+              ? `Couldn't save your profile: the database refused it (account: ${account?.role ?? 'none'}, email verified: ${claims?.email_verified === true ? 'yes' : 'no'}, signed in as ${user?.uid === candidate.id ? 'this profile' : 'someone else'}). Send this to the Corprax team.`
               : /maximum size|exceeds|too large/i.test(msg) || code === 'invalid-argument'
               ? "Couldn't save your profile: it's too large. Try a smaller photo."
               : `Couldn't save your profile (${code || 'connection'}). Check your connection and try again.`,
