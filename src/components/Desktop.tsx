@@ -758,7 +758,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
         </span>
         {!last && (
           <button onClick={onNext} className="shrink-0 h-7 px-3 rounded-md bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold flex items-center gap-1" data-ref="phase-next">
-            Move on to {phases[at + 1].title}
+            Next
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}

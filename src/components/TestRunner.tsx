@@ -853,7 +853,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
           </span>
           {onSlide < slideCount - 1 ? (
             <button onClick={() => setSlide(onSlide + 1)} className="h-7 px-3 rounded-md bg-sky-500 hover:bg-sky-400 text-white font-semibold inline-flex items-center gap-1 whitespace-nowrap">
-              Next: {partNo}.{onSlide + 2}
+              Next
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           ) : isLastGroup ? (
@@ -862,7 +862,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
             </button>
           ) : (
             <button onClick={() => goToGroup(groupIndex + 1)} className="h-7 px-3 rounded-md bg-sky-500 hover:bg-sky-400 text-white font-semibold inline-flex items-center gap-1 whitespace-nowrap">
-              Next: {firstOf(groupIndex + 1)}
+              Next
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
@@ -1457,7 +1457,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
             onClick={() => setSlide(onSlide + 1)}
             className="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-1.5 shadow-xs"
           >
-            Next: {partNo}.{onSlide + 2}
+            Next
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : isLastGroup ? (
@@ -1474,7 +1474,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
             onClick={() => goToGroup(groupIndex + 1)}
             className="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-1.5 shadow-xs"
           >
-            Next: {firstOf(groupIndex + 1)}
+            Next
             <ArrowRight className="w-4 h-4" />
           </button>
         )}
