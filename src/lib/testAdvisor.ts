@@ -159,7 +159,8 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
   // The company's own jobs and job simulations, so "find me the best candidates for my job" means the one it named
   const titleOf = (id: string) => tests.find((t) => t.id === id)?.title ?? id;
   const myJobs = jobs.filter((j) => !business || j.businessId === business.id);
-  const mySims = business ? tests.filter((t) => t.businessId === business.id && t.purpose !== 'training') : [];
+  // (the Corprax team, with no company, gets every company's)
+  const mySims = tests.filter((t) => t.type === 'custom' && !!t.businessId && (!business || t.businessId === business.id) && t.purpose !== 'training').reverse();
   const theirTests = new Set([...myJobs.flatMap((j) => j.testIds), ...mySims.map((t) => t.id)]);
   // Only so many fit in the chat: those who took the company's tests or were sent its jobs go first
   const linked = (c: User) => c.testResults.some((r) => theirTests.has(r.testId)) || myJobs.some((j) => j.invitations.some((i) => i.candidateId === c.id));
@@ -199,7 +200,7 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
         })),
         myJobs: myJobs.slice(0, 30).map((j) => ({
           id: j.id,
-          title: j.title,
+          title: business ? j.title : `${j.title} (${j.companyName})`,
           status: j.status,
           location: `${j.location} · ${j.workType}`,
           ...(j.experienceLevel && { level: j.experienceLevel }),
@@ -211,7 +212,7 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
         })),
         mySimulations: mySims.slice(0, 30).map((t) => ({
           id: t.id,
-          title: t.title,
+          title: business ? t.title : `${t.title} (${t.companyName ?? 'a company'})`,
           roles: t.roles ?? [],
           skills: t.skillsTested,
           description: t.description.slice(0, 600),

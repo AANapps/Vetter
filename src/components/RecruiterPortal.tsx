@@ -100,7 +100,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const ownTests = isPraxa ? [] : tests.filter((t) => t.type === 'custom' && t.businessId === business.id && t.purpose !== 'training');
   // The company's job simulations (a day on the desktop, however they were saved) are listed apart from its tests
   const isSim = (t: AssessmentTest) => isHiringSim(t) || isJobSim(t);
-  const companySims = ownTests.filter(isSim);
+  // For the Corprax team: every company's own job simulations too, so one made at any company is always findable here
+  const companySims = isPraxa ? tests.filter((t) => t.type === 'custom' && t.businessId && t.purpose !== 'training' && isSim(t)) : ownTests.filter(isSim);
   const companyTests = ownTests.filter((t) => !isSim(t));
   // A company doesn't see what the Corprax team has hidden from the library; the Corprax team sees everything
   const visibility = useLibraryVisibility();
@@ -468,7 +469,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
               {[...companySims]
                 .sort((a, b) => madeAt(b) - madeAt(a))
                 .map((t) => (
-                  <SimRow key={t.id} test={t} tag="Yours" usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && (() => onSendTest(t.id))} onEdit={() => editSim(t)} onDelete={() => deleteSim(t)} />
+                  <SimRow key={t.id} test={t} tag={isPraxa ? businesses.find((b) => b.id === t.businessId)?.name ?? t.companyName ?? 'A company' : 'Yours'} usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && (() => onSendTest(t.id))} onEdit={() => editSim(t)} onDelete={() => deleteSim(t)} />
                 ))}
               {praxaSims.map((t) => (
                 <SimRow key={t.id} test={t} tag="Corprax" usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && !isPraxa ? () => onSendTest(t.id) : undefined} onEdit={() => editSim(t)} onDelete={isPraxa ? undefined : () => deleteSim(t)} />
