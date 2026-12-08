@@ -14,7 +14,6 @@ import {
   ClipboardCheck,
   Eye,
   ShieldCheck,
-  Sparkles,
   Trophy,
 } from 'lucide-react';
 import { TestTypeCards } from './TestTypeCards';
@@ -26,6 +25,7 @@ import { AgentWorkflowDemo } from './MapPreview';
 import { DRAFT_KEY, WorkflowExplorer } from './WorkflowExplorer';
 import { WorkChatDemo } from './WorkDemo';
 import { AFFILIATES_OPEN, WORK_OPEN } from '../lib/features';
+import { BrandSparkle } from './Brand';
 
 // What Corprax does for a company beyond hiring: the Company Map and what runs on it (docs/company-model.md)
 const OPERATE = [
@@ -211,12 +211,12 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
                 role="tab"
                 aria-selected={product === t.id}
                 onClick={() => switchTo(t.id)}
-                className={`px-5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors ${product === t.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors ${product === t.id ? 'btn-shine text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
               >
                 <t.icon className="w-4 h-4 shrink-0" />
                 <span>
                   <span className="block text-sm font-semibold leading-tight">{t.label}</span>
-                  <span className={`block text-[11px] leading-tight ${product === t.id ? 'text-slate-300' : 'text-slate-400'}`}>{t.sub}</span>
+                  <span className={`block text-[11px] leading-tight ${product === t.id ? 'text-white/80' : 'text-slate-400'}`}>{t.sub}</span>
                 </span>
               </button>
             ))}
@@ -227,9 +227,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <div className="text-center lg:text-left">
             <Reveal y={10}>
               <span className="ai-chip">
-                <span className="ai-chip-dot">
-                  <Sparkles className="w-3 h-3" />
-                </span>
+                <BrandSparkle className="w-4 h-4" />
                 Corprax Hire · job simulations
               </span>
             </Reveal>
@@ -244,7 +242,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
                 <button
                   onClick={startFree}
-                  className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium"
+                  className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full btn-shine text-white text-sm font-medium"
                 >
                   Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
@@ -272,9 +270,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <div className="text-center lg:text-left">
             <Reveal y={10}>
               <span className="ai-chip">
-                <span className="ai-chip-dot">
-                  <Sparkles className="w-3 h-3" />
-                </span>
+                <BrandSparkle className="w-4 h-4" />
                 Corprax Work · beta
               </span>
             </Reveal>
@@ -287,7 +283,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
                 test before you trust, and a map of how your company runs.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
-                <button onClick={startWork} className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium">
+                <button onClick={startWork} className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full btn-shine text-white text-sm font-medium">
                   Try Corprax Work free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
               </div>
@@ -352,7 +348,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </Reveal>
           <Reveal>
           <button onClick={() => switchTo('work')} className="mt-6 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Could an AI agent do part of this role? Test agents on the same workflows in Corprax Work. <span className="font-medium text-indigo-600">See Work →</span>
+            <BrandSparkle className="w-3.5 h-3.5" /> Could an AI agent do part of this role? Test agents on the same workflows in Corprax Work. <span className="font-medium text-indigo-600">See Work →</span>
           </button>
           </Reveal>
           <Reveal className="mt-10">
@@ -416,7 +412,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 -mt-10 pb-16 text-center">
           <button onClick={() => switchTo('work')} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Map how your company works, then build job simulations from your real workflows. <span className="font-medium text-indigo-600">Company Map →</span>
+            <BrandSparkle className="w-3.5 h-3.5" /> Map how your company works, then build job simulations from your real workflows. <span className="font-medium text-indigo-600">Company Map →</span>
           </button>
       </section>
 
@@ -504,7 +500,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </p>
           <button
             onClick={startFree}
-            className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-900 text-sm font-medium"
+            className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full btn-shine text-white text-sm font-medium"
           >
             Post your first job free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>
@@ -547,7 +543,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             ))}
           </ul>
           <button onClick={() => switchTo('hire')} className="mt-6 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Growing the team? Hire on job simulations of the work in these workspaces. <span className="font-medium text-indigo-600">Corprax Hire →</span>
+            <BrandSparkle className="w-3.5 h-3.5" /> Growing the team? Hire on job simulations of the work in these workspaces. <span className="font-medium text-indigo-600">Corprax Hire →</span>
           </button>
         </Reveal>
         <Reveal delay={0.15} className="grid gap-3 sm:grid-cols-2">
@@ -610,7 +606,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               ))}
             </ul>
             <button onClick={() => switchTo('hire')} className="mt-6 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 text-left">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" /> Need a person for a step instead? Corprax Hire tests them on the same workflow. <span className="font-medium text-indigo-600 whitespace-nowrap">See Hire →</span>
+              <BrandSparkle className="w-3.5 h-3.5" /> Need a person for a step instead? Corprax Hire tests them on the same workflow. <span className="font-medium text-indigo-600 whitespace-nowrap">See Hire →</span>
             </button>
           </Reveal>
           <Reveal delay={0.15}>
@@ -667,7 +663,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </p>
           <button
             onClick={startWork}
-            className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-900 text-sm font-medium"
+            className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full btn-shine text-white text-sm font-medium"
           >
             Try Corprax Work free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </button>

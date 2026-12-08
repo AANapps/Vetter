@@ -699,7 +699,7 @@ const VisitorHeader: React.FC<{
               onClick={() => setSignInOpen((o) => !o)}
               aria-haspopup="menu"
               aria-expanded={signInOpen}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-sm font-medium whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full btn-shine text-white text-sm font-medium whitespace-nowrap"
             >
               Join free / Sign in
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${signInOpen ? 'rotate-180' : ''}`} />

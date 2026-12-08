@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
-import { AiMark } from './Brand';
+import { BrandSparkle } from './Brand';
 import { AnimatePresence, motion, useInView } from 'motion/react';
-import { Check, FileText, Sparkles } from 'lucide-react';
+import { Check, FileText } from 'lucide-react';
 import { useStages, useTypewriter } from './Motion';
 
 // Looping illustrations of Corprax's AI at work for the public pages. Both are labelled Example: the job, the answer
@@ -14,7 +14,7 @@ const ExampleTag = () => <span className="text-[10px] font-medium uppercase trac
 const PanelTop: React.FC<{ title: string; busy?: boolean }> = ({ title, busy }) => (
   <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-900/[0.06]">
     <div className="flex items-center gap-2.5">
-      <AiMark className="w-6 h-6" busy={busy} />
+      <BrandSparkle className="w-6 h-6" busy={busy} />
       <span className="text-[13px] font-semibold text-slate-900">{title}</span>
     </div>
     <ExampleTag />
@@ -33,8 +33,9 @@ const PLAN = [
 
 // For companies: a job description goes in, a plan of skills and a finished test come out
 export const AiTestWriterDemo: React.FC = () => {
-  const { ref, stage } = useStages([3400, 1500, 2600, 3600]);
-  const typed = useTypewriter(JD, stage === 0, 28);
+  // Quick to play out (user, 2026-12-08), then the finished plan and test stay up for 10 seconds before it starts again
+  const { ref, stage } = useStages([1900, 800, 1300, 10000]);
+  const typed = useTypewriter(JD, stage === 0, 11);
   const jd = stage === 0 ? typed : JD;
   return (
     <div ref={ref} className="ai-panel overflow-hidden text-left">
@@ -54,7 +55,7 @@ export const AiTestWriterDemo: React.FC = () => {
           <AnimatePresence mode="wait">
             {stage === 1 && (
               <motion.div key="think" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-sm py-2">
-                <Sparkles className="w-4 h-4 text-violet-500" />
+                <BrandSparkle className="w-4 h-4" busy />
                 <span className="ai-shimmer font-medium">Reading the role and planning what to test…</span>
               </motion.div>
             )}
@@ -67,7 +68,7 @@ export const AiTestWriterDemo: React.FC = () => {
                       key={p.skill}
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.18, duration: 0.5, ease: EASE }}
+                      transition={{ delay: i * 0.1, duration: 0.35, ease: EASE }}
                       className="grid grid-cols-[1fr_6rem_2.25rem] items-center gap-3 text-[13px]"
                     >
                       <span className="text-slate-700 truncate">{p.skill}</span>
@@ -76,7 +77,7 @@ export const AiTestWriterDemo: React.FC = () => {
                           className="block h-full rounded-full ai-gradient"
                           initial={{ width: 0 }}
                           animate={{ width: `${p.weight * 2.5}%` }}
-                          transition={{ delay: 0.2 + i * 0.18, duration: 0.8, ease: EASE }}
+                          transition={{ delay: 0.1 + i * 0.1, duration: 0.5, ease: EASE }}
                         />
                       </span>
                       <span className="font-mono text-xs tabular-nums text-right text-slate-500">{p.weight}%</span>
@@ -90,7 +91,7 @@ export const AiTestWriterDemo: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.5, ease: EASE }}
-                      className="mt-4 flex items-center justify-between rounded-xl bg-slate-900 text-white px-4 py-3"
+                      className="mt-4 flex items-center justify-between rounded-xl btn-shine text-white px-4 py-3"
                     >
                       <span className="flex items-center gap-2 text-[13px] font-medium">
                         <span className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center">
@@ -98,7 +99,7 @@ export const AiTestWriterDemo: React.FC = () => {
                         </span>
                         Test ready
                       </span>
-                      <span className="text-xs text-slate-300">18 questions · 15-min simulation</span>
+                      <span className="text-xs text-white/85">18 questions · 15-min simulation</span>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -134,7 +135,7 @@ export const AiMarkingDemo: React.FC = () => {
           <AnimatePresence mode="wait">
             {stage === 1 && (
               <motion.div key="m" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-sm py-2">
-                <Sparkles className="w-4 h-4 text-violet-500" />
+                <BrandSparkle className="w-4 h-4" busy />
                 <span className="ai-shimmer font-medium">Marking against the answer guide…</span>
               </motion.div>
             )}

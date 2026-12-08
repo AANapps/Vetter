@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
 import { motion } from 'motion/react';
 import { Pic } from './Pic';
-import { ArrowRight, BadgeCheck, Briefcase, Check, ChevronDown, ClipboardCheck, Clock, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Briefcase, Check, ChevronDown, ClipboardCheck, Clock, Trophy } from 'lucide-react';
 import { Reveal, ScrollLine, ScrollProgress, WordsIn, useParallax } from './Motion';
 import { AiMarkingDemo, SkillsMarquee } from './AiDemos';
+import { BrandSparkle } from './Brand';
 import { CANDIDATE_TOOLS, IntegrationsMarquee } from './IntegrationsMarquee';
 import { AssessmentTest, JobPosting, isPublic, levelName } from '../types';
 import { AppTab } from './Navigation';
@@ -31,7 +32,7 @@ interface VisitorHomeProps {
 
 const STEPS = [
   { icon: ClipboardCheck, title: 'Take a free test', text: 'Short tests and job simulations, 10 to 25 minutes, in the skills jobs actually ask for.' },
-  { icon: Sparkles, title: 'AI marks every answer', text: 'Code and SQL are run and checked; written answers are marked by AI with partial credit and feedback. Typos don’t cost marks.' },
+  { icon: BrandSparkle, title: 'AI marks every answer', text: 'Code and SQL are run and checked; written answers are marked by AI with partial credit and feedback. Typos don’t cost marks.' },
   { icon: BadgeCheck, title: 'Get a score', text: 'Your score and rank go on your profile, so you never have to prove the same skill twice.' },
   { icon: Briefcase, title: 'Apply with it', text: 'Companies on Corprax hire on test results. Your score goes with every application.' },
 ];
@@ -135,9 +136,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
           <div className="text-center lg:text-left">
             <Reveal y={10}>
               <span className="ai-chip">
-                <span className="ai-chip-dot">
-                  <Sparkles className="w-3 h-3" />
-                </span>
+                <BrandSparkle className="w-4 h-4" />
                 AI-marked skills tests · free for candidates
               </span>
             </Reveal>
@@ -157,7 +156,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
                       <button
                         key={role}
                         onClick={() => onStartTest(test)}
-                        className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-medium"
+                        className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full btn-shine text-white text-sm font-medium"
                       >
                         {role === 'Customer Support Agent' ? 'Customer Support' : role} · {test.estimatedMinutes} min
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
@@ -253,7 +252,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
                       <Clock className="w-3.5 h-3.5" /> ~{t.estimatedMinutes} min
                     </span>
                     <span className="ml-auto inline-flex items-center gap-1 text-slate-400">
-                      <Sparkles className="w-3.5 h-3.5" /> AI-marked
+                      <BrandSparkle className="w-3.5 h-3.5" /> AI-marked
                     </span>
                   </span>
                 </button>
@@ -328,7 +327,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
               Let your skills <span className="ai-text">speak for you</span>
             </h2>
             <p className="mt-4 text-slate-300 max-w-xl mx-auto">Join free, take your first test in minutes, and get seen by companies hiring on skill.</p>
-            <button onClick={() => onJoin()} className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-900 text-sm font-medium">
+            <button onClick={() => onJoin()} className="group mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full btn-shine text-white text-sm font-medium">
               Join Corprax free <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
