@@ -42,7 +42,7 @@ const SHEET = [
 const MiniDesktop: React.FC = () => {
   const t = (s: number) => ({ delay: s, duration: 0.3, ease: EASE });
   return (
-    <div className="relative h-[13.5rem] rounded-xl overflow-hidden ring-1 ring-slate-900/[0.08] bg-gradient-to-br from-sky-100 via-indigo-100 to-pink-100">
+    <div className="relative h-[16.5rem] rounded-xl overflow-hidden ring-1 ring-slate-900/[0.08] bg-gradient-to-br from-sky-100 via-indigo-100 to-pink-100">
       {/* Mail */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={t(0.1)} className="absolute left-2.5 top-2.5 w-[46%] rounded-lg bg-white shadow-md ring-1 ring-slate-900/[0.08] overflow-hidden">
         <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-sky-600">Mail</div>
@@ -89,6 +89,39 @@ const MiniDesktop: React.FC = () => {
           =SUM(C2:C4)
         </motion.div>
       </motion.div>
+      {/* Database: the query behind the numbers */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={t(0.6)} className="absolute left-2.5 bottom-2.5 w-[42%] rounded-lg bg-white shadow-md ring-1 ring-slate-900/[0.08] overflow-hidden">
+        <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-amber-500">SQL · sales.db</div>
+        <pre className="m-0 px-2 py-1.5 text-[9px] leading-snug font-mono text-slate-700 whitespace-pre-wrap">
+          {'SELECT week, SUM(amount)\nFROM orders GROUP BY week;'}
+        </pre>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(1.0)} className="px-2 pb-1.5 text-[9px] font-semibold text-emerald-700">
+          ✓ 3 rows exported
+        </motion.div>
+      </motion.div>
+      {/* Team chat: a colleague's question mid-task */}
+      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={t(1.7)} className="absolute left-[46%] bottom-2.5 w-[29%] rounded-lg bg-white shadow-lg ring-1 ring-slate-900/[0.08] overflow-hidden z-10">
+        <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-violet-600">Chat · #sales</div>
+        <div className="p-1.5 space-y-1 text-[9.5px] leading-snug">
+          <div className="text-slate-600"><span className="font-semibold text-slate-900">Jo:</span> Was W3 the promo?</div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(2.5)} className="text-slate-600"><span className="font-semibold text-slate-900">You:</span> Yes, up 13%</motion.div>
+        </div>
+      </motion.div>
+      {/* Dashboard: the chart built from the sheet */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={t(2.3)} className="absolute right-2.5 bottom-2.5 w-[21%] rounded-lg bg-white shadow-md ring-1 ring-slate-900/[0.08] overflow-hidden">
+        <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-indigo-600">Dashboard</div>
+        <div className="h-14 px-2 pt-1.5 pb-1 flex items-end gap-1.5">
+          {[62, 58, 88].map((h, i) => (
+            <motion.span
+              key={i}
+              className={`flex-1 rounded-t ${i === 2 ? 'ai-gradient' : 'bg-slate-300'}`}
+              initial={{ height: 0 }}
+              animate={{ height: `${h}%` }}
+              transition={{ delay: 2.6 + i * 0.12, duration: 0.4, ease: EASE }}
+            />
+          ))}
+        </div>
+      </motion.div>
     </div>
   );
 };
@@ -96,7 +129,7 @@ const MiniDesktop: React.FC = () => {
 // For companies (user, 2026-12-08): the job description goes in, a candidate does the job simulation on its desktop and
 // submits, then everyone who took it is ranked. The ranking stays up a while before it starts again
 export const AiTestWriterDemo: React.FC = () => {
-  const { ref, stage } = useStages([1800, 4300, 1300, 9000]);
+  const { ref, stage } = useStages([1800, 5000, 1300, 9000]);
   const typed = useTypewriter(JD, stage === 0, 10);
   const title = stage === 0 ? 'Corprax AI · Job simulation' : stage === 1 ? 'Candidate’s desktop · Data Analyst' : stage === 2 ? 'Corprax AI · Marking' : 'Your candidates';
   return (
@@ -124,7 +157,7 @@ export const AiTestWriterDemo: React.FC = () => {
                   <motion.span
                     initial={{ opacity: 0.4 }}
                     animate={{ opacity: 1, scale: [1, 1, 0.94, 1] }}
-                    transition={{ opacity: { delay: 3.6 }, scale: { delay: 3.9, duration: 0.35, times: [0, 0.3, 0.6, 1] } }}
+                    transition={{ opacity: { delay: 4.0 }, scale: { delay: 4.4, duration: 0.35, times: [0, 0.3, 0.6, 1] } }}
                     className="btn-shine text-white rounded-full px-4 py-1.5 text-[13px] font-semibold"
                   >
                     Submit
