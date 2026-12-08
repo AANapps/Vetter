@@ -1127,10 +1127,8 @@ export default function App() {
       ? runAsAdmin(test)
       : activeRole !== 'candidate'
       ? setTrialTest({ test })
-      : isVisitor && isPublic(test) && guestCanTake(test)
-      ? // Straight in: the result waits until they sign up (src/lib/guestResult.ts)
-        setActiveTest(guestVersion(test))
-      : requireAccount('Create a free account to take this test and get a score.', () => {
+      : // Signed out, no test can be tried: an account comes first
+        requireAccount('Create a free account to take this test and get a score.', () => {
           // A library test can be taken again once the retake gap has passed since the last start
           const next = isPublic(test) ? nextAttemptAt(candidate, test.id) : null;
           if (next) return showToast(`You can take "${test.title}" again from ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Each library test can be taken once every ${RETAKE_DAYS} days.`);
@@ -1202,6 +1200,11 @@ export default function App() {
     navigateTo(tab === 'home' ? '/' + window.location.search : path, replace);
     setCurrentTab(tab);
   };
+  // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens)
+  useEffect(() => {
+    if (isVisitor && currentTab === 'jobs' && !jobPageId) goToTab('home', true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVisitor, currentTab, jobPageId]);
 
   // One of a company's jobs, or the list of them
   // Companies open a candidate's profile as a page of its own; candidates see each other's in a pop-up
@@ -2555,7 +2558,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               audience={hiringHome ? 'business' : 'candidates'}
               onAudienceChange={(a) => navigateTo(a === 'business' ? '/#/business/hire' : '/#/jobseekers')}
               tests={sectorTests}
-              jobs={jobs}
+              // Signed out, no jobs are shown
+              jobs={isVisitor ? [] : jobs}
               onOpenTest={openTestPage}
               onStartTest={startTest}
               onOpenJob={openJobPage}

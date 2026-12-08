@@ -314,7 +314,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       </Reveal>
 
       {/* How it works */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+      <section id="how-it-works" className="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-12 lg:grid-cols-[1fr_1.3fr]">
         <div className="lg:sticky lg:top-28 self-start">
           <Reveal>
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">How it works</p>
@@ -340,7 +340,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       </section>
 
       {/* Formats */}
-      <section className="bg-slate-50/70 border-y border-slate-200/70">
+      <section id="formats" className="scroll-mt-16 bg-slate-50/70 border-y border-slate-200/70">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24">
           <Reveal className="max-w-2xl">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Job simulations</p>
@@ -421,7 +421,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       </section>
 
       {/* Anti-cheat */}
-      <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+      <section id="anti-cheat" className="scroll-mt-16 relative isolate overflow-hidden bg-slate-950 text-white">
         <div className="ai-grid ai-grid-dark" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-10 lg:grid-cols-2">
           <Reveal>
@@ -471,7 +471,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       <PricingSection onChoosePlan={choosePlan} />
 
       {/* FAQ */}
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-24">
+      <section id="faq" className="scroll-mt-16 max-w-3xl mx-auto px-4 sm:px-6 py-24">
         <Reveal><h2 className="text-3xl sm:text-4xl font-semibold tracking-tighter text-slate-900 text-center">Questions companies ask</h2></Reveal>
         <Reveal className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
           {FAQ.map((f) => (
@@ -693,12 +693,10 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 
       {/* Plain pages for reading (and for search engines): resources, the test library, pricing, about */}
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 pb-12 text-sm text-slate-500 flex flex-wrap gap-x-6 gap-y-2 justify-center">
-        <a href="/tests/" className="hover:text-slate-900">Test library</a>
         <a href="/resources/" className="hover:text-slate-900">Resources</a>
         <a href="/pricing/" className="hover:text-slate-900">Pricing</a>
         <a href="/about/" className="hover:text-slate-900">About Corprax</a>
         <a href="/guides/" className="hover:text-slate-900">Guides</a>
-        <a href="/jobs/" className="hover:text-slate-900">Jobs</a>
         {AFFILIATES_OPEN && <a href="/affiliates" className="hover:text-slate-900">Affiliates</a>}
         <a href="/privacy/" className="hover:text-slate-900">Privacy</a>
         <a href="/terms/" className="hover:text-slate-900">Terms</a>

@@ -131,7 +131,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
               </p>
               {launchStarts.length > 0 && (
                 <div className="mt-8">
-                  <p className="text-sm font-medium text-slate-900">Pick your role and start now. No sign-up until you want your score.</p>
+                  <p className="text-sm font-medium text-slate-900">Pick your role and start now, with a free account.</p>
                   <div className="mt-3 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
                     {launchStarts.map(({ role, test }) => (
                       <button
@@ -149,9 +149,6 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
               <div className="mt-4 flex justify-center lg:justify-start gap-5 text-sm font-medium text-slate-700">
                 <button onClick={() => onGoTo('tests')} className="hover:text-slate-900 underline-offset-4 hover:underline">
                   All tests
-                </button>
-                <button onClick={() => onGoTo('jobs')} className="hover:text-slate-900 underline-offset-4 hover:underline">
-                  See jobs
                 </button>
               </div>
               <ul className="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-slate-500">
