@@ -642,8 +642,6 @@ const VisitorHeader: React.FC<{
   side?: 'candidates' | 'business';
   onSide?: (side: 'candidates' | 'business') => void;
 }> = ({ currentTab, onTabChange, onSignIn, onJoin, side, onSide }) => {
-  const [sideOpen, setSideOpen] = useState(false);
-  const sideRef = useRef<HTMLDivElement>(null);
   const [signInOpen, setSignInOpen] = useState(false);
   const signInRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -652,12 +650,6 @@ const VisitorHeader: React.FC<{
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [signInOpen]);
-  useEffect(() => {
-    if (!sideOpen) return;
-    const close = (e: MouseEvent) => !sideRef.current?.contains(e.target as Node) && setSideOpen(false);
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [sideOpen]);
   // Only what a newcomer needs; Leaderboards and Courses are in the footer. Signed out, there are no jobs to browse, and
   // Tests goes to the job seekers' landing (App)
   const links: { id: AppTab; label: string }[] = [
@@ -757,42 +749,14 @@ const VisitorHeader: React.FC<{
               </div>
             )}
           </div>
+          {/* One button to the other side: candidates see For business, companies see For job seekers */}
           {side && onSide && (
-            <div ref={sideRef} className="relative hidden md:block">
-              <button
-                onClick={() => setSideOpen((o) => !o)}
-                aria-haspopup="menu"
-                aria-expanded={sideOpen}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-full border border-slate-200 bg-white/60"
-              >
-                {side === 'business' ? 'For companies' : 'Looking for work'}
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sideOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {sideOpen && (
-                <div role="menu" className="absolute right-0 mt-1.5 w-48 menu-panel p-1 z-50">
-                  {(
-                    [
-                      ['candidates', 'Looking for work', 'Tests, jobs and your profile'],
-                      ['business', 'For companies', 'Work and Hire'],
-                    ] as const
-                  ).map(([id, label, blurb]) => (
-                    <button
-                      key={id}
-                      role="menuitemradio"
-                      aria-checked={side === id}
-                      onClick={() => {
-                        setSideOpen(false);
-                        if (side !== id) onSide(id);
-                      }}
-                      className={`w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 ${side === id ? 'bg-slate-50' : ''}`}
-                    >
-                      <span className="block text-sm font-semibold text-slate-900">{label}</span>
-                      <span className="block text-[11px] text-slate-500">{blurb}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <button
+              onClick={() => onSide(side === 'business' ? 'candidates' : 'business')}
+              className="hidden md:inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-full border border-slate-200 bg-white/60 whitespace-nowrap"
+            >
+              {side === 'business' ? 'For job seekers' : 'For business'}
+            </button>
           )}
         </div>
       </div>
@@ -809,7 +773,7 @@ const VisitorHeader: React.FC<{
         ))}
         {side && onSide && (
           <button onClick={() => onSide(side === 'business' ? 'candidates' : 'business')} className="shrink-0 px-3 py-1 rounded-full text-xs font-semibold text-slate-600 border border-slate-200">
-            {side === 'business' ? 'Looking for work?' : 'For companies'}
+            {side === 'business' ? 'For job seekers' : 'For business'}
           </button>
         )}
       </nav>
