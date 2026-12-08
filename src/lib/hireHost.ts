@@ -76,7 +76,6 @@ export function setUpHireHost(): boolean {
 // Signed out or a candidate on the main site, at a candidate page: to the candidate site. Signed in as a company on the
 // candidate site: to the main site (the Corprax team count as candidates there). True when the page is leaving
 export function sendToOwnSite(who: 'visitor' | 'candidate' | 'company'): boolean {
-  const here = new URL(window.location.href);
   if (onHireHost) {
     if (who !== 'company') return false;
     window.location.replace(`${mainOrigin()}/?auth=sign-in&role=recruiter#/business/hire`);
@@ -84,11 +83,8 @@ export function sendToOwnSite(who: 'visitor' | 'candidate' | 'company'): boolean
   }
   // A candidate who signed in here stays here: sign-ins don't carry across, so moving them would sign them out (user,
   // 2026-12-08: sign in anywhere, from the pop-up)
-  if (!hireOrigin() || who !== 'visitor') return false;
-  if (isCandidateAddress(here)) {
-    window.location.replace(toHire(here));
-    return true;
-  }
+  // Nor is anyone moved off this site for a page they opened here: only choosing the job seekers' side, or a candidate
+  // link (made with candidateOrigin), goes to hire.corprax.app (user, 2026-12-08)
   return false;
 }
 

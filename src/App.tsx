@@ -1195,13 +1195,13 @@ export default function App() {
     setCurrentTab(tab);
   };
   // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens). Nor are there test
-  // pages: the test library or any test goes to the job seekers' landing on hire.corprax.app (user, 2026-12-08), except a
+  // pages: the test library or any test goes to this site's landing (user, 2026-12-08), except a
   // test link a company sent (?ref=), which still opens so they can sign up and take it
   useEffect(() => {
     if (!isVisitor) return;
+    // They stay on the site they're on: its own landing (user, 2026-12-08)
     if (currentTab === 'tests' && !/[?&]ref=/.test(window.location.href)) {
-      if (!onHireHost && hireOrigin()) window.location.replace(`${hireOrigin()}/#/jobseekers`);
-      else navigateTo('/#/jobseekers', true);
+      navigateTo(onHireHost ? '/#/jobseekers' : '/#/business/hire', true);
       return;
     }
     if (currentTab === 'jobs' && !jobPageId) goToTab('home', true);
@@ -2276,12 +2276,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 // From the home page's hiring side, sign-up starts as a company
                 onJoin: (role?: 'candidate' | 'recruiter') => setAuthDialog({ mode: 'sign-up', role: role ?? (hiringHome ? 'recruiter' : undefined) }),
                 // Looking for work / For companies, from a small menu beside Join (each side gets its own subdomain later)
-                // The candidate site has no company side to switch to
-                ...(!onHireHost && { side: hiringHome ? ('business' as const) : ('candidates' as const) }),
+                // On hire.corprax.app the switch goes to the company site, corprax.app; on corprax.app, "Looking for work"
+                // goes to hire.corprax.app
+                side: onHireHost ? ('candidates' as const) : hiringHome ? ('business' as const) : ('candidates' as const),
                 onSide: (a: 'candidates' | 'business') => {
                   // Once each side has its own subdomain (VITE_COMPANY_SITE / VITE_TALENT_SITE, e.g. https://work.domain),
                   // the menu goes there; until then both sides live on this site
-                  const site = a === 'business' ? import.meta.env.VITE_COMPANY_SITE : import.meta.env.VITE_TALENT_SITE;
+                  const site = a === 'business' ? import.meta.env.VITE_COMPANY_SITE || (onHireHost ? mainOrigin() : null) : import.meta.env.VITE_TALENT_SITE || hireOrigin();
                   if (site && !window.location.origin.startsWith(site)) window.location.href = site;
                   else navigateTo(a === 'business' ? '/#/business/hire' : '/#/jobseekers');
                 },
