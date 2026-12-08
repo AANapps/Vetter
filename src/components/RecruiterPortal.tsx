@@ -469,7 +469,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
               {[...companySims]
                 .sort((a, b) => madeAt(b) - madeAt(a))
                 .map((t) => (
-                  <SimRow key={t.id} test={t} tag={isPraxa ? businesses.find((b) => b.id === t.businessId)?.name ?? t.companyName ?? 'A company' : 'Yours'} usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && (() => onSendTest(t.id))} onEdit={() => editSim(t)} onDelete={() => deleteSim(t)} />
+                  <SimRow key={t.id} test={t} tag={isPraxa ? businesses.find((b) => b.id === t.businessId)?.name ?? t.companyName ?? 'A company' : 'Yours'} usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && !isPraxa ? () => onSendTest(t.id) : undefined} onEdit={() => editSim(t)} onDelete={() => deleteSim(t)} />
                 ))}
               {praxaSims.map((t) => (
                 <SimRow key={t.id} test={t} tag="Corprax" usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && !isPraxa ? () => onSendTest(t.id) : undefined} onEdit={() => editSim(t)} onDelete={isPraxa ? undefined : () => deleteSim(t)} />
