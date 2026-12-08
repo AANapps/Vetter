@@ -159,7 +159,26 @@ export const Navigation: React.FC<NavigationProps> = ({
 }) => {
   const [isBellOpen, setIsBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
-  const unread = notifications?.filter((n) => !n.read).length ?? 0;
+  // Opening the bell clears its count: what was there is seen (kept on this device), though each stays listed and
+  // marked until it's opened
+  const [seen, setSeen] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('corprax.seenNotifications') ?? '[]');
+    } catch {
+      return [];
+    }
+  });
+  const unread = notifications?.filter((n) => !n.read && !seen.includes(n.id)).length ?? 0;
+  const markSeen = () => {
+    if (!notifications?.length) return;
+    const next = [...new Set([...seen, ...notifications.map((n) => n.id)])].slice(-500);
+    setSeen(next);
+    try {
+      localStorage.setItem('corprax.seenNotifications', JSON.stringify(next));
+    } catch {
+      // Private windows can refuse storage; the count then clears for this visit
+    }
+  };
   const tabs = NAV_TABS[activeRole === 'candidate' ? 'candidate' : 'recruiter'];
   // A candidate in Work mode: the bar shows the mode instead of the job-seeking tabs
   const inWork = workspaces && activeRole === 'candidate' && currentTab === 'work';
@@ -498,7 +517,10 @@ export const Navigation: React.FC<NavigationProps> = ({
           {notifications && (
             <div ref={bellRef} className="relative">
               <button
-                onClick={() => setIsBellOpen((o) => !o)}
+                onClick={() => {
+                  setIsBellOpen((o) => !o);
+                  markSeen();
+                }}
                 aria-expanded={isBellOpen}
                 aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
                 className="relative h-14 min-w-[3.5rem] flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-900 transition-colors"
