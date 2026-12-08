@@ -650,20 +650,12 @@ const VisitorHeader: React.FC<{
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [sideOpen]);
-  // Only what a newcomer needs; Leaderboards and Courses are in the footer. Signed out, there are no jobs to browse
-  // (and no test library: tests are for people with an account)
-  const links: { id: AppTab; label: string }[] = [{ id: 'guides', label: 'Guides' }];
-  // The company site's header stays on its sales page: each link goes to a part of it
-  const salesLinks = [
-    { id: 'how-it-works', label: 'How it works' },
-    { id: 'formats', label: 'Tests and simulations' },
-    { id: 'anti-cheat', label: 'Anti-cheat' },
-    { id: 'faq', label: 'FAQ' },
+  // Only what a newcomer needs; Leaderboards and Courses are in the footer. Signed out, there are no jobs to browse, and
+  // Tests goes to the job seekers' landing (App)
+  const links: { id: AppTab; label: string }[] = [
+    { id: 'tests', label: 'Tests' },
+    { id: 'guides', label: 'Guides' },
   ];
-  const toSection = (id: string) => {
-    if (currentTab !== 'home') onTabChange('home');
-    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), currentTab === 'home' ? 0 : 120);
-  };
   // Clear glass over the hero, firming up with an edge once the page scrolls under it
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -683,13 +675,7 @@ const VisitorHeader: React.FC<{
           <BrandWordmark />
         </button>
         <nav className="hidden md:flex items-center gap-1">
-          {side === 'business' &&
-            salesLinks.map((l) => (
-              <button key={l.id} onClick={() => toSection(l.id)} className="px-3 py-1.5 rounded-full text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
-                {l.label}
-              </button>
-            ))}
-          {side !== 'business' && links.map((l) => (
+          {links.map((l) => (
             <button
               key={l.id}
               onClick={() => onTabChange(l.id)}
@@ -760,21 +746,15 @@ const VisitorHeader: React.FC<{
       </div>
       {/* Phones: the same links in a row under the bar */}
       <nav className="md:hidden flex items-center gap-1 px-4 pb-2 -mt-1 overflow-x-auto">
-        {side === 'business'
-          ? salesLinks.map((l) => (
-              <button key={l.id} onClick={() => toSection(l.id)} className="shrink-0 px-3 py-1 rounded-full text-xs font-semibold text-slate-600">
-                {l.label}
-              </button>
-            ))
-          : links.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => onTabChange(l.id)}
-                className={`shrink-0 px-3 py-1 rounded-full text-xs font-semibold ${currentTab === l.id ? 'text-slate-900 bg-slate-100' : 'text-slate-600'}`}
-              >
-                {l.label}
-              </button>
-            ))}
+        {links.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => onTabChange(l.id)}
+            className={`shrink-0 px-3 py-1 rounded-full text-xs font-semibold ${currentTab === l.id ? 'text-slate-900 bg-slate-100' : 'text-slate-600'}`}
+          >
+            {l.label}
+          </button>
+        ))}
         <button onClick={onJoin} className="sm:hidden shrink-0 ml-auto px-3 py-1 rounded-full text-xs font-semibold text-white bg-slate-900">
           Join free
         </button>
