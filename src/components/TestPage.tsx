@@ -1,7 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import React from 'react';
 import { BackButton } from './BackButton';
-import { Eye, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Sparkles, UsersRound } from 'lucide-react';
+import { Eye, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, Sparkles, UsersRound } from 'lucide-react';
 import { saveLibraryVisibility, testHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
@@ -34,6 +34,8 @@ interface TestPageProps {
   onSend?: () => void;
   // Companies: send it to their own staff (the team), inviting any who aren't on Corprax yet
   onSendToStaff?: () => void;
+  // Companies: send it to candidates on Corprax, picked from a list
+  onSendToCandidates?: () => void;
   // The send button's words: "Send to candidates" on the company's own test
   sendLabel?: string;
   // Companies take a copy of a Corprax module test to add their own questions to its areas and levels
@@ -64,6 +66,7 @@ export const TestPage: React.FC<TestPageProps> = ({
   referredByCompany,
   onSend,
   onSendToStaff,
+  onSendToCandidates,
   sendLabel,
   onCustomize,
   onEdit,
@@ -155,6 +158,15 @@ export const TestPage: React.FC<TestPageProps> = ({
             </div>
           </div>
 
+          {onSendToCandidates && (
+            <button
+              onClick={onSendToCandidates}
+              className="px-4 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors flex items-center gap-2 shadow-xs shrink-0 self-start"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Send to candidates</span>
+            </button>
+          )}
           {onSendToStaff && (
             <button
               onClick={onSendToStaff}
@@ -167,7 +179,9 @@ export const TestPage: React.FC<TestPageProps> = ({
           {onSend && (
             <button
               onClick={onSend}
-              className="px-4 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors flex items-center gap-2 shadow-xs shrink-0 self-start"
+              className={`px-4 py-2.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start ${
+                onSendToCandidates ? 'text-slate-700 bg-white border border-slate-300 hover:border-indigo-400' : 'text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs'
+              }`}
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>{sendLabel ?? 'Add to a job'}</span>

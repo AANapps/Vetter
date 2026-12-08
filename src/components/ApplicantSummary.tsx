@@ -1,5 +1,5 @@
 import React from 'react';
-import { BadgeCheck, CheckCircle2, ChevronRight } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, ChevronRight, Send } from 'lucide-react';
 import { AssessmentTest, User } from '../types';
 import { LeadRow, stageInfo } from '../lib/leads';
 import { getLeaderboard } from '../lib/leaderboard';
@@ -24,7 +24,9 @@ export const ApplicantSummary: React.FC<{
   candidates: User[];
   onOpenTest: (testId: string) => void;
   onOpenJob: (jobId: string) => void;
-}> = ({ person, rows, tests, candidates, onOpenTest, onOpenJob }) => {
+  // Sends them a test or simulation of the job's they haven't done (a reminder, through the job)
+  onSendTest?: (jobId: string, testId: string) => void;
+}> = ({ person, rows, tests, candidates, onOpenTest, onOpenJob, onSendTest }) => {
   if (!rows.length) return null;
   return (
     <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -79,8 +81,8 @@ export const ApplicantSummary: React.FC<{
                           const left = unfinishedStarts(person, t.id);
                           const req = r.job.requirements.find((q) => q.testId === t.id);
                           return (
-                            <li key={t.id}>
-                              <button onClick={() => onOpenTest(t.id)} className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-left">
+                            <li key={t.id} className="flex items-center gap-2">
+                              <button onClick={() => onOpenTest(t.id)} className="flex-1 min-w-0 flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-left">
                                 {best === undefined ? (
                                   <span className="w-5 h-5 rounded-full border-2 border-dashed border-slate-300 shrink-0" />
                                 ) : (
@@ -101,6 +103,16 @@ export const ApplicantSummary: React.FC<{
                                 )}
                                 <ChevronRight className="w-4 h-4 text-slate-300" />
                               </button>
+                              {best === undefined && onSendTest && (
+                                <button
+                                  onClick={() => onSendTest(r.job.id, t.id)}
+                                  title={`Send ${t.title} to ${person.name.split(' ')[0]}`}
+                                  className="shrink-0 h-9 px-3 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-1.5"
+                                >
+                                  <Send className="w-3.5 h-3.5" />
+                                  Send
+                                </button>
+                              )}
                             </li>
                           );
                         })}

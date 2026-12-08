@@ -90,6 +90,7 @@ import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, s
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
+import { SendToCandidatesDialog } from './components/SendToCandidatesDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { PlansDialog } from './components/PlansDialog';
 import { PaidCelebration } from './components/PaidCelebration';
@@ -586,6 +587,7 @@ export default function App() {
   const [inviteJobFor, setInviteJobFor] = useState<string | null>(null);
   // A test being sent to the company's own staff (from its page)
   const [staffTestId, setStaffTestId] = useState<string | null>(null);
+  const [candidatesTestId, setCandidatesTestId] = useState<string | null>(null);
   // A job draft open in the job form, to finish and post (after building a test for it with AI, or from Drafts)
   const [jobFormDraftId, setJobFormDraftId] = useState<string | null>(null);
   // A job whose sharing opens as soon as its page shows: one just posted, or the job a test was sent through
@@ -1349,6 +1351,17 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       notifyInvited(job.id, candidateIds);
       showToast(`Sent ${test.title} to ${who}, as an invite-only job you'll find under Jobs. They'll see it when they next sign in.`, 6000);
     });
+  };
+
+  // From a candidate's profile: one of a job's tests or simulations they haven't done, sent to them again
+  const remindJobTest = (jobId: string, testId: string, personId: string) => {
+    const job = ourJobs.find((j) => j.id === jobId);
+    const test = tests.find((t) => t.id === testId);
+    if (!job) return;
+    if (!job.invitations.some((i) => i.candidateId === personId)) handleInviteToJob(job.id, [personId]);
+    else notifyInvited(job.id, [personId]);
+    const name = allCandidates.find((c) => c.id === personId)?.name.split(' ')[0] ?? 'them';
+    showToast(`Sent ${test?.title ?? 'the test'} to ${name}. They'll see it in their notifications and on their home.`);
   };
 
   // Emailing the link: people with a Corprax account are tracked from now, the rest once they sign up
@@ -2440,7 +2453,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   ? () => (setJobForSend(true), setPlanJobTests([testPageTest.id]))
                   : () => setEditingTests({ addTestIds: [testPageTest.id] })
               }
-              sendLabel={activeRole === 'recruiter' && testPageTest.businessId === recruiterBusiness?.id ? 'Send to candidates' : undefined}
+              onSendToCandidates={activeRole === 'recruiter' && recruiterBusiness ? () => setCandidatesTestId(testPageTest.id) : undefined}
               onSendToStaff={activeRole !== 'candidate' && recruiterBusiness ? () => setStaffTestId(testPageTest.id) : undefined}
               onCustomize={
                 // Any test in the library, Corprax's or another company's approved one, can start a test of their own
@@ -2724,6 +2737,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                     popup
                     person={person}
                     onInviteToJob={canInviteToJobs ? () => setInviteFor(person.id) : undefined}
+                    onSendJobTest={activeRole === 'recruiter' ? (jobId, testId) => remindJobTest(jobId, testId, person.id) : undefined}
                     tests={tests}
                     candidates={allCandidates}
                     businesses={businesses}
@@ -2946,6 +2960,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               key={candidatePagePerson.id}
               person={candidatePagePerson}
               onInviteToJob={canInviteToJobs ? () => setInviteFor(candidatePagePerson.id) : undefined}
+              onSendJobTest={activeRole === 'recruiter' ? (jobId, testId) => remindJobTest(jobId, testId, candidatePagePerson.id) : undefined}
               tests={tests}
               candidates={allCandidates}
               businesses={businesses}
@@ -3136,6 +3151,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           onBuildWithAI={buildTestForJob}
           onSave={publishJob}
           onCancel={() => setJobFormDraftId(null)}
+        />
+      )}
+
+      {candidatesTestId && recruiterBusiness && tests.find((t) => t.id === candidatesTestId) && (
+        <SendToCandidatesDialog
+          test={tests.find((t) => t.id === candidatesTestId)!}
+          candidates={allCandidates}
+          alreadySent={(id) => ourJobs.some((j) => j.status === 'active' && j.testIds.includes(candidatesTestId) && j.invitations.some((i) => i.candidateId === id))}
+          onSend={(ids) => sendToCandidates(`test:${candidatesTestId}`, ids)}
+          onClose={() => setCandidatesTestId(null)}
         />
       )}
 
@@ -3413,6 +3438,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             popup
             person={person}
             onInviteToJob={canInviteToJobs ? () => setInviteFor(person.id) : undefined}
+                    onSendJobTest={activeRole === 'recruiter' ? (jobId, testId) => remindJobTest(jobId, testId, person.id) : undefined}
             tests={tests}
             candidates={allCandidates}
             businesses={businesses}

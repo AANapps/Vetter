@@ -35,6 +35,8 @@ interface CandidateProfilePageProps {
   fitJobId?: string;
   // Opens Invite to a job for them (companies only)
   onInviteToJob?: () => void;
+  // Companies: send them one of a job's tests or simulations they haven't done
+  onSendJobTest?: (jobId: string, testId: string) => void;
 }
 
 
@@ -70,6 +72,7 @@ export const CandidateProfilePage: React.FC<CandidateProfilePageProps> = ({
   onOpenPage,
   fitJobId,
   onInviteToJob,
+  onSendJobTest,
 }) => {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -264,7 +267,7 @@ export const CandidateProfilePage: React.FC<CandidateProfilePageProps> = ({
           {fit && (fullReports ? <FitPanel summary={fit} onOpenJob={onOpenJob} /> : <Locked feature="full-reports" title="Why they fit your job">The reasons behind their fit, from their results against what the job asks for.</Locked>)}
 
           {/* Then what concerns the company: the tests it sent them and the jobs of its they applied to */}
-          <ApplicantSummary person={person} rows={rows} tests={tests} candidates={candidates} onOpenTest={onOpenTest} onOpenJob={onOpenJob} />
+          <ApplicantSummary person={person} rows={rows} tests={tests} candidates={candidates} onOpenTest={onOpenTest} onOpenJob={onOpenJob} onSendTest={onSendJobTest} />
 
           {/* The job simulations they've done, apart from their skills tests */}
           {fullReports ? (
