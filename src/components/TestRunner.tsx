@@ -4,6 +4,7 @@ import { Desktop } from './Desktop';
 import { firstWorkApp, taskDesktop, taskSlot } from '../lib/taskDesktop';
 import type { DeskCtx } from './desk/shared';
 import { Pic } from './Pic';
+import { BrandWordmark } from './Brand';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AnswerRecord, answerRecords } from '../lib/submissions';
 import { BackButton } from './BackButton';
@@ -802,124 +803,141 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
     );
   }
 
+  // Every question (or part) as a numbered bubble: the one they're on in Corprax's gradient, answered ones green. A click
+  // goes straight to it
+  const questionBubbles = (
+    <nav aria-label="Questions" className="flex items-center gap-1 overflow-x-auto py-1 px-0.5">
+      {groups.map((g, idx) => {
+        const on = idx === groupIndex;
+        const done = g.questions.every(isDone);
+        return (
+          <button
+            key={idx}
+            onClick={() => idx !== groupIndex && goToGroup(idx)}
+            aria-current={on ? 'step' : undefined}
+            aria-label={`${groupLabel(idx)}${done ? ', answered' : ''}`}
+            title={groupLabel(idx)}
+            className={`shrink-0 h-7 min-w-7 px-2 rounded-full text-xs font-semibold tabular-nums transition-colors ${
+              on ? 'cx-bubble-on' : done ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            {idx + 1}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden text-slate-900 font-sans">
       {/* A job simulation is a real desktop, full screen: one slim strip with where they are, the brief, the clock and
           moving on (user, 2026-12-07), instead of the header and footer that squeezed the apps */}
       {onDesktop && (
-        <div className="h-9 shrink-0 bg-slate-900 text-slate-100 px-2 flex items-center gap-2 text-xs" data-ref="sim-strip">
-          <button onClick={() => (preview ? onClose() : setConfirmingExit(true))} className="h-7 px-2 rounded-md hover:bg-white/10 text-slate-300 hover:text-white font-medium">
+        <div className="cx-topbar h-11 shrink-0 bg-white text-slate-700 px-3 flex items-center gap-3 text-xs" data-ref="sim-strip">
+          <button onClick={() => (preview ? onClose() : setConfirmingExit(true))} className="h-8 px-2.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 font-medium">
             Exit
           </button>
-          <span className="font-semibold truncate min-w-0 max-w-[28vw]" title={test.title}>
+          <span className="h-5 w-px bg-slate-200" aria-hidden="true" />
+          <span className="font-semibold text-slate-900 truncate min-w-0 max-w-[24vw]" title={test.title}>
             {test.title}
           </span>
-          {instant && <span className="px-1.5 py-px rounded bg-amber-400/20 text-amber-200 text-[10px] font-bold uppercase tracking-wide shrink-0">{runLabel ?? 'Admin run · not saved'}</span>}
-          {/* Progress: the part they're on, back and forward, and how much is answered */}
-          <span className={`mx-auto items-center gap-1.5 min-w-0 ${groups.length > 1 ? 'flex' : 'hidden'}`}>
-            <button onClick={() => groupIndex > 0 && goToGroup(groupIndex - 1)} disabled={groupIndex === 0} aria-label="Previous part" className="w-6 h-6 grid place-items-center rounded hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent">
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="whitespace-nowrap truncate tabular-nums" title={groupLabel(groupIndex)}>
-              <span className="text-slate-400">Part {groupIndex + 1} of {groups.length} &middot;</span> {groupLabel(groupIndex)}
-            </span>
-            <button onClick={() => groupIndex < groups.length - 1 && goToGroup(groupIndex + 1)} disabled={groupIndex >= groups.length - 1} aria-label="Next part" className="w-6 h-6 grid place-items-center rounded hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent">
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-            <span className="hidden md:block w-20 h-1 rounded-full bg-white/15 overflow-hidden" aria-hidden="true">
-              <span className="block h-full bg-sky-400 rounded-full transition-all" style={{ width: `${questionCount ? (answeredCount / questionCount) * 100 : 0}%` }} />
-            </span>
-            <span className="hidden md:inline text-slate-400 tabular-nums whitespace-nowrap">
-              {answeredCount}/{questionCount}
-            </span>
-          </span>
-          {groups.length === 1 && <span className="mx-auto" />}
+          {instant && <span className="px-1.5 py-px rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide shrink-0">{runLabel ?? 'Admin run · not saved'}</span>}
+          {/* Every part as a bubble: click one to go to it */}
+          <div className="mx-auto min-w-0 flex items-center gap-3">
+            {groups.length > 1 && questionBubbles}
+            {groups.length > 1 && (
+              <span className="hidden lg:inline text-slate-500 truncate max-w-[16vw]" title={groupLabel(groupIndex)}>
+                {groupLabel(groupIndex)}
+              </span>
+            )}
+          </div>
           {!codeOnDesk && (
             <button
               onClick={() => setBriefView(briefView === 'min' ? 'open' : 'min')}
               aria-pressed={briefView !== 'min'}
-              className={`h-7 px-2.5 rounded-md font-semibold inline-flex items-center gap-1.5 ${briefView !== 'min' ? 'bg-white text-slate-900' : 'hover:bg-white/10'}`}
+              className={`h-8 px-3 rounded-lg font-semibold inline-flex items-center gap-1.5 border ${briefView !== 'min' ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'border-slate-200 hover:bg-slate-50'}`}
             >
               <FileText className="w-3.5 h-3.5" />
               Brief
             </button>
           )}
-          <span className="flex items-center gap-1.5 font-mono tabular-nums font-semibold px-1.5" title={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left'}>
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
+          <span className="h-8 px-3 rounded-lg bg-slate-50 border border-slate-200 inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-slate-900" title={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left'}>
+            <Clock className="w-3.5 h-3.5 text-indigo-500" />
             {formatTime(secondsRemaining)}
           </span>
-          <span className="w-6 h-6 grid place-items-center text-slate-400" title={`Monitored: tab and window switches, resizing, copy and paste, and screens connected${flags.total ? ` · ${flags.total} recorded` : ''}`}>
+          <span className="w-7 h-7 grid place-items-center text-slate-400" title={`Monitored: tab and window switches, resizing, copy and paste, and screens connected${flags.total ? ` · ${flags.total} recorded` : ''}`}>
             <Eye className="w-3.5 h-3.5" />
           </span>
+          {/* Kept apart from the clock, so it's never pressed by mistake */}
+          <span className="h-5 w-px bg-slate-200 mx-1" aria-hidden="true" />
           {onSlide < slideCount - 1 ? (
-            <button onClick={() => setSlide(onSlide + 1)} className="btn-shine h-7 px-3 rounded-md text-white font-semibold inline-flex items-center gap-1 whitespace-nowrap">
+            <button onClick={() => setSlide(onSlide + 1)} className="btn-shine h-8 px-4 rounded-lg text-white font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
               Next
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           ) : isLastGroup ? (
-            <button onClick={handleSubmitTest} disabled={isSubmitting} className="h-7 px-3 rounded-md bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-semibold whitespace-nowrap">
+            <button onClick={handleSubmitTest} disabled={isSubmitting} className="h-8 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold whitespace-nowrap">
               {isSubmitting ? 'Marking…' : 'Submit test'}
             </button>
           ) : (
-            <button onClick={() => goToGroup(groupIndex + 1)} className="btn-shine h-7 px-3 rounded-md text-white font-semibold inline-flex items-center gap-1 whitespace-nowrap">
+            <button onClick={() => goToGroup(groupIndex + 1)} className="btn-shine h-8 px-4 rounded-lg text-white font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
               Next
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       )}
-      {/* Top Header Bar */}
+      {/* Top bar: Corprax's look (light, with the brand gradient along its edge), the test, every question as a bubble to
+          jump to, then the clock and Submit kept well apart */}
       {!onDesktop && (
-      <div className="h-14 border-b border-slate-200 bg-white px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 shadow-xs">
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+      <div className="cx-topbar h-16 bg-white px-4 sm:px-6 flex items-center gap-4 shrink-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1 basis-0">
           <BackButton onClick={() => (preview ? onClose() : setConfirmingExit(true))}>Exit</BackButton>
-          <div className="hidden sm:block h-4 w-px bg-slate-200" />
-          {brand && (
+          <span className="hidden sm:block h-6 w-px bg-slate-200" aria-hidden="true" />
+          {brand ? (
             <span className="hidden sm:flex items-center gap-2 shrink-0" title={`${brand.name} assessment`}>
               {brand.logo ? <Pic src={brand.logo} alt="" referrerPolicy="no-referrer" className="w-7 h-7 rounded-md object-cover border border-slate-200" /> : null}
               <span className="text-xs font-semibold text-slate-700 max-w-[10rem] truncate">{brand.name}</span>
-              <span className="h-4 w-px bg-slate-200" />
+            </span>
+          ) : (
+            <span className="hidden md:inline-flex shrink-0">
+              <BrandWordmark size="sm" />
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="text-sm font-bold text-slate-900 tracking-tight truncate max-w-[50vw]">{test.title}</h1>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 font-medium">
+            <h1 className="text-sm font-bold text-slate-900 tracking-tight truncate">{test.title}</h1>
+            <div className="hidden sm:flex items-center gap-2 text-[11px] text-slate-500 font-medium">
               <span>{test.category}</span>
               <span aria-hidden="true">&middot;</span>
               <span>{levelName(test.difficulty)}</span>
-              <span aria-hidden="true">&middot;</span>
-              <span>{test.questions.length} Questions</span>
               {instant && <span className="px-1.5 py-px rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide">{runLabel ?? 'Admin run · not saved'}</span>}
             </div>
           </div>
         </div>
 
-        {/* Right: Timer & Proctor Status */}
-        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-700 bg-slate-50 px-3 py-1.5 rounded-md border border-slate-200 shadow-2xs">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
+        {/* Every question: click one to go straight to it */}
+        {groups.length > 1 && <div className="hidden md:flex justify-center min-w-0 max-w-[40vw]">{questionBubbles}</div>}
+
+        <div className="flex items-center justify-end gap-3 shrink-0 flex-1 basis-0">
+          <div className="h-9 flex items-center gap-2 text-xs font-mono text-slate-900 bg-slate-50 px-3 rounded-lg border border-slate-200">
+            <Clock className="w-3.5 h-3.5 text-indigo-500" />
             <span className="tabular-nums font-semibold" title={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left'}>
               {formatTime(secondsRemaining)}
             </span>
             {limitMinutes === null && <span className="font-sans text-slate-500">no limit</span>}
           </div>
-
           <div
-            className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md border font-medium ${
-              flags.total > 0
-                ? 'bg-indigo-50 border-slate-200 text-slate-800'
-                : 'bg-slate-50 border-slate-200 text-slate-600'
-            }`}
+            className="h-9 flex items-center gap-1.5 text-xs px-2.5 rounded-lg border border-slate-200 bg-white font-medium text-slate-600"
             title="Monitored: tab and window switches, resizing, copy and paste, and screens connected"
           >
-            <Eye className="w-3 h-3 text-indigo-600" />
-            <span className="hidden sm:inline">{flags.total === 0 ? 'Monitored' : `Monitored · ${flags.total} recorded`}</span>
+            <Eye className="w-3.5 h-3.5 text-indigo-500" />
+            <span className="hidden lg:inline">{flags.total === 0 ? 'Monitored' : `Monitored · ${flags.total} recorded`}</span>
           </div>
-
+          <span className="hidden sm:block h-6 w-px bg-slate-200 mx-1" aria-hidden="true" />
           <button
             onClick={handleSubmitTest}
             disabled={isSubmitting}
-            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg shadow-xs transition-colors"
+            className="h-9 px-4 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-50 rounded-lg transition-colors"
           >
             {isSubmitting ? 'Marking…' : 'Submit test'}
           </button>

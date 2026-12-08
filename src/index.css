@@ -1160,3 +1160,20 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
 @media (prefers-reduced-motion: reduce) {
   .btn-shine::after { animation: none; display: none; }
 }
+
+/* A test's top bar: Corprax's gradient along its bottom edge, and the question they're on as a gradient bubble */
+.cx-topbar { position: relative; }
+.cx-topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #4f8bf5, #9b6cf6 50%, #ec6fae);
+}
+.cx-bubble-on {
+  background: linear-gradient(135deg, #4f8bf5, #9b6cf6 60%, #ec6fae);
+  color: #fff;
+  box-shadow: 0 1px 4px rgb(155 108 246 / 0.35);
+}
