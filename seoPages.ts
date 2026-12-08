@@ -318,7 +318,9 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
         const parts = isDay(t) ? (tasks[0].desktop?.phases ?? []).map((ph) => `${ph.title} (${ph.minutes} min)`) : tasks.map((q) => q.title);
         await write(
           `tests/${testSlug(t)}/index.html`,
-          site({
+          // On the app's own page, so people get the app (signed out: the job seekers' landing; signed in: the tests),
+          // while search engines still read the text (user, 2026-12-08: /tests/ showed a plain page)
+          page({
             path: testPath(t),
             title: `${t.title}: ${isDay(t) ? 'job simulation' : 'skills test'} for ${testRole(t)} hiring | Corprax`,
             description: `${t.estimatedMinutes}-minute ${isDay(t) ? 'job simulation' : 'skills test'} for ${testRole(t)} candidates. ${t.description}`.slice(0, 300),
@@ -339,7 +341,7 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
       const byRole = [...new Set(libTests.map(testRole))];
       await write(
         'tests/index.html',
-        site({
+        page({
           path: '/tests/',
           title: 'Skills tests and job simulations for hiring: the Corprax library',
           description: `Ready-made, simulation-based skills tests and job simulations for ${byRole.join(', ')} roles. Candidates do the real work in realistic tools; you compare them on the same tasks.`,

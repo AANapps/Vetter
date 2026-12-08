@@ -155,10 +155,10 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   const stepsRef = useRef<HTMLOListElement>(null);
   // Which product the page shows: Work first (user, 2026-12-02), Hire second; kept in the address (#/business for Work,
   // #/business/hire for Hire; old #/pricing links open Hire at its plans)
-  const [product, setProduct] = useState<'hire' | 'work'>(() => (!WORK_OPEN || window.location.hash.startsWith('#/business/hire') || window.location.hash === '#/pricing' ? 'hire' : 'work'));
+  const [product, setProduct] = useState<'hire' | 'work'>(() => (!WORK_OPEN || window.location.pathname.startsWith('/hiring') || window.location.hash.startsWith('#/business/hire') || window.location.hash === '#/pricing' ? 'hire' : 'work'));
   const switchTo = (p: 'hire' | 'work') => {
     setProduct(p);
-    window.history.replaceState(window.history.state, '', p === 'hire' ? '/#/business/hire' : '/#/business');
+    window.history.replaceState(window.history.state, '', p === 'hire' ? '/hiring/' : '/#/business');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const startWork = () => onJoin('Create a company account to try Corprax Work. It’s free while it’s in beta.');
@@ -176,7 +176,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   const seePricing = () => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
   // Old #/pricing links open here at the plans
   useEffect(() => {
-    if (window.location.hash === '#/pricing') document.getElementById('pricing')?.scrollIntoView();
+    if (window.location.hash === '#/pricing' || window.location.hash === '#pricing') document.getElementById('pricing')?.scrollIntoView();
   }, []);
   const choosePlan = (plan: string) =>
     onJoin(

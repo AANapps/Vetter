@@ -69,7 +69,7 @@ export const AffiliatePage: React.FC = () => {
           {user && (
             <span className="flex items-center gap-4 min-w-0">
               {affiliate && (
-                <a href="/#/business/hire" className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5">
+                <a href="/hiring/" className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5">
                   Open Corprax <ArrowRight className="w-3.5 h-3.5" />
                 </a>
               )}

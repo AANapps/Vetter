@@ -86,7 +86,7 @@ import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
-import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin } from './lib/hireHost';
+import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -231,7 +231,7 @@ const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : st
 const tabFromUrl = (role: UserRole, current?: AppTab): AppTab => {
   const { pathname, hash } = window.location;
   // The home page's hiring side, and older links to the business page and its pricing
-  if (hash.startsWith('#/business') || hash === '#/pricing') return 'home';
+  if (isBusinessLandingUrl() || isSeekersLandingUrl()) return 'home';
   if (idFromHash('tests')) return role === 'candidate' ? 'tests' : 'business-tests';
   if (jobIdFromUrl() || isJobsIndexPath(pathname)) return role === 'candidate' ? 'jobs' : 'business-jobs';
   if (courseIdFromPath(pathname)) return current === 'upskill' ? 'upskill' : 'learn';
@@ -244,7 +244,7 @@ const tabFromUrl = (role: UserRole, current?: AppTab): AppTab => {
   return (Object.entries(TAB_PATHS).find(([, p]) => p === path)?.[0] as AppTab | undefined) ?? 'home';
 };
 const initialTab = (): AppTab => tabFromUrl('candidate');
-const isHiringHash = () => window.location.hash.startsWith('#/business') || window.location.hash === '#/pricing';
+const isHiringHash = () => isBusinessLandingUrl();
 
 // The AI test builder as it's opened: for a job, from a saved draft, a first message, a saved test to change, or the plan
 // agreed in the home chat to build
@@ -1048,7 +1048,7 @@ export default function App() {
   // landing is at /#/jobseekers
   useEffect(() => {
     if (!firebaseEnabled || accountLoading || user) return;
-    if (window.location.pathname === '/' && !window.location.search && !window.location.hash) navigateTo(onHireHost ? '/#/jobseekers' : '/#/business/hire', true);
+    if (window.location.pathname === '/' && !window.location.search && !window.location.hash) !onHireHost && navigateTo(BUSINESS_LANDING, true);
   }, [user, accountLoading, hiringHome, currentTab]);
 
   // Candidate pages live on hire.corprax.app and company pages on the main site: each address goes to its own site
@@ -1201,8 +1201,10 @@ export default function App() {
     if (!isVisitor) return;
     // Both sites show the same job seekers' landing (the animated one hire.corprax.app shows), and they stay on the site
     // they're on (user, 2026-12-08)
+    // corprax.app is the company site: its Tests is the companies' landing; hire.corprax.app's is the job seekers' (user,
+    // 2026-12-08)
     if (currentTab === 'tests' && !/[?&]ref=/.test(window.location.href)) {
-      navigateTo('/#/jobseekers', true);
+      navigateTo(onHireHost ? SEEKERS_LANDING : BUSINESS_LANDING, true);
       return;
     }
     if (currentTab === 'jobs' && !jobPageId) goToTab('home', true);
@@ -1277,7 +1279,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     window.scrollTo(0, 0);
   };
   const trainTeam = () => {
-    navigateTo('/#/business/hire');
+    navigateTo(BUSINESS_LANDING);
     window.scrollTo(0, 0);
   };
 
@@ -2227,7 +2229,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           // Signed out, Tests opens the job seekers' landing straight away, on whichever site they're on: no tests page to
           // open then redirect away from (that raced, so clicks bounced back to the home page; user, 2026-12-08)
           if (tab === 'tests' && isVisitor) {
-            navigateTo('/#/jobseekers');
+            navigateTo(onHireHost ? SEEKERS_LANDING : BUSINESS_LANDING);
             setCurrentTab('home');
             return;
           }
@@ -2292,7 +2294,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   // the menu goes there; until then both sides live on this site
                   const site = a === 'business' ? import.meta.env.VITE_COMPANY_SITE || (onHireHost ? mainOrigin() : null) : import.meta.env.VITE_TALENT_SITE || hireOrigin();
                   if (site && !window.location.origin.startsWith(site)) window.location.href = site;
-                  else navigateTo(a === 'business' ? '/#/business/hire' : '/#/jobseekers');
+                  else navigateTo(a === 'business' ? BUSINESS_LANDING : SEEKERS_LANDING);
                 },
               }
             : undefined
@@ -2567,7 +2569,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {!detailPage && (isVisitor || hiringHome) && activeRole === 'candidate' && currentTab === 'home' && (
             <VisitorHome
               audience={hiringHome ? 'business' : 'candidates'}
-              onAudienceChange={(a) => navigateTo(a === 'business' ? '/#/business/hire' : '/#/jobseekers')}
+              onAudienceChange={(a) => navigateTo(a === 'business' ? BUSINESS_LANDING : SEEKERS_LANDING)}
               tests={sectorTests}
               // Signed out, no jobs are shown
               jobs={isVisitor ? [] : jobs}

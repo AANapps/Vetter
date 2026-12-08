@@ -5,7 +5,31 @@
  * site (corprax.app): its company pages (/business/…, #/business, /admin) go there from the subdomain, and candidate
  * pages on the main site go to the subdomain. Sign-ins don't carry across subdomains, so each side signs in on its own.
  */
+import { WORK_OPEN } from './features';
+
 export const onHireHost = typeof window !== 'undefined' && /^hire\./i.test(window.location.hostname);
+
+// The two landing pages have plain addresses, no /#/ (user, 2026-12-08): companies' at /hiring/, job seekers' at
+// /jobseekers/. Older /#/business/hire, /#/jobseekers and /#/pricing links still work: they're rewritten on load
+export const BUSINESS_LANDING = '/hiring/';
+export const SEEKERS_LANDING = '/jobseekers/';
+export const isBusinessLandingUrl = (u: { pathname: string; hash: string } = window.location) =>
+  /^\/hiring\/?$/.test(u.pathname) || u.hash.startsWith('#/business') || u.hash === '#/pricing';
+export const isSeekersLandingUrl = (u: { pathname: string; hash: string } = window.location) =>
+  /^\/jobseekers\/?$/.test(u.pathname) || u.hash === '#/jobseekers';
+function tidyOldAddress() {
+  const { pathname, search, hash } = window.location;
+  if (pathname !== '/') return;
+  const to =
+    hash === '#/business/hire' || (hash === '#/business' && !WORK_OPEN)
+      ? `${BUSINESS_LANDING}${search}`
+      : hash === '#/pricing'
+        ? `${BUSINESS_LANDING}${search}#pricing`
+        : hash === '#/jobseekers'
+          ? `${SEEKERS_LANDING}${search}`
+          : null;
+  if (to) window.history.replaceState(window.history.state, '', to);
+}
 
 const port = () => (window.location.port ? `:${window.location.port}` : '');
 
@@ -29,18 +53,20 @@ const isCompanyAddress = (u: URL) =>
   // (and the affiliate programme, which lives on the main site so one sign-in holds the affiliate's account)
   /^\/(business|admin|affiliates)(\/|$)/.test(u.pathname) ||
   (u.hash.startsWith('#/business') && (onHireHost || !u.hash.startsWith('#/business/hire'))) ||
+  (onHireHost && /^\/hiring(\/|$)/.test(u.pathname)) ||
   (onHireHost && u.hash === '#/pricing');
 
 // A candidate page on the main site: anything that isn't a company page, the home page or the Hire landing (both stay
 // for companies), or a sign-in/billing return
 export const isCandidateAddress = (u: URL) =>
-  !isCompanyAddress(u) && !(u.pathname === '/' && (u.hash === '' || u.hash.startsWith('#/business/hire') || u.hash === '#/pricing')) && !u.search;
+  !isCompanyAddress(u) && !(u.pathname === '/' && (u.hash === '' || u.hash.startsWith('#/business/hire') || u.hash === '#/pricing')) && !/^\/hiring(\/|$)/.test(u.pathname) && !u.search;
 
 const toMain = (u: URL) => `${mainOrigin()}${u.pathname}${u.search}${u.hash}`;
 const toHire = (u: URL) => `${hireOrigin()}${u.pathname}${u.search}${u.hash}`;
 
 // Run before the app draws. True when the page is leaving for the other site
 export function setUpHireHost(): boolean {
+  tidyOldAddress();
   const here = new URL(window.location.href);
   if (!onHireHost) {
     // A job simulation's link needs no account: straight to the candidate site
@@ -54,8 +80,7 @@ export function setUpHireHost(): boolean {
     window.location.replace(toMain(here));
     return true;
   }
-  // The candidate site opens on the job seekers' landing
-  if (here.pathname === '/' && !here.hash) window.history.replaceState(null, '', `/${here.search}#/jobseekers`);
+  // The candidate site opens on the job seekers' landing, at its plain address
   // Moving to a company page goes to the main site
   for (const k of ['pushState', 'replaceState'] as const) {
     const orig = window.history[k].bind(window.history);
@@ -78,7 +103,7 @@ export function setUpHireHost(): boolean {
 export function sendToOwnSite(who: 'visitor' | 'candidate' | 'company'): boolean {
   if (onHireHost) {
     if (who !== 'company') return false;
-    window.location.replace(`${mainOrigin()}/?auth=sign-in&role=recruiter#/business/hire`);
+    window.location.replace(`${mainOrigin()}${BUSINESS_LANDING}?auth=sign-in&role=recruiter`);
     return true;
   }
   // A candidate who signed in here stays here: sign-ins don't carry across, so moving them would sign them out (user,
@@ -90,13 +115,13 @@ export function sendToOwnSite(who: 'visitor' | 'candidate' | 'company'): boolean
 
 // Company sign-in or sign-up asked for on the subdomain: on the main site, with the form open
 export function authOnMain(mode: 'sign-in' | 'sign-up', role?: 'candidate' | 'recruiter') {
-  window.location.href = `${mainOrigin()}/?auth=${mode}${role ? `&role=${role}` : ''}#/business/hire`;
+  window.location.href = `${mainOrigin()}${BUSINESS_LANDING}?auth=${mode}${role ? `&role=${role}` : ''}`;
 }
 
 // The form asked for from the other site, once (the address is tidied)
 // A company's invite link (user, 2026-12-07): sign-up opens on "Join a company" with it picked; the owner still approves
 const INVITE_KEY = 'corprax.joinCompany';
-export const inviteLink = (companyId: string) => `${mainOrigin()}/?auth=sign-up&role=recruiter&join=${encodeURIComponent(companyId)}#/business/hire`;
+export const inviteLink = (companyId: string) => `${mainOrigin()}${BUSINESS_LANDING}?auth=sign-up&role=recruiter&join=${encodeURIComponent(companyId)}`;
 export const invitedCompanyId = (): string | null => {
   try {
     return sessionStorage.getItem(INVITE_KEY);
