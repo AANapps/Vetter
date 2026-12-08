@@ -24,7 +24,8 @@ const inputClass =
 const STEPS = ['Pick tests', 'Details'] as const;
 
 // A job's attempts per test: what it's set to, or 2 for a job getting its first tests (0 is no limit)
-const attemptsFor = (job: JobPosting | undefined) => job?.maxAttempts ?? (job?.testIds.length ? 0 : 2);
+// One sitting unless the company allows retakes
+const attemptsFor = (job: JobPosting | undefined) => job?.maxAttempts ?? 1;
 
 // Choosing a job's tests is two steps: pick them, then set whether they're needed to apply
 export const JobTestsEditor: React.FC<JobTestsEditorProps> = ({ jobs, tests: allTests, isListed = () => true, addTestIds = [], onSave, onCancel }) => {
@@ -187,12 +188,12 @@ export const JobTestsEditor: React.FC<JobTestsEditorProps> = ({ jobs, tests: all
                 </div>
                 <div>
                   <label htmlFor="a-attempts" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Attempts per test
+                    Retakes (tests and job simulations)
                   </label>
                   <select id="a-attempts" value={maxAttempts} onChange={(e) => setMaxAttempts(Number(e.target.value))} className={inputClass}>
-                    <option value={1}>1: one sitting, no retakes</option>
-                    <option value={2}>2: one retake</option>
-                    <option value={3}>3: two retakes</option>
+                    <option value={1}>1 attempt: no retakes (default)</option>
+                    <option value={2}>2 attempts: one retake</option>
+                    <option value={3}>3 attempts: two retakes</option>
                     <option value={0}>No limit</option>
                   </select>
                   <p className="mt-1 text-xs text-slate-500">

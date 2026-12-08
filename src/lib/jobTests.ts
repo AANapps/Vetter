@@ -75,8 +75,8 @@ export function withJobAi(test: AssessmentTest, job: JobPosting): AssessmentTest
 // Whether a test's simulation had the AI assistant on its desktop
 export const simHasAi = (test: AssessmentTest) => test.questions.some((q) => q.type === 'desktop' && !!q.desktop?.apps.includes('ai'));
 
-// The job's attempt limit per test, or undefined for none
-export const attemptLimit = (job: JobPosting) => job.maxAttempts || undefined;
+// The job's attempt limit per test, or undefined for none: one sitting unless the company allows retakes (0 is no limit)
+export const attemptLimit = (job: JobPosting) => (job.maxAttempts === 0 ? undefined : job.maxAttempts ?? 1);
 
 // How many tries at one of a job's tests the candidate has used and has left; left is undefined when there's no limit
 export function attemptsAt(job: JobPosting, candidate: User, testId: string) {
