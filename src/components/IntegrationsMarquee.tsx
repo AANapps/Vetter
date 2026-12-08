@@ -4,7 +4,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useInView } from 'motion/react';
 
-type Tool = { name: string; font: string; weight: number; tracking?: string; lower?: boolean };
+// colour: the tool's own brand colour, for the candidate strip (user, 2026-12-08); without one the name is muted grey
+type Tool = { name: string; font: string; weight: number; tracking?: string; lower?: boolean; colour?: string };
 
 const TOOLS: Tool[] = [
   { name: 'HubSpot', font: "'Lexend Deca'", weight: 600 },
@@ -27,15 +28,15 @@ const TOOLS: Tool[] = [
 
 // The candidate page's strip: tools Corprax's tests cover (src/data), in the same style
 export const CANDIDATE_TOOLS: Tool[] = [
-  { name: 'Excel', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600 },
-  { name: 'SQL', font: "'JetBrains Mono'", weight: 600 },
-  { name: 'Python', font: "'Nunito'", weight: 700 },
-  { name: 'Power BI', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600 },
-  { name: 'JavaScript', font: "'JetBrains Mono'", weight: 600 },
-  { name: 'Tableau', font: "'Montserrat'", weight: 600 },
-  { name: 'React', font: "'Inter'", weight: 700 },
-  { name: 'Git', font: "'Roboto'", weight: 700 },
-  { name: 'Word', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600 },
+  { name: 'Excel', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600, colour: '#217346' },
+  { name: 'SQL', font: "'JetBrains Mono'", weight: 600, colour: '#336791' },
+  { name: 'Python', font: "'Nunito'", weight: 700, colour: '#3776AB' },
+  { name: 'Power BI', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600, colour: '#D9A400' },
+  { name: 'JavaScript', font: "'JetBrains Mono'", weight: 600, colour: '#C9A800' },
+  { name: 'Tableau', font: "'Montserrat'", weight: 600, colour: '#E97627' },
+  { name: 'React', font: "'Inter'", weight: 700, colour: '#149ECA' },
+  { name: 'Git', font: "'Roboto'", weight: 700, colour: '#F05032' },
+  { name: 'Word', font: "'Segoe UI', 'Selawik', 'Open Sans'", weight: 600, colour: '#2B579A' },
 ];
 
 // The look-alike fonts, loaded only on this page
@@ -61,8 +62,8 @@ export const IntegrationsMarquee: React.FC<{ tools?: Tool[]; lead?: string }> = 
         {[...tools, ...tools].map((t, i) => (
           <span
             key={i}
-            className="shrink-0 px-7 text-2xl sm:text-[1.7rem] text-slate-400 hover:text-slate-700 transition-colors whitespace-nowrap"
-            style={{ fontFamily: `${t.font}, system-ui, sans-serif`, fontWeight: t.weight, letterSpacing: t.tracking, textTransform: t.lower ? 'lowercase' : undefined }}
+            className={`shrink-0 px-7 text-2xl sm:text-[1.7rem] transition-opacity whitespace-nowrap ${t.colour ? 'opacity-90 hover:opacity-100' : 'text-slate-400 hover:text-slate-700'}`}
+            style={{ fontFamily: `${t.font}, system-ui, sans-serif`, fontWeight: t.weight, letterSpacing: t.tracking, textTransform: t.lower ? 'lowercase' : undefined, color: t.colour }}
           >
             {t.name}
           </span>
