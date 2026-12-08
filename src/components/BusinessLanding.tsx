@@ -197,13 +197,13 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <span />
         </div>
         {top}
-        {/* Two products, one switch: Work first (projects, agents and the map), then Hire (job simulations) */}
+        {/* Two products, one switch: Hire first (job simulations), then Work (projects, agents and the map) */}
         <div className="relative flex justify-center pt-6 px-4">
           <div role="tablist" aria-label="Corprax products" className="grid grid-cols-2 p-1 rounded-2xl bg-white/80 backdrop-blur border border-slate-200 shadow-sm">
             {(
               [
-                { id: 'work', label: 'Work', sub: 'Projects, agents & map', icon: Network },
                 { id: 'hire', label: 'Hire', sub: 'Job simulations', icon: Briefcase },
+                { id: 'work', label: 'Work', sub: 'Projects, agents & map', icon: Network },
               ] as const
             ).map((t) => (
               <button
