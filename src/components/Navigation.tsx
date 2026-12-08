@@ -706,11 +706,11 @@ const VisitorHeader: React.FC<{
             </button>
             {signInOpen && (
               <div role="menu" className="absolute right-0 top-full mt-1.5 w-56 menu-panel z-50 p-1">
-                <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Join free as</div>
+                {/* Just which kind of account (user, 2026-12-08): the pop-up then has Log in and Sign up */}
                 {(
                   [
                     ['candidate', 'Job seeker', 'Tests, jobs and your profile'],
-                    ['recruiter', 'Company', 'Hiring and your team'],
+                    ['recruiter', 'Business', 'Hiring and your team'],
                   ] as const
                 ).map(([r, label, hint]) => (
                   <button
@@ -718,7 +718,7 @@ const VisitorHeader: React.FC<{
                     role="menuitem"
                     onClick={() => {
                       setSignInOpen(false);
-                      onJoin(r);
+                      onSignIn(r);
                     }}
                     className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100"
                   >
@@ -726,26 +726,6 @@ const VisitorHeader: React.FC<{
                     <span className="block text-[11px] text-slate-500">{hint}</span>
                   </button>
                 ))}
-                <div className="mt-1 pt-1 border-t border-slate-100 grid grid-cols-2 gap-1">
-                  {(
-                    [
-                      ['candidate', 'Log in: job seeker'],
-                      ['recruiter', 'Log in: company'],
-                    ] as const
-                  ).map(([r, label]) => (
-                    <button
-                      key={r}
-                      role="menuitem"
-                      onClick={() => {
-                        setSignInOpen(false);
-                        onSignIn(r);
-                      }}
-                      className="px-2 py-1.5 rounded-lg text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
           </div>
