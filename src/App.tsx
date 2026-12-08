@@ -1199,9 +1199,10 @@ export default function App() {
   // test link a company sent (?ref=), which still opens so they can sign up and take it
   useEffect(() => {
     if (!isVisitor) return;
-    // They stay on the site they're on: its own landing (user, 2026-12-08)
+    // Both sites show the same job seekers' landing (the animated one hire.corprax.app shows), and they stay on the site
+    // they're on (user, 2026-12-08)
     if (currentTab === 'tests' && !/[?&]ref=/.test(window.location.href)) {
-      navigateTo(onHireHost ? '/#/jobseekers' : '/#/business/hire', true);
+      navigateTo('/#/jobseekers', true);
       return;
     }
     if (currentTab === 'jobs' && !jobPageId) goToTab('home', true);
@@ -2223,6 +2224,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           setCompaniesQuery('');
           // Tests from the menu always opens on every role
           if (tab === 'tests') setTestField(null);
+          // Signed out, Tests opens the job seekers' landing straight away, on whichever site they're on: no tests page to
+          // open then redirect away from (that raced, so clicks bounced back to the home page; user, 2026-12-08)
+          if (tab === 'tests' && isVisitor) {
+            navigateTo('/#/jobseekers');
+            setCurrentTab('home');
+            return;
+          }
           goToTab(tab);
         }}
         activeRole={activeRole}
