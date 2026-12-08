@@ -3060,6 +3060,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2">
             <BrandWordmark size="sm" />
             <span>&middot; Skills-based hiring</span>
+            <span>&middot; By Ad Astra Network</span>
             {/* The pages kept out of a visitor's menu */}
             {isVisitor && (
               <nav className="flex items-center gap-4 ml-4" aria-label="More">
