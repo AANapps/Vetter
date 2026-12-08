@@ -24,92 +24,161 @@ const PanelTop: React.FC<{ title: string; busy?: boolean }> = ({ title, busy }) 
 const JD =
   'Data Analyst, Payments team. You’ll own weekly revenue reporting in SQL and Sheets, clean messy exports and explain what moved to non-technical leads.';
 
-// What the AI makes, ticked off one by one
-const BUILD = [
-  'Read the job: Data Analyst, Payments team',
-  'Planned the skills: SQL, spreadsheets, cleaning, explaining',
-  'Built the desktop: Mail, Sheets and a SQL workbench',
-  'Wrote the tasks, and a curveball for the afternoon',
-  'Set how every step is marked',
+// The candidates at the end, best first
+const RANKED = [
+  { n: 'Priya Shah', i: 'PS', score: 92, tag: 'Top match' },
+  { n: 'Tom Okafor', i: 'TO', score: 84 },
+  { n: 'Lena Fischer', i: 'LF', score: 77 },
+  { n: 'Marcus Reid', i: 'MR', score: 61 },
+];
+const SHEET = [
+  ['Week', 'Orders', 'Revenue'],
+  ['W1', '412', '£18,240'],
+  ['W2', '398', '£17,905'],
+  ['W3', '455', '£20,310'],
 ];
 
-// A list item that appears, works for a moment, then ticks
-const Tick: React.FC<{ text: string; i: number; step?: number; done?: boolean }> = ({ text, i, step = 0.42, done }) => (
-  <motion.li
-    initial={done ? false : { opacity: 0, x: -6 }}
-    animate={{ opacity: 1, x: 0 }}
-    transition={{ delay: i * step, duration: 0.3, ease: EASE }}
-    className="flex items-center gap-2.5 text-[13px] text-slate-700"
-  >
-    <span className="relative w-4 h-4 shrink-0">
-      {!done && (
-        <motion.span
-          className="absolute inset-0 rounded-full border-2 border-slate-200 border-t-violet-500 animate-spin"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 0 }}
-          transition={{ delay: i * step + step * 0.9, duration: 0.15 }}
-        />
-      )}
-      <motion.span
-        className="absolute inset-0 rounded-full bg-emerald-500 text-white flex items-center justify-center"
-        initial={done ? false : { scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ delay: done ? 0 : i * step + step * 0.9, duration: 0.25, ease: EASE }}
-      >
-        <Check className="w-2.5 h-2.5" strokeWidth={3.5} />
-      </motion.span>
-    </span>
-    <span className="truncate">{text}</span>
-  </motion.li>
-);
+// A candidate's job simulation in miniature: an email comes in, they work it out in the spreadsheet and reply
+const MiniDesktop: React.FC = () => {
+  const t = (s: number) => ({ delay: s, duration: 0.3, ease: EASE });
+  return (
+    <div className="relative h-[15.5rem] rounded-xl overflow-hidden ring-1 ring-slate-900/[0.08] bg-gradient-to-br from-sky-100 via-indigo-100 to-pink-100">
+      {/* Mail */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={t(0.1)} className="absolute left-2.5 top-2.5 w-[46%] rounded-lg bg-white shadow-md ring-1 ring-slate-900/[0.08] overflow-hidden">
+        <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-sky-600">Mail</div>
+        <div className="p-2 space-y-1.5 text-[10px] leading-snug">
+          <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={t(0.4)} className="rounded bg-sky-50 p-1.5">
+            <div className="font-semibold text-slate-900">Sam · Head of Sales</div>
+            <div className="text-slate-600">Can you send me last month’s weekly revenue before 10?</div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={t(3.1)} className="rounded bg-emerald-50 p-1.5">
+            <div className="font-semibold text-slate-900">You → Sam</div>
+            <div className="text-slate-600">Revenue was £56,455, W3 up 13%. Sheet attached.</div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(3.5)} className="text-[9px] font-semibold text-emerald-700">
+            ✓ Sent
+          </motion.div>
+        </div>
+      </motion.div>
+      {/* Spreadsheet */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={t(0.9)} className="absolute right-2.5 top-8 w-[50%] rounded-lg bg-white shadow-md ring-1 ring-slate-900/[0.08] overflow-hidden">
+        <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-emerald-600">Sheets · revenue.xlsx</div>
+        <table className="w-full text-[9.5px] tabular-nums">
+          <tbody>
+            {SHEET.map((r, ri) => (
+              <motion.tr key={ri} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(1.1 + ri * 0.2)} className={ri === 0 ? 'bg-slate-50 font-semibold' : ''}>
+                {r.map((c, ci) => (
+                  <td key={ci} className="border-b border-r border-slate-100 px-1.5 py-0.5 text-slate-700">
+                    {c}
+                  </td>
+                ))}
+              </motion.tr>
+            ))}
+            <motion.tr initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(2.2)}>
+              <td className="px-1.5 py-0.5 font-semibold text-slate-900">Total</td>
+              <td className="px-1.5 py-0.5 text-slate-700">1,265</td>
+              <td className="px-1.5 py-0.5">
+                <motion.span initial={{ backgroundColor: 'rgba(16,185,129,0.25)' }} animate={{ backgroundColor: 'rgba(16,185,129,0)' }} transition={{ delay: 2.6, duration: 0.8 }} className="rounded px-0.5 font-semibold text-slate-900">
+                  £56,455
+                </motion.span>
+              </td>
+            </motion.tr>
+          </tbody>
+        </table>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(2.2)} className="px-1.5 py-1 text-[9px] font-mono text-indigo-700 bg-indigo-50/60">
+          =SUM(C2:C4)
+        </motion.div>
+      </motion.div>
+      {/* Taskbar */}
+      <div className="absolute inset-x-0 bottom-0 h-7 bg-white/80 backdrop-blur flex items-center justify-center gap-1.5">
+        {['bg-sky-600', 'bg-emerald-600', 'bg-amber-500', 'bg-violet-600'].map((c) => (
+          <span key={c} className={`w-4 h-4 rounded ${c}`} />
+        ))}
+      </div>
+    </div>
+  );
+};
 
-// For companies: a job description goes in, the AI ticks off what it's making, then the test is ready to create. Quick to
-// play out, then the finished state stays up for 10 seconds before it starts again (user, 2026-12-08)
+// For companies (user, 2026-12-08): the job description goes in, a candidate does the job simulation on its desktop and
+// submits, then everyone who took it is ranked. The ranking stays up a while before it starts again
 export const AiTestWriterDemo: React.FC = () => {
-  const { ref, stage } = useStages([1800, BUILD.length * 420 + 500, 10000]);
+  const { ref, stage } = useStages([1800, 4300, 1300, 9000]);
   const typed = useTypewriter(JD, stage === 0, 10);
-  const jd = stage === 0 ? typed : JD;
+  const title = stage === 0 ? 'Corprax AI · Job simulation' : stage === 1 ? 'Candidate’s desktop · Data Analyst' : stage === 2 ? 'Corprax AI · Marking' : 'Your candidates';
   return (
     <div ref={ref} className="ai-panel overflow-hidden text-left">
-      <PanelTop title="Corprax AI · Test writer" busy={stage === 1} />
+      <PanelTop title={title} busy={stage === 2} />
       <div className="p-5 space-y-4">
+        {/* The prompt: in full while it's typed, then a line */}
         <div className="rounded-xl bg-slate-50 ring-1 ring-slate-900/[0.06] p-3.5">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
             <FileText className="w-3.5 h-3.5" /> Job description
           </div>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700 min-h-[4.5rem]">
-            {jd}
+          <p className={`mt-1.5 text-[13px] leading-relaxed text-slate-700 ${stage === 0 ? 'min-h-[4.5rem]' : 'line-clamp-1 break-all'}`}>
+            {stage === 0 ? typed : JD}
             {stage === 0 && <span className="ai-caret" />}
           </p>
         </div>
 
-        <div className="min-h-[13.5rem]">
-          {stage >= 1 && (
-            <div>
-              <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">{stage === 1 ? 'Making your job simulation' : 'Made'}</div>
-              <ul className="mt-2.5 space-y-2">
-                {BUILD.map((b, i) => (
-                  <Tick key={b} text={b} i={i} done={stage === 2} />
-                ))}
-              </ul>
-              <AnimatePresence>
-                {stage === 2 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.4, ease: EASE }}
-                    className="mt-4 flex items-center justify-between gap-3"
+        <div className="min-h-[17.5rem]">
+          <AnimatePresence mode="wait">
+            {stage === 0 && <motion.div key="e" exit={{ opacity: 0 }} />}
+            {stage === 1 && (
+              <motion.div key="desk" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <MiniDesktop />
+                <div className="mt-3 flex justify-end">
+                  <motion.span
+                    initial={{ opacity: 0.4 }}
+                    animate={{ opacity: 1, scale: [1, 1, 0.94, 1] }}
+                    transition={{ opacity: { delay: 3.6 }, scale: { delay: 3.9, duration: 0.35, times: [0, 0.3, 0.6, 1] } }}
+                    className="btn-shine text-white rounded-full px-4 py-1.5 text-[13px] font-semibold"
                   >
-                    <span className="text-xs text-slate-500">18 questions · 40-min job simulation</span>
-                    <span className="btn-shine text-white rounded-full px-4 py-2 text-[13px] font-semibold inline-flex items-center gap-1.5">
-                      Create test <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
+                    Submit
+                  </motion.span>
+                </div>
+              </motion.div>
+            )}
+            {stage === 2 && (
+              <motion.div key="mark" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-sm py-2">
+                <BrandSparkle className="w-4 h-4" busy />
+                <span className="ai-shimmer font-medium">Submitted. Marking every step and ranking…</span>
+              </motion.div>
+            )}
+            {stage === 3 && (
+              <motion.div key="rank" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">Ranked by the work they did</div>
+                <ul className="mt-2.5 space-y-2">
+                  {RANKED.map((c, i) => (
+                    <motion.li
+                      key={c.n}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.15, duration: 0.3, ease: EASE }}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2 ring-1 ${i === 0 ? 'ring-violet-200 bg-violet-50/60' : 'ring-slate-900/[0.06] bg-white'}`}
+                    >
+                      <span className="w-4 text-xs font-semibold tabular-nums text-slate-400">{i + 1}</span>
+                      <span className="w-7 h-7 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 grid place-items-center shrink-0">{c.i}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900">
+                          {c.n}
+                          {c.tag && <span className="rounded-full btn-shine text-white px-1.5 py-px text-[9px] font-semibold">{c.tag}</span>}
+                        </span>
+                        <span className="mt-1 block h-1 rounded-full bg-slate-100 overflow-hidden">
+                          <motion.span
+                            className="block h-full rounded-full ai-gradient"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${c.score}%` }}
+                            transition={{ delay: 0.2 + i * 0.15, duration: 0.6, ease: EASE }}
+                          />
+                        </span>
+                      </span>
+                      <span className="font-mono text-sm font-semibold tabular-nums text-slate-900">{c.score}</span>
+                    </motion.li>
+                  ))}
+                </ul>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>
