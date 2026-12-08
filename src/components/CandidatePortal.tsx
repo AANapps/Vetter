@@ -68,6 +68,8 @@ interface CandidatePortalProps {
   canApply?: () => boolean;
   // Someone not signed in, opening a job from a company's link: the job page asks them to join first
   visitor?: { onJoin: () => void; onSignIn: () => void };
+  // The tests page as companies see it (signed out on corprax.app)
+  testsForBusiness?: boolean;
   // Set when the candidate is on a job's own page (/jobs/<slug>/)
   jobPageId?: string | null;
   onOpenJob: (jobId: string) => void;
@@ -103,6 +105,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   sector,
   canApply,
   visitor,
+  testsForBusiness,
 }) => {
   // Tests page filters
   // The level picked on each test card, by the test's main version
@@ -489,6 +492,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
           onTestFieldChange={onTestFieldChange}
           onOpenTest={onOpenTest}
           onStartTest={onStartTest}
+          forBusiness={testsForBusiness}
         />
       )}
 

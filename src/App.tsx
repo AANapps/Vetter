@@ -1134,12 +1134,13 @@ export default function App() {
       : activeRole !== 'candidate'
       ? setTrialTest({ test })
       : // Signed out, no test can be tried: an account comes first
-        requireAccount('Create a free account to take this test and get a score.', () => {
+        // On corprax.app (the company site) a visitor pressing Start is a company trying it: a company account comes first
+        requireAccount(onHireHost ? 'Create a free account to take this test and get a score.' : 'Create a free company account to try this test and send it to candidates.', () => {
           // A library test can be taken again once the retake gap has passed since the last start
           const next = isPublic(test) ? nextAttemptAt(candidate, test.id) : null;
           if (next) return showToast(`You can take "${test.title}" again from ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Each library test can be taken once every ${RETAKE_DAYS} days.`);
           setActiveTest(test);
-        }, 'candidate');
+        }, onHireHost ? 'candidate' : 'recruiter');
   // Pressing Begin on a library test is an attempt, finished or not
   const recordTestStart = (test: AssessmentTest) =>
     setCandidate((prev) => ({ ...prev, testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: new Date().toISOString(), sawAll: false }] }));
@@ -2503,6 +2504,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
           {!detailPage && activeRole === 'candidate' && candidateSection && (
             <CandidatePortal
+              testsForBusiness={isVisitor && !onHireHost}
               section={candidateSection}
               onNavigate={(section) => goToTab(section)}
               candidate={candidate}

@@ -30,6 +30,8 @@ interface TestsBrowserProps {
   onTestFieldChange: (field: TestField | null) => void;
   onOpenTest: (testId: string) => void;
   onStartTest: (test: AssessmentTest) => void;
+  // Seen by a company (signed out on corprax.app): written for hiring, job simulations first (user, 2026-12-08)
+  forBusiness?: boolean;
 }
 
 type Status = 'all' | 'todo' | 'done';
@@ -41,7 +43,7 @@ const isAiTest = (t: AssessmentTest) => t.category === 'AI at Work';
 const levelLabel = (d: TestDifficulty | string) => (d === 'Junior' ? 'Beginner' : levelName(d));
 const isSim = (t: AssessmentTest, sec?: TestSection) => /simulation/i.test(sec?.label ?? '') || /simulation/i.test(t.title);
 
-export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandidates, tests, jobs, sector, testField, onTestFieldChange, onOpenTest, onStartTest }) => {
+export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandidates, tests, jobs, sector, testField, onTestFieldChange, onOpenTest, onStartTest, forBusiness }) => {
   const visibility = useLibraryVisibility();
   const [q, setQ] = useState('');
   const [levels, setLevels] = useState<TestDifficulty[]>([]);
@@ -49,7 +51,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
   const [cardLevels, setCardLevels] = useState<Record<string, string>>({});
   const [browseAll, setBrowseAll] = useState(false);
   // Skills tests and job simulations are two different things, kept on separate tabs
-  const [kind, setKind] = useState<'tests' | 'sims'>('tests');
+  const [kind, setKind] = useState<'tests' | 'sims'>(forBusiness ? 'sims' : 'tests');
   // A category picked from the row under the tabs (Databases, Spreadsheets, ...): its tests, shown in place
   const [category, setCategory] = useState<string | null>(null);
   const simOf = (t: AssessmentTest) => isJobSim(t) || isSim(t);
@@ -163,7 +165,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
             </button>
             <button onClick={() => onStartTest(t)} className={`h-8 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${score === undefined ? 'tl-primary' : 'tl-ghost'}`}>
               <Play className="w-3 h-3 fill-current" />
-              {score === undefined ? (sim ? 'Start the day' : 'Start') : 'Retake'}
+              {forBusiness ? 'Try it' : score === undefined ? (sim ? 'Start the day' : 'Start') : 'Retake'}
             </button>
           </div>
         </div>
@@ -407,10 +409,22 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
       <section className="text-center max-w-2xl mx-auto pt-6 space-y-5">
         <span className="tl-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium text-slate-600">
           <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-          Free · marked in seconds · retake any time
+          {forBusiness ? 'Ready to send · marked automatically · free to start' : 'Free · marked in seconds · retake any time'}
         </span>
-        <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">What job do you want?</h1>
-        <p className="text-slate-600">Pick a role and take its tests in order. Each score goes on your profile, which is what companies hire on.</p>
+        {forBusiness ? (
+          <>
+            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">See who can do the job, before you hire</h1>
+            <p className="text-slate-600">
+              Send candidates a job simulation, a real working day in the role, or a short skills test. Every answer is marked for you, so you
+              compare everyone on the same work instead of their CVs.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">What job do you want?</h1>
+            <p className="text-slate-600">Pick a role and take its tests in order. Each score goes on your profile, which is what companies hire on.</p>
+          </>
+        )}
         <div className="tl-glass !rounded-full relative max-w-lg mx-auto">
           <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
@@ -449,11 +463,15 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
         <>
           {/* Two kinds, clearly apart: skills tests and job simulations */}
           <div role="tablist" aria-label="Skills tests or job simulations" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
-            {(
-              [
-                ['tests', 'Skills tests', library.filter((t) => !simOf(t)).length, 'One skill at a time, about 20 minutes: hands-on tasks in a spreadsheet, SQL, code and more.', Briefcase],
-                ['sims', 'Job simulations', sims.length, 'A whole working day in the role, about 40 minutes, in five timed parts.', Monitor],
-              ] as const
+            {(forBusiness
+              ? ([
+                  ['sims', 'Job simulations', sims.length, 'Watch candidates do a working day in the role, about 40 minutes: the emails, tools and curveballs of the actual job.', Monitor],
+                  ['tests', 'Skills tests', library.filter((t) => !simOf(t)).length, 'Check one skill in about 20 minutes, hands-on in the tool: spreadsheets, SQL, code and more.', Briefcase],
+                ] as const)
+              : ([
+                  ['tests', 'Skills tests', library.filter((t) => !simOf(t)).length, 'One skill at a time, about 20 minutes: hands-on tasks in a spreadsheet, SQL, code and more.', Briefcase],
+                  ['sims', 'Job simulations', sims.length, 'A whole working day in the role, about 40 minutes, in five timed parts.', Monitor],
+                ] as const)
             ).map(([id, label, n, blurb, Icon]) => {
               const on = kind === id;
               return (
@@ -519,7 +537,9 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
             <section className="space-y-4">
               {sectionTitle(
                 'Job simulations',
-                "A real working day in the role, about 40 minutes: emails, the job's own software and a curveball. The strongest proof you can do the job."
+                forBusiness
+                  ? "A real working day in the role, about 40 minutes: emails, the job's own software and a curveball. The clearest sign of who can do the job."
+                  : "A real working day in the role, about 40 minutes: emails, the job's own software and a curveball. The strongest proof you can do the job."
               )}
               <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 {sims.map((t) => {
@@ -545,7 +565,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                         </div>
                         <button onClick={() => onStartTest(t)} className={`mt-auto h-9 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 ${score === undefined ? 'tl-primary' : 'tl-ghost'}`}>
                           <Play className="w-3.5 h-3.5 fill-current" />
-                          {score === undefined ? 'Start the day' : 'Take it again'}
+                          {forBusiness ? 'Try it' : score === undefined ? 'Start the day' : 'Take it again'}
                         </button>
                       </div>
                     </li>
