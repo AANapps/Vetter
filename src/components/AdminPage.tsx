@@ -352,7 +352,7 @@ const TestsQueue: React.FC = () => {
             <li key={t.id} className="py-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <a
-                  href={`/#/tests/${encodeURIComponent(t.id)}`}
+                  href={`/tests/${encodeURIComponent(t.id.replace(/^test-/, ''))}/`}
                   target="_blank"
                   rel="noreferrer"
                   className="min-w-0 group"

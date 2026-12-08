@@ -169,7 +169,18 @@ const jobIdFromUrl = () => {
 const SITE_TITLE = 'Corprax - Run Your Company’s Work, and Hire on Job Simulations';
 
 // A company's link to a test carries ?ref=<business id>, like an affiliate link
-const refFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ref');
+const refFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ref') ?? new URLSearchParams(window.location.search).get('ref');
+
+// A test's page has a plain address, /tests/<id>/ (user, 2026-12-08: no /#/), the library's "test-" left off, the same
+// address as its search-engine page. Older #/tests/<id> links still open
+const testIdFromUrl = () => {
+  const fromHash = idFromHash('tests');
+  if (fromHash) return fromHash;
+  const m = window.location.pathname.match(/^\/tests\/([^/]+)\/?$/);
+  return m ? decodeURIComponent(m[1]) : null;
+};
+const testPathOf = (testId: string) => `/tests/${encodeURIComponent(testId.replace(/^test-/, ''))}/`;
+const findTestById = <T extends { id: string }>(tests: T[], id: string) => tests.find((t) => t.id === id) ?? tests.find((t) => t.id === `test-${id}`);
 
 // Every main page has its own address, so back and forward move between them and a refresh stays put.
 // Pop-ups (a job's details, a person's profile, editors) have none
@@ -232,7 +243,7 @@ const tabFromUrl = (role: UserRole, current?: AppTab): AppTab => {
   const { pathname, hash } = window.location;
   // The home page's hiring side, and older links to the business page and its pricing
   if (isBusinessLandingUrl() || isSeekersLandingUrl()) return 'home';
-  if (idFromHash('tests')) return role === 'candidate' ? 'tests' : 'business-tests';
+  if (testIdFromUrl()) return role === 'candidate' ? 'tests' : 'business-tests';
   if (jobIdFromUrl() || isJobsIndexPath(pathname)) return role === 'candidate' ? 'jobs' : 'business-jobs';
   if (courseIdFromPath(pathname)) return current === 'upskill' ? 'upskill' : 'learn';
   if (isLearnIndexPath(pathname)) return 'learn';
@@ -303,8 +314,8 @@ export default function App() {
   // Sign-in and sign-up open as a pop-up on whichever site they're on, for either kind of account (user, 2026-12-08)
   const isVisitor = firebaseEnabled && !user;
   // Runs the action for someone signed in; asks a visitor to create an account first
-  const requireAccount = (reason: string, action: () => void) => {
-    if (isVisitor) setAuthDialog({ mode: 'sign-up', reason });
+  const requireAccount = (reason: string, action: () => void, role?: 'candidate' | 'recruiter') => {
+    if (isVisitor) setAuthDialog({ mode: 'sign-up', reason, role });
     else action();
   };
   // From the company's own record, so its logo and details show even while it isn't public yet (still in review)
@@ -450,7 +461,7 @@ export default function App() {
   }, [tests]);
 
   const courseProgress = useCourseProgress();
-  const [testPageId, setTestPageId] = useState<string | null>(() => idFromHash('tests'));
+  const [testPageId, setTestPageId] = useState<string | null>(() => testIdFromUrl());
   const [jobPageId, setJobPageId] = useState<string | null>(jobIdFromUrl);
   // The company's job open on its side, at /business/jobs/<id>/
   const [selectedJobId, setSelectedJobId] = useState<string | null>(businessJobIdFromPath);
@@ -470,7 +481,7 @@ export default function App() {
     setHref(window.location.href);
     setHiringHome(isHiringHash());
     setGuideSlug(guideSlugFromPath(window.location.pathname));
-    setTestPageId(idFromHash('tests'));
+    setTestPageId(testIdFromUrl());
     setJobPageId(jobIdFromUrl());
     setCoursePageId(courseIdFromPath(window.location.pathname));
     setSelectedJobId(businessJobIdFromPath());
@@ -529,10 +540,11 @@ export default function App() {
   useEffect(() => {
     const ref = refFromHash();
     if (!testPageId || !ref || !businesses.some((b) => b.id === ref)) return;
+    const testId = findTestById(tests, testPageId)?.id ?? testPageId;
     setCandidate((prev) =>
-      prev.testReferrals?.some((r) => r.testId === testPageId && r.businessId === ref)
+      prev.testReferrals?.some((r) => r.testId === testId && r.businessId === ref)
         ? prev
-        : { ...prev, testReferrals: [...(prev.testReferrals ?? []), { testId: testPageId, businessId: ref, at: today() }] }
+        : { ...prev, testReferrals: [...(prev.testReferrals ?? []), { testId, businessId: ref, at: today() }] }
     );
   }, [testPageId, businesses]);
 
@@ -1127,7 +1139,7 @@ export default function App() {
           const next = isPublic(test) ? nextAttemptAt(candidate, test.id) : null;
           if (next) return showToast(`You can take "${test.title}" again from ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Each library test can be taken once every ${RETAKE_DAYS} days.`);
           setActiveTest(test);
-        });
+        }, 'candidate');
   // Pressing Begin on a library test is an attempt, finished or not
   const recordTestStart = (test: AssessmentTest) =>
     setCandidate((prev) => ({ ...prev, testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: new Date().toISOString(), sawAll: false }] }));
@@ -1194,19 +1206,10 @@ export default function App() {
     navigateTo(tab === 'home' ? '/' + window.location.search : path, replace);
     setCurrentTab(tab);
   };
-  // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens). Nor are there test
-  // pages: the test library or any test goes to this site's landing (user, 2026-12-08), except a
-  // test link a company sent (?ref=), which still opens so they can sign up and take it
+  // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens). Tests they can
+  // browse, every list and test page, but starting one asks them to sign up first (startTest; user, 2026-12-08)
   useEffect(() => {
     if (!isVisitor) return;
-    // Both sites show the same job seekers' landing (the animated one hire.corprax.app shows), and they stay on the site
-    // they're on (user, 2026-12-08)
-    // corprax.app is the company site: its Tests is the companies' landing; hire.corprax.app's is the job seekers' (user,
-    // 2026-12-08)
-    if (currentTab === 'tests' && !/[?&]ref=/.test(window.location.href)) {
-      navigateTo(onHireHost ? SEEKERS_LANDING : BUSINESS_LANDING, true);
-      return;
-    }
     if (currentTab === 'jobs' && !jobPageId) goToTab('home', true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVisitor, currentTab, jobPageId, testPageId]);
@@ -1260,7 +1263,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // A link to the test on its own: results come back to the company (refFromHash), no job needed
   const copyTestLink = (testId: string) => {
     if (!recruiterBusiness) return;
-    const link = `${candidateOrigin()}/#/tests/${encodeURIComponent(testId)}?ref=${encodeURIComponent(recruiterBusiness.id)}`;
+    const link = `${candidateOrigin()}${testPathOf(testId)}?ref=${encodeURIComponent(recruiterBusiness.id)}`;
     navigator.clipboard?.writeText(link).then(
       () => showToast('Link copied. Anyone who takes the test from it appears in your Candidates with their results.', 6000),
       () => showToast(link, 10000)
@@ -1268,7 +1271,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   const openTestPage = (testId: string) => {
-    navigateTo(`/#/tests/${encodeURIComponent(testId)}`);
+    navigateTo(testPathOf(testId));
     window.scrollTo(0, 0);
   };
 
@@ -2096,7 +2099,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
   // With accounts on, standings are worked out from everyone's real results; visitors and companies aren't candidates
   const allCandidates = firebaseEnabled ? (isCandidateAccount ? [candidate, ...otherCandidates] : otherCandidates) : [candidate, ...otherCandidates];
-  const testPageTest = testPageId ? tests.find((t) => t.id === testPageId) : undefined;
+  const testPageTest = testPageId ? findTestById(tests, testPageId) : undefined;
   const coursePage = COURSES.find((c) => c.id === coursePageId);
   // What the Corprax team hid from the library (Admin panel > Library visibility) isn't listed to candidates, visitors or
   // companies; a company still sees its own tests, and a hidden test still opens from a job or a direct link
@@ -2226,13 +2229,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           setCompaniesQuery('');
           // Tests from the menu always opens on every role
           if (tab === 'tests') setTestField(null);
-          // Signed out, Tests opens the job seekers' landing straight away, on whichever site they're on: no tests page to
-          // open then redirect away from (that raced, so clicks bounced back to the home page; user, 2026-12-08)
-          if (tab === 'tests' && isVisitor) {
-            navigateTo(onHireHost ? SEEKERS_LANDING : BUSINESS_LANDING);
-            setCurrentTab('home');
-            return;
-          }
           goToTab(tab);
         }}
         activeRole={activeRole}
@@ -2288,7 +2284,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 // Looking for work / For companies, from a small menu beside Join (each side gets its own subdomain later)
                 // On hire.corprax.app the switch goes to the company site, corprax.app; on corprax.app, "Looking for work"
                 // goes to hire.corprax.app
-                side: onHireHost ? ('candidates' as const) : hiringHome ? ('business' as const) : ('candidates' as const),
+                // corprax.app is the company side everywhere but the job seekers' landing (its tests pages too: user, 2026-12-08)
+                side: onHireHost || isSeekersLandingUrl() ? ('candidates' as const) : ('business' as const),
                 onSide: (a: 'candidates' | 'business') => {
                   // Once each side has its own subdomain (VITE_COMPANY_SITE / VITE_TALENT_SITE, e.g. https://work.domain),
                   // the menu goes there; until then both sides live on this site
@@ -2573,12 +2570,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               tests={sectorTests}
               // Signed out, no jobs are shown
               jobs={isVisitor ? [] : jobs}
-              // Signed out, a test is a reason to join, not a page to open
-              onOpenTest={isVisitor ? () => setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create a free account to see and take tests.' }) : openTestPage}
+              onOpenTest={openTestPage}
               onStartTest={startTest}
               onOpenJob={openJobPage}
               onGoTo={(tab) => {
-                if (isVisitor && tab === 'tests') return setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create a free account to see and take tests.' });
                 goToTab(tab);
                 window.scrollTo(0, 0);
               }}
