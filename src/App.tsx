@@ -300,13 +300,7 @@ export default function App() {
   const { loading: accountLoading, user, account, company } = useAccount();
   // Opened from hire.corprax.app's buttons: the form they pressed, open here (src/lib/hireHost.ts)
   const [authDialog, setAuthDialog] = useState<{ mode: AuthMode; reason?: string; role?: 'candidate' | 'recruiter' } | null>(() => authFromAddress());
-  // Companies sign in on the main site, candidates on hire.corprax.app (src/lib/hireHost.ts)
-  useEffect(() => {
-    if (!authDialog) return;
-    const mode = authDialog.mode === 'sign-in' ? 'sign-in' : 'sign-up';
-    if (onHireHost && authDialog.role === 'recruiter') authOnMain(mode, 'recruiter');
-    else if (!onHireHost && authDialog.role === 'candidate' && hireOrigin()) window.location.href = `${hireOrigin()}/?auth=${mode}&role=candidate#/jobseekers`;
-  }, [authDialog]);
+  // Sign-in and sign-up open as a pop-up on whichever site they're on, for either kind of account (user, 2026-12-08)
   const isVisitor = firebaseEnabled && !user;
   // Runs the action for someone signed in; asks a visitor to create an account first
   const requireAccount = (reason: string, action: () => void) => {

@@ -1,4 +1,3 @@
-import { authOnMain, onHireHost } from '../lib/hireHost';
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { WORK_OPEN } from '../lib/features';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
@@ -131,7 +130,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   };
 
   // From the header's Job seekers / Companies buttons, sign-in says which
-  const title = mode === 'sign-in' ? (initialRole === 'recruiter' ? 'Company sign in' : initialRole === 'candidate' ? 'Job seeker sign in' : 'Sign in to Corprax') : mode === 'reset' ? 'Reset your password' : 'Create your Corprax account';
+  const title = mode === 'sign-in' ? (initialRole === 'recruiter' ? 'Log in as a company' : initialRole === 'candidate' ? 'Log in as a job seeker' : 'Log in to Corprax') : mode === 'reset' ? 'Reset your password' : 'Create your Corprax account';
 
   const jobSelect = (
     <select id="auth-job" value={jobWanted} onChange={(e) => setJobWanted(e.target.value)} className={inputClass}>
@@ -209,6 +208,28 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
         </div>
 
         <form onSubmit={submit} className="px-6 pb-6 space-y-4">
+          {/* Log in or sign up, side by side, so it's always clear which this is */}
+          {mode !== 'reset' && (
+            <div role="tablist" aria-label="Log in or sign up" className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+              {(
+                [
+                  ['sign-in', 'Log in'],
+                  ['sign-up', 'Sign up'],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => setMode(m)}
+                  className={`py-2 rounded-lg text-sm font-semibold transition-colors ${mode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {mode !== 'reset' && (
             <>
               <button
@@ -242,7 +263,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                     role === r.id ? 'border-indigo-500 bg-indigo-50 text-indigo-900' : 'border-slate-200 text-slate-700 hover:border-slate-400'
                   }`}
                 >
-                  <input type="radio" name="role" checked={role === r.id} onChange={() => (onHireHost && r.id === 'recruiter' ? authOnMain('sign-up', 'recruiter') : setRole(r.id))} className="sr-only" />
+                  <input type="radio" name="role" checked={role === r.id} onChange={() => setRole(r.id)} className="sr-only" />
                   <r.icon className="w-5 h-5" />
                   {r.label}
                 </label>

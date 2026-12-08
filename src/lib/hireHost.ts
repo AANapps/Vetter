@@ -82,9 +82,10 @@ export function sendToOwnSite(who: 'visitor' | 'candidate' | 'company'): boolean
     window.location.replace(`${mainOrigin()}/?auth=sign-in&role=recruiter#/business/hire`);
     return true;
   }
-  if (!hireOrigin() || who === 'company') return false;
-  // A candidate's home is on the candidate site too
-  if (isCandidateAddress(here) || (who === 'candidate' && here.pathname === '/' && !here.search)) {
+  // A candidate who signed in here stays here: sign-ins don't carry across, so moving them would sign them out (user,
+  // 2026-12-08: sign in anywhere, from the pop-up)
+  if (!hireOrigin() || who !== 'visitor') return false;
+  if (isCandidateAddress(here)) {
     window.location.replace(toHire(here));
     return true;
   }
