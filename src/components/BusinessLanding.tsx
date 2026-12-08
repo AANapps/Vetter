@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { TestTypeCards } from './TestTypeCards';
 import { PricingSection } from './PricingSection';
-import { Reveal, ScrollLine, WordsIn, motion, useParallax } from './Motion';
+import { Reveal, ScrollLine, WordsIn, motion } from './Motion';
 import { AgentFlowDemo, AiTestWriterDemo, SkillsMarquee } from './AiDemos';
 import { CANDIDATE_TOOLS, IntegrationsMarquee } from './IntegrationsMarquee';
 import { AgentWorkflowDemo } from './MapPreview';
@@ -167,7 +167,6 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   onJoin,
   onOpenGuide,
 }) => {
-  const { ref: heroRef, y: heroY } = useParallax(-60);
   const stepsRef = useRef<HTMLOListElement>(null);
   // Which product the page shows: Work first (user, 2026-12-02), Hire second; kept in the address (#/business for Work,
   // #/business/hire for Hire; old #/pricing links open Hire at its plans)
@@ -275,11 +274,10 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               </ul>
             </Reveal>
           </div>
-          <motion.div ref={heroRef} style={{ y: heroY }}>
-            <Reveal delay={0.3} y={40}>
-              <AiTestWriterDemo />
-            </Reveal>
-          </motion.div>
+          {/* No scroll parallax: drifting up, the demo ran into the Hire | Work switch */}
+          <Reveal delay={0.3} y={40}>
+            <AiTestWriterDemo />
+          </Reveal>
         </section>
         ) : (
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
