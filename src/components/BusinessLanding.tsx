@@ -147,16 +147,16 @@ const FAQ = [
 // What companies see before signing up: what Corprax does for hiring, how it works, and the plans
 // Tool names flowing by, with a heading: names in look-alike fonts and brand colours, not logos
 const ToolsStrip: React.FC<{ eyebrow: string; title: string; text: string; tools?: React.ComponentProps<typeof IntegrationsMarquee>['tools']; lead?: string }> = ({ eyebrow, title, text, tools, lead }) => (
-  <section className="py-16">
+  <section className="py-8">
     <Reveal className="max-w-2xl mx-auto px-4 text-center">
       <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">{eyebrow}</p>
       <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">{title}</h2>
       <p className="mt-3 text-sm text-slate-600">{text}</p>
     </Reveal>
-    <div className="mt-10">
+    <div className="mt-6">
       <IntegrationsMarquee tools={tools} lead={lead} />
     </div>
-    <p className="mt-6 px-4 text-center text-[11px] text-slate-400">
+    <p className="mt-3 px-4 text-center text-[11px] text-slate-400">
       All product names are trademarks of their respective owners. Use does not imply endorsement or partnership.
     </p>
   </section>
@@ -239,7 +239,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </div>
         </div>
         {product === 'hire' ? (
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-20 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
           <div className="text-center lg:text-left">
             <Reveal y={10}>
               <span className="ai-chip">
@@ -282,7 +282,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           </motion.div>
         </section>
         ) : (
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-20 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
           <div className="text-center lg:text-left">
             <Reveal y={10}>
               <span className="ai-chip">
@@ -329,8 +329,8 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
         tools={CANDIDATE_TOOLS}
         lead="Job simulations cover"
       />
-      <section className="pb-10">
-        <Reveal className="max-w-2xl mx-auto px-4 text-center mb-8">
+      <section className="pt-4 pb-4">
+        <Reveal className="max-w-2xl mx-auto px-4 text-center mb-5">
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Core skills</p>
           <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">The skills behind every role</h2>
           <p className="mt-3 text-sm text-slate-600">Each simulation is marked on the skills the job needs, so you see who can do the work, not who writes the best CV.</p>
@@ -341,7 +341,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+      <section id="how-it-works" className="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 py-14 grid gap-12 lg:grid-cols-[1fr_1.3fr]">
         <div className="lg:sticky lg:top-28 self-start">
           <Reveal>
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">How it works</p>
@@ -368,7 +368,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 
       {/* Formats */}
       <section id="formats" className="scroll-mt-16 bg-slate-50/70 border-y border-slate-200/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
           <Reveal className="max-w-2xl">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Job simulations</p>
             <h2 className="mt-2 text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02] text-slate-900">A day in the job, simulated</h2>
@@ -389,7 +389,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       </section>
 
       {/* Scores you can check */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-10 lg:grid-cols-2 items-center">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid gap-10 lg:grid-cols-2 items-center">
         <Reveal>
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Results</p>
           <h2 className="mt-2 text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02] text-slate-900">A score you can check</h2>
@@ -450,7 +450,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       {/* Anti-cheat */}
       <section id="anti-cheat" className="scroll-mt-16 relative isolate overflow-hidden bg-slate-950 text-white">
         <div className="ai-grid ai-grid-dark" />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-10 lg:grid-cols-2">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid gap-10 lg:grid-cols-2">
           <Reveal>
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-400">Anti-cheat</p>
             <h2 className="mt-2 text-3xl sm:text-5xl font-semibold tracking-tighter leading-[1.02]">Hard to game, and you can see why</h2>
@@ -498,7 +498,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       <PricingSection onChoosePlan={choosePlan} />
 
       {/* FAQ */}
-      <section id="faq" className="scroll-mt-16 max-w-3xl mx-auto px-4 sm:px-6 py-24">
+      <section id="faq" className="scroll-mt-16 max-w-3xl mx-auto px-4 sm:px-6 py-16">
         <Reveal><h2 className="text-3xl sm:text-4xl font-semibold tracking-tighter text-slate-900 text-center">Questions companies ask</h2></Reveal>
         <Reveal className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
           {FAQ.map((f) => (
@@ -516,7 +516,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       {/* Closing */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-24">
         <Reveal>
-        <div className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-20 sm:px-12 text-center text-white">
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-14 sm:px-12 text-center text-white">
           <div className="ai-grid ai-grid-dark" />
           <div className="ai-aurora ai-aurora-still">
             <span />
@@ -563,7 +563,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       />
 
       {/* Workspaces from a sentence: what the Project manager's set-up makes */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-10 lg:grid-cols-2 items-center">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid gap-10 lg:grid-cols-2 items-center">
         <Reveal>
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Project manager</p>
           <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
@@ -607,7 +607,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 
       {/* Agents: test before you trust, beside a workflow running */}
       <section className="bg-slate-50/70 border-y border-slate-200/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 grid gap-12 lg:grid-cols-2 items-center">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid gap-12 lg:grid-cols-2 items-center">
           <Reveal>
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">AI agents</p>
             <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">Test before you trust</h2>
@@ -639,7 +639,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       </section>
 
       {/* Corprax Work: the Company Map, after hiring and agents */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <Reveal className="max-w-3xl mx-auto text-center">
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Company Map</p>
           <h2 className="mt-3 text-3xl sm:text-5xl font-semibold tracking-tighter text-slate-900 leading-[1.02]">
@@ -671,7 +671,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
       {/* Closing */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-24">
         <Reveal>
-        <div className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-20 sm:px-12 text-center text-white">
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-14 sm:px-12 text-center text-white">
           <div className="ai-grid ai-grid-dark" />
           <div className="ai-aurora ai-aurora-still">
             <span />
