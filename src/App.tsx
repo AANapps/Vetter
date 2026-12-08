@@ -1194,11 +1194,19 @@ export default function App() {
     navigateTo(tab === 'home' ? '/' + window.location.search : path, replace);
     setCurrentTab(tab);
   };
-  // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens)
+  // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens). Nor are there test
+  // pages: the test library or any test goes to the job seekers' landing on hire.corprax.app (user, 2026-12-08), except a
+  // test link a company sent (?ref=), which still opens so they can sign up and take it
   useEffect(() => {
-    if (isVisitor && currentTab === 'jobs' && !jobPageId) goToTab('home', true);
+    if (!isVisitor) return;
+    if (currentTab === 'tests' && !/[?&]ref=/.test(window.location.href)) {
+      if (!onHireHost && hireOrigin()) window.location.replace(`${hireOrigin()}/#/jobseekers`);
+      else navigateTo('/#/jobseekers', true);
+      return;
+    }
+    if (currentTab === 'jobs' && !jobPageId) goToTab('home', true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVisitor, currentTab, jobPageId]);
+  }, [isVisitor, currentTab, jobPageId, testPageId]);
 
   // One of a company's jobs, or the list of them
   // Companies open a candidate's profile as a page of its own; candidates see each other's in a pop-up
@@ -2554,10 +2562,12 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               tests={sectorTests}
               // Signed out, no jobs are shown
               jobs={isVisitor ? [] : jobs}
-              onOpenTest={openTestPage}
+              // Signed out, a test is a reason to join, not a page to open
+              onOpenTest={isVisitor ? () => setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create a free account to see and take tests.' }) : openTestPage}
               onStartTest={startTest}
               onOpenJob={openJobPage}
               onGoTo={(tab) => {
+                if (isVisitor && tab === 'tests') return setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create a free account to see and take tests.' });
                 goToTab(tab);
                 window.scrollTo(0, 0);
               }}

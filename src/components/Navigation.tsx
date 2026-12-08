@@ -651,10 +651,8 @@ const VisitorHeader: React.FC<{
     return () => document.removeEventListener('mousedown', close);
   }, [sideOpen]);
   // Only what a newcomer needs; Leaderboards and Courses are in the footer. Signed out, there are no jobs to browse
-  const links: { id: AppTab; label: string }[] = [
-    { id: 'tests', label: 'Tests' },
-    { id: 'guides', label: 'Guides' },
-  ];
+  // (and no test library: tests are for people with an account)
+  const links: { id: AppTab; label: string }[] = [{ id: 'guides', label: 'Guides' }];
   // The company site's header stays on its sales page: each link goes to a part of it
   const salesLinks = [
     { id: 'how-it-works', label: 'How it works' },
