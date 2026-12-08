@@ -7,6 +7,10 @@ import { setUpHireHost } from './lib/hireHost';
 import { captureRef } from './lib/affiliates';
 import { AffiliatePage } from './components/AffiliatePage.tsx';
 import { AFFILIATES_OPEN } from './lib/features';
+import { setUpPressEffect } from './lib/pressEffect';
+
+// Big buttons shrink a little and spring back when pressed (src/lib/pressEffect.ts)
+setUpPressEffect();
 
 // /admin is the Corprax team's own page, separate from the app
 const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);
