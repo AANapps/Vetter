@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { BrandSparkle } from './Brand';
 import { AnimatePresence, motion, useInView } from 'motion/react';
 import { ArrowRight, BarChart3, Check, Clock, Database, FileText, LayoutDashboard, Send } from 'lucide-react';
@@ -38,116 +38,57 @@ const SHEET = [
   ['W3', '455', '£20,310'],
 ];
 
-// The apps in the order the candidate works in them, and how long each is on screen (ms)
-const DESK_APPS = [
-  { id: 'mail', label: 'Mail', bar: 'bg-sky-600', ms: 2600 },
-  { id: 'sql', label: 'SQL · sales.db', bar: 'bg-amber-500', ms: 3000 },
-  { id: 'sheet', label: 'Sheets · revenue.xlsx', bar: 'bg-emerald-600', ms: 3000 },
-  { id: 'reply', label: 'Mail · Reply', bar: 'bg-sky-600', ms: 2600 },
-] as const;
-const DESK_MS = DESK_APPS.reduce((n, a) => n + a.ms, 0);
-
-// A ticked "done" line under each app once its job is finished
-const Done: React.FC<{ at: number; text: string }> = ({ at, text }) => (
-  <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: at, duration: 0.25 }} className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
-    <Check className="w-3 h-3" strokeWidth={3} /> {text}
-  </motion.div>
-);
-
-// A candidate's job simulation in miniature, one app at a time (user, 2026-12-08): the email, the query, the spreadsheet,
-// then the reply, each finished before the next opens
+// A candidate's job simulation in miniature: an email comes in, they work it out in the spreadsheet and reply
 const MiniDesktop: React.FC = () => {
-  const [app, setApp] = useState(0);
-  useEffect(() => {
-    if (app >= DESK_APPS.length - 1) return;
-    const id = window.setTimeout(() => setApp((n) => n + 1), DESK_APPS[app].ms);
-    return () => window.clearTimeout(id);
-  }, [app]);
   const t = (s: number) => ({ delay: s, duration: 0.3, ease: EASE });
-  const cur = DESK_APPS[app];
   return (
-    <div className="relative h-[15.5rem] rounded-xl overflow-hidden ring-1 ring-slate-900/[0.08] bg-gradient-to-br from-sky-100 via-indigo-100 to-pink-100">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={cur.id}
-          initial={{ opacity: 0, scale: 0.96, y: 8 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.97 }}
-          transition={{ duration: 0.3, ease: EASE }}
-          className="absolute left-3 right-3 top-3 bottom-10 rounded-lg bg-white shadow-lg ring-1 ring-slate-900/[0.08] overflow-hidden flex flex-col"
-        >
-          <div className={`h-6 px-2.5 flex items-center text-[10px] font-semibold text-white shrink-0 ${cur.bar}`}>{cur.label}</div>
-          <div className="p-3 text-[11px] leading-snug flex-1 min-h-0">
-            {cur.id === 'mail' && (
-              <>
-                <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={t(0.3)} className="rounded-md bg-sky-50 p-2.5">
-                  <div className="font-semibold text-slate-900">Sam · Head of Sales</div>
-                  <div className="mt-0.5 text-slate-600">Can you send me last month’s weekly revenue before 10? Orders and the change week on week please.</div>
-                </motion.div>
-                <Done at={1.4} text="Read and flagged" />
-              </>
-            )}
-            {cur.id === 'sql' && (
-              <>
-                <motion.pre initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(0.2)} className="rounded-md bg-slate-900 text-slate-100 p-2 text-[10px] font-mono whitespace-pre-wrap">
-                  {'SELECT week, COUNT(*) AS orders,\n  SUM(amount) AS revenue\nFROM orders GROUP BY week;'}
-                </motion.pre>
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(1.2)} className="mt-2 text-[10px] text-slate-600 font-mono">
-                  3 rows · 0.02s
-                </motion.div>
-                <Done at={1.8} text="Query run, results exported" />
-              </>
-            )}
-            {cur.id === 'sheet' && (
-              <>
-                <table className="w-full text-[10px] tabular-nums">
-                  <tbody>
-                    {SHEET.map((r, ri) => (
-                      <motion.tr key={ri} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(0.2 + ri * 0.2)} className={ri === 0 ? 'bg-slate-50 font-semibold' : ''}>
-                        {r.map((c, ci) => (
-                          <td key={ci} className="border-b border-r border-slate-100 px-1.5 py-0.5 text-slate-700">
-                            {c}
-                          </td>
-                        ))}
-                      </motion.tr>
-                    ))}
-                    <motion.tr initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(1.2)}>
-                      <td className="px-1.5 py-0.5 font-semibold text-slate-900">Total</td>
-                      <td className="px-1.5 py-0.5 text-slate-700">1,265</td>
-                      <td className="px-1.5 py-0.5">
-                        <motion.span initial={{ backgroundColor: 'rgba(16,185,129,0.3)' }} animate={{ backgroundColor: 'rgba(16,185,129,0)' }} transition={{ delay: 1.6, duration: 0.9 }} className="rounded px-0.5 font-semibold text-slate-900">
-                          £56,455
-                        </motion.span>
-                      </td>
-                    </motion.tr>
-                  </tbody>
-                </table>
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(1.2)} className="mt-1 text-[10px] font-mono text-indigo-700">
-                  =SUM(C2:C4)
-                </motion.div>
-                <Done at={1.9} text="Totals and W3 change (+13%)" />
-              </>
-            )}
-            {cur.id === 'reply' && (
-              <>
-                <div className="text-[10px] text-slate-500">To: Sam · Re: Weekly revenue</div>
-                <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={t(0.3)} className="mt-1.5 rounded-md bg-emerald-50 p-2.5 text-slate-700">
-                  Revenue last month was £56,455 on 1,265 orders. W3 was the best week, up 13%. Sheet attached.
-                </motion.div>
-                <Done at={1.3} text="Sent at 09:42" />
-              </>
-            )}
-          </div>
+    <div className="relative h-[13.5rem] rounded-xl overflow-hidden ring-1 ring-slate-900/[0.08] bg-gradient-to-br from-sky-100 via-indigo-100 to-pink-100">
+      {/* Mail */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={t(0.1)} className="absolute left-2.5 top-2.5 w-[46%] rounded-lg bg-white shadow-md ring-1 ring-slate-900/[0.08] overflow-hidden">
+        <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-sky-600">Mail</div>
+        <div className="p-2 space-y-1.5 text-[10px] leading-snug">
+          <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={t(0.4)} className="rounded bg-sky-50 p-1.5">
+            <div className="font-semibold text-slate-900">Sam · Head of Sales</div>
+            <div className="text-slate-600">Can you send me last month’s weekly revenue before 10?</div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={t(3.1)} className="rounded bg-emerald-50 p-1.5">
+            <div className="font-semibold text-slate-900">You → Sam</div>
+            <div className="text-slate-600">Revenue was £56,455, W3 up 13%. Sheet attached.</div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(3.5)} className="text-[9px] font-semibold text-emerald-700">
+            ✓ Sent
+          </motion.div>
+        </div>
+      </motion.div>
+      {/* Spreadsheet */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={t(0.9)} className="absolute right-2.5 top-8 w-[50%] rounded-lg bg-white shadow-md ring-1 ring-slate-900/[0.08] overflow-hidden">
+        <div className="h-5 px-2 flex items-center text-[9px] font-semibold text-white bg-emerald-600">Sheets · revenue.xlsx</div>
+        <table className="w-full text-[9.5px] tabular-nums">
+          <tbody>
+            {SHEET.map((r, ri) => (
+              <motion.tr key={ri} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(1.1 + ri * 0.2)} className={ri === 0 ? 'bg-slate-50 font-semibold' : ''}>
+                {r.map((c, ci) => (
+                  <td key={ci} className="border-b border-r border-slate-100 px-1.5 py-0.5 text-slate-700">
+                    {c}
+                  </td>
+                ))}
+              </motion.tr>
+            ))}
+            <motion.tr initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(2.2)}>
+              <td className="px-1.5 py-0.5 font-semibold text-slate-900">Total</td>
+              <td className="px-1.5 py-0.5 text-slate-700">1,265</td>
+              <td className="px-1.5 py-0.5">
+                <motion.span initial={{ backgroundColor: 'rgba(16,185,129,0.25)' }} animate={{ backgroundColor: 'rgba(16,185,129,0)' }} transition={{ delay: 2.6, duration: 0.8 }} className="rounded px-0.5 font-semibold text-slate-900">
+                  £56,455
+                </motion.span>
+              </td>
+            </motion.tr>
+          </tbody>
+        </table>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={t(2.2)} className="px-1.5 py-1 text-[9px] font-mono text-indigo-700 bg-indigo-50/60">
+          =SUM(C2:C4)
         </motion.div>
-      </AnimatePresence>
-      {/* Taskbar: the app open now is lit */}
-      <div className="absolute inset-x-0 bottom-0 h-7 bg-white/80 backdrop-blur flex items-center justify-center gap-1.5">
-        {(['mail', 'sql', 'sheet'] as const).map((id) => {
-          const a = DESK_APPS.find((x) => x.id === id)!;
-          const on = cur.id === id || (id === 'mail' && cur.id === 'reply');
-          return <span key={id} className={`w-4 h-4 rounded ${a.bar} transition-all ${on ? 'ring-2 ring-offset-1 ring-indigo-400' : 'opacity-50'}`} />;
-        })}
-      </div>
+      </motion.div>
     </div>
   );
 };
@@ -155,7 +96,7 @@ const MiniDesktop: React.FC = () => {
 // For companies (user, 2026-12-08): the job description goes in, a candidate does the job simulation on its desktop and
 // submits, then everyone who took it is ranked. The ranking stays up a while before it starts again
 export const AiTestWriterDemo: React.FC = () => {
-  const { ref, stage } = useStages([1800, DESK_MS + 1200, 1300, 9000]);
+  const { ref, stage } = useStages([1800, 4300, 1300, 9000]);
   const typed = useTypewriter(JD, stage === 0, 10);
   const title = stage === 0 ? 'Corprax AI · Job simulation' : stage === 1 ? 'Candidate’s desktop · Data Analyst' : stage === 2 ? 'Corprax AI · Marking' : 'Your candidates';
   return (
@@ -183,7 +124,7 @@ export const AiTestWriterDemo: React.FC = () => {
                   <motion.span
                     initial={{ opacity: 0.4 }}
                     animate={{ opacity: 1, scale: [1, 1, 0.94, 1] }}
-                    transition={{ opacity: { delay: DESK_MS / 1000 - 0.4 }, scale: { delay: DESK_MS / 1000 + 0.3, duration: 0.35, times: [0, 0.3, 0.6, 1] } }}
+                    transition={{ opacity: { delay: 3.6 }, scale: { delay: 3.9, duration: 0.35, times: [0, 0.3, 0.6, 1] } }}
                     className="btn-shine text-white rounded-full px-4 py-1.5 text-[13px] font-semibold"
                   >
                     Submit
