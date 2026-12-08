@@ -188,21 +188,22 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
         </section>
       </div>
 
-      <Reveal className="pb-6">
+      {/* The skills employers hire for, flowing by, with its label right under it */}
+      <Reveal className="pt-2">
         <SkillsMarquee />
+        <p className="mt-4 text-center text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Skills employers hire for</p>
       </Reveal>
 
       {/* The tools the tests cover, flowing by: names in look-alike fonts, not logos */}
-      <section className="py-14">
+      <section className="pt-24 pb-16">
         <Reveal className="max-w-2xl mx-auto px-4 text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Skills employers hire for</p>
-          <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">Prove you can use the tools</h2>
+          <h2 className="text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">Prove you can use the tools</h2>
           <p className="mt-3 text-sm text-slate-600">Take free tests on the tools in real job ads, and stand out with a score companies can see.</p>
         </Reveal>
-        <div className="mt-8">
+        <div className="mt-10">
           <IntegrationsMarquee tools={CANDIDATE_TOOLS} lead="Tests cover" />
         </div>
-        <p className="mt-5 px-4 text-center text-[11px] text-slate-400">
+        <p className="mt-6 px-4 text-center text-[11px] text-slate-400">
           All product names are trademarks of their respective owners. Use does not imply endorsement or partnership.
         </p>
       </section>
