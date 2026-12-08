@@ -644,6 +644,14 @@ const VisitorHeader: React.FC<{
 }> = ({ currentTab, onTabChange, onSignIn, onJoin, side, onSide }) => {
   const [sideOpen, setSideOpen] = useState(false);
   const sideRef = useRef<HTMLDivElement>(null);
+  const [signInOpen, setSignInOpen] = useState(false);
+  const signInRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!signInOpen) return;
+    const close = (e: MouseEvent) => !signInRef.current?.contains(e.target as Node) && setSignInOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [signInOpen]);
   useEffect(() => {
     if (!sideOpen) return;
     const close = (e: MouseEvent) => !sideRef.current?.contains(e.target as Node) && setSideOpen(false);
@@ -693,14 +701,40 @@ const VisitorHeader: React.FC<{
             <ThemeToggle compact />
           </span>
           {/* Sign in, always both ways (user, 2026-12-06): job seekers and companies */}
-          <div role="group" aria-label="Sign in" className="inline-flex items-center rounded-full border border-slate-200 bg-white/60 p-0.5">
-            <span className="hidden lg:inline pl-2.5 pr-1 text-xs text-slate-500">Sign in:</span>
-            <button onClick={() => onSignIn('candidate')} className="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-900/[0.05]">
-              Job seekers
+          {/* Sign in: one button, a menu for which kind of account */}
+          <div ref={signInRef} className="relative">
+            <button
+              onClick={() => setSignInOpen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={signInOpen}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white/60 text-sm font-medium text-slate-700 hover:text-slate-900"
+            >
+              Sign in
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${signInOpen ? 'rotate-180' : ''}`} />
             </button>
-            <button onClick={() => onSignIn('recruiter')} className="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-900/[0.05]">
-              Companies
-            </button>
+            {signInOpen && (
+              <div role="menu" className="absolute right-0 top-full mt-1.5 w-52 menu-panel z-50 p-1">
+                {(
+                  [
+                    ['candidate', 'Job seeker', 'Tests, jobs and your profile'],
+                    ['recruiter', 'Company', 'Hiring and your team'],
+                  ] as const
+                ).map(([r, label, hint]) => (
+                  <button
+                    key={r}
+                    role="menuitem"
+                    onClick={() => {
+                      setSignInOpen(false);
+                      onSignIn(r);
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100"
+                  >
+                    <span className="block text-sm font-semibold text-slate-900">{label}</span>
+                    <span className="block text-[11px] text-slate-500">{hint}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <button onClick={onJoin} className="hidden sm:inline-flex px-4 py-1.5 text-sm font-medium text-white bg-slate-900 rounded-full whitespace-nowrap">
             Join free
