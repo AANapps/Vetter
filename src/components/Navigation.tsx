@@ -116,7 +116,7 @@ interface NavigationProps {
   notifications?: NavNotification[];
   onOpenNotification?: (id: string) => void;
   // Signed-out visitors get a plain website header instead of the app's
-  visitor?: { onSignIn: (role?: 'candidate' | 'recruiter') => void; onJoin: () => void; side?: 'candidates' | 'business'; onSide?: (side: 'candidates' | 'business') => void };
+  visitor?: { onSignIn: (role?: 'candidate' | 'recruiter') => void; onJoin: (role?: 'candidate' | 'recruiter') => void; side?: 'candidates' | 'business'; onSide?: (side: 'candidates' | 'business') => void };
   // The search box, rendered in the bar (and full width on phones)
   renderSearch: (mobile: { onClose: () => void } | null) => React.ReactNode;
   // Companies: start a fresh chat with Corprax on the home page
@@ -637,7 +637,7 @@ const VisitorHeader: React.FC<{
   currentTab: AppTab;
   onTabChange: (tab: AppTab) => void;
   onSignIn: (role?: 'candidate' | 'recruiter') => void;
-  onJoin: () => void;
+  onJoin: (role?: 'candidate' | 'recruiter') => void;
   // Which side of the site this is, switched from a small menu beside Join (the sides move to their own subdomains)
   side?: 'candidates' | 'business';
   onSide?: (side: 'candidates' | 'business') => void;
@@ -707,13 +707,14 @@ const VisitorHeader: React.FC<{
               onClick={() => setSignInOpen((o) => !o)}
               aria-haspopup="menu"
               aria-expanded={signInOpen}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white/60 text-sm font-medium text-slate-700 hover:text-slate-900"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-sm font-medium whitespace-nowrap"
             >
-              Sign in
+              Join free / Sign in
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${signInOpen ? 'rotate-180' : ''}`} />
             </button>
             {signInOpen && (
-              <div role="menu" className="absolute right-0 top-full mt-1.5 w-52 menu-panel z-50 p-1">
+              <div role="menu" className="absolute right-0 top-full mt-1.5 w-56 menu-panel z-50 p-1">
+                <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Join free as</div>
                 {(
                   [
                     ['candidate', 'Job seeker', 'Tests, jobs and your profile'],
@@ -725,7 +726,7 @@ const VisitorHeader: React.FC<{
                     role="menuitem"
                     onClick={() => {
                       setSignInOpen(false);
-                      onSignIn(r);
+                      onJoin(r);
                     }}
                     className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100"
                   >
@@ -733,12 +734,29 @@ const VisitorHeader: React.FC<{
                     <span className="block text-[11px] text-slate-500">{hint}</span>
                   </button>
                 ))}
+                <div className="mt-1 pt-1 border-t border-slate-100 grid grid-cols-2 gap-1">
+                  {(
+                    [
+                      ['candidate', 'Log in: job seeker'],
+                      ['recruiter', 'Log in: company'],
+                    ] as const
+                  ).map(([r, label]) => (
+                    <button
+                      key={r}
+                      role="menuitem"
+                      onClick={() => {
+                        setSignInOpen(false);
+                        onSignIn(r);
+                      }}
+                      className="px-2 py-1.5 rounded-lg text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
-          <button onClick={onJoin} className="hidden sm:inline-flex px-4 py-1.5 text-sm font-medium text-white bg-slate-900 rounded-full whitespace-nowrap">
-            Join free
-          </button>
           {side && onSide && (
             <div ref={sideRef} className="relative hidden md:block">
               <button
@@ -789,9 +807,6 @@ const VisitorHeader: React.FC<{
             {l.label}
           </button>
         ))}
-        <button onClick={onJoin} className="sm:hidden shrink-0 ml-auto px-3 py-1 rounded-full text-xs font-semibold text-white bg-slate-900">
-          Join free
-        </button>
         {side && onSide && (
           <button onClick={() => onSide(side === 'business' ? 'candidates' : 'business')} className="shrink-0 px-3 py-1 rounded-full text-xs font-semibold text-slate-600 border border-slate-200">
             {side === 'business' ? 'Looking for work?' : 'For companies'}
