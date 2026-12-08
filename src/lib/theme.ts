@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 /**
- * Light or dark: what the person picked, kept in this browser, or their device's setting until they pick. The class is
+ * Light or dark: what the person picked, kept in this browser; light until they pick (not the device's setting). The class is
  * set on <html> before the app loads (index.html), so the page never flashes the wrong colours; dark.css rules in
  * src/index.css do the rest.
  */
 export type Theme = 'light' | 'dark';
 const KEY = 'vetter:theme';
 
-const systemTheme = (): Theme => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
 function saved(): Theme | null {
   try {
@@ -29,20 +28,7 @@ function apply(theme: Theme, animate: boolean) {
 }
 
 export function useTheme(): [Theme, (theme: Theme) => void] {
-  const [theme, setThemeState] = useState<Theme>(() => saved() ?? systemTheme());
-  // Following the device until they choose: it changes with it
-  useEffect(() => {
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!media) return;
-    const onChange = () => {
-      if (saved()) return;
-      const next = systemTheme();
-      setThemeState(next);
-      apply(next, true);
-    };
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
+  const [theme, setThemeState] = useState<Theme>(() => saved() ?? 'light');
   const setTheme = (next: Theme) => {
     try {
       localStorage.setItem(KEY, next);

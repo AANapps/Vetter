@@ -17,7 +17,7 @@
     <script>
       try {
         var t = localStorage.getItem('vetter:theme');
-        if (t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+        if (t === 'dark') document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>
     <!-- The loading screen (Corprax mark between two map nodes, data flowing fast), shown from the first paint until the
