@@ -841,7 +841,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     : null;
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm text-slate-900 select-none">
+    <div className="theme-light flex flex-col h-full min-h-0 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm text-slate-900 select-none">
       {/* Title bar */}
       {!inWindow && (
       <div className="h-8 bg-[#217346] text-white flex items-center justify-between px-3 shrink-0">

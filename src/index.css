@@ -829,6 +829,42 @@ html.dark :is(input, textarea)::placeholder { color: #6d788c; }
 
 /* Panels drawn in the stylesheet */
 html.dark .menu-panel { background-color: var(--surface); border-color: #273246; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+
+/* Inside .theme-light (a job sim's app windows, the standalone spreadsheet and SQL tools, a certificate) everything
+   stays as in light mode, so a fixed light toolbar never gets dark mode's light text: these undo the dark rules below */
+html.dark .theme-light {
+  color: #0f172a;
+  --surface: #ffffff;
+  --surface-hover: #f8fafc;
+  --card-edge: #e2e8f0;
+  --card-edge-hover: #cbd5e1;
+  --color-gray-200: oklch(92.8% 0.006 264.531);
+}
+html.dark .theme-light :is(.focus\:bg-white:focus, .hover\:bg-white:hover) { background-color: #ffffff; }
+html.dark .theme-light :is(.bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70, .bg-white\/60, .bg-white\/50, .bg-white\/40) { background-color: rgb(255 255 255 / 0.9); }
+html.dark .theme-light .via-white { --tw-gradient-via: #ffffff; }
+html.dark .theme-light .to-white { --tw-gradient-to: #ffffff; }
+html.dark .theme-light :is(button.bg-white, button.bg-slate-50, button.bg-slate-100) { box-shadow: none; }
+html.dark .theme-light button.bg-white { background-color: #ffffff; }
+html.dark .theme-light button.bg-slate-50 { background-color: var(--color-slate-50); }
+html.dark .theme-light button.bg-slate-100 { background-color: var(--color-slate-100); }
+html.dark .theme-light :is(button.bg-white, button.bg-slate-50, button.bg-slate-100):not(:disabled):hover { background-color: var(--color-slate-100); box-shadow: none; }
+html.dark .theme-light button:is(.bg-indigo-50, .bg-indigo-100) { background-color: var(--color-indigo-50); }
+html.dark .theme-light button:is(.bg-indigo-50, .bg-indigo-100):not(:disabled):hover { background-color: var(--color-indigo-100); }
+html.dark .theme-light :is(.text-violet-600) { color: oklch(54.1% 0.281 293.009); }
+html.dark .theme-light :is(.text-violet-500) { color: oklch(60.6% 0.25 292.717); }
+html.dark .theme-light :is(.text-indigo-800, .text-indigo-900, .text-indigo-950) { color: var(--color-indigo-800); }
+html.dark .theme-light .text-emerald-600 { color: oklch(59.6% 0.145 163.225); }
+html.dark .theme-light .text-emerald-700 { color: var(--color-emerald-700); }
+html.dark .theme-light .text-amber-600 { color: oklch(66.6% 0.179 58.318); }
+html.dark .theme-light .text-amber-700 { color: var(--color-amber-700); }
+html.dark .theme-light .text-rose-600 { color: oklch(58.6% 0.253 17.585); }
+html.dark .theme-light :is(.text-rose-700, .text-rose-800) { color: var(--color-rose-700); }
+html.dark .theme-light select:not([multiple]):not(.rounded-full) { background-color: #ffffff !important; border-color: var(--color-slate-300) !important; color: #0f172a; }
+html.dark .theme-light select option { color: #0f172a; background: #ffffff; }
+html.dark .theme-light :is(input, textarea)::placeholder { color: #94a3b8; }
+html.dark .theme-light .menu-panel { background-color: #ffffff; border-color: #e2e8f0; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15); }
+
 html.dark .ai-glass { background: linear-gradient(180deg, rgba(18, 26, 43, 0.88), rgba(18, 26, 43, 0.76)); }
 html.dark .ai-glass-solid { background: rgba(18, 26, 43, 0.97); }
 html.dark .ai-grid { background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
@@ -1235,3 +1271,7 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
 }
 .cx-press { animation: cx-press 0.32s cubic-bezier(0.34, 1.2, 0.64, 1); }
 @media (prefers-reduced-motion: reduce) { .cx-press { animation: none; } }
+
+/* A tool's name in its brand colour (the candidate landing's strip), lighter where needed in dark mode to stay readable */
+.tool-name { color: var(--tool); }
+html.dark .tool-name { color: var(--tool-dark); }

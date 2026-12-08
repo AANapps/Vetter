@@ -937,7 +937,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
           <button
             onClick={handleSubmitTest}
             disabled={isSubmitting}
-            className="h-9 px-4 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-50 rounded-lg transition-colors"
+            className="h-9 px-4 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors"
           >
             {isSubmitting ? 'Marking…' : 'Submit test'}
           </button>

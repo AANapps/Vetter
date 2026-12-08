@@ -137,7 +137,7 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
   const viewObjects = objects.filter((o) => o.kind === 'view');
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm text-slate-900">
+    <div className="theme-light flex flex-col h-full min-h-0 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm text-slate-900">
       {/* Title bar */}
       <div className="h-8 bg-[#2b2b2b] text-white/90 flex items-center justify-between px-3 shrink-0">
         <div className="flex items-center gap-2 text-xs">

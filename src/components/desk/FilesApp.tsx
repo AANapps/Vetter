@@ -114,7 +114,7 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
             <button key={f.id} onClick={() => setFolder(f.id)} className={`w-[calc(100%-8px)] mx-1 h-8 pl-6 pr-2 rounded text-left text-xs flex items-center gap-2 ${folder === f.id ? 'bg-[#e5e5e5]' : 'hover:bg-black/5'}`}>
               <FolderOpen className="w-4 h-4 text-[#e8a33d]" />
               {f.label}
-              <span className="ml-auto text-[#8a8a8a]">{f.id === 'all' ? ctx.files.length : ctx.files.filter((x) => origin(x) === f.id).length}</span>
+              <span className="ml-auto text-[#5f5f5f]">{f.id === 'all' ? ctx.files.length : ctx.files.filter((x) => origin(x) === f.id).length}</span>
             </button>
           ))}
         </nav>

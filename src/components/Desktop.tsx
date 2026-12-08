@@ -502,7 +502,9 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
               aria-label={info.label}
               onPointerDown={() => !focused && launch(app)}
               style={{ zIndex: 10 + stack.indexOf(app), ...(at && { left: at.x, top: at.y, width: 'calc(100% - 160px)', height: 'calc(100% - 66px)' }) }}
-              className={`absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : 'inset-0'} ${
+              // Each app keeps its own light look in dark mode, like the real tools it stands in for: their fixed colours
+              // (an Excel ribbon, an Outlook pane) never mix with dark mode's flipped ones (user, 2026-12-08)
+              className={`theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : 'inset-0'} ${
                 focused ? 'border-slate-400/70' : 'border-slate-300'
               } ${minimised.includes(app) ? 'hidden' : ''}`}
             >
@@ -512,7 +514,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                 className={`h-8 shrink-0 flex items-center gap-2 pl-3 select-none ${focused ? 'bg-slate-100' : 'bg-slate-50 text-slate-400'} ${at ? 'cursor-move' : ''}`}
               >
                 {React.createElement(info.Icon, { className: `w-3.5 h-3.5 ${focused ? 'text-slate-600' : 'text-slate-400'}` })}
-                <span className={`text-xs truncate ${focused ? 'text-slate-700' : 'text-slate-400'}`}>{titleOf(app)}</span>
+                <span className={`text-xs truncate ${focused ? 'text-slate-700' : 'text-slate-500'}`}>{titleOf(app)}</span>
                 <span className="ml-auto flex items-stretch h-full">
                   <button onClick={() => minimise(app)} aria-label={`Minimise ${info.label}`} title="Minimise" className="w-11 grid place-items-center hover:bg-slate-200 text-slate-600">
                     <Minus className="w-3.5 h-3.5" />
