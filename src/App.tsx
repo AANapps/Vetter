@@ -53,14 +53,14 @@ import { Award, CheckCircle2, GraduationCap, Settings, Users } from 'lucide-reac
 import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { loadProfile, saveProfile } from './lib/profiles';
-import { Account, accountError, setHiddenTests, signOut, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
+import { Account, Company, accountError, setHiddenTests, signOut, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
 import { readJobAd } from './lib/jobAdClassifier';
 import { BuilderOpen, BuilderRestore, clearBuilder, loadBuilder, planDraftId, saveBuilderOpen, saveBuilderState } from './lib/builderSession';
 import { SavedChat, SavedTurn, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrent, slimTurns, today as chatToday } from './lib/chatHistory';
-import { Viewer, apply, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
+import { Viewer, apply, businessOf, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
 import { LeadChange } from './components/LeadsView';
 import { LeadRow, buildLeadRows, updatedLead } from './lib/leads';
@@ -311,21 +311,10 @@ export default function App() {
     if (isVisitor) setAuthDialog({ mode: 'sign-up', reason });
     else action();
   };
+  // From the company's own record, so its logo and details show even while it isn't public yet (still in review)
   const companyBusiness: Business | undefined =
     firebaseEnabled && account?.role === 'recruiter' && account.status === 'active' && company
-      ? {
-          id: company.id,
-          name: company.name,
-          logo: initialsAvatar(company.name),
-          industry: '',
-          headquarters: '',
-          companySize: '',
-          websiteUrl: company.website,
-          description: '',
-          techStack: [],
-          ...(company.sector && { sector: company.sector }),
-          ...(company.plan && { plan: company.plan }),
-        }
+      ? businessOf(company as Company & Partial<Business>)
       : undefined;
   const recruiter: User =
     companyBusiness && account
@@ -716,6 +705,21 @@ export default function App() {
     companyJobCache.current.set(j, shown);
     return shown;
   });
+  // The name and logo saved on a company's jobs are kept in step with the company: candidates and visitors don't load
+  // every company (one still in review, say), so the job itself must carry them. Fixed whenever someone at the company
+  // opens Corprax, and straight after its info is changed
+  const jobBrandingTried = useRef('');
+  useEffect(() => {
+    if (activeRole !== 'recruiter' || adminAsCompany || !recruiterBusiness || (firebaseEnabled && !cloud)) return;
+    const { id, name, logo } = recruiterBusiness;
+    const stale = allJobs.filter((j) => j.businessId === id && (j.companyName !== name || j.companyLogo !== logo));
+    if (!stale.length) return;
+    const key = `${id}|${name}|${logo.length}|${stale.map((j) => j.id).join(',')}`;
+    if (jobBrandingTried.current === key) return;
+    jobBrandingTried.current = key;
+    setJobs((prev) => prev.map((j) => (j.businessId === id && (j.companyName !== name || j.companyLogo !== logo) ? { ...j, companyName: name, companyLogo: logo } : j)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRole, adminAsCompany, recruiterBusiness?.id, recruiterBusiness?.name, recruiterBusiness?.logo, allJobs, cloud]);
 
   // The home chat is kept on this device per company, so a reload doesn't lose what was said and picked. Each day opens
   // on a new chat; earlier ones are in the chat history (src/lib/chatHistory.ts). Library tests in it are stored by id
