@@ -50,6 +50,8 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
   const [browseAll, setBrowseAll] = useState(false);
   // Skills tests and job simulations are two different things, kept on separate tabs
   const [kind, setKind] = useState<'tests' | 'sims'>('tests');
+  // A category picked from the row under the tabs (Databases, Spreadsheets, ...): its tests, shown in place
+  const [category, setCategory] = useState<string | null>(null);
   const simOf = (t: AssessmentTest) => isJobSim(t) || isSim(t);
   // A list split in two, each half under its own heading
   const splitList = (list: AssessmentTest[], render: (t: AssessmentTest) => React.ReactNode) => {
@@ -459,7 +461,10 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                   key={id}
                   role="tab"
                   aria-selected={on}
-                  onClick={() => setKind(id)}
+                  onClick={() => {
+                    setKind(id);
+                    setCategory(null);
+                  }}
                   className={`tl-glass text-left p-4 flex gap-3 border-2 transition-colors ${on ? '!border-indigo-500' : '!border-transparent hover:!border-slate-200'}`}
                 >
                   <span className={`tl-tile ${id === 'sims' ? 'tl-tile-sim' : ''}`} aria-hidden="true">
@@ -476,9 +481,41 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
               );
             })}
           </div>
+          {/* Every category with tests of this kind, with how many: picking one shows its tests */}
+          {(() => {
+            const ofKind = library.filter((t) => (kind === 'sims' ? simOf(t) : !simOf(t)));
+            const cats = [...new Set(ofKind.map((t) => t.category))]
+              .map((c) => ({ c, n: ofKind.filter((t) => t.category === c).length }))
+              .sort((a, b) => b.n - a.n || a.c.localeCompare(b.c));
+            const picked = category && cats.some((x) => x.c === category) ? category : null;
+            const list = picked ? ofKind.filter((t) => t.category === picked).filter(matches).sort((a, b) => easiest(a) - easiest(b)) : [];
+            return (
+              cats.length > 1 && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Categories">
+                    <button onClick={() => setCategory(null)} aria-pressed={!picked} className={`h-8 px-3.5 rounded-full text-xs font-semibold ${!picked ? 'tl-primary' : 'tl-ghost'}`}>
+                      {kind === 'sims' ? 'All job simulations' : 'By role'}
+                    </button>
+                    {cats.map(({ c, n }) => (
+                      <button key={c} onClick={() => setCategory(picked === c ? null : c)} aria-pressed={picked === c} className={`h-8 px-3.5 rounded-full text-xs font-semibold ${picked === c ? 'tl-primary' : 'tl-ghost'}`}>
+                        {c} <span className="opacity-60 tabular-nums">{n}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {picked && (
+                    <>
+                      {sectionTitle(`${picked} (${list.length})`, kind === 'sims' ? 'Job simulations in this category.' : 'Skills tests in this category, easiest first.')}
+                      {toolbar()}
+                      {list.length ? <ul className={grid}>{list.map((t) => card(t, simOf(t) ? { sim: true } : undefined))}</ul> : empty}
+                    </>
+                  )}
+                </section>
+              )
+            );
+          })()}
           {kind === 'sims' && sims.length === 0 && <p className="text-center text-sm text-slate-500">No job simulations yet for this field.</p>}
           {/* Job simulations: the strongest proof a candidate can give that they can do the job */}
-          {kind === 'sims' && sims.length > 0 && (
+          {kind === 'sims' && sims.length > 0 && !category && (
             <section className="space-y-4">
               {sectionTitle(
                 'Job simulations',
@@ -518,7 +555,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
             </section>
           )}
           {/* The AI competency tests: for every job, so above the roles */}
-          {kind === 'tests' && aiTests.length > 0 && (
+          {kind === 'tests' && !category && aiTests.length > 0 && (
             <section className="space-y-4">
               {sectionTitle('AI at Work', 'For every job: how well you work with AI. Brief and check AI agents, catch their mistakes and keep data safe. About 20 minutes each.')}
               {/* One row that drifts sideways; the rest are on their own page */}
@@ -531,7 +568,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
               </div>
             </section>
           )}
-          {kind === 'tests' && groups.map((g) => (
+          {kind === 'tests' && !category && groups.map((g) => (
             <section key={g.industry} className="space-y-4">
               <div className="flex items-end justify-between gap-3">
                 {sectionTitle(g.industry)}
@@ -577,7 +614,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
               </ul>
             </section>
           ))}
-          {kind === 'tests' && (
+          {kind === 'tests' && !category && (
             <div className="text-center">
               <button onClick={() => setBrowseAll(true)} className="tl-ghost h-10 px-5 rounded-full text-sm font-semibold">
                 Browse every test ({library.length})
