@@ -1464,7 +1464,11 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   const editBusiness = (businessId: string, info: BusinessInfo) => {
-    setBusinessEdits((prev) => ({ ...prev, [businessId]: { ...info, logo: info.logo || initialsAvatar(info.name) } }));
+    const logo = info.logo || initialsAvatar(info.name);
+    setBusinessEdits((prev) => ({ ...prev, [businessId]: { ...info, logo } }));
+    // Its jobs carry the new name and logo too (candidates may not load the company itself)
+    if (allJobs.some((j) => j.businessId === businessId && (j.companyName !== info.name || j.companyLogo !== logo)))
+      setJobs((prev) => prev.map((j) => (j.businessId === businessId ? { ...j, companyName: info.name, companyLogo: logo } : j)));
     if (firebaseEnabled) {
       updateCompanyInfo(businessId, {
         name: info.name,

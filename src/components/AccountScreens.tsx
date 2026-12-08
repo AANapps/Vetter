@@ -329,7 +329,7 @@ export const CompanyReview: React.FC = () => {
   }, []);
   if (!queue || queue.length === 0) return null;
   const decide = (c: Company, approve: boolean) =>
-    decideCompany(c, approve)
+    decideCompany(c, approve, () => window.prompt(`What is the company called? ${c.ownerName} didn't give its name at sign-up.`))
       .then(load)
       .catch((err) => setError(accountError(err)));
   return (
@@ -343,7 +343,7 @@ export const CompanyReview: React.FC = () => {
           {queue.map((c) => (
             <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="min-w-0">
-                <span className="font-semibold text-slate-900">{c.name}</span>
+                <span className="font-semibold text-slate-900">{c.name || 'Company name not given'}</span>
                 {c.website && (
                   <a href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer noopener" className="ml-2 text-indigo-700 hover:underline">
                     {c.website}

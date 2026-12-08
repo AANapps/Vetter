@@ -192,7 +192,7 @@ const CompaniesQueue: React.FC = () => {
   useEffect(load, []);
   const decide = (c: ReviewCompany, approve: boolean) => {
     setBusyId(c.id);
-    decideCompany(c, approve)
+    decideCompany(c, approve, () => window.prompt(`What is the company called? ${c.ownerName} didn't give its name at sign-up.`))
       .then(load)
       .catch((err) => setError(accountError(err)))
       .finally(() => setBusyId(null));
@@ -229,7 +229,7 @@ const CompaniesQueue: React.FC = () => {
               className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
             >
               <span className="min-w-0">
-                <span className="font-semibold">{c.name}</span>
+                <span className="font-semibold">{c.name || 'Company name not given'}</span>
                 {c.website && (
                   <a
                     href={

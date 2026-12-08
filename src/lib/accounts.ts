@@ -289,7 +289,8 @@ export async function companiesInReview(): Promise<ReviewCompany[]> {
         ? ({ id, ...snap.data(), needsFix: 'company-status' } as ReviewCompany)
         : {
             id,
-            name: owner.companySetup?.name || owner.name,
+            // Never the person's own name: with none given, the Corprax team types the company's when approving
+            name: owner.companySetup?.name?.trim() ?? '',
             website: owner.companySetup?.website ?? '',
             ownerUid: owner.uid,
             ownerName: owner.name,
@@ -303,7 +304,13 @@ export async function companiesInReview(): Promise<ReviewCompany[]> {
   );
 }
 
-export async function decideCompany(company: ReviewCompany, approve: boolean) {
+// Approving a company with no name asks for one first (askName), so a company is never named after the person
+export async function decideCompany(company: ReviewCompany, approve: boolean, askName?: () => string | null) {
+  if (approve && company.needsFix === 'missing-company' && !company.name.trim()) {
+    const name = askName?.()?.trim();
+    if (!name) return;
+    company = { ...company, name };
+  }
   const status = approve ? 'active' : 'rejected';
   const batch = writeBatch(db());
   if (company.needsFix === 'missing-company')
