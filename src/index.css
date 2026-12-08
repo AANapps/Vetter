@@ -1173,7 +1173,8 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(90deg, #4f8bf5, #9b6cf6 50%, #ec6fae);
+  /* Saturated, not pastel (user, 2026-12-08): a richer blue, violet and pink */
+  background: linear-gradient(90deg, #2f6cf0, #7b4cf0 50%, #e0458f);
   transition: filter 0.15s;
 }
 .btn-shine:hover { filter: brightness(1.08); }
@@ -1209,9 +1210,9 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
   background: linear-gradient(90deg, #4f8bf5, #9b6cf6 50%, #ec6fae);
 }
 .cx-bubble-on {
-  background: linear-gradient(135deg, #4f8bf5, #9b6cf6 60%, #ec6fae);
+  background: linear-gradient(135deg, #2f6cf0, #7b4cf0 60%, #e0458f);
   color: #fff;
-  box-shadow: 0 1px 4px rgb(155 108 246 / 0.35);
+  box-shadow: 0 1px 4px rgb(123 76 240 / 0.35);
 }
 
 /* Guides: clean glass panels with a holographic edge. A soft iridescent wash behind the page, frosted panels, and on the
