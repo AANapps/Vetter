@@ -1,6 +1,6 @@
 import { signedInHeaders } from './aiRequest';
 import { aiSimulationsFor } from './sectors';
-import { AssessmentTest, Business, TestKind, User } from '../types';
+import { AssessmentTest, Business, JobPosting, TestKind, User } from '../types';
 import { Suggestion, libraryFor, matchExisting } from './testGeneration';
 import { orderedQuestions, QUESTION_STYLES, groupQuestions } from './questionTypes';
 import type { BuildStep, ChatState, TestPlan } from './testChat';
@@ -73,6 +73,10 @@ export interface AdvisorTurn {
   custom?: CustomIdea[];
   // Candidates on Corprax who suit the role, when the company asked to see some, each with why
   people?: SuggestedPerson[];
+  // The company's own job or job simulation the people were found for, when the company named one
+  forJob?: string;
+  forTest?: string;
+  forTitle?: string;
   // Live, tutor-led training from Corprax's catalogue that matches what the company asked for (ids in TRAINING)
   training?: string[];
   // What the chat took the company to want: people, a test, both, or it couldn't tell and asked
@@ -150,8 +154,16 @@ function matchPeople(asked: string, candidates: User[]) {
     }));
 }
 
-export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], business?: Business, candidates: User[] = []): Promise<AdvisorTurn> {
+export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], business?: Business, candidates: User[] = [], jobs: JobPosting[] = []): Promise<AdvisorTurn> {
   const library = libraryFor(tests, business);
+  // The company's own jobs and job simulations, so "find me the best candidates for my job" means the one it named
+  const titleOf = (id: string) => tests.find((t) => t.id === id)?.title ?? id;
+  const myJobs = jobs.filter((j) => !business || j.businessId === business.id);
+  const mySims = business ? tests.filter((t) => t.businessId === business.id && t.purpose !== 'training') : [];
+  const theirTests = new Set([...myJobs.flatMap((j) => j.testIds), ...mySims.map((t) => t.id)]);
+  // Only so many fit in the chat: those who took the company's tests or were sent its jobs go first
+  const linked = (c: User) => c.testResults.some((r) => theirTests.has(r.testId)) || myJobs.some((j) => j.invitations.some((i) => i.candidateId === c.id));
+  candidates = [...candidates.filter(linked), ...candidates.filter((c) => !linked(c))];
   const messages = turns.filter((t) => !t.error).map(({ role, text }) => ({ role, text }));
   let res: Response | undefined;
   let body: Record<string, any> = {};
@@ -175,6 +187,35 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
             skills: c.verifiedSkills.map((s) => ({ name: s.skillName, score: s.score, level: s.level })),
             ...(c.experience?.length && { jobs: c.experience.slice(0, 5).map((j) => `${j.role} at ${j.company}, ${j.start} to ${j.end ?? 'now'}`) }),
             tests: new Set(c.testResults.map((r) => r.testId)).size,
+            // Their best score on each of this company's jobs' tests and its own job simulations
+            ...(() => {
+              const best: Record<string, number> = {};
+              for (const r of c.testResults) if (theirTests.has(r.testId)) best[r.testId] = Math.max(best[r.testId] ?? 0, r.score);
+              return Object.keys(best).length ? { scores: Object.entries(best).map(([test, score]) => ({ test, score })) } : {};
+            })(),
+            ...(myJobs.some((j) => j.invitations.some((i) => i.candidateId === c.id)) && {
+              onJobs: myJobs.filter((j) => j.invitations.some((i) => i.candidateId === c.id)).map((j) => j.id),
+            }),
+        })),
+        myJobs: myJobs.slice(0, 30).map((j) => ({
+          id: j.id,
+          title: j.title,
+          status: j.status,
+          location: `${j.location} · ${j.workType}`,
+          ...(j.experienceLevel && { level: j.experienceLevel }),
+          description: j.description.slice(0, 1500),
+          ...(j.responsibilities?.length && { responsibilities: j.responsibilities.slice(0, 10) }),
+          ...(j.qualifications?.length && { qualifications: j.qualifications.slice(0, 10) }),
+          skills: j.requirements.map((r) => `${r.skillName} (${r.importance})`),
+          tests: j.testIds.map((id) => ({ id, title: titleOf(id) })),
+        })),
+        mySimulations: mySims.slice(0, 30).map((t) => ({
+          id: t.id,
+          title: t.title,
+          roles: t.roles ?? [],
+          skills: t.skillsTested,
+          description: t.description.slice(0, 600),
+          onJobs: myJobs.filter((j) => j.testIds.includes(t.id)).map((j) => j.id),
         })),
         library: library.map((t) => ({
           id: t.id,
@@ -232,6 +273,9 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
     existing,
     custom: body.custom ?? [],
     people: body.people ?? [],
+    ...(body.forJob && myJobs.some((j) => j.id === body.forJob) && { forJob: body.forJob }),
+    ...(body.forTest && mySims.some((t) => t.id === body.forTest) && { forTest: body.forTest }),
+    ...((myJobs.find((j) => j.id === body.forJob) ?? mySims.find((t) => t.id === body.forTest)) && { forTitle: (myJobs.find((j) => j.id === body.forJob) ?? mySims.find((t) => t.id === body.forTest))!.title }),
     intent: body.intent,
     options: (body.options ?? []).slice(0, 4),
     brief: String(body.brief ?? '').trim() || undefined,

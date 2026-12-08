@@ -280,7 +280,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
     const next: AdvisorTurn[] = [...turns, { role: 'user', text: t }];
     onTurns(next);
     setThinking(true);
-    const reply = await askAdvisor(next, tests, business, candidates);
+    const reply = await askAdvisor(next, tests, business, candidates, jobs);
     onTurns((prev) => [...prev, reply]);
     setThinking(false);
     inputRef.current?.focus();
@@ -767,6 +767,8 @@ const AdvisorReply: React.FC<{
       {!!turn.people?.length && (
         <PeopleList
           people={turn.people}
+          forTitle={turn.forTitle}
+          forJob={turn.forJob ?? (turn.forTest ? jobs.find((j) => j.testIds.includes(turn.forTest!))?.id : undefined)}
           candidates={candidates}
           onView={onViewPerson}
           jobs={jobs}
@@ -1129,13 +1131,16 @@ const buildBrief = (t: AdvisorTurn) =>
 // AI test for the gaps
 const PeopleList: React.FC<{
   people: SuggestedPerson[];
+  // The company's job or job simulation they were found for
+  forTitle?: string;
+  forJob?: string;
   candidates: User[];
   onView: (id: string) => void;
   jobs: JobPosting[];
   onInvite: (jobId: string, candidateId: string) => void;
   onBuildTest: (brief: string) => void;
   aiAllowed: boolean;
-}> = ({ people, candidates, onView, jobs, onInvite, onBuildTest, aiAllowed }) => {
+}> = ({ people, forTitle, forJob, candidates, onView, jobs, onInvite, onBuildTest, aiAllowed }) => {
   const found = people.flatMap((p) => {
     const c = candidates.find((x) => x.id === p.candidateId);
     return c ? [{ c, p }] : [];
@@ -1143,7 +1148,7 @@ const PeopleList: React.FC<{
   if (!found.length) return null;
   return (
     <div className="space-y-2">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Candidates</h3>
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Candidates{forTitle ? ` for ${forTitle}` : ''}</h3>
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className={`grid ${PEOPLE_COLS} gap-3 px-4 py-2 bg-slate-50/80 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400`}>
           <span className="text-center">#</span>
@@ -1154,7 +1159,7 @@ const PeopleList: React.FC<{
         </div>
         <ol className="divide-y divide-slate-100">
           {found.map(({ c, p }, i) => (
-            <PersonRow key={c.id} rank={i + 1} c={c} p={p} onView={() => onView(c.id)} jobs={jobs} onInvite={onInvite} onBuildTest={onBuildTest} aiAllowed={aiAllowed} />
+            <PersonRow key={c.id} rank={i + 1} c={c} p={p} forJob={forJob} onView={() => onView(c.id)} jobs={jobs} onInvite={onInvite} onBuildTest={onBuildTest} aiAllowed={aiAllowed} />
           ))}
         </ol>
       </div>
@@ -1169,12 +1174,13 @@ const PersonRow: React.FC<{
   rank: number;
   c: User;
   p: SuggestedPerson;
+  forJob?: string;
   onView: () => void;
   jobs: JobPosting[];
   onInvite: (jobId: string, candidateId: string) => void;
   onBuildTest: (brief: string) => void;
   aiAllowed: boolean;
-}> = ({ rank, c, p, onView, jobs, onInvite, onBuildTest, aiAllowed }) => {
+}> = ({ rank, c, p, forJob, onView, jobs, onInvite, onBuildTest, aiAllowed }) => {
   const top = [...c.verifiedSkills].sort((a, b) => b.score - a.score).slice(0, 2);
   const gaps = p.gaps?.length ? p.gaps : c.verifiedSkills.length === 0 ? ['Anything yet'] : [];
   const withTests = jobs.filter((j) => j.status === 'active' && j.testIds.length > 0);
@@ -1182,7 +1188,7 @@ const PersonRow: React.FC<{
   const invited = (j: JobPosting) => sentTo.includes(j.id) || j.invitations.some((x) => x.candidateId === c.id);
   const [sending, setSending] = useState(false);
   const [open, setOpen] = useState(false);
-  const [jobId, setJobId] = useState(() => withTests.find((j) => !invited(j))?.id ?? withTests[0]?.id ?? '');
+  const [jobId, setJobId] = useState(() => (withTests.some((j) => j.id === forJob) ? forJob! : withTests.find((j) => !invited(j))?.id ?? withTests[0]?.id ?? ''));
   const job = withTests.find((j) => j.id === jobId);
   const brief = p.testBrief || `A short test for ${c.name.split(' ')[0]}, ${c.title || 'a candidate'}, checking ${gaps.join(', ')} for the role we discussed.`;
 

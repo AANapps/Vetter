@@ -16,7 +16,10 @@ export interface AdvisorRequest {
   // False for a company outside tech: its app simulations come from Corprax's library, so its AI writes none
   simulations?: boolean;
   // Candidates' public profiles, cut down to what judging fit needs
-  candidates?: { id: string; title: string; location: string; stage?: string; years: number; work: string; studied?: string; skills: { name: string; score: number; level: string }[]; tests: number; jobs?: string[] }[];
+  candidates?: { id: string; title: string; location: string; stage?: string; years: number; work: string; studied?: string; skills: { name: string; score: number; level: string }[]; tests: number; jobs?: string[]; scores?: { test: string; score: number }[]; onJobs?: string[] }[];
+  // The company's own jobs and job simulations, for "find candidates for my job / my simulation"
+  myJobs?: { id: string; title: string; status: string; location: string; level?: string; description: string; responsibilities?: string[]; qualifications?: string[]; skills: string[]; tests: { id: string; title: string }[] }[];
+  mySimulations?: { id: string; title: string; roles: string[]; skills: string[]; description: string; onJobs: string[] }[];
 }
 
 const MAX_CANDIDATES = 150;
@@ -54,6 +57,8 @@ const responseSchema = {
         additionalProperties: false,
       },
     },
+    forJob: { type: 'string' },
+    forTest: { type: 'string' },
     people: {
       type: 'array',
       items: {
@@ -69,7 +74,7 @@ const responseSchema = {
       },
     },
   },
-  required: ['intent', 'reply', 'options', 'brief', 'roadmap', 'existing', 'custom', 'people'],
+  required: ['intent', 'reply', 'options', 'brief', 'roadmap', 'existing', 'custom', 'forJob', 'forTest', 'people'],
   additionalProperties: false,
 };
 
@@ -99,11 +104,15 @@ const instructions = (req: AdvisorRequest) =>
     '- existing: always empty.',
     '- custom: for test or both, once brief is written, the two or three simulations or tasks the job simulation will include (for a FOCUSED request, only the one thing asked for, as one item), shown to the company as what it will contain: e.g. a simulation of a specific tool, a piece of equipment to work on, or a scenario the job turns on. Each has a short title, a kind (app for an app simulation, sheet, database, code, written, or mixed), why it shows what matters in this role, and a brief of two or three sentences naming the tool or equipment and what the candidate must do. Empty otherwise.',
     '- people: for candidates or both, up to five from THE CANDIDATES below who best suit the role, best first, by their exact id. Each reason is one or two sentences naming the test scores and facts (jobs, experience, place, way of working) that make them fit, e.g. "Scored 88 on SQL and 81 on Excel; three years as an analyst at Northwind, London, open to hybrid". gaps lists the skills the role needs that they have no verified score for, or only a weak one, as short names like "SQL" or "Excel"; empty when nothing important is missing. Candidates with no verified skills can still be listed when their title and jobs fit, with the role\'s key skills as gaps. testBrief is two sentences Corprax\'s AI could write a short test from to check those gaps for this role and level; empty when gaps is empty. If no one fits well, say so and list the closest. Empty for test or unclear.',
+    'THEIR OWN JOB OR JOB SIMULATION: when they ask for candidates for one of their jobs or job simulations ("find the best candidates for my data analyst job", "who suits my job", "best people for my Bloomvale simulation"), that is intent candidates, judged against exactly what they named, from MY JOBS and MY SIMULATIONS below. Match it by title or by what they say about it. If they name nothing and have just one job (or one simulation, when they say simulation), use it. If several could fit and you can\'t tell which, ask which in one sentence, with their titles as options, and leave people empty. Never pretend: if they have no jobs or simulations, or none matches, say so and offer to search from a description instead.',
+    'Once you know which: set forJob to the job\'s id (or forTest to the simulation\'s id; one of them, the other empty), and judge every candidate against that job\'s description, responsibilities, qualifications and skills (or the simulation\'s role, skills and description). A candidate\'s scores lists their best score on the company\'s own tests by test id: a score on that job\'s tests or that simulation is the strongest evidence, so rank by it first (highest first), then by verified skill scores and experience that match. Say in reply which job or simulation you matched them to, by its title. In each reason, name their score on that job\'s tests or simulation when they have one. onJobs says the candidate was already sent that job\'s tests; say so in the reason. Otherwise forJob and forTest are empty.',
     ...(req.simulations === false
       ? ['THIS COMPANY IS OUTSIDE TECH: its app simulations (interactive copies of software, equipment or the workplace) are made by the Corprax team and come from the library, so never suggest one for its AI to build. The test you suggest is made of questions on the job itself: scenarios, calculations, judgement calls, written answers, ordering steps and emails. Every custom item has kind written or mixed, never app, sheet, database or code. Corprax\'s ready-made skills games (attention to detail, verbal, numerical and logical reasoning, memory, multitasking) are suggested when they post the job; you may say so.']
       : []),
     'Recommend; never write questions. Never invent library tests, candidates or ids. Don\'t mention prices or plans.',
     `THE LIBRARY:\n${JSON.stringify(req.library)}`,
+    `MY JOBS:\n${JSON.stringify((req.myJobs ?? []).slice(0, 30))}`,
+    `MY SIMULATIONS:\n${JSON.stringify((req.mySimulations ?? []).slice(0, 30))}`,
     `THE CANDIDATES:\n${JSON.stringify((req.candidates ?? []).slice(0, MAX_CANDIDATES))}`,
   ].join('\n\n');
 
@@ -136,6 +145,8 @@ export async function testAdvisor(body: unknown, apiKey: string | undefined, mod
         ...out,
         // Library tests are suggested when a job is posted, not while making a test
         existing: [],
+        forJob: (req.myJobs ?? []).some((j) => j.id === out.forJob) ? out.forJob : '',
+        forTest: (req.mySimulations ?? []).some((t) => t.id === out.forTest) ? out.forTest : '',
         people: (out.people ?? []).filter((p: { candidateId: string }) => people.has(p.candidateId)).slice(0, 5),
       },
     };
