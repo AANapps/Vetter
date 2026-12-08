@@ -1295,6 +1295,62 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     notifyInvited(jobId, candidateIds);
   };
 
+  // From the hiring chat's candidates: a job's tests, or a job simulation or test on its own, to one person or many.
+  // Everything goes through a job, so results come back to it: a simulation or test already on an open job is sent as
+  // that job; otherwise an invite-only job is made for it (off the job board), and they're invited to that
+  const sendToCandidates = (target: string, candidateIds: string[]) => {
+    const who = candidateIds.length === 1 ? allCandidates.find((c) => c.id === candidateIds[0])?.name ?? 'them' : `${candidateIds.length} candidates`;
+    const invite = (job: JobPosting) => {
+      const fresh = candidateIds.filter((id) => !job.invitations.some((i) => i.candidateId === id));
+      if (fresh.length) handleInviteToJob(job.id, fresh);
+      showToast(fresh.length ? `Sent ${job.title} to ${who}. They'll see it when they next sign in.` : `${who} already had ${job.title}.`);
+    };
+    if (target.startsWith('job:')) {
+      const job = ourJobs.find((j) => j.id === target.slice(4));
+      if (job) invite(job);
+      return;
+    }
+    const testId = target.slice(5);
+    const test = tests.find((t) => t.id === testId);
+    if (!test || !recruiterBusiness || activeRole !== 'recruiter') return;
+    const onJob = ourJobs.find((j) => j.status === 'active' && j.testIds.includes(testId));
+    if (onJob) return invite(onJob);
+    if (jobLimitHit() || libraryJobSimHit([testId])) return;
+    const emailOf = (id: string) => allCandidates.find((c) => c.id === id)?.email || undefined;
+    const job: JobPosting = {
+      id: `job-${Date.now()}`,
+      title: test.roles?.[0] ?? test.title,
+      companyName: recruiterBusiness.name,
+      companyLogo: recruiterBusiness.logo,
+      businessId: recruiterBusiness.id,
+      postedBy: 'company',
+      location: recruiterBusiness.headquarters || 'Remote',
+      workType: 'Remote',
+      salaryRange: '',
+      description: test.description,
+      department: test.category,
+      postedDate: today(),
+      requirements: [],
+      testIds: [testId],
+      testsRequired: true,
+      maxAttempts: 1,
+      invitations: [],
+      applicantCount: 0,
+      status: 'active',
+      visibility: 'invite',
+    };
+    // The job is saved first: the rules let a company invite people only to a job that's already its own
+    Promise.resolve(handleCreateJob(job)).then(() => {
+      const invitations = candidateIds.map((candidateId) => ({ candidateId, invitedAt: today(), via: 'invite' as const, emailedTo: emailOf(candidateId) }));
+      setJobs((prev) => {
+        const base = prev.find((j) => j.id === job.id) ?? job;
+        return [...prev.filter((j) => j.id !== job.id), { ...base, invitations: [...base.invitations, ...invitations] }];
+      });
+      notifyInvited(job.id, candidateIds);
+      showToast(`Sent ${test.title} to ${who}, as an invite-only job you'll find under Jobs. They'll see it when they next sign in.`, 6000);
+    });
+  };
+
   // Emailing the link: people with a Corprax account are tracked from now, the rest once they sign up
   const handleEmailJob = (jobId: string, emails: string[]) => {
     const job = jobs.find((j) => j.id === jobId);
@@ -2660,11 +2716,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               seed={homeSeed}
               onSeedUsed={() => setHomeSeed(undefined)}
               candidates={allCandidates}
-              onInvite={(jobId, candidateId) => {
-                handleInviteToJob(jobId, [candidateId]);
-                const job = jobs.find((j) => j.id === jobId);
-                showToast(`Sent ${job?.title ?? 'the job'}'s tests. They'll see the request when they next sign in.`);
-              }}
+              onInvite={sendToCandidates}
               renderProfile={(personId, close) => {
                 const person = allCandidates.find((c) => c.id === personId);
                 return person ? (

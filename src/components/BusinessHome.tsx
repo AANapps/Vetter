@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { AiMark, BrandWordmark } from './Brand';
 import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, MessageSquare, Monitor, Pencil, Plus, Search, Send, Square, Trash2, UserSearch, Wand2, X } from 'lucide-react';
 import { SavedChat } from '../lib/chatHistory';
-import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, levelName } from '../types';
+import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, isHiringSim, isJobSim, isPublic, levelName } from '../types';
+import { isMainVersion } from '../lib/testLevels';
 import { Pic } from './Pic';
 import { StarterArt, StarterArtKind } from './StarterArt';
 import { AdvisorTurn, CUSTOM_KIND_LABELS, CustomIdea, HomeBuild, SuggestedPerson, askAdvisor, testOutline } from '../lib/testAdvisor';
@@ -79,7 +80,7 @@ interface BusinessHomeProps {
   // A candidate's profile in a pop-up over the chat
   renderProfile: (personId: string, onClose: () => void) => React.ReactNode;
   // Sends a job's tests to a candidate, as an invitation
-  onInvite: (jobId: string, candidateId: string) => void;
+  onInvite: (target: string, candidateIds: string[]) => void;
 }
 
 // Outside tech the AI writes every kind of question but app simulations (those come from Corprax's library)
@@ -151,6 +152,20 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
   seed,
   onSeedUsed,
 }) => {
+  // What a recommended candidate can be sent: the company's jobs (their tests), its own job simulations and tests, and
+  // Corprax's ready-made job simulations. The Corprax team sends only jobs' tests (it has no company to send from)
+  const isSimTest = (t: AssessmentTest) => isJobSim(t) || isHiringSim(t);
+  const ownTests = business ? tests.filter((t) => t.type === 'custom' && t.businessId === business.id && t.purpose !== 'training') : [];
+  const sendOptions: SendOption[] = [
+    ...jobs.filter((j) => j.status === 'active' && j.testIds.length > 0).map((j) => ({ value: `job:${j.id}`, label: `${j.title} (${j.testIds.length} ${j.testIds.length === 1 ? 'test' : 'tests'})`, group: 'Your jobs' })),
+    ...(business
+      ? [
+          ...ownTests.filter(isSimTest).map((t) => ({ value: `test:${t.id}`, label: t.title, group: 'Your job simulations' })),
+          ...tests.filter((t) => isJobSim(t) && t.type === 'standard' && isPublic(t) && isMainVersion(t)).map((t) => ({ value: `test:${t.id}`, label: t.title, group: "Corprax's job simulations" })),
+          ...ownTests.filter((t) => !isSimTest(t)).map((t) => ({ value: `test:${t.id}`, label: t.title, group: 'Your tests' })),
+        ]
+      : []),
+  ];
   const [input, setInput] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   // The candidate whose profile is open over the chat
@@ -415,6 +430,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   onViewPerson={setViewing}
                   jobs={jobs}
                   onInvite={onInvite}
+                  sendOptions={sendOptions}
                   onQuickReply={i === turns.length - 1 && !thinking ? send : undefined}
                 />
               )
@@ -592,14 +608,15 @@ const AdvisorReply: React.FC<{
   candidates: User[];
   onViewPerson: (personId: string) => void;
   jobs: JobPosting[];
-  onInvite: (jobId: string, candidateId: string) => void;
+  onInvite: (target: string, candidateIds: string[]) => void;
+  sendOptions: SendOption[];
   // Set on the latest reply only: a quick answer sends it as the company's next message
   onQuickReply?: (text: string) => void;
   onEditWithAI: (testId: string) => void;
   onSendTest: (testId: string) => void;
   onCopyLink?: (testId: string) => void;
   onOpenTraining?: (id: string) => void;
-}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, onQuickReply }) => (
+}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, sendOptions, onQuickReply }) => (
   <div className="flex gap-3">
     <AiMark className="w-7 h-7 mt-0.5" />
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
@@ -773,6 +790,7 @@ const AdvisorReply: React.FC<{
           onView={onViewPerson}
           jobs={jobs}
           onInvite={onInvite}
+          sendOptions={sendOptions}
           onBuildTest={(brief) => (aiAllowed ? onBuildWithAI(brief, 'simulation', 'Plan a test for their gaps.') : onSeePlans())}
           aiAllowed={aiAllowed}
         />
@@ -1137,21 +1155,40 @@ const PeopleList: React.FC<{
   candidates: User[];
   onView: (id: string) => void;
   jobs: JobPosting[];
-  onInvite: (jobId: string, candidateId: string) => void;
+  onInvite: (target: string, candidateIds: string[]) => void;
+  sendOptions: SendOption[];
   onBuildTest: (brief: string) => void;
   aiAllowed: boolean;
-}> = ({ people, forTitle, forJob, candidates, onView, jobs, onInvite, onBuildTest, aiAllowed }) => {
+}> = ({ people, forTitle, forJob, candidates, onView, jobs, onInvite, sendOptions, onBuildTest, aiAllowed }) => {
   const found = people.flatMap((p) => {
     const c = candidates.find((x) => x.id === p.candidateId);
     return c ? [{ c, p }] : [];
   });
+  // Ticked people, for sending one job, simulation or test to all of them at once
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkSent, setBulkSent] = useState<string[]>([]);
   if (!found.length) return null;
+  const allIds = found.map(({ c }) => c.id);
+  const allTicked = selected.length === allIds.length;
+  const firstOption = forJob ? `job:${forJob}` : undefined;
   return (
     <div className="space-y-2">
       <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Candidates{forTitle ? ` for ${forTitle}` : ''}</h3>
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className={`grid ${PEOPLE_COLS} gap-3 px-4 py-2 bg-slate-50/80 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400`}>
-          <span className="text-center">#</span>
+          <span className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={allTicked}
+              ref={(el) => {
+                if (el) el.indeterminate = selected.length > 0 && !allTicked;
+              }}
+              onChange={() => setSelected(allTicked ? [] : allIds)}
+              aria-label="Select everyone in the list"
+              className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer"
+            />
+            #
+          </span>
           <span>Candidate</span>
           <span className="hidden sm:block">Top scores</span>
           <span className="hidden sm:block">No score yet</span>
@@ -1159,37 +1196,73 @@ const PeopleList: React.FC<{
         </div>
         <ol className="divide-y divide-slate-100">
           {found.map(({ c, p }, i) => (
-            <PersonRow key={c.id} rank={i + 1} c={c} p={p} forJob={forJob} onView={() => onView(c.id)} jobs={jobs} onInvite={onInvite} onBuildTest={onBuildTest} aiAllowed={aiAllowed} />
+            <PersonRow
+              key={c.id}
+              rank={i + 1}
+              c={c}
+              p={p}
+              firstOption={firstOption}
+              checked={selected.includes(c.id)}
+              onCheck={() => setSelected((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))}
+              onView={() => onView(c.id)}
+              jobs={jobs}
+              onInvite={onInvite}
+              sendOptions={sendOptions}
+              onBuildTest={onBuildTest}
+              aiAllowed={aiAllowed}
+            />
           ))}
         </ol>
+        {/* Everyone ticked gets the same job, simulation or test */}
+        {selected.length > 0 && (
+          <div className="px-4 py-3 border-t border-slate-200 bg-indigo-50/60 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-800">{selected.length} selected</span>
+            <SendPicker
+              options={sendOptions}
+              initial={firstOption}
+              buttonLabel={`Send to ${selected.length}`}
+              sent={(v) => bulkSent.includes(`${v}|${selected.join(',')}`)}
+              onSend={(v) => {
+                onInvite(v, selected);
+                setBulkSent((prev) => [...prev, `${v}|${selected.join(',')}`]);
+              }}
+            />
+            <button onClick={() => setSelected([])} className="text-xs text-slate-500 hover:text-slate-800">
+              Clear
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
 };
 
 // Written out in full so Tailwind sees them: rank, candidate, top scores, no score yet, expand
-const PEOPLE_COLS = 'grid-cols-[1.25rem_minmax(0,1fr)_1.5rem] sm:grid-cols-[1.25rem_minmax(0,1.4fr)_minmax(0,1.2fr)_5.5rem_1.5rem]';
+const PEOPLE_COLS = 'grid-cols-[2.25rem_minmax(0,1fr)_1.5rem] sm:grid-cols-[2.25rem_minmax(0,1.4fr)_minmax(0,1.2fr)_5.5rem_1.5rem]';
 
 const PersonRow: React.FC<{
   rank: number;
   c: User;
   p: SuggestedPerson;
-  forJob?: string;
+  firstOption?: string;
+  checked: boolean;
+  onCheck: () => void;
   onView: () => void;
   jobs: JobPosting[];
-  onInvite: (jobId: string, candidateId: string) => void;
+  onInvite: (target: string, candidateIds: string[]) => void;
+  sendOptions: SendOption[];
   onBuildTest: (brief: string) => void;
   aiAllowed: boolean;
-}> = ({ rank, c, p, forJob, onView, jobs, onInvite, onBuildTest, aiAllowed }) => {
+}> = ({ rank, c, p, firstOption, checked, onCheck, onView, jobs, onInvite, sendOptions, onBuildTest, aiAllowed }) => {
   const top = [...c.verifiedSkills].sort((a, b) => b.score - a.score).slice(0, 2);
   const gaps = p.gaps?.length ? p.gaps : c.verifiedSkills.length === 0 ? ['Anything yet'] : [];
-  const withTests = jobs.filter((j) => j.status === 'active' && j.testIds.length > 0);
   const [sentTo, setSentTo] = useState<string[]>([]);
-  const invited = (j: JobPosting) => sentTo.includes(j.id) || j.invitations.some((x) => x.candidateId === c.id);
+  // Sent already: this time, or (for a job, or a simulation or test on one) the job's tests went to them before
+  const sent = (v: string) =>
+    sentTo.includes(v) ||
+    jobs.some((j) => (v === `job:${j.id}` || (v.startsWith('test:') && j.status === 'active' && j.testIds.includes(v.slice(5)))) && j.invitations.some((x) => x.candidateId === c.id));
   const [sending, setSending] = useState(false);
   const [open, setOpen] = useState(false);
-  const [jobId, setJobId] = useState(() => (withTests.some((j) => j.id === forJob) ? forJob! : withTests.find((j) => !invited(j))?.id ?? withTests[0]?.id ?? ''));
-  const job = withTests.find((j) => j.id === jobId);
   const brief = p.testBrief || `A short test for ${c.name.split(' ')[0]}, ${c.title || 'a candidate'}, checking ${gaps.join(', ')} for the role we discussed.`;
 
   return (
@@ -1203,7 +1276,18 @@ const PersonRow: React.FC<{
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOpen((o) => !o))}
         className={`grid ${PEOPLE_COLS} gap-3 items-center px-4 py-2.5 cursor-pointer hover:bg-slate-50 transition-colors`}
       >
-        <span className="text-center text-[11px] font-mono font-bold text-slate-400 tabular-nums">{rank}</span>
+        <span className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-slate-400 tabular-nums">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={onCheck}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            aria-label={`Select ${c.name}`}
+            className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer"
+          />
+          {rank}
+        </span>
         <span className="flex items-center gap-2.5 min-w-0">
           <Pic src={c.avatarUrl} alt="" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover bg-slate-100 shrink-0" />
           <span className="min-w-0">
@@ -1284,7 +1368,7 @@ const PersonRow: React.FC<{
               className="h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700 inline-flex items-center gap-1.5 text-xs font-semibold"
             >
               <Send className="w-3.5 h-3.5" />
-              Send tests
+              Send tests or sims
               <ChevronDown className={`w-3 h-3 transition-transform ${sending ? 'rotate-180' : ''}`} />
             </button>
             <button
@@ -1299,43 +1383,19 @@ const PersonRow: React.FC<{
         </div>
       )}
 
-      {/* Sending a job's tests, opened from the row */}
+      {/* Sending a job, a job simulation or a test, opened from the row */}
       {open && sending && (
         <div className="px-4 pb-4 sm:pl-[3.25rem] flex flex-wrap items-center gap-2">
-          {withTests.length === 0 ? (
-            <span className="text-[11px] text-slate-500">Post a job with tests to send them a request.</span>
-          ) : (
-            <>
-              <span className="text-[11px] text-slate-500">Send the tests for</span>
-              <select
-                value={jobId}
-                onChange={(e) => setJobId(e.target.value)}
-                aria-label="Job whose tests to send"
-                className="px-2 py-1 text-xs text-slate-700 bg-white border border-slate-200 rounded-lg max-w-[14rem]"
-              >
-                {withTests.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.title}
-                    {invited(j) ? ' (sent)' : ''}
-                  </option>
-                ))}
-              </select>
-              <button
-                onClick={() => {
-                  if (!job || invited(job)) return;
-                  onInvite(job.id, c.id);
-                  setSentTo((prev) => [...prev, job.id]);
-                }}
-                disabled={!job || invited(job)}
-                className={`px-3 py-1 text-xs font-semibold rounded-lg inline-flex items-center gap-1 ${
-                  job && invited(job) ? 'text-emerald-700 bg-emerald-50' : 'text-white bg-indigo-600 hover:bg-indigo-700'
-                }`}
-              >
-                {job && invited(job) ? <Check className="w-3 h-3" /> : <Send className="w-3 h-3" />}
-                {job && invited(job) ? 'Sent' : 'Send'}
-              </button>
-            </>
-          )}
+          <SendPicker
+            options={sendOptions}
+            initial={firstOption}
+            buttonLabel="Send"
+            sent={sent}
+            onSend={(v) => {
+              onInvite(v, [c.id]);
+              setSentTo((prev) => [...prev, v]);
+            }}
+          />
         </div>
       )}
     </li>
@@ -1425,5 +1485,56 @@ const ChatSearch: React.FC<{ chats: SavedChat[]; onOpen: (chat: SavedChat) => vo
       </div>
     </div>,
     document.body
+  );
+};
+
+// Something the company can send candidates: one of its jobs (its tests), or a job simulation or test on its own
+export interface SendOption {
+  value: string; // job:<id> or test:<id>
+  label: string;
+  group: string;
+}
+
+const SendPicker: React.FC<{
+  options: SendOption[];
+  initial?: string;
+  buttonLabel: string;
+  sent: (value: string) => boolean;
+  onSend: (value: string) => void;
+}> = ({ options, initial, buttonLabel, sent, onSend }) => {
+  const [value, setValue] = useState(() => (initial && options.some((o) => o.value === initial) ? initial : options.find((o) => !sent(o.value))?.value ?? options[0]?.value ?? ''));
+  if (!options.length) return <span className="text-[11px] text-slate-500">Make a job simulation or test, or post a job with tests, to send them one.</span>;
+  const groups = [...new Set(options.map((o) => o.group))];
+  const done = !!value && sent(value);
+  return (
+    <>
+      <select
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-label="What to send"
+        className="px-2 py-1 text-xs text-slate-700 bg-white border border-slate-200 rounded-lg max-w-[18rem]"
+      >
+        {groups.map((g) => (
+          <optgroup key={g} label={g}>
+            {options
+              .filter((o) => o.group === g)
+              .map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                  {sent(o.value) ? ' (sent)' : ''}
+                </option>
+              ))}
+          </optgroup>
+        ))}
+      </select>
+      <button
+        onClick={() => value && !done && onSend(value)}
+        disabled={!value || done}
+        className={`px-3 py-1 text-xs font-semibold rounded-lg inline-flex items-center gap-1 ${done ? 'text-emerald-700 bg-emerald-50' : 'text-white bg-indigo-600 hover:bg-indigo-700'}`}
+      >
+        {done ? <Check className="w-3 h-3" /> : <Send className="w-3 h-3" />}
+        {done ? 'Sent' : buttonLabel}
+      </button>
+    </>
   );
 };
