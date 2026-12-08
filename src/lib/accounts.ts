@@ -120,7 +120,7 @@ export async function signUp(input: {
   const { user } = await createUserWithEmailAndPassword(auth(), input.email.trim(), input.password);
   await updateProfile(user, { displayName: input.name.trim() });
   await createAccount(user, input);
-  await sendEmailVerification(user);
+  await sendEmailVerification(user, verifyLinkSettings());
 }
 
 // The Corprax account for someone just signed up: a candidate, or a company sign-up waiting to set up its company
@@ -161,7 +161,9 @@ export const signedInWithGoogle = (user: FirebaseUser) => user.providerData.some
 export const signIn = (email: string, password: string) => signInWithEmailAndPassword(auth(), email.trim(), password);
 export const signOut = () => firebaseSignOut(auth());
 export const resetPassword = (email: string) => sendPasswordResetEmail(auth(), email.trim());
-export const resendVerification = () => sendEmailVerification(auth().currentUser!);
+// After the link in the verification email, people come back to the Corprax page they signed up on
+const verifyLinkSettings = () => (typeof window !== 'undefined' ? { url: `${window.location.origin}/` } : undefined);
+export const resendVerification = () => sendEmailVerification(auth().currentUser!, verifyLinkSettings());
 
 // After the link in the email is clicked: refresh, so the server sees the address as verified
 export async function refreshVerification(user: FirebaseUser) {
