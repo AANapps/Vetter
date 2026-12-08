@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Clock, Lightbulb } from 'lucide-react';
 import { GUIDES, GUIDE_AUDIENCES, Guide, guideBySlug } from '../data/guides';
 import { BackButton } from './BackButton';
 import { backOr } from '../lib/back';
+import { onHireHost } from '../lib/hireHost';
 
 interface GuidesPageProps {
   // The guide open, or null for the list
@@ -30,7 +31,8 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ slug, onOpen }) => {
         <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Guides</p>
         <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">How to use Corprax</h1>
         <p className="mt-3 text-slate-600 max-w-2xl">Short, step-by-step guides. Each one takes a few minutes to read.</p>
-        {GUIDE_AUDIENCES.map((a) => (
+        {/* hire.corprax.app is for job seekers: only their guides */}
+        {GUIDE_AUDIENCES.filter((a) => !onHireHost || a.id === 'candidates').map((a) => (
           <section key={a.id} className="mt-10">
             <h2 className="text-lg font-bold text-slate-900">{a.label}</h2>
             <p className="text-sm text-slate-600">{a.intro}</p>

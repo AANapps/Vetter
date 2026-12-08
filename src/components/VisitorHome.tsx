@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { motion } from 'motion/react';
 import { Pic } from './Pic';
-import { ArrowRight, BadgeCheck, Briefcase, Check, ClipboardCheck, Clock, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Briefcase, Check, ChevronDown, ClipboardCheck, Clock, Sparkles, Trophy } from 'lucide-react';
 import { Reveal, ScrollLine, ScrollProgress, WordsIn, useParallax } from './Motion';
 import { AiMarkingDemo, SkillsMarquee } from './AiDemos';
 import { CANDIDATE_TOOLS, IntegrationsMarquee } from './IntegrationsMarquee';
@@ -71,6 +71,26 @@ const HowItWorks: React.FC = () => {
     </section>
   );
 };
+
+// What people looking for work want to know before they join (for companies, BusinessLanding has its own)
+const SEEKER_FAQ = [
+  { q: 'Is Corprax free for job seekers?', a: 'Yes, always. Taking tests, building your profile and applying for jobs cost nothing.' },
+  {
+    q: 'What are the tests like?',
+    a: 'Short, hands-on tests and job simulations, usually 10 to 40 minutes: real tasks in the tools of the job, written answers, code and spreadsheets, not just multiple choice.',
+  },
+  { q: 'Do I need a CV?', a: "No. Your tests show what you can do. You can add your experience to your profile if you like, but skills on it come only from tests you've taken." },
+  {
+    q: 'Who sees my results?',
+    a: "Companies hiring on Corprax see your scores, so they can find you and invite you to their jobs. You get feedback on what went well and what to work on.",
+  },
+  { q: 'Can I retake a test?', a: 'Library tests can be taken again after 14 days. Tests a company sends you for a job usually allow one attempt, so take them when you have the time.' },
+  {
+    q: 'What happens if I leave a test part way?',
+    a: "It counts as an attempt and shows as left unfinished. For a company's test with one attempt, leaving means no retake, so you're warned before you go.",
+  },
+  { q: 'Can I use AI or look things up?', a: "Only where a test says so: some job simulations include an AI assistant, as at work. Otherwise switching tabs, pasting from elsewhere and similar are recorded and companies see them." },
+];
 
 // What a signed-out visitor sees first, tailored to who they are: for people looking for work, how it works, what a
 // test asks and real tests and jobs; for companies hiring, everything about hiring on Corprax, with the plans
@@ -274,6 +294,24 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
           </ul>
         </section>
       )}
+
+      {/* Questions job seekers ask */}
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-24">
+        <Reveal>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tighter text-slate-900 text-center">Questions job seekers ask</h2>
+        </Reveal>
+        <Reveal className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+          {SEEKER_FAQ.map((f) => (
+            <details key={f.q} className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900">
+                {f.q}
+                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="mt-2 text-sm text-slate-600">{f.a}</p>
+            </details>
+          ))}
+        </Reveal>
+      </section>
 
       {/* Sign up */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24">

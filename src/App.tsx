@@ -3060,7 +3060,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         {!chatHome && <footer className="border-t border-slate-200 bg-white py-6 px-6 text-xs text-slate-500">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2">
             <BrandWordmark size="sm" />
-            <span>&middot; Skills-based hiring</span>
+            <span>&middot; {onHireHost ? 'Get hired for what you can do' : 'Skills-based hiring'}</span>
             <span>&middot; By Ad Astra Network</span>
             {/* The pages kept out of a visitor's menu */}
             {isVisitor && (
