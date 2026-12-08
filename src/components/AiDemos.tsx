@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { BrandSparkle } from './Brand';
 import { AnimatePresence, motion, useInView } from 'motion/react';
-import { ArrowRight, Check, FileText } from 'lucide-react';
+import { ArrowRight, BarChart3, Check, Clock, Database, FileText, LayoutDashboard, Send } from 'lucide-react';
 import { useStages, useTypewriter } from './Motion';
 
 // Looping illustrations of Corprax's AI at work for the public pages. Both are labelled Example: the job, the answer
@@ -209,6 +209,108 @@ export const AiMarkingDemo: React.FC = () => {
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+const AGENT_PROMPT = 'I want an agent to create weekly dashboards and send them to the team every week.';
+const FLOW = [
+  { Icon: Clock, title: 'Every Monday, 9:00', sub: 'Runs weekly' },
+  { Icon: Database, title: 'Look up the database', sub: 'Orders and revenue, last 7 days' },
+  { Icon: BarChart3, title: 'Analyse', sub: 'Totals, top products, what changed' },
+  { Icon: LayoutDashboard, title: 'Create the dashboard', sub: 'Weekly sales dashboard' },
+  { Icon: Send, title: 'Send to everyone', sub: 'Emailed to the Sales team, 12 people' },
+];
+
+// For Corprax Work (user, 2026-12-08): someone asks for an agent in a sentence, Corprax lays it out as a flow on the map,
+// tests it step by step, and it goes live
+export const AgentFlowDemo: React.FC = () => {
+  const { ref, stage } = useStages([AGENT_PROMPT.length * 16 + 500, FLOW.length * 380 + 400, FLOW.length * 420 + 300, 8000]);
+  const typed = useTypewriter(AGENT_PROMPT, stage === 0, 16);
+  return (
+    <div ref={ref} className="ai-panel overflow-hidden text-left">
+      <PanelTop title="Corprax AI · Agent builder" busy={stage === 1 || stage === 2} />
+      <div className="p-5 space-y-4">
+        {/* The prompt comes first */}
+        <div className="rounded-xl bg-slate-50 ring-1 ring-slate-900/[0.06] p-3.5">
+          <div className="text-[11px] font-medium text-slate-500">You</div>
+          <p className="mt-1 text-[13px] leading-relaxed text-slate-800 min-h-[2.6rem]">
+            {stage === 0 ? typed : AGENT_PROMPT}
+            {stage === 0 && <span className="ai-caret" />}
+          </p>
+        </div>
+        {/* The agent, drawn as a flow on the company map */}
+        <div className="dot-grid rounded-xl ring-1 ring-slate-900/[0.06] p-3 min-h-[19.5rem]">
+          {stage >= 1 && (
+            <ol className="relative">
+              {FLOW.map((n, i) => {
+                const ran = stage === 3;
+                return (
+                  <motion.li
+                    key={n.title}
+                    initial={stage >= 3 ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: stage === 1 ? i * 0.38 : 0, duration: 0.3, ease: EASE }}
+                    className="relative"
+                  >
+                    {i > 0 && (
+                      <motion.span
+                        aria-hidden="true"
+                        className="block ml-[1.15rem] w-0.5 h-3 origin-top ai-gradient-v"
+                        initial={stage >= 3 ? false : { scaleY: 0 }}
+                        animate={{ scaleY: 1 }}
+                        transition={{ delay: stage === 1 ? i * 0.38 - 0.1 : 0, duration: 0.2 }}
+                      />
+                    )}
+                    <div className="flex items-center gap-3 rounded-lg bg-white ring-1 ring-slate-900/[0.08] px-2.5 py-2 shadow-sm">
+                      <span className="w-7 h-7 rounded-md btn-shine text-white grid place-items-center shrink-0">
+                        <n.Icon className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-semibold text-slate-900 truncate">{n.title}</span>
+                        <span className="block text-[11px] text-slate-500 truncate">{n.sub}</span>
+                      </span>
+                      {/* The test run: each step ticks in turn */}
+                      {stage >= 2 && (
+                        <motion.span
+                          initial={ran ? false : { scale: 0, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ delay: stage === 2 ? i * 0.42 : 0, duration: 0.25, ease: EASE }}
+                          className="w-5 h-5 rounded-full bg-emerald-500 text-white grid place-items-center shrink-0"
+                        >
+                          <Check className="w-3 h-3" strokeWidth={3} />
+                        </motion.span>
+                      )}
+                    </div>
+                  </motion.li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+        <div className="h-9 flex items-center justify-between gap-3">
+          <AnimatePresence mode="wait">
+            {stage === 1 && (
+              <motion.span key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="ai-shimmer text-[13px] font-medium">
+                Building the agent on your map…
+              </motion.span>
+            )}
+            {stage === 2 && (
+              <motion.span key="t" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="ai-shimmer text-[13px] font-medium">
+                Test run with this week’s data…
+              </motion.span>
+            )}
+            {stage === 3 && (
+              <motion.div key="l" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="w-full flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-500">Test passed · next run Monday 9:00</span>
+                <span className="btn-shine text-white rounded-full px-4 py-2 text-[13px] font-semibold inline-flex items-center gap-1.5">
+                  Turn on agent <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

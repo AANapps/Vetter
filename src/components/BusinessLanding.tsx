@@ -19,11 +19,10 @@ import {
 import { TestTypeCards } from './TestTypeCards';
 import { PricingSection } from './PricingSection';
 import { Reveal, ScrollLine, WordsIn, motion, useParallax } from './Motion';
-import { AiTestWriterDemo, SkillsMarquee } from './AiDemos';
-import { IntegrationsMarquee } from './IntegrationsMarquee';
+import { AgentFlowDemo, AiTestWriterDemo, SkillsMarquee } from './AiDemos';
+import { CANDIDATE_TOOLS, IntegrationsMarquee } from './IntegrationsMarquee';
 import { AgentWorkflowDemo } from './MapPreview';
 import { DRAFT_KEY, WorkflowExplorer } from './WorkflowExplorer';
-import { WorkChatDemo } from './WorkDemo';
 import { AFFILIATES_OPEN, WORK_OPEN } from '../lib/features';
 import { BrandSparkle } from './Brand';
 
@@ -146,6 +145,23 @@ const FAQ = [
 ];
 
 // What companies see before signing up: what Corprax does for hiring, how it works, and the plans
+// Tool names flowing by, with a heading: names in look-alike fonts and brand colours, not logos
+const ToolsStrip: React.FC<{ eyebrow: string; title: string; text: string; tools?: React.ComponentProps<typeof IntegrationsMarquee>['tools']; lead?: string }> = ({ eyebrow, title, text, tools, lead }) => (
+  <section className="py-16">
+    <Reveal className="max-w-2xl mx-auto px-4 text-center">
+      <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">{eyebrow}</p>
+      <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">{title}</h2>
+      <p className="mt-3 text-sm text-slate-600">{text}</p>
+    </Reveal>
+    <div className="mt-10">
+      <IntegrationsMarquee tools={tools} lead={lead} />
+    </div>
+    <p className="mt-6 px-4 text-center text-[11px] text-slate-400">
+      All product names are trademarks of their respective owners. Use does not imply endorsement or partnership.
+    </p>
+  </section>
+);
+
 export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?: string) => void; onOpenGuide: (slug: string | null) => void }> = ({
   top,
   onJoin,
@@ -271,16 +287,16 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             <Reveal y={10}>
               <span className="ai-chip">
                 <BrandSparkle className="w-4 h-4" />
-                Corprax Work · beta
+                Corprax Work · AI agents · beta
               </span>
             </Reveal>
             <h1 className="mt-6 text-[2.6rem] sm:text-7xl font-semibold tracking-tighter text-slate-900 leading-[0.98]">
-              <WordsIn text={'Run your company’s\nwork in one place'} highlight={['one', 'place']} delay={0.1} />
+              <WordsIn text={'AI agents that do\nthe weekly work'} highlight={['AI', 'agents']} delay={0.1} />
             </h1>
             <Reveal delay={0.45}>
               <p className="mt-6 text-lg text-slate-600 max-w-xl mx-auto lg:mx-0">
-                Workspaces for your tasks, clients and everything else, built from a sentence. An AI chat that updates them as you work, AI agents you
-                test before you trust, and a map of how your company runs.
+                Say what you need in a sentence. Corprax builds the agent as a flow on your company map: where it gets the data, what it works out
+                and who it tells. It's tested on your real data before it runs, and your workspaces and map keep it all in one place.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
                 <button onClick={startWork} className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full btn-shine text-white text-sm font-medium">
@@ -297,7 +313,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             </Reveal>
           </div>
           <Reveal delay={0.3} y={40}>
-            <WorkChatDemo />
+            <AgentFlowDemo />
           </Reveal>
         </section>
         )}
@@ -305,9 +321,24 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
 
       {product === 'hire' ? (
         <>
-      <Reveal className="pb-6">
-        <SkillsMarquee />
-      </Reveal>
+      {/* The tools candidates work in, then the core skills (user, 2026-12-08) */}
+      <ToolsStrip
+        eyebrow="Real tools"
+        title="Tested on the tools you already use"
+        text="Candidates work in the same kinds of tools as your team: spreadsheets, databases, email, dashboards and code."
+        tools={CANDIDATE_TOOLS}
+        lead="Job simulations cover"
+      />
+      <section className="pb-10">
+        <Reveal className="max-w-2xl mx-auto px-4 text-center mb-8">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Core skills</p>
+          <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">The skills behind every role</h2>
+          <p className="mt-3 text-sm text-slate-600">Each simulation is marked on the skills the job needs, so you see who can do the work, not who writes the best CV.</p>
+        </Reveal>
+        <Reveal>
+          <SkillsMarquee />
+        </Reveal>
+      </section>
 
       {/* How it works */}
       <section id="how-it-works" className="scroll-mt-16 max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-12 lg:grid-cols-[1fr_1.3fr]">
@@ -524,6 +555,13 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
         </>
       ) : (
         <>
+      {/* The tools it works with, straight after the intro (user, 2026-12-08) */}
+      <ToolsStrip
+        eyebrow="Connections · beta"
+        title="Works with the tools you already use"
+        text="Read-only connections, so Corprax can map your workflows and test agents on real records without changing anything."
+      />
+
       {/* Workspaces from a sentence: what the Project manager's set-up makes */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 grid gap-10 lg:grid-cols-2 items-center">
         <Reveal>
@@ -565,21 +603,6 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             </div>
           ))}
         </Reveal>
-      </section>
-
-      {/* Corprax Work's connections: tool names flowing by (names, not logos; read-only, in beta) */}
-      <section className="py-16">
-        <Reveal className="max-w-2xl mx-auto px-4 text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Connections · beta</p>
-          <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tighter text-slate-900">Works with the tools you already use</h2>
-          <p className="mt-3 text-sm text-slate-600">Read-only connections, so Corprax can map your workflows and test agents on real records without changing anything.</p>
-        </Reveal>
-        <div className="mt-10">
-          <IntegrationsMarquee />
-        </div>
-        <p className="mt-6 px-4 text-center text-[11px] text-slate-400">
-          All product names are trademarks of their respective owners. Use does not imply endorsement or partnership.
-        </p>
       </section>
 
       {/* Agents: test before you trust, beside a workflow running */}
