@@ -5,8 +5,7 @@ import { createPortal } from 'react-dom';
 import { AiMark, BrandWordmark } from './Brand';
 import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, MessageSquare, Monitor, Pencil, Plus, Search, Send, Square, Trash2, UserSearch, Wand2, X } from 'lucide-react';
 import { SavedChat } from '../lib/chatHistory';
-import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, isHiringSim, isJobSim, isPublic, levelName } from '../types';
-import { isMainVersion } from '../lib/testLevels';
+import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, levelName } from '../types';
 import { Pic } from './Pic';
 import { StarterArt, StarterArtKind } from './StarterArt';
 import { AdvisorTurn, CUSTOM_KIND_LABELS, CustomIdea, HomeBuild, SuggestedPerson, askAdvisor, testOutline } from '../lib/testAdvisor';
@@ -81,6 +80,8 @@ interface BusinessHomeProps {
   renderProfile: (personId: string, onClose: () => void) => React.ReactNode;
   // Sends a job's tests to a candidate, as an invitation
   onInvite: (target: string, candidateIds: string[]) => void;
+  // Opens the pop-up for choosing tests and job simulations (the company's own or the library's) to send these people
+  onPickTests?: (candidateIds: string[]) => void;
 }
 
 // Outside tech the AI writes every kind of question but app simulations (those come from Corprax's library)
@@ -139,6 +140,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
   candidates,
   renderProfile,
   onInvite,
+  onPickTests,
   build,
   onBuild,
   onBuildPlan,
@@ -152,20 +154,11 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
   seed,
   onSeedUsed,
 }) => {
-  // What a recommended candidate can be sent: the company's jobs (their tests), its own job simulations and tests, and
-  // Corprax's ready-made job simulations. The Corprax team sends only jobs' tests (it has no company to send from)
-  const isSimTest = (t: AssessmentTest) => isJobSim(t) || isHiringSim(t);
-  const ownTests = business ? tests.filter((t) => t.type === 'custom' && t.businessId === business.id && t.purpose !== 'training') : [];
-  const sendOptions: SendOption[] = [
-    ...jobs.filter((j) => j.status === 'active' && j.testIds.length > 0).map((j) => ({ value: `job:${j.id}`, label: `${j.title} (${j.testIds.length} ${j.testIds.length === 1 ? 'test' : 'tests'})`, group: 'Your jobs' })),
-    ...(business
-      ? [
-          ...ownTests.filter(isSimTest).map((t) => ({ value: `test:${t.id}`, label: t.title, group: 'Your job simulations' })),
-          ...tests.filter((t) => isJobSim(t) && t.type === 'standard' && isPublic(t) && isMainVersion(t)).map((t) => ({ value: `test:${t.id}`, label: t.title, group: "Corprax's job simulations" })),
-          ...ownTests.filter((t) => !isSimTest(t)).map((t) => ({ value: `test:${t.id}`, label: t.title, group: 'Your tests' })),
-        ]
-      : []),
-  ];
+  // A recommended candidate can be sent one of the company's jobs from the list; any test or job simulation (its own or
+  // the library's) is chosen in a pop-up (onPickTests)
+  const sendOptions: SendOption[] = jobs
+    .filter((j) => j.status === 'active' && j.testIds.length > 0)
+    .map((j) => ({ value: `job:${j.id}`, label: `${j.title} (${j.testIds.length} ${j.testIds.length === 1 ? 'test' : 'tests'})`, group: 'Your jobs' }));
   const [input, setInput] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   // The candidate whose profile is open over the chat
@@ -431,6 +424,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   jobs={jobs}
                   onInvite={onInvite}
                   sendOptions={sendOptions}
+                  onPickTests={onPickTests}
                   onQuickReply={i === turns.length - 1 && !thinking ? send : undefined}
                 />
               )
@@ -610,13 +604,14 @@ const AdvisorReply: React.FC<{
   jobs: JobPosting[];
   onInvite: (target: string, candidateIds: string[]) => void;
   sendOptions: SendOption[];
+  onPickTests?: (candidateIds: string[]) => void;
   // Set on the latest reply only: a quick answer sends it as the company's next message
   onQuickReply?: (text: string) => void;
   onEditWithAI: (testId: string) => void;
   onSendTest: (testId: string) => void;
   onCopyLink?: (testId: string) => void;
   onOpenTraining?: (id: string) => void;
-}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, sendOptions, onQuickReply }) => (
+}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, sendOptions, onPickTests, onQuickReply }) => (
   <div className="flex gap-3">
     <AiMark className="w-7 h-7 mt-0.5" />
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
@@ -791,6 +786,7 @@ const AdvisorReply: React.FC<{
           jobs={jobs}
           onInvite={onInvite}
           sendOptions={sendOptions}
+          onPickTests={onPickTests}
           onBuildTest={(brief) => (aiAllowed ? onBuildWithAI(brief, 'simulation', 'Plan a test for their gaps.') : onSeePlans())}
           aiAllowed={aiAllowed}
         />
@@ -1157,9 +1153,10 @@ const PeopleList: React.FC<{
   jobs: JobPosting[];
   onInvite: (target: string, candidateIds: string[]) => void;
   sendOptions: SendOption[];
+  onPickTests?: (candidateIds: string[]) => void;
   onBuildTest: (brief: string) => void;
   aiAllowed: boolean;
-}> = ({ people, forTitle, forJob, candidates, onView, jobs, onInvite, sendOptions, onBuildTest, aiAllowed }) => {
+}> = ({ people, forTitle, forJob, candidates, onView, jobs, onInvite, sendOptions, onPickTests, onBuildTest, aiAllowed }) => {
   const found = people.flatMap((p) => {
     const c = candidates.find((x) => x.id === p.candidateId);
     return c ? [{ c, p }] : [];
@@ -1208,6 +1205,7 @@ const PeopleList: React.FC<{
               jobs={jobs}
               onInvite={onInvite}
               sendOptions={sendOptions}
+              onPickTests={onPickTests}
               onBuildTest={onBuildTest}
               aiAllowed={aiAllowed}
             />
@@ -1217,6 +1215,8 @@ const PeopleList: React.FC<{
         {selected.length > 0 && (
           <div className="px-4 py-3 border-t border-slate-200 bg-indigo-50/60 flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-800">{selected.length} selected</span>
+            {onPickTests && <PickTestsButton onClick={() => onPickTests(selected)} />}
+            {sendOptions.length > 0 && <span className="text-[11px] text-slate-500">or a job:</span>}
             <SendPicker
               options={sendOptions}
               initial={firstOption}
@@ -1251,9 +1251,10 @@ const PersonRow: React.FC<{
   jobs: JobPosting[];
   onInvite: (target: string, candidateIds: string[]) => void;
   sendOptions: SendOption[];
+  onPickTests?: (candidateIds: string[]) => void;
   onBuildTest: (brief: string) => void;
   aiAllowed: boolean;
-}> = ({ rank, c, p, firstOption, checked, onCheck, onView, jobs, onInvite, sendOptions, onBuildTest, aiAllowed }) => {
+}> = ({ rank, c, p, firstOption, checked, onCheck, onView, jobs, onInvite, sendOptions, onPickTests, onBuildTest, aiAllowed }) => {
   const top = [...c.verifiedSkills].sort((a, b) => b.score - a.score).slice(0, 2);
   const gaps = p.gaps?.length ? p.gaps : c.verifiedSkills.length === 0 ? ['Anything yet'] : [];
   const [sentTo, setSentTo] = useState<string[]>([]);
@@ -1386,6 +1387,8 @@ const PersonRow: React.FC<{
       {/* Sending a job, a job simulation or a test, opened from the row */}
       {open && sending && (
         <div className="px-4 pb-4 sm:pl-[3.25rem] flex flex-wrap items-center gap-2">
+          {onPickTests && <PickTestsButton onClick={() => onPickTests([c.id])} />}
+          {sendOptions.length > 0 && <span className="text-[11px] text-slate-500">or a job:</span>}
           <SendPicker
             options={sendOptions}
             initial={firstOption}
@@ -1503,7 +1506,7 @@ const SendPicker: React.FC<{
   onSend: (value: string) => void;
 }> = ({ options, initial, buttonLabel, sent, onSend }) => {
   const [value, setValue] = useState(() => (initial && options.some((o) => o.value === initial) ? initial : options.find((o) => !sent(o.value))?.value ?? options[0]?.value ?? ''));
-  if (!options.length) return <span className="text-[11px] text-slate-500">Make a job simulation or test, or post a job with tests, to send them one.</span>;
+  if (!options.length) return null;
   const groups = [...new Set(options.map((o) => o.group))];
   const done = !!value && sent(value);
   return (
@@ -1538,3 +1541,10 @@ const SendPicker: React.FC<{
     </>
   );
 };
+
+const PickTestsButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button onClick={onClick} className="px-3 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg inline-flex items-center gap-1">
+    <Monitor className="w-3 h-3" />
+    Choose tests or sims
+  </button>
+);

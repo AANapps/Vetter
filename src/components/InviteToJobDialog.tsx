@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Check, Lock, Plus, Send, X } from 'lucide-react';
+import { Check, Lock, Monitor, Plus, Send, X } from 'lucide-react';
 import { AssessmentTest, JobPosting, User } from '../types';
 import { Pic } from './Pic';
 
@@ -13,8 +13,10 @@ export const InviteToJobDialog: React.FC<{
   tests: AssessmentTest[];
   onInvite: (job: JobPosting) => void;
   onNewJob: () => void;
+  // Any test or job simulation, the company's own or the library's, chosen in a pop-up
+  onPickTests?: () => void;
   onClose: () => void;
-}> = ({ person, jobs, tests, onInvite, onNewJob, onClose }) => {
+}> = ({ person, jobs, tests, onInvite, onNewJob, onPickTests, onClose }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -85,7 +87,16 @@ export const InviteToJobDialog: React.FC<{
           )}
         </div>
 
-        <div className="p-4 border-t border-slate-200">
+        <div className="p-4 border-t border-slate-200 space-y-2">
+          {onPickTests && (
+            <button
+              onClick={onPickTests}
+              className="w-full h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5"
+            >
+              <Monitor className="w-4 h-4" />
+              Choose tests or job simulations to send
+            </button>
+          )}
           <button
             onClick={onNewJob}
             className="w-full h-10 rounded-lg border border-dashed border-indigo-300 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 inline-flex items-center justify-center gap-1.5"

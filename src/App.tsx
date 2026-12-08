@@ -91,6 +91,7 @@ import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
 import { SendToCandidatesDialog } from './components/SendToCandidatesDialog';
+import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { PlansDialog } from './components/PlansDialog';
 import { PaidCelebration } from './components/PaidCelebration';
@@ -588,6 +589,8 @@ export default function App() {
   // A test being sent to the company's own staff (from its page)
   const [staffTestId, setStaffTestId] = useState<string | null>(null);
   const [candidatesTestId, setCandidatesTestId] = useState<string | null>(null);
+  // People picked to be sent tests or job simulations, chosen in a pop-up
+  const [pickTestsFor, setPickTestsFor] = useState<string[] | null>(null);
   // A job draft open in the job form, to finish and post (after building a test for it with AI, or from Drafts)
   const [jobFormDraftId, setJobFormDraftId] = useState<string | null>(null);
   // A job whose sharing opens as soon as its page shows: one just posted, or the job a test was sent through
@@ -1312,16 +1315,19 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       if (job) invite(job);
       return;
     }
-    const testId = target.slice(5);
-    const test = tests.find((t) => t.id === testId);
+    // One test (test:<id>) or several sent together (tests:<id>,<id>)
+    const testIds = target.slice(target.indexOf(':') + 1).split(',').filter((id) => tests.some((t) => t.id === id));
+    const test = tests.find((t) => t.id === testIds[0]);
     if (!test || !recruiterBusiness || activeRole !== 'recruiter') return;
-    const onJob = ourJobs.find((j) => j.status === 'active' && j.testIds.includes(testId));
+    const same = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+    const onJob = ourJobs.find((j) => j.status === 'active' && (testIds.length === 1 ? j.testIds.includes(testIds[0]) : same(j.testIds, testIds)));
     if (onJob) return invite(onJob);
-    if (jobLimitHit() || libraryJobSimHit([testId])) return;
+    if (jobLimitHit() || libraryJobSimHit(testIds)) return;
+    const what = testIds.length === 1 ? test.title : `${testIds.length} tests and simulations`;
     const emailOf = (id: string) => allCandidates.find((c) => c.id === id)?.email || undefined;
     const job: JobPosting = {
       id: `job-${Date.now()}`,
-      title: test.roles?.[0] ?? test.title,
+      title: (test.roles?.[0] ?? test.title) + (testIds.length > 1 ? ` (${testIds.length} tests)` : ''),
       companyName: recruiterBusiness.name,
       companyLogo: recruiterBusiness.logo,
       businessId: recruiterBusiness.id,
@@ -1333,7 +1339,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       department: test.category,
       postedDate: today(),
       requirements: [],
-      testIds: [testId],
+      testIds,
       testsRequired: true,
       maxAttempts: 1,
       invitations: [],
@@ -1349,7 +1355,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         return [...prev.filter((j) => j.id !== job.id), { ...base, invitations: [...base.invitations, ...invitations] }];
       });
       notifyInvited(job.id, candidateIds);
-      showToast(`Sent ${test.title} to ${who}, as an invite-only job you'll find under Jobs. They'll see it when they next sign in.`, 6000);
+      showToast(`Sent ${what} to ${who}, as an invite-only job you'll find under Jobs. They'll see it when they next sign in.`, 6000);
     });
   };
 
@@ -2730,6 +2736,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onSeedUsed={() => setHomeSeed(undefined)}
               candidates={allCandidates}
               onInvite={sendToCandidates}
+              onPickTests={activeRole === 'recruiter' && recruiterBusiness ? setPickTestsFor : undefined}
               renderProfile={(personId, close) => {
                 const person = allCandidates.find((c) => c.id === personId);
                 return person ? (
@@ -3154,6 +3161,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         />
       )}
 
+      {pickTestsFor && pickTestsFor.length > 0 && recruiterBusiness && (
+        <SendTestsDialog
+          who={pickTestsFor.length === 1 ? allCandidates.find((c) => c.id === pickTestsFor[0])?.name ?? 'them' : `${pickTestsFor.length} candidates`}
+          tests={tests}
+          businessId={recruiterBusiness.id}
+          onSend={(testIds) => sendToCandidates(`tests:${testIds.join(',')}`, pickTestsFor)}
+          onClose={() => setPickTestsFor(null)}
+        />
+      )}
+
       {candidatesTestId && recruiterBusiness && tests.find((t) => t.id === candidatesTestId) && (
         <SendToCandidatesDialog
           test={tests.find((t) => t.id === candidatesTestId)!}
@@ -3188,6 +3205,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             setInviteJobFor(invitePerson.id);
             setInviteFor(null);
           }}
+          onPickTests={
+            activeRole === 'recruiter'
+              ? () => {
+                  setPickTestsFor([invitePerson.id]);
+                  setInviteFor(null);
+                }
+              : undefined
+          }
           onClose={() => setInviteFor(null)}
         />
       )}
