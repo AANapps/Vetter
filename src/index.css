@@ -415,6 +415,16 @@ select:not([multiple]):not(.rounded-full) {
   border-radius: 0.5rem !important;
   color: #0f172a;
 }
+/* A select sitting inside a bigger field (e.g. the job board's search + location bar): no edge or box of its own */
+select.select-bare:not([multiple]),
+select.select-bare:not([multiple]):hover,
+select.select-bare:not([multiple]):focus,
+select.select-bare:not([multiple]):focus-visible {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
 select.rounded-full:not([multiple]) {
   background-position: right 0.4rem center;
   background-size: 0.8rem;

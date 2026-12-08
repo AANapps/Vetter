@@ -696,13 +696,26 @@ export default function App() {
   };
   // The jobs this viewer sees. Invite-only jobs are for the company that posted them, the Corprax team, people invited
   // to them or who applied, and whoever opens one's link (the open job page)
+  const companyJobCache = useRef(new WeakMap<JobPosting, JobPosting>());
   const jobs = allJobs.filter(
     (j) =>
       (isListed(j) && j.status !== 'draft') ||
       activeRole === 'admin' ||
       (activeRole === 'recruiter' && j.businessId === recruiterBusiness?.id) ||
       (activeRole === 'candidate' && j.status !== 'draft' && (j.id === jobPageId || j.invitations.some((i) => i.candidateId === candidate.id) || candidate.appliedJobIds.includes(j.id)))
-  );
+  ).map((j) => {
+    // A job is shown as the company's: its current name and logo, never the employee who posted it
+    const biz = businesses.find((b) => b.id === j.businessId);
+    const name = biz?.name || j.companyName;
+    const logo = biz?.logo || j.companyLogo;
+    if (name === j.companyName && logo === j.companyLogo) return j;
+    // Kept per job, so the same job stays the same object between renders
+    const kept = companyJobCache.current.get(j);
+    if (kept && kept.companyName === name && kept.companyLogo === logo) return kept;
+    const shown = { ...j, companyName: name, companyLogo: logo };
+    companyJobCache.current.set(j, shown);
+    return shown;
+  });
 
   // The home chat is kept on this device per company, so a reload doesn't lose what was said and picked. Each day opens
   // on a new chat; earlier ones are in the chat history (src/lib/chatHistory.ts). Library tests in it are stored by id

@@ -275,7 +275,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
                     setJobFilters((f) => (city ? { ...f, location: city, radius: f.radius >= MAX_RADIUS ? 50 : f.radius } : { ...f, radius: MAX_RADIUS }));
                   }}
                   aria-label="Location"
-                  className="w-full py-2.5 text-sm text-slate-900 bg-transparent focus:outline-none cursor-pointer"
+                  className="select-bare w-full py-2.5 text-sm text-slate-900 bg-transparent focus:outline-none cursor-pointer"
                 >
                   <option value="">Anywhere</option>
                   {Object.keys(CITIES)
