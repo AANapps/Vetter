@@ -291,11 +291,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             <p className="text-xs text-slate-700 font-medium truncate">
               {recruiter.name} &middot; {recruiter.title}
             </p>
-            <p className="text-xs text-slate-500 truncate">
-              {business
-                ? `${business.industry} · ${business.headquarters}`
-                : `Posting and filling jobs for ${businesses.length} companies`}
-            </p>
+            {business && <p className="text-xs text-slate-500 truncate">{`${business.industry} · ${business.headquarters}`}</p>}
           </div>
         </div>
         {(
