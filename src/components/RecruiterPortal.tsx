@@ -265,7 +265,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
       {/* Company Header: the Tests page has its own, like Your jobs */}
       {section !== 'tests' && (
       // The company's card, with its numbers as cards beside it: one row on wide screens, two by two under it on phones
-      <div className="grid grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] gap-3">
+      <div className={`grid grid-cols-2 gap-3 ${business ? 'lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]' : 'lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]'}`}>
         <div className="col-span-2 lg:col-span-1 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex items-center gap-4 min-w-0">
           <div className="w-14 h-14 rounded-2xl overflow-hidden border border-slate-200 shrink-0 bg-slate-100 shadow-xs">
             <Pic
@@ -302,7 +302,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           [
             ['Open jobs', jobs.filter((j) => j.status === 'active').length, 'text-slate-900'],
             ['Total applicants', jobs.reduce((acc, j) => acc + j.applicantCount, 0), 'text-indigo-600'],
-            [business ? 'Your tests' : 'Companies', business ? companyTests.length : businesses.length, 'text-emerald-600'],
+            ...(business ? [['Your tests', companyTests.length, 'text-emerald-600'] as const] : []),
             ['Candidates on Corprax', allCandidates.length, 'text-indigo-700'],
           ] as const
         ).map(([label, value, colour]) => (
