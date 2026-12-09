@@ -59,6 +59,8 @@ interface RecruiterPortalProps {
   leads?: React.ReactNode;
   // Every candidate on Corprax, to browse (src/components/BrowseCandidates.tsx)
   browse?: React.ReactNode;
+  // Hiring outcomes: the company's 30/90-day check-ins on its hires, or the Corprax team's summary of them
+  outcomes?: React.ReactNode;
 }
 
 // Tests written in the builder have ids like test-custom-<timestamp> or test-vetter-<timestamp>
@@ -93,6 +95,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   onEditBusiness,
   leads,
   browse,
+  outcomes,
 }) => {
   // A business only manages its own jobs and its own tests; the Corprax team sees every company's jobs
   const isPraxa = !business;
@@ -312,6 +315,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
       )}
 
       {/* Candidates */}
+      {section === 'candidates' && outcomes}
       {section === 'candidates' && (leads || browse) && (
         <div role="tablist" aria-label="Candidates" className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
           {(

@@ -2726,19 +2726,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onEditWithAI={(testId) => enhanceTest(testId)}
               onCreateTraining={(brief) => (aiAllowed ? setTrainingBuild({ brief }) : setPlansOpen(true))}
               onSendTest={sendTest}
-              notice={
-                activeRole === 'recruiter' ? (
-                  <HireCheckIns
-                    rows={allLeadRows}
-                    onSave={(row, c) => {
-                      handleUpdateLead(row, { checkIns: [...(row.lead?.checkIns ?? []).filter((x) => x.day !== c.day), c] });
-                      showToast(`Saved. Thanks: this is how Corprax shows which scores predict good hires.`);
-                    }}
-                  />
-                ) : activeRole === 'admin' ? (
-                  <OutcomeSummary rows={allLeadRows} />
-                ) : undefined
-              }
               onUpdateTest={(test) => {
                 // A change keeps the saved test's place: its id, owner, level family and kind
                 const before = tests.find((t) => t.id === test.id);
@@ -3047,6 +3034,19 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                     Find people who already scored well on the tests your role needs, and invite them to apply.
                   </Locked>
                 )
+              }
+              outcomes={
+                activeRole === 'recruiter' ? (
+                  <HireCheckIns
+                    rows={allLeadRows}
+                    onSave={(row, c) => {
+                      handleUpdateLead(row, { checkIns: [...(row.lead?.checkIns ?? []).filter((x) => x.day !== c.day), c] });
+                      showToast(`Saved. Thanks: this is how Corprax shows which scores predict good hires.`);
+                    }}
+                  />
+                ) : activeRole === 'admin' ? (
+                  <OutcomeSummary rows={allLeadRows} />
+                ) : undefined
               }
               leads={
                 <LeadsPage

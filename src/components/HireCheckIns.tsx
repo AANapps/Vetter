@@ -4,12 +4,12 @@ import { HireCheckIn } from '../types';
 import { LeadRow } from '../lib/leads';
 import { RATINGS, dueCheckIns, outcomeSummary } from '../lib/outcomes';
 
-// The company home's check-ins on people it hired, 30 and 90 days in: one question, two taps
+// The Candidates page's check-ins on people it hired, 30 and 90 days in: one question, two taps
 export const HireCheckIns: React.FC<{ rows: LeadRow[]; onSave: (row: LeadRow, checkIn: HireCheckIn) => void }> = ({ rows, onSave }) => {
   const due = dueCheckIns(rows);
   if (!due.length) return null;
   return (
-    <div className="max-w-3xl mx-auto text-left space-y-2">
+    <div className="max-w-3xl text-left space-y-2">
       {due.slice(0, 3).map(({ row, day }) => (
         <CheckInCard key={row.id} row={row} day={day} onSave={onSave} />
       ))}
@@ -80,10 +80,10 @@ const CheckInCard: React.FC<{ row: LeadRow; day: 30 | 90; onSave: (row: LeadRow,
 export const OutcomeSummary: React.FC<{ rows: LeadRow[] }> = ({ rows }) => {
   const s = outcomeSummary(rows);
   return (
-    <div className="max-w-3xl mx-auto text-left ai-glass rounded-2xl border border-slate-200 p-4 text-xs text-slate-700">
+    <div className="max-w-3xl text-left ai-glass rounded-2xl border border-slate-200 p-4 text-xs text-slate-700">
       <p className="text-sm font-bold text-slate-900">Hiring outcomes (Corprax team only)</p>
       {s.hires === 0 ? (
-        <p className="mt-1">No 30 or 90-day check-ins answered yet. They appear on a company's home 30 days after it marks someone Hired.</p>
+        <p className="mt-1">No 30 or 90-day check-ins answered yet. They appear on a company's Candidates page 30 days after it marks someone Hired.</p>
       ) : (
         <p className="mt-1">
           {s.hires} hire{s.hires === 1 ? '' : 's'} checked in, {s.stayed} still employed. Doing well (4–5): {s.goodCount}, average fit {s.good ?? '–'}. Not working out (1–2):{' '}
