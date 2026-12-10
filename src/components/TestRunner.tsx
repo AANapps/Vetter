@@ -704,7 +704,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                         aria-current={i === onSlide ? 'step' : undefined}
                         aria-label={`Question ${partNo}.${i + 1}${fq && isDone(fq) ? ', answered' : ''}`}
                         className={`min-w-[2.75rem] h-8 px-2 rounded-full text-xs font-semibold tabular-nums transition-colors ${
-                          i === onSlide ? 'bg-indigo-600 text-white' : fq && isDone(fq) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          i === onSlide ? 'bg-indigo-600 text-white' : fq && isDone(fq) ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
                         {partNo}.{i + 1}
@@ -807,8 +807,33 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
 
   // The questions as a pager: the previous, current and next, with the rest in a drop-down either side. Answered ones
   // dark green with a tick (user, 2026-12-10)
+  // Every single question (1.1, 1.2…), so any one is a click away
+  const steps = groups.flatMap((g, gi) => {
+    const q0 = g.questions[0];
+    const pc = q0.type === 'case' ? 0 : Math.max(1, splitParts(q0.prompt).parts.length);
+    const n = slidesPerGroup[gi];
+    return Array.from({ length: n }, (_, si) => {
+      const q = si < pc ? q0 : g.questions[1 + si - pc];
+      return {
+        group: gi,
+        slide: si,
+        num: n > 1 ? `${gi + 1}.${si + 1}` : `${gi + 1}`,
+        title: q ? q.title : q0.title,
+        done: q ? isDone(q) : false,
+      };
+    });
+  });
+  const stepAt = Math.max(0, steps.findIndex((t) => t.group === groupIndex && t.slide === onSlide));
   const questionBubbles = (
-    <QuestionPager count={groups.length} current={groupIndex} done={(i) => groups[i].questions.every(isDone)} label={groupLabel} onGo={(i) => i !== groupIndex && goToGroup(i)} />
+    <QuestionPager
+      steps={steps}
+      current={stepAt}
+      onGo={(i) => {
+        const t = steps[i];
+        if (t.group !== groupIndex) goToGroup(t.group);
+        setSlide(t.slide);
+      }}
+    />
   );
 
   return (
@@ -827,7 +852,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
           {instant && <span className="px-1.5 py-px rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide shrink-0">{runLabel ?? 'Admin run · not saved'}</span>}
           {/* Every part as a bubble: click one to go to it */}
           <div className="mx-auto min-w-0 flex items-center gap-3">
-            {groups.length > 1 && questionBubbles}
+            {steps.length > 1 && questionBubbles}
             {groups.length > 1 && (
               <span className="hidden lg:inline text-slate-500 truncate max-w-[16vw]" title={groupLabel(groupIndex)}>
                 {groupLabel(groupIndex)}
@@ -899,7 +924,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
         </div>
 
         {/* Every question: click one to go straight to it */}
-        {groups.length > 1 && <div className="hidden md:flex justify-center min-w-0 max-w-[40vw]">{questionBubbles}</div>}
+        {steps.length > 1 && <div className="hidden md:flex justify-center min-w-0 max-w-[40vw]">{questionBubbles}</div>}
 
         <div className="flex items-center justify-end gap-3 shrink-0 flex-1 basis-0">
           <div className="h-9 flex items-center gap-2 text-xs font-mono text-slate-900 bg-slate-50 px-3 rounded-lg border border-slate-200">
@@ -1823,13 +1848,9 @@ export const CaseMaterial: React.FC<{ question: Question }> = ({ question: q }) 
 );
 
 // The top row's questions: previous, current and next as bubbles; earlier and later ones in a drop-down on each side
-const QuestionPager: React.FC<{
-  count: number;
-  current: number;
-  done: (i: number) => boolean;
-  label: (i: number) => string;
-  onGo: (i: number) => void;
-}> = ({ count, current, done, label, onGo }) => {
+type PagerStep = { num: string; title: string; done: boolean };
+const QuestionPager: React.FC<{ steps: PagerStep[]; current: number; onGo: (i: number) => void }> = ({ steps, current, onGo }) => {
+  const count = steps.length;
   const [open, setOpen] = useState<'before' | 'after' | null>(null);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1848,33 +1869,34 @@ const QuestionPager: React.FC<{
   const first = Math.max(0, current - 1);
   const last = Math.min(count - 1, current + 1);
   const before = Array.from({ length: first }, (_, i) => i);
-  const after = Array.from({ length: count - 1 - last }, (_, i) => last + 1 + i);
+  const after = Array.from({ length: Math.max(0, count - 1 - last) }, (_, i) => last + 1 + i);
   const shown = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  const name = (i: number) => `Question ${steps[i].num}: ${steps[i].title}`;
 
   const bubble = (i: number) => {
     const on = i === current;
-    const ok = done(i);
+    const ok = steps[i].done;
     return (
       <button
         key={i}
-        onClick={() => onGo(i)}
+        onClick={() => !on && onGo(i)}
         aria-current={on ? 'step' : undefined}
-        aria-label={`${label(i)}${ok ? ', answered' : ''}`}
-        title={label(i)}
-        className={`shrink-0 h-7 min-w-7 px-2 rounded-full flex items-center justify-center gap-1 text-xs font-semibold tabular-nums transition-colors ${
+        aria-label={`${name(i)}${ok ? ', answered' : ''}`}
+        title={name(i)}
+        className={`shrink-0 h-7 min-w-7 px-2.5 rounded-full flex items-center justify-center gap-1 text-xs font-semibold tabular-nums transition-colors ${
           on ? 'cx-bubble-on' : ok ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
         }`}
       >
         {ok && !on && <Check className="w-3 h-3" strokeWidth={3} />}
-        {i + 1}
+        {steps[i].num}
       </button>
     );
   };
 
   const menu = (side: 'before' | 'after', list: number[]) => {
     if (!list.length) return null;
-    const answered = list.filter(done).length;
-    const range = list.length === 1 ? `${list[0] + 1}` : `${list[0] + 1}–${list[list.length - 1] + 1}`;
+    const answered = list.filter((i) => steps[i].done).length;
+    const range = list.length === 1 ? steps[list[0]].num : `${steps[list[0]].num}–${steps[list[list.length - 1]].num}`;
     return (
       <div className="relative shrink-0">
         <button
@@ -1889,19 +1911,17 @@ const QuestionPager: React.FC<{
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open === side ? 'rotate-180' : ''}`} />
         </button>
         {open === side && (
-          <ul
-            className={`absolute top-full mt-1.5 z-[90] w-60 max-h-72 overflow-y-auto rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-900/10 ${side === 'before' ? 'left-0' : 'right-0'}`}
-          >
+          <ul className={`absolute top-full mt-1.5 z-[90] w-64 max-h-80 overflow-y-auto rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-900/10 ${side === 'before' ? 'left-0' : 'right-0'}`}>
             {list.map((i) => {
-              const ok = done(i);
+              const ok = steps[i].done;
               return (
                 <li key={i}>
                   <button onClick={() => onGo(i)} className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left hover:bg-slate-50">
-                    <span className={`shrink-0 w-6 h-6 rounded-full grid place-items-center text-[11px] font-semibold tabular-nums ${ok ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                      {ok ? <Check className="w-3 h-3" strokeWidth={3} /> : i + 1}
+                    <span className={`shrink-0 h-6 min-w-9 px-1.5 rounded-full flex items-center justify-center gap-0.5 text-[11px] font-semibold tabular-nums ${ok ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                      {ok && <Check className="w-3 h-3" strokeWidth={3} />}
+                      {steps[i].num}
                     </span>
-                    <span className="flex-1 min-w-0 truncate text-xs text-slate-700">{label(i)}</span>
-                    {ok && <span className="shrink-0 text-[10px] font-semibold text-emerald-700">Done</span>}
+                    <span className="flex-1 min-w-0 truncate text-xs text-slate-700">{steps[i].title}</span>
                   </button>
                 </li>
               );
