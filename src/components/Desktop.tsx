@@ -726,14 +726,14 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
     setView(Math.max(0, Math.min(at, i)));
     setShown(true);
   };
-  // The part's brief card opens centred and can be dragged anywhere over the desktop; it stays where it was put for the next part
+  // The part's brief card opens in the middle of the screen and can be dragged anywhere over the desktop; it stays where it was put for the next part
   const [off, setOff] = useState({ x: 0, y: 0 });
   const drag = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button')) return;
     e.preventDefault();
     const start = { x: e.clientX - off.x, y: e.clientY - off.y };
     const move = (ev: PointerEvent) =>
-      setOff({ x: Math.max(-(window.innerWidth / 2 - 100), Math.min(window.innerWidth / 2 - 100, ev.clientX - start.x)), y: Math.max(-40, Math.min(window.innerHeight - 160, ev.clientY - start.y)) });
+      setOff({ x: Math.max(-(window.innerWidth / 2 - 100), Math.min(window.innerWidth / 2 - 100, ev.clientX - start.x)), y: Math.max(-(window.innerHeight / 2 - 60), Math.min(window.innerHeight / 2 - 60, ev.clientY - start.y)) });
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -756,10 +756,10 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             aria-pressed={shown && i === view}
             title={i > at ? 'Not reached yet' : i === at ? 'The part you’re on: see its brief' : 'Look back at this part’s brief (its work is still open)'}
             className={`shrink-0 flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold disabled:cursor-default ${
-              i === at ? 'bg-indigo-600 text-white hover:bg-indigo-500' : i < at ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500'
-            } ${shown && i === view && i !== at ? 'ring-2 ring-emerald-400' : ''}`}
+              i === at ? 'bg-indigo-600 text-white hover:bg-indigo-500' : i < at ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-slate-100 text-slate-500'
+            } ${shown && i === view && i !== at ? 'ring-2 ring-offset-1 ring-emerald-500' : ''}`}
           >
-            {i < at ? <Check className="w-3 h-3" /> : <span>{i + 1}</span>}
+            {i < at ? <Check className="w-3 h-3" strokeWidth={3} /> : <span>{i + 1}</span>}
             <span className={i === at ? '' : 'hidden lg:inline'}>{p.title}</span>
             <span className="opacity-70">{p.minutes}m</span>
           </button>
@@ -782,8 +782,8 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
       </div>
       {shown && (
         <div
-          className="absolute left-1/2 top-full mt-1.5 w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-violet-400 border-l-4 border-violet-500 overflow-hidden"
-          style={{ transform: `translate(calc(-50% + ${off.x}px), ${off.y}px)` }}
+          className="fixed left-1/2 top-1/2 z-[95] w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-violet-400 border-l-4 border-violet-500 overflow-hidden"
+          style={{ transform: `translate(calc(-50% + ${off.x}px), calc(-50% + ${off.y}px))` }}
           data-ref="phase-brief"
         >
           {/* Its title bar: drag to move, × to close (Brief opens it again) */}
