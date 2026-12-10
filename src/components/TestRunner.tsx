@@ -36,6 +36,8 @@ import {
   Minimize2,
   Minus,
   FileText,
+  Check,
+  ChevronDown,
 } from 'lucide-react';
 import { ChartPreview, parseChartSpec } from './ChartPreview';
 import { AnswerInput } from './AnswerInputs';
@@ -803,29 +805,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
     );
   }
 
-  // Every question (or part) as a numbered bubble: the one they're on in Corprax's gradient, answered ones green. A click
-  // goes straight to it
+  // The questions as a pager: the previous, current and next, with the rest in a drop-down either side. Answered ones
+  // dark green with a tick (user, 2026-12-10)
   const questionBubbles = (
-    <nav aria-label="Questions" className="flex items-center gap-1 overflow-x-auto py-1 px-0.5">
-      {groups.map((g, idx) => {
-        const on = idx === groupIndex;
-        const done = g.questions.every(isDone);
-        return (
-          <button
-            key={idx}
-            onClick={() => idx !== groupIndex && goToGroup(idx)}
-            aria-current={on ? 'step' : undefined}
-            aria-label={`${groupLabel(idx)}${done ? ', answered' : ''}`}
-            title={groupLabel(idx)}
-            className={`shrink-0 h-7 min-w-7 px-2 rounded-full text-xs font-semibold tabular-nums transition-colors ${
-              on ? 'cx-bubble-on' : done ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            {idx + 1}
-          </button>
-        );
-      })}
-    </nav>
+    <QuestionPager count={groups.length} current={groupIndex} done={(i) => groups[i].questions.every(isDone)} label={groupLabel} onGo={(i) => i !== groupIndex && goToGroup(i)} />
   );
 
   return (
@@ -1437,7 +1420,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                     groupIndex === idx
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : groups[idx].questions.every(isDone)
-                      ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                       : groups[idx].task
                       ? 'text-indigo-700 hover:bg-indigo-50'
                       : 'text-slate-600 hover:bg-slate-100'
@@ -1838,3 +1821,102 @@ export const CaseMaterial: React.FC<{ question: Question }> = ({ question: q }) 
     </article>
   </div>
 );
+
+// The top row's questions: previous, current and next as bubbles; earlier and later ones in a drop-down on each side
+const QuestionPager: React.FC<{
+  count: number;
+  current: number;
+  done: (i: number) => boolean;
+  label: (i: number) => string;
+  onGo: (i: number) => void;
+}> = ({ count, current, done, label, onGo }) => {
+  const [open, setOpen] = useState<'before' | 'after' | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(null);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  useEffect(() => setOpen(null), [current]);
+
+  const first = Math.max(0, current - 1);
+  const last = Math.min(count - 1, current + 1);
+  const before = Array.from({ length: first }, (_, i) => i);
+  const after = Array.from({ length: count - 1 - last }, (_, i) => last + 1 + i);
+  const shown = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+
+  const bubble = (i: number) => {
+    const on = i === current;
+    const ok = done(i);
+    return (
+      <button
+        key={i}
+        onClick={() => onGo(i)}
+        aria-current={on ? 'step' : undefined}
+        aria-label={`${label(i)}${ok ? ', answered' : ''}`}
+        title={label(i)}
+        className={`shrink-0 h-7 min-w-7 px-2 rounded-full flex items-center justify-center gap-1 text-xs font-semibold tabular-nums transition-colors ${
+          on ? 'cx-bubble-on' : ok ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }`}
+      >
+        {ok && !on && <Check className="w-3 h-3" strokeWidth={3} />}
+        {i + 1}
+      </button>
+    );
+  };
+
+  const menu = (side: 'before' | 'after', list: number[]) => {
+    if (!list.length) return null;
+    const answered = list.filter(done).length;
+    const range = list.length === 1 ? `${list[0] + 1}` : `${list[0] + 1}–${list[list.length - 1] + 1}`;
+    return (
+      <div className="relative shrink-0">
+        <button
+          onClick={() => setOpen(open === side ? null : side)}
+          aria-expanded={open === side}
+          aria-label={`${side === 'before' ? 'Earlier' : 'Later'} questions ${range}, ${answered} of ${list.length} answered`}
+          className={`h-7 pl-2.5 pr-1.5 rounded-full flex items-center gap-1 text-xs font-semibold tabular-nums border transition-colors ${
+            open === side ? 'border-slate-300 bg-slate-100 text-slate-900' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          {range}
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open === side ? 'rotate-180' : ''}`} />
+        </button>
+        {open === side && (
+          <ul
+            className={`absolute top-full mt-1.5 z-[90] w-60 max-h-72 overflow-y-auto rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-900/10 ${side === 'before' ? 'left-0' : 'right-0'}`}
+          >
+            {list.map((i) => {
+              const ok = done(i);
+              return (
+                <li key={i}>
+                  <button onClick={() => onGo(i)} className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left hover:bg-slate-50">
+                    <span className={`shrink-0 w-6 h-6 rounded-full grid place-items-center text-[11px] font-semibold tabular-nums ${ok ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                      {ok ? <Check className="w-3 h-3" strokeWidth={3} /> : i + 1}
+                    </span>
+                    <span className="flex-1 min-w-0 truncate text-xs text-slate-700">{label(i)}</span>
+                    {ok && <span className="shrink-0 text-[10px] font-semibold text-emerald-700">Done</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <nav ref={ref} aria-label="Questions" className="flex items-center gap-1.5 py-1 px-0.5">
+      {menu('before', before)}
+      {shown.map(bubble)}
+      {menu('after', after)}
+    </nav>
+  );
+};
