@@ -25,7 +25,9 @@ export const ANALYST_SKILL_TESTS: AssessmentTest[] = [
     'Statistics for Analysts',
     'Averages and spread, probability, confidence intervals and significance, then judge whether a difference is real.',
     ['Statistics', 'Probability', 'Hypothesis Testing', 'Confidence Intervals'],
-    ['Data Analyst', 'Business Analyst']
+    // Listed under Data Science since 2026-12-10, to keep Data Analysis to ten tests
+    ['Data Scientist', 'Business Analyst'],
+    'Data Science'
   ),
   analystMain(
     'test-sim-da-02',

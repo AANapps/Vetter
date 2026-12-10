@@ -60,7 +60,7 @@ export function readJobAd(ad: string): JobAdReading {
       has(/\bexcel\b|spreadsheet/i) && 'test-da-excel',
       has(/\bsql\b/i) && 'test-da-sql',
       has(/power ?bi/i) && 'test-da-powerbi',
-      has(/\btableau\b/i) && 'test-da-tableau',
+      has(/\btableau\b|dashboards?/i) && 'test-da-reporting',
       has(/\bpython\b|\bpandas\b/i) && 'test-da-python',
     ].filter((x): x is string => !!x);
     return { title: title || 'Data Analyst', role: 'Data Analyst', testIds: ['test-da-sim', ...(tools.length ? tools.slice(0, 3) : ['test-da-excel', 'test-da-sql'])] };

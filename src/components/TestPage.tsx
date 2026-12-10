@@ -2,7 +2,7 @@ import { CANDIDATE_SCORES } from '../lib/features';
 import React from 'react';
 import { BackButton } from './BackButton';
 import { Eye, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, Sparkles, UsersRound } from 'lucide-react';
-import { saveLibraryVisibility, testHidden, useLibraryVisibility } from '../lib/libraryVisibility';
+import { hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
 import { getLeaderboard, getTestStats } from '../lib/leaderboard';
@@ -89,7 +89,7 @@ export const TestPage: React.FC<TestPageProps> = ({
   const visibility = useLibraryVisibility();
   const hiddenFromLibrary = testHidden(visibility, test);
   // Hidden with its whole role or category, not on its own: that's changed in Admin panel > Library visibility
-  const hiddenByRole = hiddenFromLibrary && !visibility.hiddenTests.includes(test.familyId ?? test.id);
+  const hiddenByRole = hiddenFromLibrary && !hiddenOnItsOwn(visibility, test.familyId ?? test.id);
   const retakeFrom = !adminRun && viewerRole === 'candidate' && you && isPublic(test) ? nextAttemptAt(you, test.id) : null;
   const usedByJobs = jobs.filter((j) => j.testIds.includes(test.id) && j.status === 'active');
   // Candidates take company tests through the jobs they're attached to, or the company's own link
@@ -204,8 +204,7 @@ export const TestPage: React.FC<TestPageProps> = ({
               disabled={hiddenByRole}
               onClick={() => {
                 const id = test.familyId ?? test.id;
-                const hiddenNow = visibility.hiddenTests.includes(id);
-                saveLibraryVisibility({ ...visibility, hiddenTests: hiddenNow ? visibility.hiddenTests.filter((x) => x !== id) : [...visibility.hiddenTests, id] }).catch(() =>
+                saveLibraryVisibility(toggleTestHidden(visibility, id)).catch(() =>
                   alert("Couldn't save. Check the Firestore rules for settings/library are deployed.")
                 );
               }}

@@ -147,7 +147,7 @@ export const COURSES: Course[] = [
       { title: 'Summarising', summary: 'GROUP BY, HAVING and aggregate functions.', lessons: [v('Grouping', 15), x('Headcount by department', 25)] },
       { title: 'Window functions', summary: 'RANK, ROW_NUMBER, LAG and running totals.', lessons: [v('Windows explained', 20), x('Rankings and running totals', 35)] },
     ],
-    testIds: ['test-sql-01', 'test-sql-02'],
+    testIds: ['test-sql-01', 'test-da-sql'],
     jobKeywords: ['analyst', 'data', 'analytics'],
   },
   {

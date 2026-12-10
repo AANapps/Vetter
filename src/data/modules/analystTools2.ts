@@ -10,7 +10,8 @@ export const analystMain = (
   title: string,
   description: string,
   skillsTested: string[],
-  roles: TestRole[] = ['Data Analyst']
+  roles: TestRole[] = ['Data Analyst'],
+  category: AssessmentTest['category'] = 'Data Analysis'
 ): AssessmentTest => ({
   id,
   title,
@@ -18,7 +19,7 @@ export const analystMain = (
   skillsTested,
   roles,
   type: 'standard',
-  category: 'Data Analysis',
+  category,
   difficulty: 'Junior',
   passingScore: 70,
   questions: [],
@@ -60,7 +61,9 @@ export const ANALYST_TOOL_TESTS_2: AssessmentTest[] = [
     'Python: Time Series, Statistics & Charts',
     'Dates and rolling averages in pandas, statistics with numpy and scipy, and charts with matplotlib, then an A/B test and a forecast to review.',
     ['Python', 'pandas', 'Statistics', 'matplotlib'],
-    ['Data Analyst', 'Data Engineer']
+    // Listed under Data Science since 2026-12-10, to keep Data Analysis to ten tests
+    ['Data Scientist', 'Data Engineer'],
+    'Data Science'
   ),
 ];
 

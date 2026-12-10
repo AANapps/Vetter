@@ -5,7 +5,7 @@ import { Eye, EyeOff, Search } from 'lucide-react';
 import { AssessmentTest, TestRole, isPublic, levelName } from '../types';
 import { ROLE_GROUPS } from '../lib/testRoles';
 import { isMainVersion } from '../lib/testLevels';
-import { LibraryVisibility, roleHidden, saveLibraryVisibility, testHidden, useLibraryVisibility } from '../lib/libraryVisibility';
+import { LibraryVisibility, hiddenOnItsOwn, roleHidden, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { STANDARD_ASSESSMENTS } from '../data/mockData';
 
 /**
@@ -157,7 +157,7 @@ export const LibraryVisibilityAdmin: React.FC = () => {
           {rows.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">No tests match.</li>}
           {rows.map((t: AssessmentTest) => {
             const id = t.familyId ?? t.id;
-            const own = v.hiddenTests.includes(id);
+            const own = hiddenOnItsOwn(v, id);
             const hidden = testHidden(v, t);
             // Hidden by its roles or category rather than on its own: shown here, changed above
             const byRole = hidden && !own;
@@ -170,7 +170,7 @@ export const LibraryVisibilityAdmin: React.FC = () => {
                     {byRole && ' · hidden with its role or category'}
                   </div>
                 </div>
-                <Switch shown={!own} disabled={busy} label={t.title} onClick={() => update({ ...v, hiddenTests: toggle(v.hiddenTests, id) })} />
+                <Switch shown={!own} disabled={busy} label={t.title} onClick={() => update(toggleTestHidden(v, id))} />
               </li>
             );
           })}
