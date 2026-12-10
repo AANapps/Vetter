@@ -774,7 +774,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
-        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className={`shrink-0 h-7 px-3 flex items-center gap-1.5 rounded-md text-[11px] font-bold shadow-sm ring-1 ${shown ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white ring-violet-700 hover:from-violet-500 hover:to-blue-500' : 'bg-gradient-to-r from-violet-50 to-blue-50 text-violet-800 ring-violet-300 hover:from-violet-100 hover:to-blue-100'}`} data-ref="brief-toggle">
+        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className={`shrink-0 h-7 px-3 flex items-center gap-1.5 rounded-md text-[11px] font-bold shadow-sm ring-1 bg-gradient-to-r from-violet-600 to-blue-600 text-white ring-violet-700 hover:from-violet-500 hover:to-blue-500 ${shown ? 'ring-2 ring-offset-1 ring-violet-400' : ''}`} data-ref="brief-toggle">
           <FileText className="w-3.5 h-3.5" />
           Brief
           {shown ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -787,7 +787,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
           data-ref="phase-brief"
         >
           {/* Its title bar: drag to move, × to close (Brief opens it again) */}
-          <div onPointerDown={drag} className="shrink-0 h-9 pl-3.5 pr-1 flex items-center gap-2 bg-gradient-to-r from-violet-50 to-blue-50 border-b border-violet-200 cursor-move select-none touch-none">
+          <div onPointerDown={drag} className="shrink-0 h-9 pl-3.5 pr-1 flex items-center gap-2 bg-white border-b border-violet-200 cursor-move select-none touch-none">
             <GripHorizontal className="w-3.5 h-3.5 text-violet-400" />
             <FileText className="w-4 h-4 text-blue-600" />
             <span className="flex-1 truncate text-[12.5px] font-bold text-slate-900">
