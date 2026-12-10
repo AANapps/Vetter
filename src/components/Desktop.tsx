@@ -51,9 +51,13 @@ import { AgentsApp } from './desk/AgentsApp';
 import { AutomationsApp } from './desk/AutomationsApp';
 import { ApiConsoleApp } from './desk/ApiConsoleApp';
 import { McpApp } from './desk/McpApp';
+import { BrandSparkle, LOGO_NAME } from './Brand';
 import { BoardApp } from './desk/BoardApp';
 import { freeName, gridFromClipboard, gridToText } from '../lib/deskData';
 import { Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, Volume2, BatteryMedium, Bell } from 'lucide-react';
+
+// What's in the middle of the wallpaper: the company's logo or name on its own tests; nothing given means Corprax's
+export type DeskWallpaper = { image?: string; name?: string };
 
 /**
  * The desktop a job simulation is worked on, made to feel like an everyday work computer: a wallpaper with shortcuts
@@ -103,7 +107,7 @@ export interface DeskSlot {
   render: (ctx: DeskCtx) => React.ReactNode;
 }
 
-export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: string }> = ({
+export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper }> = ({
   question: q,
   answer,
   onChange,
@@ -450,16 +454,22 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
           }
         }}
       >
-        {/* The hiring company's logo as the wallpaper, as on a work laptop (user, 2026-12-07) */}
-        {wallpaper && (
-          <div className="absolute inset-0 grid place-items-center pointer-events-none" aria-hidden="true">
-            <div className="flex flex-col items-center gap-3 opacity-90">
-              <div className="rounded-3xl bg-white/90 shadow-2xl ring-1 ring-white/40 p-6 sm:p-8">
-                <img src={wallpaper} alt="" referrerPolicy="no-referrer" className="block w-[min(32vw,320px)] h-[min(22vh,180px)] object-contain" />
-              </div>
-            </div>
+        {/* A logo in the middle of the wallpaper, as on a work laptop (user, 2026-12-10): Corprax's on its own tests and
+            job simulations, the company's (or its name, without a logo) on a company's own */}
+        <div className="absolute inset-0 grid place-items-center pointer-events-none" aria-hidden="true">
+          <div className="rounded-3xl bg-white/90 shadow-2xl ring-1 ring-white/40 px-8 py-6 sm:px-10 sm:py-8 opacity-90">
+            {wallpaper?.image ? (
+              <img src={wallpaper.image} alt="" referrerPolicy="no-referrer" className="block w-[min(32vw,320px)] h-[min(22vh,180px)] object-contain" />
+            ) : wallpaper?.name ? (
+              <span className="block max-w-[min(40vw,420px)] text-center text-3xl sm:text-4xl font-bold tracking-tight text-slate-800 truncate">{wallpaper.name}</span>
+            ) : (
+              <span className="flex items-center gap-3">
+                <BrandSparkle className="w-12 h-12 sm:w-14 sm:h-14" />
+                <span className="brand-word text-4xl sm:text-5xl">{LOGO_NAME}</span>
+              </span>
+            )}
           </div>
-        )}
+        </div>
         {briefing && <Briefing cfg={cfg} phases={phases} left={phaseLeft} onStart={() => advance(0)} />}
         {/* Shortcuts down the left, as on any desktop: click to select, double-click (or Enter) to open */}
         <div className="absolute inset-y-0 left-0 p-2 flex flex-col flex-wrap content-start gap-1" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>

@@ -2101,6 +2101,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // With accounts on, standings are worked out from everyone's real results; visitors and companies aren't candidates
   const allCandidates = firebaseEnabled ? (isCandidateAccount ? [candidate, ...otherCandidates] : otherCandidates) : [candidate, ...otherCandidates];
   const testPageTest = testPageId ? findTestById(tests, testPageId) : undefined;
+  // The middle of a test's desktop: a company's own test shows the company's logo (or its name without one); Corprax's
+  // library tests and job simulations show Corprax's (user, 2026-12-10)
+  const companyWallpaper = (t: AssessmentTest) => {
+    if (!t.businessId) return undefined;
+    const biz = businesses.find((b) => b.id === t.businessId);
+    return { image: isRealImage(biz?.logo) ? biz!.logo : undefined, name: biz?.name ?? t.companyName };
+  };
   const coursePage = COURSES.find((c) => c.id === coursePageId);
   // What the Corprax team hid from the library (Admin panel > Library visibility) isn't listed to candidates, visitors or
   // companies; a company still sees its own tests, and a hidden test still opens from a job or a direct link
@@ -3394,12 +3401,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       {activeTest && (
         <TestRunner
           test={activeTest}
-          // The hiring company's logo (one it uploaded or linked, not the initials) is the job simulation's wallpaper
-          wallpaper={(() => {
-            const bizId = (activeTestJobId && jobs.find((j) => j.id === activeTestJobId)?.businessId) || activeTest.businessId;
-            const logo = bizId ? businesses.find((b) => b.id === bizId)?.logo : undefined;
-            return isRealImage(logo) ? logo : undefined;
-          })()}
+          // A company's own test shows its logo (or its name) on the desktop; Corprax's library tests show Corprax's
+          wallpaper={companyWallpaper(activeTest)}
           brand={(() => {
             // A job's company on the Scale plan puts its own name and logo on the test
             const biz = activeTestJobId ? businesses.find((b) => b.id === jobs.find((j) => j.id === activeTestJobId)?.businessId) : undefined;
@@ -3460,7 +3463,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       {trialTest && !trialTest.test.guide && (
         <TestRunner
           test={trialTest.test}
-          wallpaper={isRealImage(recruiterBusiness?.logo) ? recruiterBusiness!.logo : undefined}
+          wallpaper={companyWallpaper(trialTest.test)}
           training={trialTest.test.purpose === 'training'}
           savedNote="Saved for your team as a trial. It isn't on any leaderboard or among any job's candidates."
           onClose={() => setTrialTest(null)}

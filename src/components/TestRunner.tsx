@@ -1,6 +1,6 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import { RichText, TaskPrompt, splitParts } from './RichText';
-import { Desktop } from './Desktop';
+import { Desktop, DeskWallpaper } from './Desktop';
 import { firstWorkApp, taskDesktop, taskSlot } from '../lib/taskDesktop';
 import type { DeskCtx } from './desk/shared';
 import { Pic } from './Pic';
@@ -125,8 +125,8 @@ const pageWindow = (count: number, at: number): (number | null)[] => {
 
 interface TestRunnerProps {
   test: AssessmentTest;
-  // The hiring company's uploaded logo: the desktop wallpaper in its job simulations
-  wallpaper?: string;
+  // A company's own test: its logo (or name) in the middle of the desktop; Corprax's tests show Corprax's
+  wallpaper?: DeskWallpaper;
   onClose: () => void;
   // answers: what the candidate wrote and how each was marked, kept for the company the test was taken for
   onComplete: (testId: string, finalScore: number, durationSeconds: number, integrity?: IntegrityReport, breakdown?: ResultBreakdown, answers?: AnswerRecord[]) => void;
