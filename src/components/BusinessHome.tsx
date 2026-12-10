@@ -100,15 +100,14 @@ type Starter = {
   id: string;
   // The small looping sketch at the top of the card
   art: StarterArtKind;
-  icon: React.ComponentType<{ className?: string }>;
-  tone: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   title: string;
   body: string;
 } & ({ ask: string } | { go: 'business-tests' });
 const STARTERS: Starter[] = [
-  { id: 'sim', art: 'sim', icon: Monitor, tone: 'from-indigo-500 to-violet-500', title: 'Create a job simulation', body: 'A day in the role on a real desktop: email, files, the apps they’d use. Built with AI for your job.', ask: 'I want to create a job simulation.' },
-  { id: 'job', art: 'job', icon: Briefcase, tone: 'from-sky-500 to-indigo-500', title: 'Create a job and pick the perfect tests', body: 'Tell Corprax the role or paste the description; it picks the tests that prove it, ready to post.', ask: 'I want to create a job. Help me pick the perfect tests for it.' },
-  { id: 'find', art: 'find', icon: UserSearch, tone: 'from-emerald-500 to-teal-500', title: 'Find the perfect candidate', body: 'Describe who you need. Corprax ranks people by the skills they’ve proven in tests.', ask: 'I’m looking for the perfect candidate. Help me find them.' },
+  { id: 'sim', art: 'sim', icon: Monitor, title: 'Create a job simulation', body: 'A day in the role on a real desktop: email, files, the apps they’d use. Built with AI for your job.', ask: 'I want to create a job simulation.' },
+  { id: 'job', art: 'job', icon: Briefcase, title: 'Create a job and pick the perfect tests', body: 'Tell Corprax the role or paste the description; it picks the tests that prove it, ready to post.', ask: 'I want to create a job. Help me pick the perfect tests for it.' },
+  { id: 'find', art: 'find', icon: UserSearch, title: 'Find the perfect candidate', body: 'Describe who you need. Corprax ranks people by the skills they’ve proven in tests.', ask: 'I’m looking for the perfect candidate. Help me find them.' },
 ];
 
 
@@ -361,8 +360,8 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   >
                     <StarterArt kind={s.art} />
                     <span className="flex items-start gap-2.5 px-1">
-                      <span className={`w-8 h-8 rounded-lg bg-gradient-to-br ${s.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
-                        <s.icon className="w-4 h-4" />
+                      <span className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 group-hover:text-indigo-600 group-hover:border-indigo-200 flex items-center justify-center shrink-0 transition-colors">
+                        <s.icon className="w-4 h-4" strokeWidth={1.75} />
                       </span>
                       <span className="space-y-0.5 min-w-0">
                         <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700 leading-snug">{s.title}</span>
