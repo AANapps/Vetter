@@ -1,18 +1,19 @@
 import React from 'react';
 import { Pic } from './Pic';
-import { Business, User } from '../types';
+import { User } from '../types';
 import { suggestedPeople } from '../lib/feed';
 
 interface FollowSuggestionsProps {
   viewer: User;
   allCandidates: User[];
-  businesses: Business[];
   following: string[];
   onToggleFollow: (id: string) => void;
+  // Opens their profile in a pop-up
+  onOpenPerson: (id: string) => void;
 }
 
-// Under the leaderboards in Home's right-hand column: people to follow, and companies
-export const FollowSuggestions: React.FC<FollowSuggestionsProps> = ({ viewer, allCandidates, businesses, following, onToggleFollow }) => {
+// Under the leaderboards in Home's right-hand column: people to follow; click one to see their profile
+export const FollowSuggestions: React.FC<FollowSuggestionsProps> = ({ viewer, allCandidates, following, onToggleFollow, onOpenPerson }) => {
   const people = suggestedPeople(allCandidates, viewer.id, following);
 
   return (
@@ -25,34 +26,20 @@ export const FollowSuggestions: React.FC<FollowSuggestionsProps> = ({ viewer, al
           <ul className="space-y-3">
             {people.map(({ candidate: person, best }) => (
               <li key={person.id} className="flex items-center gap-3">
-                <Avatar src={person.avatarUrl} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold text-slate-900 truncate">{person.name}</div>
-                  <div className="text-[11px] text-slate-500 truncate">
-                    {person.title} &middot; best <span className="font-mono">{best}</span>
+                <button onClick={() => onOpenPerson(person.id)} title={`See ${person.name}’s profile`} className="group min-w-0 flex-1 flex items-center gap-3 text-left">
+                  <Avatar src={person.avatarUrl} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-slate-900 truncate group-hover:text-indigo-700 group-hover:underline">{person.name}</div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {person.title} &middot; best <span className="font-mono">{best}</span>
+                    </div>
                   </div>
-                </div>
+                </button>
                 <FollowButton following={false} onClick={() => onToggleFollow(person.id)} />
               </li>
             ))}
           </ul>
         )}
-      </div>
-
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4 shadow-xs">
-        <h2 className="text-sm font-bold text-slate-900">Companies</h2>
-        <ul className="space-y-3">
-          {businesses.map((biz) => (
-            <li key={biz.id} className="flex items-center gap-3">
-              <Avatar src={biz.logo} />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-slate-900 truncate">{biz.name}</div>
-                <div className="text-[11px] text-slate-500 truncate">{biz.industry}</div>
-              </div>
-              <FollowButton following={following.includes(biz.id)} onClick={() => onToggleFollow(biz.id)} />
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   );

@@ -2633,9 +2633,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 <FollowSuggestions
                   viewer={candidate}
                   allCandidates={allCandidates}
-                  businesses={businesses}
                   following={social.following}
                   onToggleFollow={(id) => requireAccount('Join Corprax to follow people and companies.', () => toggleFollow(id))}
+                  onOpenPerson={setProfilePersonId}
                 />
               </div>
               )}
