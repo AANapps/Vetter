@@ -726,14 +726,14 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
     setView(Math.max(0, Math.min(at, i)));
     setShown(true);
   };
-  // The part's brief card can be dragged anywhere over the desktop; it stays where it was put for the next part
+  // The part's brief card opens centred and can be dragged anywhere over the desktop; it stays where it was put for the next part
   const [off, setOff] = useState({ x: 0, y: 0 });
   const drag = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button')) return;
     e.preventDefault();
     const start = { x: e.clientX - off.x, y: e.clientY - off.y };
     const move = (ev: PointerEvent) =>
-      setOff({ x: Math.max(-8, Math.min(window.innerWidth - 200, ev.clientX - start.x)), y: Math.max(-40, Math.min(window.innerHeight - 160, ev.clientY - start.y)) });
+      setOff({ x: Math.max(-(window.innerWidth / 2 - 100), Math.min(window.innerWidth / 2 - 100, ev.clientX - start.x)), y: Math.max(-40, Math.min(window.innerHeight - 160, ev.clientY - start.y)) });
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -782,8 +782,8 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
       </div>
       {shown && (
         <div
-          className="absolute left-2 top-full mt-1.5 w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-violet-400 border-l-4 border-violet-500 overflow-hidden"
-          style={{ transform: `translate(${off.x}px, ${off.y}px)` }}
+          className="absolute left-1/2 top-full mt-1.5 w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-violet-400 border-l-4 border-violet-500 overflow-hidden"
+          style={{ transform: `translate(calc(-50% + ${off.x}px), ${off.y}px)` }}
           data-ref="phase-brief"
         >
           {/* Its title bar: drag to move, × to close (Brief opens it again) */}
