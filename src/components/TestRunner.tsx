@@ -1847,8 +1847,11 @@ export const CaseMaterial: React.FC<{ question: Question }> = ({ question: q }) 
   </div>
 );
 
-// The top row's questions: previous, current and next as bubbles; earlier and later ones in a drop-down on each side
+// The top row's questions: all of them when they fit; otherwise previous, current and next, with earlier and later ones in a
+// drop-down on each side
 type PagerStep = { num: string; title: string; done: boolean };
+// Up to this many questions all show in the row; past it, the rest go into the drop-downs
+const PAGER_ALL = 8;
 const QuestionPager: React.FC<{ steps: PagerStep[]; current: number; onGo: (i: number) => void }> = ({ steps, current, onGo }) => {
   const count = steps.length;
   const [open, setOpen] = useState<'before' | 'after' | null>(null);
@@ -1866,8 +1869,10 @@ const QuestionPager: React.FC<{ steps: PagerStep[]; current: number; onGo: (i: n
   }, [open]);
   useEffect(() => setOpen(null), [current]);
 
-  const first = Math.max(0, current - 1);
-  const last = Math.min(count - 1, current + 1);
+  // Only paged when there are too many to show in a row
+  const all = count <= PAGER_ALL;
+  const first = all ? 0 : Math.max(0, current - 1);
+  const last = all ? count - 1 : Math.min(count - 1, current + 1);
   const before = Array.from({ length: first }, (_, i) => i);
   const after = Array.from({ length: Math.max(0, count - 1 - last) }, (_, i) => last + 1 + i);
   const shown = Array.from({ length: last - first + 1 }, (_, i) => first + i);
