@@ -152,18 +152,23 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const libraryList = sims ? praxaSims : vetterTests.filter((t) => !isSim(t));
   // Job simulations keep the company's own and the library apart (user, 2026-12-10): Your job simulations above, and the
   // browse list below is the library only
-  const allTests = sims && !isPraxa ? libraryList : [...ownList, ...libraryList.filter((t) => !ownList.includes(t))];
+  const allTests = sims ? libraryList : [...ownList, ...libraryList.filter((t) => !ownList.includes(t))];
   const noun = sims ? 'job simulations' : 'tests';
   const draftIsSim = (d: TestDraft) => d.kind === 'simulation' || isSim(d.test);
   const shownDrafts = drafts.filter((d) => (kindTab === 'sims' ? draftIsSim(d) : !draftIsSim(d)));
   const simCount = companySims.length + praxaSims.length;
   const sourceTabs = (
     isPraxa
-      ? [
-          ['all', 'All'],
-          ['yours', sims ? 'Companies’' : 'Your tests'],
-          ['on-jobs', 'On a job'],
-        ]
+      ? sims
+        ? [
+            ['all', 'All'],
+            ['on-jobs', 'On a job'],
+          ]
+        : [
+            ['all', 'All'],
+            ['yours', 'Your tests'],
+            ['on-jobs', 'On a job'],
+          ]
       : sims
       ? [
           ['all', 'All'],
@@ -473,14 +478,14 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           )}
 
           {/* The company's own job simulations first, as Your tests is on the Tests tab */}
-          {sims && !isPraxa && (
+          {sims && (
             <section aria-labelledby="your-sims" className="space-y-3">
               <h2 id="your-sims" className="text-lg font-bold text-slate-900">
-                Your job simulations <span className="font-normal text-slate-400 tabular-nums">{companySims.length}</span>
+                {isPraxa ? 'Companies’ job simulations' : 'Your job simulations'} <span className="font-normal text-slate-400 tabular-nums">{companySims.length}</span>
               </h2>
               {companySims.length === 0 ? (
                 <div className="bg-white border border-dashed border-slate-300 rounded-xl px-5 py-8 text-center space-y-3">
-                  <p className="text-sm text-slate-500">You haven't made any job simulations yet. Send one from the library below, or make your own.</p>
+                  <p className="text-sm text-slate-500">{isPraxa ? 'No company has made a job simulation yet.' : "You haven't made any job simulations yet. Send one from the library below, or make your own."}</p>
                   <button onClick={() => onGenerateTest('I want to create a job simulation.')} className="create-border px-3 py-2 text-xs font-semibold text-indigo-700 hover:text-indigo-900 rounded-lg">
                     Create a job simulation
                   </button>
@@ -490,7 +495,16 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
                   {[...companySims]
                     .sort((a, b) => madeAt(b) - madeAt(a))
                     .map((t) => (
-                      <SimRow key={t.id} test={t} usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest ? () => onSendTest(t.id) : undefined} onEdit={() => editSim(t)} onDelete={() => deleteSim(t)} />
+                      <SimRow
+                        key={t.id}
+                        test={t}
+                        tag={isPraxa ? businesses.find((b) => b.id === t.businessId)?.name ?? t.companyName ?? 'A company' : undefined}
+                        usedBy={usedByOf(t)}
+                        onOpen={() => onOpenTest(t.id)}
+                        onSend={onSendTest && !isPraxa ? () => onSendTest(t.id) : undefined}
+                        onEdit={() => editSim(t)}
+                        onDelete={() => deleteSim(t)}
+                      />
                     ))}
                 </ul>
               )}
@@ -642,11 +656,11 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
               </>
             ) : (
               <>
-                <h2 className="text-lg font-bold text-slate-900">{sims ? (isPraxa ? 'All job simulations' : 'Corprax library job simulations') : isPraxa ? "Corprax's library" : 'All tests'}</h2>
+                <h2 className="text-lg font-bold text-slate-900">{sims ? 'Corprax library job simulations' : isPraxa ? "Corprax's library" : 'All tests'}</h2>
                 <p className="text-xs text-slate-500">
                   {sims
                     ? isPraxa
-                      ? 'Corprax’s library and every company’s own.'
+                      ? 'The ready-made ones every company can send.'
                       : 'Ready-made by Corprax: send one as it is, add it to a job, or edit it to make your own copy.'
                     : isPraxa
                     ? 'The tests every candidate can take.'
@@ -660,7 +674,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           <aside className="hidden lg:block bg-white border border-slate-200 rounded-xl p-4 space-y-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
             <div className="space-y-1">
               <h2 className="text-sm font-bold text-slate-900 mb-2">Browse by role</h2>
-              <RoleButton label={sims ? (isPraxa ? 'All job simulations' : 'All library sims') : 'All tests'} count={sourced.length} active={!testField} onClick={() => setTestField(null)} />
+              <RoleButton label={sims ? 'All library sims' : 'All tests'} count={sourced.length} active={!testField} onClick={() => setTestField(null)} />
             </div>
             {/* The AI competency tests: for every job, so above the roles */}
             {aiCount > 0 && (
