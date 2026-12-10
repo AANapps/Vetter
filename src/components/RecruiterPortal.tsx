@@ -110,6 +110,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const visibility = useLibraryVisibility();
   // Corprax's own job simulations, which any company can send as they are
   const praxaSims = tests.filter((t) => isJobSim(t) && isPublic(t) && isMainVersion(t) && !hiddenTests.includes(t.id) && (isPraxa || !testHidden(visibility, t)));
+  // The Corprax Talent Team's own job simulations: made here with no company (saved to send to candidates, or to the
+  // library), so on neither list above until now
+  const teamSims = isPraxa ? tests.filter((t) => t.type !== 'custom' && !t.businessId && t.purpose !== 'training' && isEditable(t) && isSim(t)).sort((a, b) => madeAt(b) - madeAt(a)) : [];
   // For the Corprax team: every company's own tests, company by company, the busiest first
   const byCompany = isPraxa
     ? [
@@ -149,14 +152,14 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   // role, searched and filtered the same way; only the pool differs
   const sims = kindTab === 'sims';
   const ownList = sims ? companySims : companyTests;
-  const libraryList = sims ? praxaSims : vetterTests.filter((t) => !isSim(t));
+  const libraryList = sims ? praxaSims.filter((t) => !teamSims.includes(t)) : vetterTests.filter((t) => !isSim(t));
   // Job simulations keep the company's own and the library apart (user, 2026-12-10): Your job simulations above, and the
   // browse list below is the library only
   const allTests = sims ? libraryList : [...ownList, ...libraryList.filter((t) => !ownList.includes(t))];
   const noun = sims ? 'job simulations' : 'tests';
   const draftIsSim = (d: TestDraft) => d.kind === 'simulation' || isSim(d.test);
   const shownDrafts = drafts.filter((d) => (kindTab === 'sims' ? draftIsSim(d) : !draftIsSim(d)));
-  const simCount = companySims.length + praxaSims.length;
+  const simCount = companySims.length + teamSims.length + praxaSims.filter((t) => !teamSims.includes(t)).length;
   const sourceTabs = (
     isPraxa
       ? sims
@@ -477,6 +480,38 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             </label>
           )}
 
+          {/* The Corprax Talent Team's own job simulations first */}
+          {sims && isPraxa && (
+            <section aria-labelledby="team-sims" className="space-y-3">
+              <h2 id="team-sims" className="text-lg font-bold text-slate-900">
+                Your job simulations <span className="font-normal text-slate-400 tabular-nums">{teamSims.length}</span>
+              </h2>
+              {teamSims.length === 0 ? (
+                <div className="bg-white border border-dashed border-slate-300 rounded-xl px-5 py-8 text-center space-y-3">
+                  <p className="text-sm text-slate-500">The Talent Team hasn't made any job simulations yet.</p>
+                  <button onClick={() => onGenerateTest('I want to create a job simulation.')} className="create-border px-3 py-2 text-xs font-semibold text-indigo-700 hover:text-indigo-900 rounded-lg">
+                    Create a job simulation
+                  </button>
+                </div>
+              ) : (
+                <ul className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                  {teamSims.map((t) => (
+                    <SimRow
+                      key={t.id}
+                      test={t}
+                      tag={isPublic(t) ? 'In the library' : 'For hiring'}
+                      usedBy={usedByOf(t)}
+                      onOpen={() => onOpenTest(t.id)}
+                      onSend={onSendTest ? () => onSendTest(t.id) : undefined}
+                      onEdit={() => editSim(t)}
+                      onDelete={() => deleteTest(t)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
           {/* The company's own job simulations first, as Your tests is on the Tests tab */}
           {sims && (
             <section aria-labelledby="your-sims" className="space-y-3">
@@ -558,9 +593,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           {(
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-px bg-slate-200 rounded-xl overflow-hidden border border-slate-200">
             {[
-              { label: sims ? 'Job simulations' : 'Tests', value: allTests.length },
+              { label: sims ? 'In the library' : 'Tests', value: allTests.length },
               sims
-                ? { label: isPraxa ? 'Made by companies' : 'Made by you', value: companySims.length }
+                ? { label: 'Made by you', value: isPraxa ? teamSims.length : companySims.length }
                 : { label: isPraxa ? 'Written in the builder' : 'Written by you', value: isPraxa ? vetterTests.filter(isEditable).length : companyTests.length },
               { label: isPraxa ? 'On a job' : 'On your jobs', value: allTests.filter((t) => usedByOf(t).length > 0).length },
               { label: 'Drafts', value: shownDrafts.length },
