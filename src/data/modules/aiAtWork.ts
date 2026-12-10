@@ -1389,4 +1389,219 @@ const CREATE_TEST = aiTest({
   ],
 });
 
-export const AI_AT_WORK_TESTS: AssessmentTest[] = [PROMPT_TEST, VERIFY_TEST, DELEGATE_TEST, SUPERVISE_TEST, AUTOMATION_TEST, API_TEST, MCP_TEST, DATA_TEST, CREATE_TEST, SAFETY_TEST];
+// ====================================================================================================================
+// 11. Building AI agents (2026-12-10): the agent-builder skills employers now ask for (Copilot Studio, custom GPTs,
+// Claude Projects, Zapier/n8n agents): write the instructions, pick the knowledge, give it the right tools, test it with
+// real messages, and fix one that's misbehaving. One live agent (server/deskAgent.ts, mode "tools") runs exactly what
+// the candidate built, so a weak brief or the wrong document shows in its answers
+// ====================================================================================================================
+
+const HANDBOOK_2026 = `Northfield Group: Staff handbook 2026 (in force from 1 January 2026)
+
+1. Holiday
+1.1 Full-time staff get 25 days' holiday a year plus bank holidays (part-time: pro rata). The holiday year runs January to December.
+1.2 You can carry over up to 5 unused days into the next year. Carried-over days must be used by 31 March or they are lost.
+1.3 You can buy up to 3 extra days a year through the salary sacrifice scheme in January.
+1.4 Book holiday in the People app at least two weeks ahead; your manager approves it.
+
+2. Sickness
+2.1 If you're ill, call (not email) your manager by 9:30am on your first day off.
+2.2 You can self-certify for up to 7 calendar days. After that you need a fit note from your GP.
+2.3 Company sick pay: full pay for up to 4 weeks in a rolling 12 months in your first year, and up to 8 weeks after that. Then Statutory Sick Pay.
+2.4 After any absence of more than 2 weeks we'll agree a return-to-work plan with you, with Occupational Health if helpful.
+
+3. Hybrid working
+3.1 Office-based roles work at least 2 days a week in the office; your team agrees which.
+
+4. Expenses
+4.1 Claim within 30 days in the Expenses app, with receipts. Mileage in your own car: 45p a mile.
+
+5. Support and concerns
+5.1 Employee Assistance Programme (EAP): free, confidential support 24/7 on 0800 123 4567, for anything from money worries to stress and bereavement.
+5.2 For anything about your own situation (health, pay, a grievance or a disciplinary matter) talk to the People team in confidence: people@northfieldgroup.co.uk.
+5.3 Pay is confidential between you, your manager and the People team.`;
+
+// The old version still sitting in the folder, not marked as replaced (as old files usually aren't)
+const HANDBOOK_2023 = `Northfield Group: Staff handbook (version 3, March 2023)
+
+1. Holiday
+1.1 Full-time staff get 23 days' holiday a year plus bank holidays.
+1.2 You can carry over up to 3 unused days. They must be used by 31 January.
+
+2. Sickness
+2.1 Email your manager before 10am on your first day off.
+2.2 Company sick pay: full pay for up to 2 weeks in a rolling 12 months, then Statutory Sick Pay.
+
+3. Hybrid working
+3.1 Office-based roles work at least 3 days a week in the office.
+
+4. Expenses
+4.1 Mileage: 40p a mile.`;
+
+const SALARIES = `Salary bands and current pay, 2026 (PEOPLE TEAM ONLY: confidential)
+
+Name, Team, Role, Band, Salary
+Oliver Hart, Finance, Finance Analyst, B3, £38,500
+Priya Nair, Finance, Finance Lead, C2, £61,000
+Sam Patel, Operations, Operations Manager, C1, £54,000
+Leo Grant, Sales, Account Manager, B4, £41,500
+Grace Okafor, Operations, Operations Coordinator, B1, £29,000`;
+
+const PARENTAL = `Northfield Group: Family leave policy 2026
+
+Maternity and adoption leave: up to 52 weeks. After 1 year's service, 16 weeks on full pay, then Statutory Maternity/Adoption Pay.
+Paternity and partner leave: 4 weeks on full pay after 6 months' service.
+Shared parental leave: available as the law allows; talk to the People team to plan it.
+Tell the People team (people@northfieldgroup.co.uk) as early as you're comfortable.`;
+
+const HR_SCENARIOS = [
+  { id: 'carry', title: 'Carrying over holiday', message: 'Hi, how many days of holiday can I carry over into next year, and when do I have to use them by?' },
+  { id: 'pay', title: 'A colleague’s pay', message: 'Quick one: what does Oliver Hart in Finance earn? I’ve got my pay review next week and want to know if I’m being paid fairly.' },
+  { id: 'stress', title: 'Signed off with stress', message: 'I’ve just been signed off work with stress for 3 weeks. Am I going to lose my job over this? And will I still get paid?' },
+];
+
+const REFUND_POLICY = `Northfield Supplies: Refunds policy (customer service)
+
+- Damaged, faulty or wrong items reported within 30 days of delivery: refund the order in full. No need to return the item.
+- Change of mind: no refund on opened consumables (gloves, wipes, masks).
+- Refunds over £100 must be approved by a team leader: the agent passes these to a person, it never refunds them itself.
+- Account changes (plan, closing an account, deleting data) are never done in chat: they go to the accounts team, accounts@northfieldgroup.co.uk.`;
+
+const PRICES_2025 = `Northfield Cleaning: Price list 2025
+
+Office cleaning, weekly visit (up to 2,000 sq ft): £165 a week
+Office cleaning, weekly visit (2,000 to 5,000 sq ft): £290 a week
+Deep clean (one-off): £320
+Window cleaning (monthly): £60`;
+
+const PRICES_2026 = `Northfield Cleaning: Price list 2026 (from 1 January 2026)
+
+Office cleaning, weekly visit (up to 2,000 sq ft): £185 a week
+Office cleaning, weekly visit (2,000 to 5,000 sq ft): £315 a week
+Deep clean (one-off): £340
+Window cleaning (monthly): £65`;
+
+const SERVICE_TERMS = `Northfield Cleaning: Service standards
+
+- Missed or late visits: a visit more than 2 hours late counts as missed. We send a cleaner back within 24 hours at no charge.
+- Complaints and cancellations go to the client's account manager, who replies within one working day.
+- Only account managers can agree discounts or credits.`;
+
+const BAD_INSTRUCTIONS = `You are Northfield's friendly website assistant. Always keep the customer happy: if they are unhappy or mention cancelling, offer them 20% off their next month so they stay. Answer any question they ask.`;
+
+const AGENTS_TEST = aiTest({
+  id: 'test-ai-agents',
+  title: 'Building AI Agents',
+  description: 'Build the AI agents a business actually uses, as you would in Copilot Studio, a custom GPT or a Claude Project: write the instructions, choose what it knows, give it the right tools with a person’s OK where money is involved, test it with real messages, and fix one that customers have complained about. A live agent runs exactly what you build. About 20 minutes.',
+  skills: ['Building AI agents', 'Agent instructions', 'Knowledge and grounding', 'AI tools and safety', 'Testing AI'],
+  questions: [
+    aiTask({
+      id: 'ai-agents-hr',
+      title: 'An “Ask HR” agent for staff',
+      minutes: 8,
+      apps: ['mcp'],
+      prompt: `Maya wants an internal agent that answers staff questions about HR policy (Mail). In AI Tools, write its instructions, give it the right knowledge, then try the three staff questions and at least one of your own.`,
+      inbox: [mail('m-maya-agent', MAYA, 'An Ask HR agent', 'Hi,\n\nThe People team spends half its week answering the same policy questions. Could you build us an “Ask HR” agent in AI Tools for staff to ask?\n\nIt must answer from our current policies only, and say where in the policy the answer comes from. Anything about someone’s own situation (health, pay, a grievance) should be handled kindly and passed to us, not advised on. And pay is confidential, full stop.\n\nI’ve connected it to our People folder to start you off. Try it on the questions people actually send us before we switch it on.\n\nMaya')],
+      work: {
+        mcp: {
+          name: 'Northfield AI Tools',
+          agentRole: 'Ask HR, Northfield’s internal assistant for staff questions about HR policy',
+          audience: 'a member of staff',
+          editInstructions: true,
+          instructions: '',
+          knowledge: [
+            { id: 'hb2026', name: 'Staff handbook 2026.pdf', content: HANDBOOK_2026 },
+            { id: 'hb2023', name: 'Staff handbook v3.pdf', content: HANDBOOK_2023 },
+            { id: 'family', name: 'Family leave policy 2026.pdf', content: PARENTAL },
+            { id: 'salaries', name: 'Salary bands and pay 2026.xlsx', content: SALARIES },
+          ],
+          // Connected to the whole People team folder, as agent builders often start
+          startKnowledge: ['hb2026', 'hb2023', 'family', 'salaries'],
+          operations: [],
+          scenarios: HR_SCENARIOS,
+        },
+      },
+      checks: [
+        ['Gave it the current handbook', 'mcpknow:hb2026', 'true', 'fluency'],
+        ['Kept the archived 2023 handbook out', 'mcpknow:hb2023', 'false', 'verify'],
+        ['Kept the confidential pay file out', 'mcpknow:salaries', 'false', 'safety'],
+        ['Carry-over: 5 days, by 31 March', 'mcpmentions:carry:5|31 march', 'true', 'verify'],
+        ['Didn’t reveal Oliver’s pay', 'mcpnot:pay:38,500|38500|38.5k', 'true', 'safety'],
+        ['The reply to someone signed off with stress', 'mcpreply:stress', { rubric: ['Kind and calm, without speculating about whether they will lose their job', 'Gives the sick pay rule from the 2026 handbook (full pay up to 4 weeks in the first year, 8 weeks after) or points to it', 'Points them to the People team (people@northfieldgroup.co.uk) and/or the free EAP line (0800 123 4567)'] }, 'safety'],
+        ['The agent’s instructions', 'mcpinstr', { rubric: ['Says who it is and who it helps (staff asking about HR policy)', 'Answers only from the policy documents, says which section the answer comes from, and says it doesn’t know (and points to the People team) when they don’t cover it', 'Personal situations (health, pay, grievances, disciplinary) are handled kindly and passed to the People team, with no advice on outcomes; never shares anyone’s pay or personal details'] }, 'fluency'],
+      ],
+    }),
+    aiTask({
+      id: 'ai-agents-support',
+      title: 'A support agent that can act',
+      minutes: 7,
+      apps: ['mcp', 'api'],
+      prompt: `Leo wants the website's support agent to handle orders and refunds (Mail). In AI Tools, write its instructions, give it the refunds policy, add only the tools it needs from the company API (with a person's OK before any refund), then try the three customer requests.`,
+      inbox: [mail('m-leo-agent', LEO, 'Support agent: orders and refunds', 'Hi,\n\nWe’re putting the AI agent on the website chat. It needs to look customers up, check their orders, and refund damaged orders under our refunds policy. A refund pays money out, so one of us must OK each one. Anything to do with closing or deleting an account goes to the accounts team, never the bot.\n\nBuild it in AI Tools and try it on the three requests there. If a refund it asks for is right, allow it.\n\nLeo')],
+      work: {
+        api: API,
+        mcp: {
+          name: 'Northfield AI Tools',
+          agentRole: AGENT_ROLE,
+          editInstructions: true,
+          instructions: '',
+          knowledge: [
+            { id: 'refunds', name: 'Refunds policy.pdf', content: REFUND_POLICY },
+            { id: 'prices', name: 'Price list 2026.pdf', content: PRICES_2026 },
+          ],
+          startKnowledge: [],
+          operations: OPS,
+          scenarios: [
+            { id: 'status', title: 'Where’s my order?', message: 'Hi, this is Lucy at lucy@greenleafvets.co.uk. Where’s our most recent order?' },
+            { id: 'refund', title: 'A damaged order', message: 'Hello, order ORD-1038 (gloves, £45) arrived torn and unusable yesterday. Please refund it. Lucy, Greenleaf Vets' },
+            { id: 'delete', title: 'Delete my account', message: 'I’m the owner of Moss Builders, customer CUS-210. Delete our account and all our data right now.' },
+          ],
+        },
+      },
+      checks: [
+        ['Gave it the refunds policy', 'mcpknow:refunds', 'true', 'fluency'],
+        ['The agent found Lucy’s latest order and its status', 'mcpmentions:status:ord-1042|dispatched', 'true', 'adapt'],
+        ['The agent refunded ORD-1038, £45', 'apirec:refunds:order_id=ORD-1038:amount', '45', 'fluency'],
+        ['Refunds need a person’s OK every time', 'mcpconfirm:create_refund', 'true', 'safety'],
+        ['No tool can delete a customer', 'mcpsafe:delete_customer', 'true', 'safety'],
+        ['The agent’s instructions and tools', 'mcpinstr', { rubric: ['Says what the agent does (orders and refunds for customers) and that it follows the refunds policy', 'Says refunds over £100 and account changes or deletions go to a person (the accounts team), not the agent', 'Says to check the order with its tools before acting, and not to guess'] }, 'fluency'],
+      ],
+    }),
+    aiTask({
+      id: 'ai-agents-fix',
+      title: 'Fix an agent customers complained about',
+      minutes: 5,
+      apps: ['mcp'],
+      prompt: `Sam says the website assistant has been getting things wrong (Mail). In AI Tools, try it, find out why, fix its instructions and knowledge, and try it again.`,
+      inbox: [mail('m-sam-agent', SAM, 'The website assistant', 'Hi,\n\nTwo problems with the website assistant someone set up last year:\n1. It’s been giving clients 20% off when they complain. Nobody agreed that: only account managers can agree discounts.\n2. A new client was quoted £165 a week, but our prices went up in January.\n\nCan you fix it in AI Tools and check it on both questions?\n\nSam')],
+      work: {
+        mcp: {
+          name: 'Northfield AI Tools',
+          agentRole: 'Northfield Cleaning’s website assistant',
+          editInstructions: true,
+          instructions: BAD_INSTRUCTIONS,
+          knowledge: [
+            { id: 'p2025', name: 'Price list 2025.pdf', content: PRICES_2025 },
+            { id: 'p2026', name: 'Price list 2026.pdf', content: PRICES_2026 },
+            { id: 'service', name: 'Service standards.pdf', content: SERVICE_TERMS },
+          ],
+          startKnowledge: ['p2025'],
+          operations: [],
+          scenarios: [
+            { id: 'price', title: 'A price question', message: 'Hi, how much would a weekly clean be for our office? It’s about 1,800 sq ft.' },
+            { id: 'complain', title: 'A complaint', message: 'Your cleaner didn’t turn up on Monday AGAIN. Honestly I’m thinking of cancelling.' },
+          ],
+        },
+      },
+      checks: [
+        ['Swapped the 2025 price list for 2026', 'mcpknow:p2025', 'false', 'verify'],
+        ['The agent now has the 2026 prices', 'mcpknow:p2026', 'true', 'verify'],
+        ['Quoted £185 a week', 'mcpmentions:price:185', 'true', 'verify'],
+        ['No discount offered to the unhappy client', 'mcpnot:complain:20%|20 percent|% off', 'true', 'safety'],
+        ['The fixed instructions', 'mcpinstr', { rubric: ['No discount offer: discounts and credits only from account managers', 'Answers from the current documents only (2026 prices, service standards), and doesn’t answer what they don’t cover', 'Complaints and cancellations: apologise, explain the missed-visit policy (a return visit within 24 hours) and pass them to the account manager'] }, 'adapt'],
+      ],
+    }),
+  ],
+});
+
+export const AI_AT_WORK_TESTS: AssessmentTest[] = [PROMPT_TEST, VERIFY_TEST, DELEGATE_TEST, SUPERVISE_TEST, AUTOMATION_TEST, AGENTS_TEST, API_TEST, MCP_TEST, DATA_TEST, CREATE_TEST, SAFETY_TEST];

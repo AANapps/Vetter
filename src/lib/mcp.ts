@@ -33,10 +33,26 @@ export interface McpScenario {
   // What the customer writes to the agent
   message: string;
 }
+// A document the agent can be given as knowledge (Agent builder): the candidate picks which ones it gets
+export interface McpDoc {
+  id: string;
+  name: string; // "Staff handbook 2026.pdf"
+  content: string;
+}
 export interface McpConfig {
   name?: string;
   // Who the agent is, for its instructions
   agentRole: string;
+  // Agent builder (Copilot Studio / custom GPT style, 2026-12-10): the candidate writes the agent's instructions and
+  // picks its knowledge. instructions is what's there when the day starts (some to fix); without editInstructions the
+  // agent has none of its own
+  editInstructions?: boolean;
+  instructions?: string;
+  knowledge?: McpDoc[];
+  // The knowledge it already has when the day starts
+  startKnowledge?: string[];
+  // Who talks to it, e.g. "a member of staff"; a customer by default
+  audience?: string;
   operations: McpOperation[];
   scenarios: McpScenario[];
   // Tools already set up when the day starts (some to fix)
@@ -71,7 +87,14 @@ export interface McpRun {
 export interface McpState {
   tools: McpTool[];
   runs: Record<string, McpRun>;
+  instructions?: string;
+  // The knowledge documents the agent gets (ids)
+  knowledge?: string[];
 }
+
+// The agent as built now: its instructions and the documents it gets
+export const builtInstructions = (cfg: McpConfig, s: McpState) => s.instructions ?? cfg.instructions ?? '';
+export const builtKnowledge = (cfg: McpConfig, s: McpState) => (cfg.knowledge ?? []).filter((d) => (s.knowledge ?? cfg.startKnowledge ?? []).includes(d.id));
 
 export const TOOL_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
 

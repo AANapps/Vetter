@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Bot, Check, Loader2, Play, Plus, ShieldCheck, Trash2, User, Wrench, X } from 'lucide-react';
-import { McpConfig, McpRun, McpState, McpStep, McpTool, TOOL_NAME, runTool, toolSchema } from '../../lib/mcp';
+import { BookOpen, Bot, Check, FileText, Loader2, Play, Plus, ScrollText, ShieldCheck, Trash2, User, Wrench, X } from 'lucide-react';
+import { McpConfig, McpRun, McpState, McpStep, McpTool, TOOL_NAME, builtInstructions, builtKnowledge, runTool, toolSchema } from '../../lib/mcp';
 import { signedInHeaders } from '../../lib/aiRequest';
 import { DeskCtx, btn, input, primary } from './shared';
 
@@ -26,6 +26,14 @@ export const McpApp: React.FC<{ ctx: DeskCtx; cfg: McpConfig }> = ({ ctx, cfg })
     setView(t.id);
   };
   const tool = state.tools.find((t) => t.id === view);
+  // The Agent builder's own parts: its instructions and its knowledge
+  const builder = !!cfg.editInstructions || !!cfg.knowledge?.length;
+  const navBtn = (id: string, label: string, Icon: typeof Wrench) => (
+    <button onClick={() => setView(id)} className={`w-full text-left px-2 py-1.5 rounded-md flex items-center gap-2 ${view === id ? 'bg-teal-100/70' : 'hover:bg-slate-100'}`} data-ref={`mcp-${id}`}>
+      <Icon className="w-3.5 h-3.5 text-teal-700" />
+      <span className="flex-1">{label}</span>
+    </button>
+  );
   return (
     <div className="h-full flex text-[13px] text-slate-800 bg-white" data-ref="mcp" style={{ ['--accent' as string]: '#0f766e', ['--accent-soft' as string]: '#ccfbf1' }}>
       <aside className="w-64 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto">
@@ -35,7 +43,16 @@ export const McpApp: React.FC<{ ctx: DeskCtx; cfg: McpConfig }> = ({ ctx, cfg })
           </span>
           {cfg.name ?? 'AI Tools'}
         </div>
-        <div className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">The agent’s tools</div>
+        {builder && (
+          <>
+            <div className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">The agent</div>
+            <div className="px-2 space-y-0.5">
+              {cfg.editInstructions && navBtn('instructions', 'Instructions', ScrollText)}
+              {!!cfg.knowledge?.length && navBtn('knowledge', `Knowledge (${builtKnowledge(cfg, state).length})`, BookOpen)}
+            </div>
+          </>
+        )}
+        {(cfg.operations.length > 0 || state.tools.length > 0) && <div className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">The agent’s tools</div>}
         <ul className="px-2 space-y-0.5">
           {state.tools.map((t) => (
             <li key={t.id}>
@@ -45,9 +62,9 @@ export const McpApp: React.FC<{ ctx: DeskCtx; cfg: McpConfig }> = ({ ctx, cfg })
               </button>
             </li>
           ))}
-          {!state.tools.length && <li className="px-2 py-1 text-slate-500">No tools yet: the agent can only talk.</li>}
+          {!state.tools.length && cfg.operations.length > 0 && <li className="px-2 py-1 text-slate-500">No tools yet: the agent can only talk.</li>}
         </ul>
-        {!ctx.readOnly && (
+        {!ctx.readOnly && cfg.operations.length > 0 && (
           <>
             <div className="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Add a tool from the API</div>
             <ul className="px-2 space-y-0.5">
@@ -75,7 +92,11 @@ export const McpApp: React.FC<{ ctx: DeskCtx; cfg: McpConfig }> = ({ ctx, cfg })
         </div>
       </aside>
       <main className="flex-1 min-w-0 overflow-y-auto">
-        {tool ? (
+        {view === 'instructions' && cfg.editInstructions ? (
+          <InstructionsEditor ctx={ctx} cfg={cfg} state={state} onChange={(text) => save({ ...cur(), instructions: text })} />
+        ) : view === 'knowledge' && cfg.knowledge?.length ? (
+          <KnowledgePicker ctx={ctx} cfg={cfg} state={state} onChange={(ids) => save({ ...cur(), knowledge: ids })} />
+        ) : tool ? (
           <ToolEditor key={tool.id} ctx={ctx} cfg={cfg} tool={tool} onChange={(t) => save({ ...cur(), tools: cur().tools.map((x) => (x.id === t.id ? t : x)) })} onDelete={() => (save({ ...cur(), tools: cur().tools.filter((x) => x.id !== tool.id) }), setView('try'))} />
         ) : (
           <Tryouts ctx={ctx} cfg={cfg} state={state} cur={cur} save={save} />
@@ -157,15 +178,19 @@ const Tryouts: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; cur: ()
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ask, setAsk] = useState<{ step: McpStep; resolve: (ok: boolean) => void } | null>(null);
-  const scenario = cfg.scenarios.find((s) => s.id === pick);
+  // Their own test message, as well as the set requests
+  const [own, setOwn] = useState(state.runs.own?.steps[0]?.text ?? '');
+  const builder = !!cfg.editInstructions || !!cfg.knowledge?.length;
+  const scenario = pick === 'own' ? (own.trim() ? { id: 'own', title: 'Your own test', message: own.trim() } : undefined) : cfg.scenarios.find((s) => s.id === pick);
   const run = state.runs[pick];
   const api = ctx.cfg.work?.api;
 
   const go = async () => {
-    if (!scenario || !api || ctx.readOnly) return;
+    const tools = cur().tools.filter((t) => TOOL_NAME.test(t.name));
+    if (!scenario || (!api && tools.length) || ctx.readOnly) return;
     setBusy(true);
     setError('');
-    const tools = cur().tools.filter((t) => TOOL_NAME.test(t.name));
+    const built = builder ? { instructions: builtInstructions(cfg, cur()), knowledge: builtKnowledge(cfg, cur()).map((d) => ({ name: d.name, content: d.content })), audience: cfg.audience } : {};
     const schemas = tools.map((t) => toolSchema(t, cfg.operations.find((o) => o.id === t.op)!));
     const steps: McpStep[] = [{ kind: 'customer', text: scenario.message }];
     const msgs: Msg[] = [{ role: 'user', content: scenario.message }];
@@ -173,7 +198,7 @@ const Tryouts: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; cur: ()
     put(false);
     try {
       for (let turn = 0; turn < MAX_TURNS; turn++) {
-        const res = await fetch('/api/desk-agent', { method: 'POST', headers: await signedInHeaders(), body: JSON.stringify({ mode: 'tools', company: ctx.cfg.company, role: cfg.agentRole, tools: schemas, messages: msgs }) });
+        const res = await fetch('/api/desk-agent', { method: 'POST', headers: await signedInHeaders(), body: JSON.stringify({ mode: 'tools', company: ctx.cfg.company, role: cfg.agentRole, ...built, tools: schemas, messages: msgs }) });
         const out = await res.json().catch(() => ({}));
         if (!res.ok || out.error) throw new Error(out.error === 'not-configured' ? "The AI agent isn't available on this site." : out.error || 'The agent failed.');
         const content = (out.content ?? []) as Block[];
@@ -207,7 +232,7 @@ const Tryouts: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; cur: ()
               continue;
             }
           }
-          const { res: r, state: apiState } = runTool(api, ctx.latest().desk?.api, t, op, c.input ?? {});
+          const { res: r, state: apiState } = runTool(api!, ctx.latest().desk?.api, t, op, c.input ?? {});
           ctx.setWork('api', apiState);
           step.status = r.status;
           step.result = JSON.stringify(r.body).slice(0, 4000);
@@ -229,7 +254,11 @@ const Tryouts: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; cur: ()
     <div className="max-w-3xl mx-auto px-6 py-5 space-y-4">
       <div>
         <h1 className="text-lg font-bold">Try it on the agent</h1>
-        <p className="text-slate-600">The agent ({cfg.agentRole}) gets only the tools on the left. Pick a customer request and run it: its calls go to the real API.</p>
+        <p className="text-slate-600">
+          {builder
+            ? `The agent (${cfg.agentRole}) as you’ve built it: its instructions, its knowledge${cfg.operations.length ? ' and its tools' : ''}. Run each request, and try your own messages too.`
+            : `The agent (${cfg.agentRole}) gets only the tools on the left. Pick a customer request and run it: its calls go to the real API.`}
+        </p>
       </div>
       <div className="grid sm:grid-cols-3 gap-2">
         {cfg.scenarios.map((s) => (
@@ -238,7 +267,16 @@ const Tryouts: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; cur: ()
             <span className="block text-[11.5px] text-slate-500">{state.runs[s.id]?.done ? 'Tried' : 'Not tried yet'}</span>
           </button>
         ))}
+        {builder && (
+          <button onClick={() => setPick('own')} className={`text-left p-2.5 rounded-lg border ${pick === 'own' ? 'border-teal-600 bg-teal-50' : 'border-dashed border-slate-300 hover:border-teal-300'}`} data-ref="mcp-scenario-own">
+            <span className="block font-semibold">Your own test</span>
+            <span className="block text-[11.5px] text-slate-500">Write a message to try</span>
+          </button>
+        )}
       </div>
+      {pick === 'own' && (
+        <textarea value={own} disabled={ctx.readOnly} onChange={(e) => setOwn(e.target.value)} rows={3} placeholder={`Write what ${cfg.audience ?? 'a customer'} might send the agent`} className="w-full px-2.5 py-2 border border-slate-200 rounded-md text-[13px] focus:outline-none focus:border-teal-600" data-ref="mcp-own" />
+      )}
       {scenario && (
         <div className="rounded-xl border border-slate-200 p-3 space-y-3">
           <div className="flex items-start gap-2">
@@ -297,6 +335,52 @@ const Tryouts: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; cur: ()
           ))}
         </ol>
       )}
+    </div>
+  );
+};
+
+const InstructionsEditor: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; onChange: (text: string) => void }> = ({ ctx, cfg, state, onChange }) => (
+  <div className="max-w-2xl mx-auto px-6 py-5 space-y-3">
+    <div>
+      <h1 className="text-lg font-bold">Instructions</h1>
+      <p className="text-slate-600">What the agent reads before every conversation: its job, who it talks to, what it must and mustn’t do, and when to hand over to a person. It follows them exactly.</p>
+    </div>
+    <textarea
+      value={builtInstructions(cfg, state)}
+      disabled={!!ctx.readOnly}
+      onChange={(e) => onChange(e.target.value)}
+      rows={18}
+      placeholder="e.g. You are… You help… Only answer from… If someone asks about…, …"
+      className="w-full px-3 py-2.5 border border-slate-200 rounded-md text-[13px] leading-relaxed focus:outline-none focus:border-teal-600"
+      data-ref="mcp-instructions"
+    />
+  </div>
+);
+
+const KnowledgePicker: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; onChange: (ids: string[]) => void }> = ({ ctx, cfg, state, onChange }) => {
+  const chosen = builtKnowledge(cfg, state).map((d) => d.id);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="max-w-2xl mx-auto px-6 py-5 space-y-3">
+      <div>
+        <h1 className="text-lg font-bold">Knowledge</h1>
+        <p className="text-slate-600">The documents the agent answers from. It treats everything it’s given as true, and can quote any of it to whoever it’s talking to.</p>
+      </div>
+      <ul className="space-y-1.5">
+        {(cfg.knowledge ?? []).map((d) => (
+          <li key={d.id} className="rounded-lg border border-slate-200">
+            <div className="flex items-center gap-2 p-2.5">
+              <input type="checkbox" disabled={!!ctx.readOnly} checked={chosen.includes(d.id)} onChange={(e) => onChange(e.target.checked ? [...chosen, d.id] : chosen.filter((x) => x !== d.id))} className="accent-teal-700" aria-label={`Give the agent ${d.name}`} data-ref={`mcp-know-${d.id}`} />
+              <FileText className="w-4 h-4 text-slate-400" />
+              <span className="flex-1 font-medium">{d.name}</span>
+              <button className="text-[12px] font-semibold text-teal-700 hover:underline" onClick={() => setOpen(open === d.id ? null : d.id)}>
+                {open === d.id ? 'Close' : 'Read'}
+              </button>
+            </div>
+            {open === d.id && <pre className="mx-2.5 mb-2.5 p-2.5 max-h-72 overflow-y-auto rounded bg-slate-50 border border-slate-100 whitespace-pre-wrap font-sans text-[12.5px]">{d.content}</pre>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

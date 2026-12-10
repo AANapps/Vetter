@@ -56,6 +56,11 @@ To do, in order:
 6. **Roles needing a new desktop app** (about 1–2 weeks each): IT Support (admin console), Cloud (cloud console + terminal), Accountant (ledger), Digital Marketing (ads/analytics), UX/UI (design canvas), Network (topology + CLI).
 7. **Across all**: AI overlay in every job sim; capability scores on profiles; Judge0 key for coding (SD, AI/ML, QA, Cloud); courses/training per role; a sample job ad per role.
 
+## Library and AI tests (2026-12-10)
+- Library trimmed: Data Analysis 10 tests, every other category at most 6 (RETIRED_TESTS in src/lib/libraryVisibility.ts; hidden, not deleted).
+- New AI at Work test, Building AI Agents (test-ai-agents): an Ask HR agent (instructions + pick knowledge from the People folder), a support agent with tools and the refunds policy, and fixing an agent that gave discounts and old prices. AI Tools app now has Instructions, Knowledge and "Your own test". Tried live on Haiku: built agents behave as built. Not clicked through on the site yet.
+- Still thin: Finance, Marketing, Sales, Project Management, Healthcare (1 test each), QA 3, Frontend 4, Customer Support 5.
+
 ## Launch checklist (2026-12-07, current)
 
 **Blockers before any real candidate or company**

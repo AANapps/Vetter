@@ -558,6 +558,10 @@ export function chartData(ch: BiChart, ds: Dataset | undefined): { labels: strin
  *                                    has tools and none can do it; mcpdescs the tools' names and descriptions (rubric)
  *   mcpmentions:<scenario>:<a|b|…>   whether the agent's last reply in that tryout has every one of the words
  *   mcpcalled:<scenario>:<operation> whether the agent used that operation successfully in that tryout
+ *   mcpnot:<scenario>:<a|b|…>        whether that tryout was run and the agent's last reply has none of the words
+ *   mcpreply:<scenario>              the agent's last reply in that tryout (rubric)
+ *   mcpinstr                         the agent's instructions as built (rubric)
+ *   mcpknow:<doc id>                 whether the agent is given that knowledge document
  */
 export function deskAppValue(
   apps: DeskAppsConfig,
@@ -741,6 +745,18 @@ export function deskAppValue(
       const want = words.join(':').split('|').map(lower).filter(Boolean);
       return { known: true, value: !!final && want.every((w) => final.includes(w)) };
     }
+    case 'mcpnot': {
+      const [scenario, ...words] = parts;
+      const final = lower(work.mcp?.runs?.[scenario]?.final ?? '');
+      const avoid = words.join(':').split('|').map(lower).filter(Boolean);
+      return { known: true, value: !!final && !avoid.some((w) => final.includes(w)) };
+    }
+    case 'mcpreply':
+      return { known: true, value: work.mcp?.runs?.[rest]?.final ?? '' };
+    case 'mcpinstr':
+      return { known: true, value: work.mcp?.instructions ?? apps.mcp?.instructions ?? '' };
+    case 'mcpknow':
+      return { known: true, value: (work.mcp?.knowledge ?? apps.mcp?.startKnowledge ?? []).includes(rest) };
     case 'mcpcalled': {
       const [scenario, op] = parts;
       const run = work.mcp?.runs?.[scenario];

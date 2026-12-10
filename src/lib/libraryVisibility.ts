@@ -39,8 +39,9 @@ export const RETIRED_TESTS = new Set([
   'test-prompt-01', 'test-guard-01', 'test-llmops-01',
   // Cyber Security: kept Networking, Linux & Windows, Logs, Triage, Phishing and the project
   'test-ir-01', 'test-idcloud-01',
-  // AI at Work: kept Prompting, Checking output, Delegating to agents, Automation, Analysing data and Safety
-  'test-ai-supervise', 'test-ai-api', 'test-ai-tools', 'test-ai-creating',
+  // AI at Work: kept Prompting, Checking output, Delegating to agents, Building agents, Automation and Safety
+  // (Analysing data with AI made way for Building AI Agents, 2026-12-10; data has its own category)
+  'test-ai-supervise', 'test-ai-api', 'test-ai-tools', 'test-ai-creating', 'test-ai-data',
 ]);
 const LOCAL_KEY = 'vetter-library-visibility';
 
