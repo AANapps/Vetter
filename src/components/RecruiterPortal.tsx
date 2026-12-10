@@ -145,7 +145,13 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const usedByOf = (t: AssessmentTest) => jobs.filter((j) => j.testIds.includes(t.id));
   // Skills tests and job simulations are kept apart: two tabs, each with its own lists and drafts
   const [kindTab, setKindTab] = useState<'tests' | 'sims'>(() => (new URLSearchParams(window.location.search).get('show') === 'simulations' ? 'sims' : 'tests'));
-  const allTests = [...companyTests, ...vetterTests.filter((t) => !isSim(t))];
+  // The Job simulations tab works exactly like the Tests tab (user, 2026-12-10): your own, then the library, browsed by
+  // role, searched and filtered the same way; only the pool differs
+  const sims = kindTab === 'sims';
+  const ownList = sims ? companySims : companyTests;
+  const libraryList = sims ? praxaSims : vetterTests.filter((t) => !isSim(t));
+  const allTests = [...ownList, ...libraryList.filter((t) => !ownList.includes(t))];
+  const noun = sims ? 'job simulations' : 'tests';
   const draftIsSim = (d: TestDraft) => d.kind === 'simulation' || isSim(d.test);
   const shownDrafts = drafts.filter((d) => (kindTab === 'sims' ? draftIsSim(d) : !draftIsSim(d)));
   const simCount = companySims.length + praxaSims.length;
@@ -153,20 +159,20 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
     isPraxa
       ? [
           ['all', 'All'],
-          ['yours', 'Your tests'],
+          ['yours', sims ? 'Companies’' : 'Your tests'],
           ['on-jobs', 'On a job'],
         ]
       : [
           ['all', 'All'],
-          ['yours', 'Your tests'],
+          ['yours', sims ? 'Yours' : 'Your tests'],
           ['vetter', 'Library'],
           ['on-jobs', 'On your jobs'],
         ]
   ) as [typeof testSource, string][];
   const inSource = (t: AssessmentTest, src: typeof testSource) =>
-    src === 'all' || (src === 'yours' ? t.type === 'custom' : src === 'vetter' ? vetterTests.includes(t) : usedByOf(t).length > 0);
+    src === 'all' || (src === 'yours' ? ownList.includes(t) : src === 'vetter' ? libraryList.includes(t) : usedByOf(t).length > 0);
   // For the Corprax team, Your tests is every company's own tests, listed company by company
-  const countFor = (src: typeof testSource) => (isPraxa && src === 'yours' ? yourGroups.reduce((n, c) => n + c.tests.length, 0) : allTests.filter((t) => inSource(t, src)).length);
+  const countFor = (src: typeof testSource) => (isPraxa && src === 'yours' && !sims ? yourGroups.reduce((n, c) => n + c.tests.length, 0) : allTests.filter((t) => inSource(t, src)).length);
   // A test's roles: its own, or for a company's test (which has none) the roles the library's tests of its category
   // are for, so it's filed beside them
   const rolesByCategory = new Map<string, TestRole[]>();
@@ -188,7 +194,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
     .sort(
       (a, b) =>
         Number(usedByOf(b).length > 0) - Number(usedByOf(a).length > 0) ||
-        Number(companyTests.includes(b)) - Number(companyTests.includes(a)) ||
+        Number(ownList.includes(b)) - Number(ownList.includes(a)) ||
         a.category.localeCompare(b.category) ||
         a.title.localeCompare(b.title)
     );
@@ -457,25 +463,29 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             </label>
           )}
 
-          {/* Job simulations, under their own label: a timed day doing the job rather than a test. The company's own (made
-              to send to candidates) and Corprax's ready-made ones, each ready to send */}
-          {kindTab === 'sims' && (
-          <section aria-labelledby="job-sims" className="space-y-3">
-            <h2 id="job-sims" className="sr-only">Job simulations</h2>
-            {simCount === 0 && (
-              <div className="bg-white border border-dashed border-slate-300 rounded-xl px-5 py-8 text-center text-sm text-slate-500">No job simulations yet. Use Create a job simulation above.</div>
-            )}
-            <ul className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
-              {[...companySims]
-                .sort((a, b) => madeAt(b) - madeAt(a))
-                .map((t) => (
-                  <SimRow key={t.id} test={t} tag={isPraxa ? businesses.find((b) => b.id === t.businessId)?.name ?? t.companyName ?? 'A company' : 'Yours'} usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && !isPraxa ? () => onSendTest(t.id) : undefined} onEdit={() => editSim(t)} onDelete={() => deleteSim(t)} />
-                ))}
-              {praxaSims.map((t) => (
-                <SimRow key={t.id} test={t} tag="Corprax" usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest && !isPraxa ? () => onSendTest(t.id) : undefined} onEdit={() => editSim(t)} onDelete={isPraxa ? undefined : () => deleteSim(t)} />
-              ))}
-            </ul>
-          </section>
+          {/* The company's own job simulations first, as Your tests is on the Tests tab */}
+          {sims && !isPraxa && (
+            <section aria-labelledby="your-sims" className="space-y-3">
+              <h2 id="your-sims" className="text-lg font-bold text-slate-900">
+                Your job simulations <span className="font-normal text-slate-400 tabular-nums">{companySims.length}</span>
+              </h2>
+              {companySims.length === 0 ? (
+                <div className="bg-white border border-dashed border-slate-300 rounded-xl px-5 py-8 text-center space-y-3">
+                  <p className="text-sm text-slate-500">You haven't made any job simulations yet. Send one from the library below, or make your own.</p>
+                  <button onClick={() => onGenerateTest('I want to create a job simulation.')} className="create-border px-3 py-2 text-xs font-semibold text-indigo-700 hover:text-indigo-900 rounded-lg">
+                    Create a job simulation
+                  </button>
+                </div>
+              ) : (
+                <ul className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                  {[...companySims]
+                    .sort((a, b) => madeAt(b) - madeAt(a))
+                    .map((t) => (
+                      <SimRow key={t.id} test={t} usedBy={usedByOf(t)} onOpen={() => onOpenTest(t.id)} onSend={onSendTest ? () => onSendTest(t.id) : undefined} onEdit={() => editSim(t)} onDelete={() => deleteSim(t)} />
+                    ))}
+                </ul>
+              )}
+            </section>
           )}
 
           {/* The company's own tests first, each ready to change by asking Corprax or by hand */}
@@ -522,11 +532,13 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             </div>
           )}
 
-          {kindTab === 'tests' && (
+          {(
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-px bg-slate-200 rounded-xl overflow-hidden border border-slate-200">
             {[
-              { label: 'Tests', value: allTests.length },
-              { label: isPraxa ? 'Written in the builder' : 'Written by you', value: isPraxa ? vetterTests.filter(isEditable).length : companyTests.length },
+              { label: sims ? 'Job simulations' : 'Tests', value: allTests.length },
+              sims
+                ? { label: isPraxa ? 'Made by companies' : 'Made by you', value: companySims.length }
+                : { label: isPraxa ? 'Written in the builder' : 'Written by you', value: isPraxa ? vetterTests.filter(isEditable).length : companyTests.length },
               { label: isPraxa ? 'On a job' : 'On your jobs', value: allTests.filter((t) => usedByOf(t).length > 0).length },
               { label: 'Drafts', value: shownDrafts.length },
             ].map((st) => (
@@ -561,9 +573,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             </div>
           )}
 
-          {kindTab === 'tests' && (<>
+          {(<>
           {/* AI at Work: one row that slides sideways, and the rest on their own list */}
-          {!testField && !tq && aiLibrary.length > 0 && (
+          {!sims && !testField && !tq && aiLibrary.length > 0 && (
             <section className="pt-2 space-y-3" aria-label="AI at Work tests">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -621,8 +633,16 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
               </>
             ) : (
               <>
-                <h2 className="text-lg font-bold text-slate-900">{isPraxa ? "Corprax's library" : 'All tests'}</h2>
-                <p className="text-xs text-slate-500">{isPraxa ? 'The tests every candidate can take.' : "Yours and Corprax's library together, to add to any job."}</p>
+                <h2 className="text-lg font-bold text-slate-900">{sims ? 'All job simulations' : isPraxa ? "Corprax's library" : 'All tests'}</h2>
+                <p className="text-xs text-slate-500">
+                  {sims
+                    ? isPraxa
+                      ? 'Corprax’s library and every company’s own.'
+                      : 'Yours and Corprax’s library together, to send to candidates or add to any job.'
+                    : isPraxa
+                    ? 'The tests every candidate can take.'
+                    : "Yours and Corprax's library together, to add to any job."}
+                </p>
               </>
             )}
           </div>
@@ -631,7 +651,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           <aside className="hidden lg:block bg-white border border-slate-200 rounded-xl p-4 space-y-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
             <div className="space-y-1">
               <h2 className="text-sm font-bold text-slate-900 mb-2">Browse by role</h2>
-              <RoleButton label="All tests" count={sourced.length} active={!testField} onClick={() => setTestField(null)} />
+              <RoleButton label={sims ? 'All job simulations' : 'All tests'} count={sourced.length} active={!testField} onClick={() => setTestField(null)} />
             </div>
             {/* The AI competency tests: for every job, so above the roles */}
             {aiCount > 0 && (
@@ -674,7 +694,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
                 value={testQuery}
                 onChange={(e) => setTestQuery(e.target.value)}
                 placeholder="Search by name, skill or category"
-                aria-label="Search tests"
+                aria-label={`Search ${noun}`}
                 className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -716,7 +736,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             </select>
           </div>
 
-          {isPraxa && testSource === 'yours' ? (
+          {isPraxa && testSource === 'yours' && !sims ? (
             <div className="space-y-2">
               <p className="text-xs text-slate-500">Tests made here, newest first: the Corprax team's own (saved to the library), then each company's for its jobs.</p>
               {yourGroups.length === 0 ? (
@@ -771,7 +791,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           ) : (
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="hidden md:grid grid-cols-[minmax(0,1fr)_4.5rem_3.5rem_2.5rem_5rem] gap-3 px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <span>Test</span>
+              <span>{sims ? 'Job simulation' : 'Test'}</span>
               <span>Length</span>
               <span className="text-right">Ranked</span>
               <span className="text-right">Jobs</span>
@@ -779,7 +799,11 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             </div>
             {shownTests.length === 0 ? (
               <p className="px-5 py-8 text-center text-sm text-slate-500">
-                {testSource === 'yours' && companyTests.length === 0 ? "You haven't written any tests yet. Use Create a test above." : 'No tests match.'}
+                {testSource === 'yours' && ownList.length === 0
+                  ? sims
+                    ? "You haven't made any job simulations yet. Use Create a job simulation above."
+                    : "You haven't written any tests yet. Use Create a test above."
+                  : `No ${noun} match.`}
               </p>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -794,6 +818,20 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
                     : []),
                   ...inSection.map((t) => {
                     const own = t.type === 'custom' && !isPraxa && t.businessId === business.id;
+                    if (sims)
+                      return (
+                        <TestRow
+                          key={`${heading ?? ''}-${t.id}`}
+                          test={t}
+                          own={own}
+                          usedBy={usedByOf(t)}
+                          ranked={getTestStats(t, allCandidates).candidatesRanked}
+                          onOpen={() => onOpenTest(t.id)}
+                          onEdit={() => editSim(t)}
+                          onDelete={own || !isPraxa ? () => deleteSim(t) : undefined}
+                          onSend={onSendTest && !isPraxa ? () => onSendTest(t.id) : undefined}
+                        />
+                      );
                     return (
                       <TestRow
                         key={`${heading ?? ''}-${t.id}`}
