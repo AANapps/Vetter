@@ -3083,13 +3083,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   [
                     ['ranked', 'Leaderboards'],
                     ['learn', 'Courses'],
-                    ['companies', 'Companies'],
                   ] as const
                 ).map(([tab, label]) => (
                   <button key={tab} onClick={() => goToTab(tab)} className="hover:text-slate-900">
                     {label}
                   </button>
                 ))}
+                <a href="/resources/" className="hover:text-slate-900">Resources</a>
               </nav>
             )}
             <a href="/privacy/" className="ml-4 hover:text-slate-900">Privacy</a>
