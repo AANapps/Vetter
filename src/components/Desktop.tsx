@@ -747,23 +747,42 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
   return (
     <div className="relative z-[72] shrink-0 bg-white border-b border-slate-200 select-text" data-ref="phase-bar">
       <div className="flex items-center gap-1.5 px-2 py-1 overflow-x-auto">
-        {phases.map((p, i) => (
-          <button
-            key={p.id}
-            onClick={() => look(i)}
-            disabled={i > at}
-            aria-current={i === at ? 'step' : undefined}
-            aria-pressed={shown && i === view}
-            title={i > at ? 'Not reached yet' : i === at ? 'The part you’re on: see its brief' : 'Look back at this part’s brief (its work is still open)'}
-            className={`shrink-0 flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold disabled:cursor-default ${
-              i === at ? 'bg-indigo-600 text-white hover:bg-indigo-500' : i < at ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-slate-100 text-slate-500'
-            } ${shown && i === view && i !== at ? 'ring-2 ring-offset-1 ring-emerald-500' : ''}`}
-          >
-            {i < at ? <Check className="w-3 h-3" strokeWidth={3} /> : <span>{i + 1}</span>}
-            <span className={i === at ? '' : 'hidden lg:inline'}>{p.title}</span>
-            <span className="opacity-70">{p.minutes}m</span>
+        {phases.map((p, i) => {
+          // Back on an earlier part: that one is selected, and the running part dims until they go back to it
+          const back = shown && view < at;
+          const sel = back && i === view;
+          return (
+            <button
+              key={p.id}
+              onClick={() => look(i)}
+              disabled={i > at}
+              aria-current={i === at ? 'step' : undefined}
+              aria-pressed={shown && i === view}
+              title={i > at ? 'Not reached yet' : i === at ? 'The part you’re on' : 'Go back to this part (its work is still open)'}
+              className={`shrink-0 flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold transition-colors disabled:cursor-default ${
+                sel
+                  ? 'bg-emerald-700 text-white ring-2 ring-offset-1 ring-indigo-500'
+                  : i === at
+                  ? back
+                    ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-500'
+                  : i < at
+                  ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {i < at ? <Check className="w-3 h-3" strokeWidth={3} /> : <span>{i + 1}</span>}
+              <span className={i === at || sel ? '' : 'hidden lg:inline'}>{p.title}</span>
+              <span className="opacity-70">{p.minutes}m</span>
+            </button>
+          );
+        })}
+        {shown && view < at && (
+          <button onClick={() => look(at)} className="shrink-0 h-6 px-2.5 rounded-full text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 flex items-center gap-1" data-ref="phase-back">
+            Back to {phases[at].title}
+            <ArrowRight className="w-3 h-3" />
           </button>
-        ))}
+        )}
         <span className={`ml-auto shrink-0 flex items-center gap-1 text-xs font-bold tabular-nums ${over ? 'text-rose-600' : left !== null && left <= 60 ? 'text-amber-600' : 'text-slate-700'}`} title="Time left in this part">
           <Clock className="w-3.5 h-3.5" />
           {clock(left)}
