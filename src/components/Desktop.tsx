@@ -774,21 +774,24 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
-        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide this part’s brief' : 'Show this part’s brief'} className="shrink-0 h-6 px-2 flex items-center gap-1 rounded-md hover:bg-slate-100 text-slate-600 text-[11px] font-semibold">
-          This part
+        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className={`shrink-0 h-7 px-3 flex items-center gap-1.5 rounded-md text-[11px] font-bold shadow-sm ring-1 ${shown ? 'bg-amber-500 text-white ring-amber-600 hover:bg-amber-600' : 'bg-amber-50 text-amber-800 ring-amber-300 hover:bg-amber-100'}`} data-ref="brief-toggle">
+          <FileText className="w-3.5 h-3.5" />
+          Brief
           {shown ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
       </div>
       {shown && (
         <div
-          className="absolute left-2 top-full mt-1.5 w-[min(560px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-lg bg-white shadow-xl ring-1 ring-slate-900/10 overflow-hidden"
+          className="absolute left-2 top-full mt-1.5 w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-amber-400 border-l-4 border-amber-500 overflow-hidden"
           style={{ transform: `translate(${off.x}px, ${off.y}px)` }}
           data-ref="phase-brief"
         >
-          {/* Its title bar: drag to move, × to close (This part opens it again) */}
-          <div onPointerDown={drag} className="shrink-0 h-8 pl-3.5 pr-1 flex items-center gap-2 bg-slate-50 border-b border-slate-200 cursor-move select-none touch-none">
-            <GripHorizontal className="w-3.5 h-3.5 text-slate-400" />
-            <span className="flex-1 truncate text-[12px] font-semibold text-slate-900">
+          {/* Its title bar: drag to move, × to close (Brief opens it again) */}
+          <div onPointerDown={drag} className="shrink-0 h-9 pl-3.5 pr-1 flex items-center gap-2 bg-amber-50 border-b border-amber-200 cursor-move select-none touch-none">
+            <GripHorizontal className="w-3.5 h-3.5 text-amber-400" />
+            <FileText className="w-4 h-4 text-amber-600" />
+            <span className="flex-1 truncate text-[12.5px] font-bold text-slate-900">
+              <span className="mr-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Brief</span>
               {view + 1}. {cur.title}
               {view < at && <span className="ml-2 font-normal text-emerald-700">Earlier part · its work is still open</span>}
             </span>
@@ -799,11 +802,11 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <button onClick={() => look(view + 1)} disabled={view >= at} aria-label="Next part" title={view >= at ? 'This is the part you’re on' : 'Next part'} className="w-6 h-6 grid place-items-center rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 disabled:hover:bg-transparent">
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => setShown(false)} aria-label="Close this part’s brief" title="Close (This part opens it again)" className="w-6 h-6 grid place-items-center rounded hover:bg-slate-200 text-slate-500">
+            <button onClick={() => setShown(false)} aria-label="Close the brief" title="Close (Brief opens it again)" className="w-6 h-6 grid place-items-center rounded hover:bg-amber-100 text-slate-500">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="overflow-y-auto px-3.5 py-2.5 text-[12.5px] leading-relaxed text-slate-700 whitespace-pre-line select-text">
+          <p className="overflow-y-auto px-4 py-3 text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-line select-text">
             {view === at && last && over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : cur.brief}
           </p>
         </div>
