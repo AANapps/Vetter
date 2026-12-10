@@ -2,7 +2,7 @@ import { isMainVersion } from '../lib/testLevels';
 import { Pic } from './Pic';
 import { DriftStrip } from './DriftStrip';
 import { BusinessInfo, BusinessInfoEditor } from './BusinessInfoEditor';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { User, JobPosting, AssessmentTest, Business, TestDraft, TestRole, isHiringSim, isJobSim, isPublic, levelName, madeWithAI } from '../types';
 import { ROLE_GROUPS } from '../lib/testRoles';
 import { companySector, inCompanySector, industriesFor, sectorRoles } from '../lib/sectors';
@@ -150,7 +150,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const sims = kindTab === 'sims';
   const ownList = sims ? companySims : companyTests;
   const libraryList = sims ? praxaSims : vetterTests.filter((t) => !isSim(t));
-  const allTests = [...ownList, ...libraryList.filter((t) => !ownList.includes(t))];
+  // Job simulations keep the company's own and the library apart (user, 2026-12-10): Your job simulations above, and the
+  // browse list below is the library only
+  const allTests = sims && !isPraxa ? libraryList : [...ownList, ...libraryList.filter((t) => !ownList.includes(t))];
   const noun = sims ? 'job simulations' : 'tests';
   const draftIsSim = (d: TestDraft) => d.kind === 'simulation' || isSim(d.test);
   const shownDrafts = drafts.filter((d) => (kindTab === 'sims' ? draftIsSim(d) : !draftIsSim(d)));
@@ -162,13 +164,20 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           ['yours', sims ? 'Companies’' : 'Your tests'],
           ['on-jobs', 'On a job'],
         ]
+      : sims
+      ? [
+          ['all', 'All'],
+          ['on-jobs', 'On your jobs'],
+        ]
       : [
           ['all', 'All'],
-          ['yours', sims ? 'Yours' : 'Your tests'],
+          ['yours', 'Your tests'],
           ['vetter', 'Library'],
           ['on-jobs', 'On your jobs'],
         ]
   ) as [typeof testSource, string][];
+  // Switching between Tests and Job simulations starts each list from All
+  useEffect(() => setTestSource('all'), [kindTab]);
   const inSource = (t: AssessmentTest, src: typeof testSource) =>
     src === 'all' || (src === 'yours' ? ownList.includes(t) : src === 'vetter' ? libraryList.includes(t) : usedByOf(t).length > 0);
   // For the Corprax team, Your tests is every company's own tests, listed company by company
@@ -633,12 +642,12 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
               </>
             ) : (
               <>
-                <h2 className="text-lg font-bold text-slate-900">{sims ? 'All job simulations' : isPraxa ? "Corprax's library" : 'All tests'}</h2>
+                <h2 className="text-lg font-bold text-slate-900">{sims ? (isPraxa ? 'All job simulations' : 'Corprax library job simulations') : isPraxa ? "Corprax's library" : 'All tests'}</h2>
                 <p className="text-xs text-slate-500">
                   {sims
                     ? isPraxa
                       ? 'Corprax’s library and every company’s own.'
-                      : 'Yours and Corprax’s library together, to send to candidates or add to any job.'
+                      : 'Ready-made by Corprax: send one as it is, add it to a job, or edit it to make your own copy.'
                     : isPraxa
                     ? 'The tests every candidate can take.'
                     : "Yours and Corprax's library together, to add to any job."}
@@ -651,7 +660,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           <aside className="hidden lg:block bg-white border border-slate-200 rounded-xl p-4 space-y-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
             <div className="space-y-1">
               <h2 className="text-sm font-bold text-slate-900 mb-2">Browse by role</h2>
-              <RoleButton label={sims ? 'All job simulations' : 'All tests'} count={sourced.length} active={!testField} onClick={() => setTestField(null)} />
+              <RoleButton label={sims ? (isPraxa ? 'All job simulations' : 'All library sims') : 'All tests'} count={sourced.length} active={!testField} onClick={() => setTestField(null)} />
             </div>
             {/* The AI competency tests: for every job, so above the roles */}
             {aiCount > 0 && (
