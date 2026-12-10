@@ -23,7 +23,7 @@ export const EMPTY_VISIBILITY: LibraryVisibility = { hiddenIndustries: [], hidde
 
 /**
  * Tests taken out of the library to keep each category short (user, 2026-12-10): Data Analysis down to its 10 most
- * useful tests covering every fundamental, every other category to at most 6. Hidden like any hidden test (results,
+ * useful tests covering every fundamental; every other category below 10 (user, 2026-12-10). Hidden like any hidden test (results,
  * jobs and direct links still work); the Corprax team can show one again from its test page or Library visibility.
  */
 export const RETIRED_TESTS = new Set([
@@ -33,15 +33,8 @@ export const RETIRED_TESTS = new Set([
   'test-excel-01', 'test-excel-02', 'test-sql-02', 'test-sql-03', 'test-clean-01', 'test-clean-02', 'test-dash-01',
   'test-dash-02', 'test-da-01', 'test-import-01', 'test-pbi-01', 'test-pbi-02', 'test-tab-01', 'test-tab-02',
   'test-py-01', 'test-sim-da-01', 'test-sim-da-02', 'test-da-tableau',
-  // Software Development: kept JavaScript, Debugging, Data Structures & Algorithms, APIs & SQL, Git and the job simulation
-  'test-prog-01', 'test-debug-01', 'test-review-01',
-  // AI Engineering: kept Python, LLM APIs, RAG, Agents, Evaluation and the project
-  'test-prompt-01', 'test-guard-01', 'test-llmops-01',
-  // Cyber Security: kept Networking, Linux & Windows, Logs, Triage, Phishing and the project
-  'test-ir-01', 'test-idcloud-01',
-  // AI at Work: kept Prompting, Checking output, Delegating to agents, Building agents, Automation and Safety
-  // (Analysing data with AI made way for Building AI Agents, 2026-12-10; data has its own category)
-  'test-ai-supervise', 'test-ai-api', 'test-ai-tools', 'test-ai-creating', 'test-ai-data',
+  // AI at Work: 9 of 11. AI Tools and MCP is covered by Building AI Agents; APIs and Integrations by Workflow Automation
+  'test-ai-api', 'test-ai-tools',
 ]);
 const LOCAL_KEY = 'vetter-library-visibility';
 
