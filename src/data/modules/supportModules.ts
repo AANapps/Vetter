@@ -153,7 +153,7 @@ First-reply targets: Urgent 1 hour, High 4 hours, Normal 8 business hours, Low 2
         'cs-tr-s2-b',
         'A Good Escalation',
         'What should an escalation to Tier 2 include? Tick all that apply.',
-        ['Steps to reproduce', 'The exact error and any screenshots', 'How many customers are affected, with ticket numbers', 'The impact on the customer and any deadline', 'The customer’s password, so engineering can log in', 'How annoyed the customer is'],
+        ['Steps to reproduce', 'The exact error and any screenshots', 'How many customers are affected, with ticket numbers', 'The impact on the customer and any deadline', 'The customer’s password, so engineering can log in', 'Your guess at the cause, written as if it were fact'],
         [0, 1, 2, 3]
       ),
       choice(
@@ -171,9 +171,9 @@ First-reply targets: Urgent 1 hour, High 4 hours, Normal 8 business hours, Low 2
           'States what’s broken and the exact error (error 500 when pressing Send on an invoice)',
           'Gives when it started (about 08:10), what was tried (Chrome and Edge) and the workaround that works (PDF download)',
           'Gives the scope: three customers, with the ticket numbers or a note to link them',
-          'States the impact (40 invoices to send today, payday) and asks for something specific (a fix / an update time)',
+          'States the impact (40 invoices to send today) and asks for something specific (a fix / an update time)',
         ],
-        'Tier 2: error 500 when sending any invoice, since about 08:10. Tried in Chrome and Edge; downloading as PDF still works, so I’ve given the customer that workaround. Three customers so far (#4103 and two more, linked). Impact: this customer has 40 invoices to send today for payday. Can you look now and give us an update time to pass on?'
+        'Tier 2: error 500 when sending any invoice, since about 08:10. Tried in Chrome and Edge; downloading as PDF still works, so I’ve given the customer that workaround. Three customers so far (#4103 and two more, linked). Impact: this customer has 40 invoices to send today (month-end). Can you look now and give us an update time to pass on?'
       ),
     ]
   ),
@@ -280,7 +280,7 @@ Each task opens its own queue.`,
 const HARTWELL_GROUPS = ['Customer Care', 'Team Leads', 'Tier 2 Technical', 'Trust & Safety', 'Warehouse'];
 const HARTWELL_TAGS = ['late_delivery', 'damaged', 'refund', 'subscription', 'promo_bug', 'retention', 'account_security', 'change_of_mind'];
 const HARTWELL_KB = [
-  { title: 'Late Glow Box', body: 'A box more than 3 days late: apologise, give a £5 account credit (macro: Late box credit), and offer a free replacement if it hasn’t arrived 7 days after dispatch. Two or more late boxes in 3 months: also offer a free month.' },
+  { title: 'Late Glow Box', body: 'A box more than 3 days late: apologise, give a £5 account credit (macro: Late box credit), and send a free replacement if it hasn’t arrived 10 days after dispatch. Two or more late boxes in 3 months: also offer a free month.' },
   { title: 'Discount code fails at checkout', body: 'Known issue since the 4.12 checkout update: codes fail when the basket has a gift card in it. Workaround: buy the gift card in a separate order. Engineering issue ENG-2231 is open; link new reports to it.' },
   { title: 'Bug reports for engineering', body: 'Title: what’s broken and where. Steps to reproduce, numbered. Expected and actual result. Severity: Critical (no one can buy / data at risk), High (a key feature broken, no workaround), Medium (broken with a workaround), Low (cosmetic).' },
 ];
@@ -330,7 +330,7 @@ const COMMS_SETS: Question[] = [
           'Offers what policy allows: the £5 credit and a free month (and a replacement if it doesn’t arrive)',
           'Gives a clear next step and timescale, warm and personal, signed with a name',
         ],
-        'Hi Mark, I’m really sorry. A third late box in a row isn’t good enough, and I understand why you’re thinking of cancelling. I’ve checked this month’s box: it left us on the 2nd and is stuck at the courier’s depot, and I’ve chased them today. I’ve added a £5 credit to your account and your next month is on us. If the box hasn’t reached you by Friday I’ll send a replacement straight away, and I’ll email you either way. Alex'
+        'Hi Mark, I’m really sorry. A third late box in a row isn’t good enough, and I understand why you’re thinking of cancelling. I’ve checked this month’s box: it left us on the 2nd and is stuck at the courier’s depot, and I’ve chased them today. I’ve added a £5 credit to your account and your next month is on us. If it hasn’t reached you by Thursday (10 days after it left us), I’ll send a replacement straight away, and I’ll email you either way. Alex'
       ),
     ]
   ),
@@ -520,11 +520,14 @@ Q4. Tag both tickets promo_bug and send Raj's to Tier 2 Technical.`,
 // Policies & Refunds
 // =====================================================================================================
 
+// In line with UK consumer law (Consumer Contracts Regulations: 14 days to cancel an online order, sale items included,
+// with the standard delivery charge refunded when the whole order comes back; Consumer Rights Act: 30 days to reject
+// faulty goods; personalised items are exempt from change-of-mind returns)
 const REFUND_POLICY = `Refunds and returns (Hartwell Home)
-• Change of mind: unused items returned within 30 days of delivery get a full refund of the item price. Return postage and the original delivery charge aren't refunded.
-• Damaged or faulty: reported within 14 days of delivery with a photo: a refund or replacement, the customer's choice. If the whole order is affected, the original delivery charge is refunded too.
-• Sale items: refunded only if damaged or faulty.
-• Personalised items: no change-of-mind refunds.
+• Change of mind: unused items returned within 30 days of delivery get a full refund of the item price, sale items included. If the whole order is returned within 14 days of delivery, the standard delivery charge is refunded too. Return postage isn't refunded.
+• Damaged or faulty: reported within 30 days of delivery, with a photo: a refund or replacement, the customer's choice. If the whole order is affected, the original delivery charge is refunded too.
+• Personalised items: no change-of-mind refunds (refunded if damaged or faulty).
+• After 30 days: no change-of-mind refunds; faulty items are repaired or replaced.
 • Over £150: needs a Team Lead's approval. Set Refund decision to Needs approval, assign to Team Leads and leave an internal note.
 • Refunds go back to the original payment method only. Never to new bank details sent by email or chat: pass those to Trust & Safety.`;
 
@@ -544,7 +547,7 @@ Today is 20 May.`,
         [
           'An unused £45 cushion, delivered 2 May, customer changed their mind',
           'A £28 mug set, delivered 12 May, arrived chipped, photo sent',
-          'A £60 lamp bought in the sale, delivered 10 May, customer changed their mind',
+          'A £60 lamp, delivered 12 April, customer changed their mind',
           'A £35 doormat personalised with the customer’s name, they’ve changed their mind',
           'A £640 sofa, delivered 15 May, arrived with a torn arm, photo sent',
         ],
@@ -553,10 +556,10 @@ Today is 20 May.`,
       short('cs-rf-s1-b', 'Part of an Order', 'An order had three items (£36, £18 and £24) and £4.95 delivery. Six days after delivery the £18 item arrives broken, with a photo; the rest are fine. How much do you refund, in pounds?', ['18', '£18', '18.00', '£18.00']),
       choice(
         'cs-rf-s1-c',
-        'The Sale Lamp',
-        'The customer with the sale lamp is upset you can’t refund it. What do you do?',
+        'Too Late for the Lamp',
+        'The customer with the lamp is upset you can’t refund it. What do you do?',
         [
-          'Explain kindly that sale items are refunded only if they’re faulty, and tell them what would still apply (help if it turns out to be faulty)',
+          'Explain kindly that change-of-mind returns are within 30 days of delivery and this is past that, and tell them what would still apply (repair or replacement if it turns out to be faulty)',
           'Refund it to keep them happy',
           'Refund half as a compromise',
           'Close the ticket without replying',
@@ -622,7 +625,7 @@ Reason:     Change of mind`,
 const refundOrders = (orders: { id: string; item: string; date: string; total: string; status?: string }[]) => orders.map((o) => ({ status: 'Delivered', ...o }));
 const REFUND_T1: HelpdeskTicket[] = [
   ticket({ id: '6101', subject: 'Return a cushion', requester: 'Ella Ward', email: 'ella.ward@gmail.com', channel: 'Email', received: 'Today 08:02', ageMins: 58, slaMins: 420, messages: [msg('Ella Ward', 'Today 08:02', "Hi, the velvet cushion isn't the colour I expected. It's unused and still in the bag; I've posted it back. Can I have a refund?")], customer: { since: '2025', orders: refundOrders([{ id: 'HH-30115', item: 'Velvet cushion £45.00 · delivery £4.95', date: 'Delivered 2 May', total: '£49.95' }]) } }),
-  ticket({ id: '6102', subject: 'Changed my mind on the lamp', requester: 'Tom Hale', email: 'tom.hale@outlook.com', channel: 'Web form', received: 'Today 08:20', ageMins: 40, slaMins: 400, messages: [msg('Tom Hale', 'Today 08:20', "Bought the brass lamp in your sale, but it doesn't suit the room. Can I return it for a refund?")], customer: { since: '2024', orders: refundOrders([{ id: 'HH-30140', item: 'Brass lamp (sale) £60.00', date: 'Delivered 10 May', total: '£60.00' }]) } }),
+  ticket({ id: '6102', subject: 'Changed my mind on the lamp', requester: 'Tom Hale', email: 'tom.hale@outlook.com', channel: 'Web form', received: 'Today 08:20', ageMins: 40, slaMins: 400, messages: [msg('Tom Hale', 'Today 08:20', "Bought the brass lamp last month, but it doesn't suit the room. It's never been used. Can I return it for a refund?")], customer: { since: '2024', orders: refundOrders([{ id: 'HH-30140', item: 'Brass lamp £60.00', date: 'Delivered 12 April', total: '£60.00' }]) } }),
   ticket({ id: '6103', subject: 'Mugs arrived chipped', requester: 'Ana Silva', email: 'ana.silva@me.com', channel: 'Email', received: 'Today 07:45', ageMins: 75, slaMins: 360, messages: [msg('Ana Silva', 'Today 07:45', "Two of the four stoneware mugs arrived chipped (photo attached). The bowls in the same order are fine. I'd like a refund for the mug set please.")], customer: { since: '2023', orders: refundOrders([{ id: 'HH-30152', item: 'Stoneware mug set £28.00 · bowls £32.00 · delivery £4.95', date: 'Delivered 12 May', total: '£64.95' }]) } }),
   ticket({ id: '6104', subject: 'Doormat refund', requester: 'Jo Patel', email: 'jo.patel@gmail.com', channel: 'Email', received: 'Today 08:31', ageMins: 29, slaMins: 450, messages: [msg('Jo Patel', 'Today 08:31', "I ordered the doormat with our family name on it, but we're moving house so it's no use now. Can I send it back for a refund?")], customer: { since: '2025', orders: refundOrders([{ id: 'HH-30166', item: 'Personalised doormat £35.00', date: 'Delivered 14 May', total: '£35.00' }]) } }),
   ticket({ id: '6105', subject: 'Sofa arm torn', requester: 'Ben Cole', email: 'ben@colefamily.co.uk', channel: 'Email', received: 'Today 07:30', ageMins: 90, slaMins: 330, messages: [msg('Ben Cole', 'Today 07:30', 'The new sofa arrived on Thursday with a tear along the left arm, photos attached. I would like a full refund please.')], customer: { since: '2022', orders: refundOrders([{ id: 'HH-30171', item: 'Harlow sofa £640.00 · delivery £0.00', date: 'Delivered 15 May', total: '£640.00' }]) } }),
@@ -693,11 +696,11 @@ Q4. Reply to Jo (#6104) declining the doormat refund.`,
       },
       [
         [1, 'Change of mind, unused, in time: approve', 'tickets.6101.fields.decision', 'Approve'],
-        [1, 'Sale item, change of mind: decline', 'tickets.6102.fields.decision', 'Decline'],
+        [1, 'Change of mind after 30 days: decline', 'tickets.6102.fields.decision', 'Decline'],
         [1, 'Damaged mugs with a photo: approve', 'tickets.6103.fields.decision', 'Approve'],
         [1, 'Personalised, change of mind: decline', 'tickets.6104.fields.decision', 'Decline'],
         [1, 'The £640 sofa needs approval', 'tickets.6105.fields.decision', 'Needs approval'],
-        [2, 'The cushion: £45 (no postage or delivery)', 'tickets.6101.refund.amount', '45'],
+        [2, 'The cushion: £45 (returned after 14 days, so no delivery; no return postage)', 'tickets.6101.refund.amount', '45'],
         [2, 'The mugs: £28 (part of the order, so no delivery)', 'tickets.6103.refund.amount', '28'],
         [2, 'Both to the original payment method', 'tickets.6103.refund.method', 'Original payment method'],
         [3, 'The sofa is with Team Leads', 'tickets.6105.group', 'Team Leads'],
@@ -836,7 +839,7 @@ const LISTEN_T1: HelpdeskTicket[] = [
 
 const LOGIN_KB = [
   { title: 'Can’t log in: checklist', body: "1. Which email are they using? (typos, an old work email)\n2. The exact error message\n3. Did they sign up with Google? (then there's no password: use Continue with Google)\n4. Is 2-step verification on, and do they have their codes?\n5. Reset links last 1 hour, and only the newest works\n\nNever ask for: their password, 2-step codes, card numbers." },
-  { title: 'Draft invoices and price changes', body: 'An invoice keeps the prices it had when it was created. A draft made before a price-list change keeps the old prices when it is sent later. To fix: create a credit note or a new invoice for the difference.' },
+  { title: 'Draft invoices and price changes', body: 'An invoice keeps the prices it had when it was created. A draft made before a price-list change keeps the old prices when it is sent later. To fix an under-charge: if it’s unpaid, void it and send a corrected invoice; if it’s been paid, send a new invoice for the difference. (A credit note is only for an over-charge.)' },
 ];
 
 const LISTEN_TEST = moduleTest(
@@ -852,14 +855,14 @@ const LISTEN_TEST = moduleTest(
       'The Long Email',
       `Ruth Ames (#7101) wrote a long email. Read it all, and check her customer panel and the knowledge base.
 
-Q1. Set the Type to Incident and the priority to High: a customer has been under-billed.
+Q1. Set the Type to Incident and a priority that fits: she isn't blocked, but her client has been under-billed.
 Q2. Tag it invoices, and keep it with Tier 1 Support (the knowledge base explains the cause).
 Q3. Leave an internal note summarising the real problem in a sentence or two.
 Q4. Reply to Ruth: explain what happened and how to fix the £240 shortfall.`,
       tallyhub('Sam Patel', LISTEN_T1, { kb: [...TALLYHUB_KB, ...LOGIN_KB] }),
       [
         [1, 'Type is Incident', 'tickets.7101.type', 'Incident'],
-        [1, 'Priority is High', 'tickets.7101.priority', 'High'],
+        [1, 'Priority is Normal or High (not Urgent or Low)', 'tickets.7101.priority', 'Normal|High'],
         [2, 'Tagged invoices', 'tickets.7101.tagSet.invoices', 'true'],
         [2, 'With Tier 1 Support', 'tickets.7101.group', 'Tier 1 Support'],
         [3, 'The summary note', 'tickets.7101.lastNote', {

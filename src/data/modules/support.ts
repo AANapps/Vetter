@@ -756,7 +756,8 @@ export const BLOOM_TICKETS: HelpdeskTicket[] = [
     channel: 'Email',
     received: 'Today 08:12',
     ageMins: 48,
-    slaMins: 12,
+    // Normal for a Bloom Club member: half of 8 business hours, counted from 09:00
+    slaMins: 240,
     messages: [{ from: 'customer', name: 'Priya Shah', at: 'Today 08:12', body: 'Hi, my monstera arrived on Saturday and the ceramic pot was in pieces. The plant itself looks fine. Photo attached. Order BV-20391.\n\n[photo: cracked white pot, soil in the box]' }],
     customer: { since: 'March 2024', location: 'Leeds', otherTickets: 1, orders: [{ id: 'BV-20391', item: 'Monstera deliciosa 80cm + Ceramic pot (white)', date: 'Delivered Sat 14 Nov', total: '£64.00', status: 'Delivered' }] },
   }),
@@ -770,7 +771,7 @@ export const BLOOM_TICKETS: HelpdeskTicket[] = [
     ageMins: 62,
     slaMins: 418,
     messages: [{ from: 'customer', name: 'J. Morgan', at: 'Today 07:58', body: "Hello, I'm Julia Morgan, I've lost access to my old email. Please change the email on my account to this one and send my Bloom Club box to my new address: Flat 3, 18 Canal Street, Birmingham B1 2NP. Thanks." }],
-    customer: { since: 'October 2022', location: 'Bath', otherTickets: 0, note: 'Account: Julia Morgan, email on file julia.morgan@btinternet.com, delivery address in Bath. Bloom Club box dispatching Wednesday.' },
+    customer: { since: 'October 2022', location: 'Bath', otherTickets: 0, note: 'Account: Julia Morgan, email on file julia.morgan@btinternet.com, delivery address in Bath. Next Bloom Club box (December) dispatches Monday 14 December.' },
   }),
   ticket({
     id: '9003',
@@ -858,7 +859,7 @@ const BLOOM_APP = helpdeskApp({
   ],
   kb: [
     { title: 'Support policies (summary)', body: 'Damaged or dead on arrival within 14 days: replace or refund that item, no return needed.\nRefunds over £100: Team Lead approval (assign to Team Leads with an internal note).\nAccount changes only from the email on file.\nWebsite faults: Tier 2 Technical, tagged.' },
-    { title: 'Bloom Club', body: 'Monthly plant subscription, £29 a box. Members get half the usual first-reply target. Boxes dispatch on the first Monday of the month (November: Monday 9th).' },
+    { title: 'Bloom Club', body: 'Monthly plant subscription, £29 a box. Members get half the usual first-reply target. Boxes dispatch on the second Monday of the month (November: Monday 9th).' },
   ],
   tickets: BLOOM_TICKETS,
 });
