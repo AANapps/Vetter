@@ -774,7 +774,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
-        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className={`shrink-0 h-7 px-3 flex items-center gap-1.5 rounded-md text-[11px] font-bold shadow-sm ring-1 ${shown ? 'bg-amber-500 text-white ring-amber-600 hover:bg-amber-600' : 'bg-amber-50 text-amber-800 ring-amber-300 hover:bg-amber-100'}`} data-ref="brief-toggle">
+        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className={`shrink-0 h-7 px-3 flex items-center gap-1.5 rounded-md text-[11px] font-bold shadow-sm ring-1 ${shown ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white ring-violet-700 hover:from-violet-500 hover:to-blue-500' : 'bg-gradient-to-r from-violet-50 to-blue-50 text-violet-800 ring-violet-300 hover:from-violet-100 hover:to-blue-100'}`} data-ref="brief-toggle">
           <FileText className="w-3.5 h-3.5" />
           Brief
           {shown ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -782,16 +782,16 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
       </div>
       {shown && (
         <div
-          className="absolute left-2 top-full mt-1.5 w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-amber-400 border-l-4 border-amber-500 overflow-hidden"
+          className="absolute left-2 top-full mt-1.5 w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-violet-400 border-l-4 border-violet-500 overflow-hidden"
           style={{ transform: `translate(${off.x}px, ${off.y}px)` }}
           data-ref="phase-brief"
         >
           {/* Its title bar: drag to move, × to close (Brief opens it again) */}
-          <div onPointerDown={drag} className="shrink-0 h-9 pl-3.5 pr-1 flex items-center gap-2 bg-amber-50 border-b border-amber-200 cursor-move select-none touch-none">
-            <GripHorizontal className="w-3.5 h-3.5 text-amber-400" />
-            <FileText className="w-4 h-4 text-amber-600" />
+          <div onPointerDown={drag} className="shrink-0 h-9 pl-3.5 pr-1 flex items-center gap-2 bg-gradient-to-r from-violet-50 to-blue-50 border-b border-violet-200 cursor-move select-none touch-none">
+            <GripHorizontal className="w-3.5 h-3.5 text-violet-400" />
+            <FileText className="w-4 h-4 text-blue-600" />
             <span className="flex-1 truncate text-[12.5px] font-bold text-slate-900">
-              <span className="mr-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Brief</span>
+              <span className="mr-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-700">Brief</span>
               {view + 1}. {cur.title}
               {view < at && <span className="ml-2 font-normal text-emerald-700">Earlier part · its work is still open</span>}
             </span>
@@ -802,7 +802,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <button onClick={() => look(view + 1)} disabled={view >= at} aria-label="Next part" title={view >= at ? 'This is the part you’re on' : 'Next part'} className="w-6 h-6 grid place-items-center rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 disabled:hover:bg-transparent">
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => setShown(false)} aria-label="Close the brief" title="Close (Brief opens it again)" className="w-6 h-6 grid place-items-center rounded hover:bg-amber-100 text-slate-500">
+            <button onClick={() => setShown(false)} aria-label="Close the brief" title="Close (Brief opens it again)" className="w-6 h-6 grid place-items-center rounded hover:bg-violet-100 text-slate-500">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
