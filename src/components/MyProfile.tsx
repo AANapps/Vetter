@@ -2,7 +2,6 @@ import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  Award,
   Briefcase,
   Check,
   CheckCircle2,
@@ -16,9 +15,8 @@ import {
   Pencil,
   Play,
   Plus,
-  Sparkles,
-  Target,
   Camera,
+  FileUp,
 } from 'lucide-react';
 import { imageFromFile } from '../lib/imageUpload';
 import { AssessmentTest, Business, CandidateJobMatch, JobPosting, JobProfile, TestRole, User } from '../types';
@@ -98,7 +96,7 @@ const Ring: React.FC<{ value: number; size: number; stroke: number; className?: 
 };
 
 const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <section className={`bg-white border border-slate-200 rounded-2xl shadow-xs ${className}`}>{children}</section>
+  <section className={`bg-white border border-slate-200 rounded-xl ${className}`}>{children}</section>
 );
 
 const EditButton: React.FC<{ onClick: () => void; label: string }> = ({ onClick, label }) => (
@@ -161,12 +159,10 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
       <div className="min-w-0 space-y-4">
         {/* ---------- Header: photo with the strength ring, who they are, and their numbers at a glance ---------- */}
         <Card className="overflow-hidden">
-          <div className="h-1.5 bg-gradient-to-r from-indigo-600 via-violet-500 to-sky-400" />
           <div className="px-5 sm:px-7 pt-5 pb-6">
             <div className="flex items-start gap-4 sm:gap-6">
-              <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0" title={`Profile strength: ${strength}%`}>
-                <Ring value={strength} size={96} stroke={4} className="absolute inset-0 w-full h-full text-emerald-500" />
-                <div className="absolute inset-[6px] rounded-full overflow-hidden bg-slate-100">
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
+                <div className="absolute inset-0 rounded-full overflow-hidden bg-slate-100 border border-slate-200">
                   <Pic src={candidate.avatarUrl} alt={candidate.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                 </div>
                 {/* Change the photo: upload one (cropped square and shrunk), or take it off */}
@@ -174,7 +170,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                   <>
                     <label
                       title={candidate.photo ? 'Change your photo' : 'Add a photo'}
-                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-slate-300 shadow-sm grid place-items-center text-slate-600 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
+                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-slate-300 grid place-items-center text-slate-600 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
                     >
                       <Camera className="w-4 h-4" />
                       <span className="sr-only">{candidate.photo ? 'Change your photo' : 'Add a photo'}</span>
@@ -231,10 +227,10 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                         maxLength={80}
                         className="text-xl font-bold text-slate-900 px-2 py-1 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
-                      <button type="submit" className="px-3 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-semibold">
+                      <button type="submit" className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">
                         Save
                       </button>
-                      <button type="button" onClick={() => setNaming(null)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                      <button type="button" onClick={() => setNaming(null)} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">
                         Cancel
                       </button>
                     </form>
@@ -294,7 +290,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
 
               <div className="flex items-center gap-1 shrink-0">
                 {p.onPreview && (
-                  <button onClick={p.onPreview} title="View as a company" className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                  <button onClick={p.onPreview} title="View as a company" className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
                     <Eye className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">View as a company</span>
                   </button>
@@ -304,47 +300,36 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             </div>
 
             {/* Their numbers: each one a way in to what it counts */}
-            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 border border-slate-200 rounded-lg divide-x divide-slate-200 overflow-hidden">
               {[
                 {
                   label: CANDIDATE_SCORES ? 'Test scores' : 'Tests taken',
                   value: String(praxaTaken),
                   sub: skills[0] ? (CANDIDATE_SCORES ? `Best: ${skills[0].score} in ${skills[0].skillName}` : `Latest skill: ${skills[0].skillName}`) : 'Take your first test',
-                  icon: <Award className="w-4 h-4" />,
-                  tone: 'text-indigo-600 bg-indigo-50',
                   onClick: () => (skills[0] ? p.onOpenTest(skills[0].testId) : p.onFindTests()),
                 },
                 {
                   label: 'Best rank',
                   value: bestRank ? `#${bestRank.rank}` : '–',
                   sub: bestRank ? `of ${bestRank.of} on ${bestRank.name}` : 'Ranked once you take a test',
-                  icon: <Target className="w-4 h-4" />,
-                  tone: 'text-amber-600 bg-amber-50',
                   onClick: () => (bestRank ? p.onOpenTest(bestRank.testId) : p.onFindTests()),
                 },
                 {
                   label: 'Strong job fits',
                   value: String(strongFits),
                   sub: strongFits ? '80%+ match on your scores' : 'Scores unlock matches',
-                  icon: <Briefcase className="w-4 h-4" />,
-                  tone: 'text-sky-600 bg-sky-50',
                   onClick: p.onFindJobs,
                 },
                 {
                   label: 'Profile strength',
                   value: `${strength}%`,
                   sub: level,
-                  icon: <Sparkles className="w-4 h-4" />,
-                  tone: 'text-emerald-600 bg-emerald-50',
                   onClick: () => (todo[0] ? run(todo[0].action) : p.onEditProfile()),
                 },
               ].map((t) => (
-                <button key={t.label} onClick={t.onClick} className="text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all group">
-                  <span className="flex items-center gap-2">
-                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${t.tone}`}>{t.icon}</span>
-                    <span className="text-xl font-bold text-slate-900 tabular-nums">{t.value}</span>
-                  </span>
-                  <span className="block mt-1.5 text-xs font-semibold text-slate-700">{t.label}</span>
+                <button key={t.label} onClick={t.onClick} className="text-left px-4 py-3 hover:bg-slate-50 transition-colors [&:nth-child(3)]:border-l-0 sm:[&:nth-child(3)]:border-l [&:nth-child(n+3)]:border-t sm:[&:nth-child(n+3)]:border-t-0 border-slate-200">
+                  <span className="block text-[11px] font-medium text-slate-500">{t.label}</span>
+                  <span className="block mt-0.5 text-xl font-semibold text-slate-900 tabular-nums">{t.value}</span>
                   <span className="block text-[11px] text-slate-500 truncate">{t.sub}</span>
                 </button>
               ))}
@@ -353,18 +338,18 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             {/* Their strongest proven skills, straight away */}
             {skills.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-semibold text-slate-500 mr-1">Proven skills</span>
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 mr-1">Proven skills</span>
                 {skills.slice(0, 5).map((sk) => (
                   <button
                     key={sk.skillId + sk.testId}
                     onClick={() => p.onOpenTest(sk.testId)}
-                    className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full bg-slate-50 border border-slate-200 hover:border-indigo-300 text-xs font-medium text-slate-800"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 hover:border-slate-400 text-xs font-medium text-slate-800"
                   >
                     {sk.skillName}
-                    {CANDIDATE_SCORES && <span className={`px-1.5 rounded-full text-[10px] font-bold tabular-nums ${sk.score >= 80 ? 'bg-emerald-100 text-emerald-800' : sk.score >= 60 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-700'}`}>{sk.score}</span>}
+                    {CANDIDATE_SCORES && <span className="text-slate-400 tabular-nums">{sk.score}</span>}
                   </button>
                 ))}
-                {skills.length > 5 && <span className="text-xs text-slate-500">+{skills.length - 5} more below</span>}
+                {skills.length > 5 && <span className="text-xs text-slate-400">+{skills.length - 5} more below</span>}
               </div>
             )}
 
@@ -377,23 +362,23 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             <div className="mt-5 flex flex-wrap gap-2">
               <button
                 onClick={() => (nextModule ? p.onOpenTest(nextModule.test.id) : p.onFindTests())}
-                className="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 shadow-xs"
+                className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 {scoredAny ? 'Take another test' : 'Take your first test'}
               </button>
               <button
                 onClick={p.onFindJobs}
-                className="px-4 py-2 rounded-full border border-indigo-600 text-indigo-700 hover:bg-indigo-50 text-sm font-semibold inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold inline-flex items-center gap-1.5"
               >
                 <Briefcase className="w-4 h-4" />
                 Find jobs
               </button>
               <button
                 onClick={p.onImportCv}
-                className="px-4 py-2 rounded-full border border-slate-400 text-slate-700 hover:bg-slate-50 text-sm font-semibold inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold inline-flex items-center gap-1.5"
               >
-                <Sparkles className="w-4 h-4" />
+                <FileUp className="w-4 h-4" />
                 Fill in from CV
               </button>
             </div>
@@ -407,14 +392,14 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                   key={pr.id}
                   onClick={() => p.onSwitchProfile(pr.id)}
                   aria-pressed={pr.id === p.activeProfile.id}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
                     pr.id === p.activeProfile.id ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-500'
                   }`}
                 >
                   {pr.name}
                 </button>
               ))}
-              <button onClick={p.onNewProfile} className="px-3 py-1 rounded-full text-xs font-semibold border border-dashed border-slate-300 text-slate-600 hover:border-indigo-400 hover:text-indigo-700 inline-flex items-center gap-1">
+              <button onClick={p.onNewProfile} className="px-3 py-1 rounded-md text-xs font-semibold border border-dashed border-slate-300 text-slate-600 hover:border-indigo-400 hover:text-indigo-700 inline-flex items-center gap-1">
                 <Plus className="w-3.5 h-3.5" />
                 Profile
               </button>
@@ -428,13 +413,13 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
           <Card className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Profile strength: {level}</h2>
+                <h2 className="text-base font-semibold text-slate-900">Profile strength: {level}</h2>
                 <p className="text-xs text-slate-500 inline-flex items-center gap-1">
                   <Lock className="w-3 h-3" />
                   Private to you
                 </p>
               </div>
-              <span className="text-2xl font-bold font-mono tabular-nums text-slate-900">{strength}%</span>
+              <span className="text-2xl font-semibold tabular-nums text-slate-900">{strength}%</span>
             </div>
             {/* Four stages, like LinkedIn's meter */}
             <div className="mt-3 grid grid-cols-4 gap-1">
@@ -442,8 +427,8 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                 const end = arr[i + 1] ?? 101;
                 const fill = start === 100 ? (strength >= 100 ? 100 : 0) : Math.max(0, Math.min(100, ((strength - start) / (end - start)) * 100));
                 return (
-                  <div key={start} className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all" style={{ width: `${fill}%` }} />
+                  <div key={start} className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-full bg-slate-900 transition-all" style={{ width: `${fill}%` }} />
                   </div>
                 );
               })}
@@ -456,16 +441,13 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             </div>
 
             {todo[0] && (
-              <div className={`mt-4 p-4 rounded-xl border flex items-center gap-4 ${todo[0].test ? 'border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50' : 'border-slate-200 bg-slate-50'}`}>
-                <span className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${todo[0].test ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'}`}>
-                  {todo[0].test ? <Target className="w-5 h-5" /> : <Pencil className="w-5 h-5" />}
-                </span>
+              <div className="mt-4 p-4 rounded-lg border border-slate-200 flex items-center gap-4">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">Next step · +{todo[0].weight}%</div>
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Next step · +{todo[0].weight}%</div>
                   <div className="text-sm font-bold text-slate-900">{todo[0].label}</div>
                   <div className="text-xs text-slate-600">{todo[0].hint}</div>
                 </div>
-                <button onClick={() => run(todo[0].action)} className="shrink-0 px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1">
+                <button onClick={() => run(todo[0].action)} className="shrink-0 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1">
                   {todo[0].cta}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
@@ -480,7 +462,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
               <ul className="mt-2 divide-y divide-slate-100">
                 {steps.map((s) => (
                   <li key={s.id} className="py-2.5 flex items-center gap-3">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${s.done ? 'bg-emerald-500 text-white' : 'border-2 border-slate-300'}`}>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${s.done ? 'bg-slate-900 text-white' : 'border border-slate-300'}`}>
                       {s.done && <Check className="w-3 h-3" strokeWidth={3} />}
                     </span>
                     <span className={`flex-1 text-sm ${s.done ? 'text-slate-400 line-through' : 'text-slate-800 font-medium'}`}>{s.label}</span>
@@ -503,11 +485,11 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-4">
                 <div className="relative w-16 h-16 shrink-0">
-                  <Ring value={pathPct} size={64} stroke={6} className="text-indigo-600" />
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold font-mono tabular-nums text-slate-900">{pathPct}%</span>
+                  <Ring value={pathPct} size={64} stroke={4} className="text-slate-900" />
+                  <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums text-slate-900">{pathPct}%</span>
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">Your {role} path</h2>
+                  <h2 className="text-base font-semibold text-slate-900">Your {role} path</h2>
                   <p className="text-xs text-slate-500">
                     {takenModules.length} of {path.length} done. Each score goes on your profile for companies to see.
                   </p>
@@ -532,19 +514,19 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             {nextModule && (
               <button
                 onClick={() => p.onOpenTest(nextModule.test.id)}
-                className="mt-4 w-full text-left p-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-4 group transition-colors"
+                className="mt-4 w-full text-left p-4 rounded-lg border border-slate-300 hover:border-slate-500 flex items-center gap-4 group transition-colors"
               >
-                <span className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                  {nextModule.isSim ? <Briefcase className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
+                <span className="w-10 h-10 rounded-lg border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                  {nextModule.isSim ? <Briefcase className="w-4 h-4" strokeWidth={1.75} /> : <Play className="w-4 h-4" strokeWidth={1.75} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-indigo-300">
+                  <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-400">
                     Up next
                   </span>
-                  <span className="block text-sm font-bold">{nextModule.sec.label}</span>
-                  <span className="block text-xs text-slate-300 truncate">{nextModule.sec.blurb}</span>
+                  <span className="block text-sm font-semibold text-slate-900">{nextModule.sec.label}</span>
+                  <span className="block text-xs text-slate-500 truncate">{nextModule.sec.blurb}</span>
                 </span>
-                <span className="hidden sm:flex flex-col items-end text-[11px] text-slate-300 shrink-0">
+                <span className="hidden sm:flex flex-col items-end text-[11px] text-slate-500 shrink-0">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="w-3 h-3" />~{nextModule.test.estimatedMinutes} min
                   </span>
@@ -561,13 +543,13 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                   <li key={m.sec.id}>
                     <button
                       onClick={() => p.onOpenTest(m.test.id)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center gap-3 transition-colors ${
-                        done ? 'border-emerald-200 bg-emerald-50/50 hover:border-emerald-300' : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30'
+                      className={`w-full p-3 rounded-lg border text-left flex items-center gap-3 transition-colors ${
+                        'border-slate-200 hover:border-slate-400'
                       }`}
                     >
                       <span
                         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                          done ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500'
+                          done ? 'bg-slate-900 text-white' : 'border border-slate-200 text-slate-500'
                         }`}
                       >
                         {done ? <Check className="w-4 h-4" strokeWidth={3} /> : m.isSim ? <Briefcase className="w-4 h-4" /> : i + 1}
@@ -579,9 +561,9 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                         </span>
                       </span>
                       {m.best !== undefined ? (
-                        <span className="font-mono text-base font-bold tabular-nums text-slate-900">{m.best}</span>
+                        <span className="text-base font-semibold tabular-nums text-slate-900">{m.best}</span>
                       ) : (
-                        <span className="text-[11px] font-semibold text-indigo-700">Start</span>
+                        <span className="text-[11px] font-semibold text-slate-500">Start</span>
                       )}
                     </button>
                   </li>
@@ -594,13 +576,13 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
         {/* ---------- About ---------- */}
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-lg font-bold text-slate-900">About</h2>
+            <h2 className="text-base font-semibold text-slate-900">About</h2>
             <EditButton onClick={p.onEditProfile} label="Edit about" />
           </div>
           {shown.bio ? (
             <p className="mt-1 text-sm text-slate-700 leading-relaxed whitespace-pre-line">{shown.bio}</p>
           ) : (
-            <button onClick={p.onEditProfile} className="mt-2 w-full p-4 rounded-xl border border-dashed border-slate-300 text-sm text-slate-500 hover:border-indigo-300 hover:text-indigo-700">
+            <button onClick={p.onEditProfile} className="mt-2 w-full p-4 rounded-lg border border-dashed border-slate-300 text-sm text-slate-500 hover:border-indigo-300 hover:text-indigo-700">
               Say what you do and what you want next, in two or three sentences
             </button>
           )}
@@ -613,7 +595,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Test scores</h2>
+              <h2 className="text-base font-semibold text-slate-900">Test scores</h2>
               <p className="text-xs text-slate-500">Your best score on each Corprax test you've taken; nothing here is self-listed.</p>
             </div>
             <button onClick={p.onFindTests} aria-label="Take a test" title="Take a test" className="w-9 h-9 shrink-0 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center">
@@ -621,11 +603,10 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             </button>
           </div>
           {skills.length === 0 ? (
-            <div className="mt-4 p-5 rounded-xl border border-dashed border-slate-300 text-center space-y-2">
-              <Award className="w-8 h-8 text-indigo-300 mx-auto" />
-              <p className="text-sm font-semibold text-slate-800">No scores yet</p>
+            <div className="mt-4 p-5 rounded-lg border border-dashed border-slate-300 text-center space-y-2">
+                            <p className="text-sm font-semibold text-slate-800">No scores yet</p>
               <p className="text-xs text-slate-500">Companies on Corprax hire on test scores. Your first test takes about 20 minutes.</p>
-              <button onClick={() => (nextModule ? p.onOpenTest(nextModule.test.id) : p.onFindTests())} className="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+              <button onClick={() => (nextModule ? p.onOpenTest(nextModule.test.id) : p.onFindTests())} className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
                 {nextModule ? `Start ${nextModule.sec.label}` : 'Find a test'}
               </button>
             </div>
@@ -636,23 +617,20 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                 return (
                   <li key={s.skillId}>
                     <button onClick={() => p.onOpenTest(s.testId)} className="w-full py-3 flex items-center gap-4 text-left group">
-                      <span className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                        <Award className="w-5 h-5" />
-                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700">{s.skillName}</span>
+                        <span className="block text-sm font-semibold text-slate-900 group-hover:underline">{s.skillName}</span>
                         <span className="block text-xs text-slate-500">
                           {s.level}
                           {CANDIDATE_SCORES && r && ` · #${r.rank} of ${r.of}`}
                         </span>
                         {CANDIDATE_SCORES && <span className="mt-1.5 block h-1.5 rounded-full bg-slate-100 overflow-hidden max-w-xs">
                           <span
-                            className="block h-full rounded-full bg-indigo-500"
+                            className="block h-full rounded-full bg-slate-900"
                             style={{ width: `${s.score}%` }}
                           />
                         </span>}
                       </span>
-                      {CANDIDATE_SCORES && <span className="font-mono text-xl font-bold tabular-nums text-slate-900">{s.score}</span>}
+                      {CANDIDATE_SCORES && <span className="text-xl font-semibold tabular-nums text-slate-900">{s.score}</span>}
                     </button>
                   </li>
                 );
@@ -670,10 +648,10 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
         {/* ---------- Experience ---------- */}
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-lg font-bold text-slate-900">Experience</h2>
+            <h2 className="text-base font-semibold text-slate-900">Experience</h2>
             <div className="flex items-center">
               <button onClick={p.onImportCv} aria-label="Fill in from your CV" title="Fill in from your CV" className="w-9 h-9 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center">
-                <Sparkles className="w-4 h-4" />
+                <FileUp className="w-4 h-4" />
               </button>
               <EditButton onClick={p.onEditExperience} label="Edit experience" />
             </div>
@@ -682,9 +660,9 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
             {candidate.experience?.length ? (
               <ExperienceList items={candidate.experience} />
             ) : (
-              <button onClick={p.onImportCv} className="w-full p-5 rounded-xl border border-dashed border-indigo-300 bg-gradient-to-r from-indigo-50/60 to-white text-left flex items-center gap-4 hover:border-indigo-400">
-                <span className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5" />
+              <button onClick={p.onImportCv} className="w-full p-5 rounded-lg border border-dashed border-slate-300 text-left flex items-center gap-4 hover:border-slate-500">
+                <span className="w-10 h-10 rounded-lg border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                  <FileUp className="w-4 h-4" strokeWidth={1.75} />
                 </span>
                 <span>
                   <span className="block text-sm font-bold text-slate-900">Fill it in from your CV</span>
@@ -698,14 +676,14 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
         {/* ---------- Education and certifications ---------- */}
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-lg font-bold text-slate-900">Education</h2>
+            <h2 className="text-base font-semibold text-slate-900">Education</h2>
             <EditButton onClick={p.onEditEducation} label="Edit education and certifications" />
           </div>
           <div className="mt-3">
             {candidate.education?.length ? (
               <EducationList items={candidate.education} />
             ) : (
-              <button onClick={p.onEditEducation} className="w-full p-4 rounded-xl border border-dashed border-slate-300 text-sm text-slate-500 hover:border-indigo-300 hover:text-indigo-700">
+              <button onClick={p.onEditEducation} className="w-full p-4 rounded-lg border border-dashed border-slate-300 text-sm text-slate-500 hover:border-indigo-300 hover:text-indigo-700">
                 Add your degree or qualifications
               </button>
             )}
@@ -721,7 +699,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
         {/* ---------- Every test taken ---------- */}
         <Card className="p-5 sm:p-6 space-y-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Test record</h2>
+            <h2 className="text-base font-semibold text-slate-900">Test record</h2>
             <p className="text-xs text-slate-500">
               Every attempt. Others see your Corprax tests; a company's own test goes to that company only. Hiding a test takes it off your public profile, but companies still see it.
             </p>
@@ -740,7 +718,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
 
         {/* ---------- Applications ---------- */}
         <Card className="p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-slate-900">Applications</h2>
+          <h2 className="text-base font-semibold text-slate-900">Applications</h2>
           {p.appliedJobs.length === 0 ? (
             <p className="mt-1 text-sm text-slate-500">
               You haven't applied to a job yet.{' '}
@@ -761,7 +739,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                       {job.companyName} · {job.location}
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 border border-slate-200">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Applied
                   </span>
