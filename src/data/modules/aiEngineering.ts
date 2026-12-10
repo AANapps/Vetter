@@ -617,20 +617,22 @@ def ask(prompt):
           'Retries only retryable errors (429, 5xx, timeouts, connection errors); raises others at once',
           'Checks the stop reason and content type, and logs failures with request IDs',
         ],
-        `def ask(prompt, attempts=5):
+        `from anthropic import RateLimitError, InternalServerError, APITimeoutError, APIConnectionError
+
+def ask(prompt, attempts=5):
     for i in range(attempts):
         try:
             r = client.messages.create(model=MODEL, max_tokens=1000, timeout=60,
                                        messages=[{"role": "user", "content": prompt}])
             if r.stop_reason == "max_tokens":
-                log.warning("reply truncated", extra={"request_id": r.id})
+                log.warning("reply truncated", extra={"request_id": r._request_id})
             return "".join(b.text for b in r.content if b.type == "text")
-        except (RateLimitError, APIStatusError5xx, APITimeoutError, APIConnectionError) as e:
+        except (RateLimitError, InternalServerError, APITimeoutError, APIConnectionError) as e:
             if i == attempts - 1:
                 raise
             time.sleep(retry_after(e) or min(30, 2 ** i) + random.random())
 
-Bad requests (400, 401, 403) aren't caught, so they raise immediately with their message.`,
+Bad requests (400, 401, 403) aren't caught, so they raise immediately with their message. In practice the official SDKs already retry 429s, 5xx and connection errors with backoff (max_retries, 2 by default): often the fix is to delete the hand-rolled loop, set max_retries and a timeout on the client, and keep only the stop-reason and logging checks.`,
         { taskId: 'm-la-x-p' }
       )
     ),
@@ -1384,7 +1386,17 @@ export const AGENTS_MODULE: ModuleSkeleton = {
         0
       )
     ),
-    ...tagged('case', B, short('m-ag-x-b1', 'Confirm or Not', 'Should an agent ask before deleting a customer’s account? (yes or no)', ['yes'])),
+    ...tagged(
+      'case',
+      B,
+      choice(
+        'm-ag-x-b1',
+        'One Set of Tools, Many Agents',
+        'Your company wants its order-lookup and refund tools available to its own agent, to staff using Claude or ChatGPT, and to an IDE coding agent, without rebuilding them for each. What do you build?',
+        ['An MCP (Model Context Protocol) server that exposes the tools once, with its own authentication and permissions, which every MCP-capable client can connect to', 'A separate copy of each tool inside every agent’s prompt', 'A shared spreadsheet of tool descriptions', 'One giant run_anything tool'],
+        0
+      )
+    ),
     ...tagged(
       'case',
       J,
