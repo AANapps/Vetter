@@ -103,6 +103,8 @@ interface NavigationProps {
     onSignIn: () => void;
     onJoin: () => void;
     onSignOut: () => void;
+    // Delete account (or, for a company owner, ask to close the company)
+    onDeleteAccount?: () => void;
   };
   userAvatar: string;
   userName: string;
@@ -373,6 +375,18 @@ export const Navigation: React.FC<NavigationProps> = ({
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign out</span>
+                  </button>
+                )}
+                {accounts?.onDeleteAccount && (
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMeOpen(false);
+                      accounts.onDeleteAccount!();
+                    }}
+                    className="w-full text-center text-[11px] text-slate-400 hover:text-rose-700 -mt-1"
+                  >
+                    Delete account
                   </button>
                 )}
     </>

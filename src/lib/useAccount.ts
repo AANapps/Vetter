@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { User as FirebaseUser, onIdTokenChanged } from 'firebase/auth';
 import { auth, firebaseEnabled } from './firebase';
 import { Account, Company, watchAccount, watchCompany } from './accounts';
+import { removeDeletedSignIn } from './accountDeletion';
 
 export interface AccountState {
   // Still finding out who's signed in
@@ -44,6 +45,8 @@ export function useAccount(): AccountState {
           .catch(() => {});
       let companyId: string | undefined;
       stopAccount = watchAccount(user.uid, (account) => {
+        // An account that was deleted: its sign-in goes too (src/lib/accountDeletion.ts)
+        if (!account) removeDeletedSignIn(user).catch(() => {});
         setState((s) => ({ ...s, loading: false, user, account }));
         if (account?.companyId !== companyId) {
           stopCompany();

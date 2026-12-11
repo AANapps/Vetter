@@ -297,4 +297,21 @@ export async function portal(env: Env, b: Billing, origin: string): Promise<stri
   return session.url;
 }
 
+// A company closed (its account deleted, src/lib/accountDeletion.ts): every subscription still running stops now, with
+// no more charges. Its invoices and payments stay in Stripe, as tax law requires (6 years UK, 5 years Australia).
+// Returns how many were cancelled
+export async function closeBilling(env: Env, companyId: string): Promise<number> {
+  const found = await stripe<{ data: Customer[] }>(env, 'GET', '/customers/search', { query: `metadata['companyId']:'${companyId.replace(/'/g, "\\'")}'` });
+  let cancelled = 0;
+  for (const customer of found.data) {
+    const list = await stripe<{ data: Subscription[] }>(env, 'GET', '/subscriptions', { customer: customer.id, status: 'all', limit: 100 });
+    for (const sub of list.data.filter((s) => !['canceled', 'incomplete_expired'].includes(s.status))) {
+      await stripe(env, 'DELETE', `/subscriptions/${sub.id}`);
+      cancelled++;
+    }
+  }
+  forget(companyId);
+  return cancelled;
+}
+
 export { billingOn };

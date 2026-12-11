@@ -100,16 +100,17 @@ export const PRIVACY: LegalPage = {
     {
       heading: 'How long we keep it',
       list: [
-        'Your account, profile and results: while your account is open. When you ask us to delete your account, we delete it within 30 days.',
-        'Applications and work a company received: while the company uses Corprax, until you ask us to delete them, or until the company deletes them.',
-        'Billing records: six years, as tax law requires.',
+        'Your account, profile and results: while your account is open. You can delete your account yourself at any time (account menu, Delete account): your account, profile, results, answers, applications, what companies noted about them, posts and notifications are deleted straight away, and cleared from our backups within 30 days.',
+        'If you set up a company account, deleting it closes the company: you ask from the account menu, and we delete the company\'s jobs, tests, applicants, team and Company Map, stop its subscription, and delete your account within 30 days. Colleagues keep their own accounts.',
+        'Applications and work a company received: while the company uses Corprax, until you delete your account or ask us to delete them, or until the company deletes them.',
+        'Billing records (invoices and payments): six years in the UK and five years in Australia, as tax law requires, even after an account is deleted.',
         'A test taken before signing up: on your own device for up to 24 hours.',
       ],
     },
     {
       heading: 'Your rights',
       paragraphs: [
-        `You can ask to see the personal information we hold about you, correct it, delete it, limit how we use it, object to how we use it, or receive a copy to take elsewhere. You can also ask for a person to review an automated decision (see above). Email ${D.email}. We reply within one month and do not charge for this.`,
+        `You can delete your account yourself from the account menu (Delete account). You can also ask to see the personal information we hold about you, correct it, delete it, limit how we use it, object to how we use it, or receive a copy to take elsewhere. You can also ask for a person to review an automated decision (see above). Email ${D.email}. We reply within one month and do not charge for this.`,
         'If you are unhappy with how we handled your information, please tell us first. You can also complain to the Information Commissioner\'s Office: ico.org.uk, 0303 123 1113.',
       ],
     },
@@ -229,7 +230,7 @@ export const TERMS: LegalPage = {
     {
       heading: 'Ending your use',
       paragraphs: [
-        `You can stop using Corprax at any time and ask us to delete your account at ${D.email}. We may suspend or close an account that breaks these terms, telling you why unless the law or safety prevents it.`,
+        `You can stop using Corprax at any time and delete your account from the account menu (a company owner asks there for the company to be closed), or ask us at ${D.email}. We may suspend or close an account that breaks these terms, telling you why unless the law or safety prevents it.`,
       ],
     },
     {
@@ -288,6 +289,7 @@ export const CANDIDATE_DATA: LegalPage = {
         'We use the service providers named in our privacy policy, under contracts that protect the information, and tell you before adding new ones.',
         'We help you answer people\'s requests about their information and meet your other legal duties, where we reasonably can.',
         'When you close your company account, we delete the information we hold for you within 30 days unless the law requires us to keep it, and on request give you a copy first.',
+        'When a candidate deletes their Corprax account, their applications, answers and your notes about them are deleted with it, as their right to erasure requires. Keep anything you need for your own legal duties outside Corprax.',
       ],
     },
     {

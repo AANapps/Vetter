@@ -104,6 +104,8 @@ export function accountError(err: unknown): string {
     'permission-denied': "You don't have permission to do that.",
     'auth/popup-closed-by-user': 'The Google window was closed before signing in finished.',
     'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for Corprax and try again.',
+    'auth/user-mismatch': 'That’s a different account. Confirm with the account you’re signed in with.',
+    'auth/requires-recent-login': 'For your safety, sign out, sign in again, then try once more.',
     'auth/account-exists-with-different-credential': 'This email already has a Corprax password. Sign in with your password instead.',
   };
   return messages[code] ?? (err instanceof Error ? err.message : 'Something went wrong. Try again.');

@@ -4,7 +4,7 @@ import { runnerImport } from 'vite';
 const root = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const env = { VITE_FIREBASE_API_KEY: 'demo-key', VITE_FIREBASE_AUTH_DOMAIN: 'demo-vetter.firebaseapp.com', VITE_FIREBASE_PROJECT_ID: 'demo-vetter', VITE_FIREBASE_APP_ID: 'demo-app', VITE_FIREBASE_EMULATORS: 'true' };
 const define = Object.fromEntries(Object.entries(env).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)]));
-const { A, F, P, C, M, MC, AS } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
+const { A, F, P, C, M, MC, AS, D } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
 const { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, collectionGroup, query, where, increment, addDoc, serverTimestamp, writeBatch } = (await runnerImport('firebase/firestore', { configFile: false, root, logLevel: 'silent' })).module;
 const PROJECT = 'demo-vetter';
 let pass = 0, fail = 0;
@@ -409,6 +409,51 @@ console.log('Job assessments from the map');
   await check('reviews and closes it', () => AS.reviewSession(open, { score: 80, notes: 'Good', by: 'Alice', at: new Date().toISOString() }, 'closed'), true);
   await check('but cannot rewrite what the candidate was asked', () => updateDoc(doc(db, 'assessmentSessions', open), { title: 'Changed' }), false);
   await A.signOut();
+}
+
+console.log('Deleting accounts');
+{
+  const exists = async (path) => { await A.signIn('cara@gmail.com', 'password123'); const there = (await getDoc(doc(db, path))).exists(); await A.signOut(); return there; };
+  await A.signUp({ role: 'candidate', name: 'Dee', email: 'dee@gmail.com', password: 'password123' });
+  const dee = F.auth().currentUser.uid;
+  await verify('dee@gmail.com');
+  await P.saveProfile({ ...caraProfile, id: dee, name: 'Dee' });
+  await setDoc(doc(db, 'submissions', 'sub-dee'), { id: 'sub-dee', candidateId: dee, businessId: 'acme.io', answers: [] });
+  await setDoc(doc(db, 'follows', dee), { following: [] });
+  await A.signOut();
+  await A.signIn('eve@evil.com', 'password123');
+  await check('someone else cannot delete her answers', () => deleteDoc(doc(db, 'submissions', 'sub-dee')), false);
+  await check('or her account', () => deleteDoc(doc(db, 'users', dee)), false);
+  await check('or mark it deleted', () => setDoc(doc(db, 'deletedAccounts', dee), { deletedAt: serverTimestamp() }), false);
+  await A.signOut();
+  await A.signIn('dee@gmail.com', 'password123');
+  await check('a candidate deletes her own account', async () => { await D.confirmItsYou('password123'); await D.deleteMyAccount(await account(dee)); }, true);
+  await check('and can no longer sign in', () => A.signIn('dee@gmail.com', 'password123'), false);
+  await check('her profile, answers and account are gone', async () => {
+    for (const p of [`profiles/${dee}`, 'submissions/sub-dee', `users/${dee}`]) if (await exists(p)) throw new Error(p);
+  }, true);
+
+  await A.signIn('alice@acme.io', 'password123');
+  await check('a company owner cannot delete her account outright', () => deleteDoc(doc(db, 'users', alice)), false);
+  await check('but asks to close her company', async () => D.requestCompanyClosure(await account(alice), 'Acme', 'Closing down'), true);
+  await A.signOut();
+  await A.signIn('cara@gmail.com', 'password123');
+  await check('the Corprax team sees the request', async () => { if (!(await D.listDeletionRequests()).some((r) => r.uid === alice)) throw new Error('missing'); }, true);
+  await check('and closes Acme', () => D.adminCloseCompany('acme.io', (s) => console.log('    step:', s)), true);
+  await check('Acme, its jobs and Alice\'s account are gone; Bob is back at setup', async () => {
+    if ((await getDoc(doc(db, 'companies', 'acme.io'))).exists()) throw new Error('company');
+    if ((await getDocs(query(collection(db, 'jobs'), where('businessId', '==', 'acme.io')))).size) throw new Error('jobs');
+    if ((await getDocs(query(collection(db, 'tests'), where('businessId', '==', 'acme.io')))).size) throw new Error('tests');
+    if ((await getDoc(doc(db, 'users', alice))).exists()) throw new Error('alice');
+    const b = await account(bob);
+    if (b.status !== 'setup' || b.companyId) throw new Error(`bob ${b.status} ${b.companyId}`);
+  }, true);
+  await A.signOut();
+  await check('Alice\'s sign-in deletes itself when she next uses it', async () => {
+    await A.signIn('alice@acme.io', 'password123');
+    if (!(await D.removeDeletedSignIn(F.auth().currentUser))) throw new Error('not marked');
+  }, true);
+  await check('then she cannot sign in', () => A.signIn('alice@acme.io', 'password123'), false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

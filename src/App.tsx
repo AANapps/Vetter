@@ -94,6 +94,7 @@ import { SendToStaffDialog } from './components/SendToStaffDialog';
 import { SendToCandidatesDialog } from './components/SendToCandidatesDialog';
 import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
+import { DeleteAccountDialog } from './components/DeleteAccountDialog';
 import { PlansDialog } from './components/PlansDialog';
 import { PaidCelebration } from './components/PaidCelebration';
 import { Locked, PlanScope, useCompanyPlan, usePlanPreview, useTiers, type PlanId } from './lib/plan';
@@ -1469,6 +1470,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // The company profile (Company profile in the account menu), and the company's info editor opened from it
   const [staffProfileOpen, setStaffProfileOpen] = useState(false);
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   // Company staff (and the Corprax team) set their own photo from the account menu; it's kept on their account
   const setStaffPhoto = (photo: string | null) => {
     if (!firebaseEnabled || !account) return;
@@ -2273,6 +2275,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   signOut();
                   goToTab('home');
                 },
+                ...(user && account && account.role !== 'admin' && { onDeleteAccount: () => setDeleteAccountOpen(true) }),
               }
             : undefined
         }
@@ -3545,6 +3548,19 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           } : undefined}
           inviteLink={company && company.ownerUid === account.uid && company.status === 'active' ? inviteLink(company.id) : undefined}
           onClose={() => setStaffProfileOpen(false)}
+        />
+      )}
+      {deleteAccountOpen && user && account && (
+        <DeleteAccountDialog
+          user={user}
+          account={account}
+          company={company}
+          onClose={() => setDeleteAccountOpen(false)}
+          onDeleted={(text) => {
+            setDeleteAccountOpen(false);
+            goToTab('home');
+            showToast(text);
+          }}
         />
       )}
       {companyInfoOpen && recruiterBusiness && (

@@ -30,7 +30,7 @@ import { connectors } from './connectors.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
 import { affiliate } from './affiliates.js';
-import { aiLeft, billingFor, buyPass, canTopUp, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
+import { aiLeft, billingFor, buyPass, canTopUp, closeBilling, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
 import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature } from './plans.js';
 
 // The AI endpoints, answered by server.ts in production and the Vite dev server in development
@@ -209,6 +209,8 @@ async function adminBilling(
       forget(companyId);
     }
     if (req.action === 'admin-refresh-tiers') await loadTiers(env, true);
+    // Closing the company (account deletion): its subscriptions stop; nothing else to report
+    if (req.action === 'admin-close') return { status: 200, json: { cancelled: await closeBilling(env, companyId) } };
     forget(companyId);
     return { status: 200, json: publicStatus(await billingFor(env, companyId, token)) };
   } catch (err) {

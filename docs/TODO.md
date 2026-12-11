@@ -296,3 +296,10 @@ From a code read-through of both flows (not clicked through live).
 - Sign-up now asks "What job are you after?" and saves it on the profile as `targetRole` (src/lib/signUpRole.ts → App). Home's Start here, the profile path and the Tests page already start from it.
 - Still to do: rank the Discover feed by it (results, jobs and posts for that role first, src/lib/feed.ts `buildFeed`), and pin its field first in Explore by field (FieldSlider).
 - Google sign-up: a new candidate who didn't pick a job first is asked for it straight after (2026-11-22).
+
+## Account deletion (built 2026-12-11)
+Candidates and colleagues: account menu → Delete account (type DELETE + password/Google), deleted at once. Company owners: same menu asks the Corprax team to close the company (admin panel → Accounts, within 30 days). Admins: Accounts tab finds anyone by email/uid and deletes them or closes their company (Stripe subscriptions cancelled, invoices kept). Code: src/lib/accountDeletion.ts; privacy/terms updated in src/data/legal.ts.
+- [ ] Deploy firestore.rules: deletion doesn't work live until then (`firebase deploy --only firestore:rules`)
+- [ ] Admin-deleted sign-ins: removed the next time they're used, or by hand in Firebase Authentication (no admin key on the server)
+- [ ] Lawyer review: candidate deletion also wipes their applications/notes held for companies (companies told in candidate-data page)
+- [ ] Not covered: a pending/rejected company sign-up whose account owns a review-* company must ask (owner rule); data export (still by email)

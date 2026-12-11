@@ -79,7 +79,7 @@ export async function whoIsAsking(authorization: string | undefined, env: Env): 
 
 const form = (data: Record<string, string | number>) => new URLSearchParams(Object.entries(data).map(([k, v]) => [k, String(v)])).toString();
 
-export async function stripe<T = any>(env: Env, method: 'GET' | 'POST', path: string, data?: Record<string, string | number>, idempotencyKey?: string): Promise<T> {
+export async function stripe<T = any>(env: Env, method: 'GET' | 'POST' | 'DELETE', path: string, data?: Record<string, string | number>, idempotencyKey?: string): Promise<T> {
   const res = await fetch(`${STRIPE}${path}${method === 'GET' && data ? `?${form(data)}` : ''}`, {
     method,
     headers: {

@@ -12,6 +12,7 @@ import {
   LogOut,
   RefreshCw,
   ShieldCheck,
+  UserX,
   X,
 } from "lucide-react";
 import {
@@ -45,6 +46,7 @@ import { AdminAppEditor } from "./AdminAppEditor";
 import { CompanyPlansAdmin, PlanTiersAdmin } from "./PlansAdmin";
 import { AffiliatesAdmin } from "./AffiliatesAdmin";
 import { AFFILIATES_OPEN } from "../lib/features";
+import { AccountDeletionAdmin } from "./AccountDeletionAdmin";
 
 /**
  * /admin: the Corprax team's own page. Signed out, it's a sign-in screen; the panel only shows for an account whose
@@ -498,6 +500,7 @@ const TABS = [
   { id: "library", label: "Library", icon: Library },
   { id: "signups", label: "Sign-ups", icon: GraduationCap },
   { id: "affiliates", label: "Affiliates", icon: Handshake },
+  { id: "accounts", label: "Accounts", icon: UserX },
 ] as const;
 type AdminTab = (typeof TABS)[number]["id"];
 // Affiliates tab hidden while AFFILIATES_OPEN is false
@@ -627,6 +630,9 @@ export const AdminPage: React.FC = () => {
               </div>
               <div hidden={tab !== "signups"}>
                 <CourseSignups />
+              </div>
+              <div hidden={tab !== "accounts"}>
+                <AccountDeletionAdmin />
               </div>
               {AFFILIATES_OPEN && (
                 <div hidden={tab !== "affiliates"}>
