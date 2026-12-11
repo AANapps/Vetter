@@ -735,7 +735,8 @@ export default function App() {
   // The home chat is kept on this device per company, so a reload doesn't lose what was said and picked. Each day opens
   // on a new chat; earlier ones are in the chat history (src/lib/chatHistory.ts). Library tests in it are stored by id
   // and looked up again
-  const homeChatCompany = activeRole === 'recruiter' && recruiterBusiness ? recruiterBusiness.id : null;
+  // The Corprax team's own chat is kept too, under its own slot
+  const homeChatCompany = activeRole === 'admin' ? 'corprax-team' : activeRole === 'recruiter' && recruiterBusiness ? recruiterBusiness.id : null;
   const homeChatLoaded = useRef<string | null>(null);
   const homeChat = useRef<{ id: string; day: string }>({ id: '', day: '' });
   const [chatHistory, setChatHistory] = useState<SavedChat[]>([]);
@@ -844,12 +845,13 @@ export default function App() {
     if (builderSlot) saveBuilderOpen(builderSlot, { ...g, autoSend: undefined } as BuilderOpen);
   };
   // After a refresh: the builder that was open comes back, and what it was doing starts again
-  const builderRestored = useRef(false);
+  // Per slot: the account can load in stages (signed-in role, then the company), so each slot gets its own look
+  const builderRestored = useRef<string | null>(null);
   // The draft the open builder last autosaved into, removed once the test itself is saved
   const autoDraft = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (builderRestored.current || generator || !builderSlot || !tests.length) return;
-    builderRestored.current = true;
+    if (builderRestored.current === builderSlot || generator || !builderSlot || !tests.length) return;
+    builderRestored.current = builderSlot;
     const saved = loadBuilder(builderSlot);
     if (!saved) return;
     if (saved.open.editTestId && !tests.some((t) => t.id === saved.open.editTestId)) return clearBuilder(builderSlot);
