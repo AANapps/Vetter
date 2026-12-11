@@ -85,7 +85,7 @@ import type { MapSource } from './lib/modelStore';
 const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage').then((m) => ({ default: m.CompanyMapPage })));
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
-import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_OPEN } from './lib/features';
+import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_OPEN } from './lib/features';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
 import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
@@ -232,7 +232,8 @@ const staffHome = (): AppTab => {
   try {
     const last = localStorage.getItem(PRODUCT_KEY);
     // While Work is closed, Hire unless they were last in Work (only the Corprax team can be)
-    return (WORK_OPEN ? last !== 'hire' : last === 'work') ? 'business-work' : 'business-home';
+    if (!WORK_OPEN) return last === 'work' && WORK_CRM_OPEN ? 'business-projects' : 'business-home';
+    return last !== 'hire' ? 'business-work' : 'business-home';
   } catch {
     return WORK_OPEN ? 'business-work' : 'business-home';
   }
@@ -294,7 +295,7 @@ export default function App() {
   useEffect(() => {
     if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides') return;
     // Work's coming-soon page isn't somewhere to come back to
-    if (workLockedRef.current && isWorkTab(currentTab)) return;
+    if (workLockedRef.current && isWorkTab(currentTab) && !(WORK_CRM_OPEN && currentTab === 'business-projects')) return;
     try {
       localStorage.setItem(PRODUCT_KEY, isWorkTab(currentTab) ? 'work' : 'hire');
     } catch {
@@ -1121,7 +1122,9 @@ export default function App() {
   // Work is closed to everyone but the Corprax team: they see the coming-soon page there
   const workLocked = !WORK_OPEN && !isPraxaAdmin;
   workLockedRef.current = workLocked;
-  const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab);
+  // ...except its CRM, open to every company
+  const workCrmOnly = workLocked && WORK_CRM_OPEN;
+  const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab) && !(workCrmOnly && currentTab === 'business-projects');
   // Home's way to their team: the workspace in a new tab, or (in beta) the team page here
   const openWork = () => (workspacesOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
   // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
@@ -2246,6 +2249,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         pending={navPending}
         onNewChat={newHomeChat}
         workspaces={workspacesOn}
+        workCrmOnly={workCrmOnly}
         work={
           activeRole === 'candidate' && !isVisitor
             ? {
@@ -2886,6 +2890,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
               {recruiterBusiness ? (
                 <ProjectsPage
+                  crmOnly={workCrmOnly}
                   business={recruiterBusiness}
                   me={{ uid: account?.uid ?? staffUser.id, name: staffUser.name, pic: staffUser.avatarUrl }}
                   people={[

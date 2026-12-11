@@ -64,6 +64,8 @@ export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: stri
   { id: 'business-map', label: 'Company Map', icon: Network },
 ];
 export const isWorkTab = (t: AppTab) => WORK_TABS.some((w) => w.id === t);
+// While the rest of Work is being built, companies get only its CRM (the Project manager page in CRM-only mode)
+const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon }[] = [{ id: 'business-projects', label: 'CRM', icon: Handshake }];
 
 // A candidate's other pages, under More: still a click away, never in the way
 export const MORE_TABS: { id: AppTab; label: string; icon: TabIcon; blurb: string }[] = [
@@ -125,6 +127,8 @@ interface NavigationProps {
   work?: { open: number; late: number; companies?: string[] };
   // Workspaces are in beta (src/lib/features.ts): without them there's no Work mode switch
   workspaces?: boolean;
+  // Work is closed except its CRM: the Work menu is just CRM, and the switcher's Work opens it
+  workCrmOnly?: boolean;
 }
 
 // The sparkle and the name in the brand's gradient: ✦ Corprax
@@ -156,6 +160,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onNewChat,
   work,
   workspaces = true,
+  workCrmOnly = false,
 }) => {
   const [isBellOpen, setIsBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
@@ -377,8 +382,9 @@ export const Navigation: React.FC<NavigationProps> = ({
   if (!pending && !visitor && activeRole !== 'candidate')
     return (
       <StaffNav
-        tabs={isWorkTab(currentTab) ? WORK_TABS : tabs}
+        tabs={isWorkTab(currentTab) ? (workCrmOnly ? WORK_CRM_TABS : WORK_TABS) : tabs}
         work={isWorkTab(currentTab)}
+        crmOnly={workCrmOnly}
         currentTab={currentTab}
         onTabChange={onTabChange}
         onNewChat={onNewChat}
@@ -778,7 +784,9 @@ const StaffNav: React.FC<{
   meRef: React.RefObject<HTMLDivElement | null>;
   // In Corprax Work: its menu, and "Create with AI" opens Work's chat
   work?: boolean;
-}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work }) => {
+  // Work is only its CRM: no Work chat to create with
+  crmOnly?: boolean;
+}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work, crmOnly }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Wide screens: a rail of icons that slides open over the page while the pointer (or keyboard focus) is on it
   const [railOpen, setRailOpen] = useState(false);
@@ -817,31 +825,46 @@ const StaffNav: React.FC<{
   const chatTab: AppTab = work ? 'business-work' : 'business-home';
   const pages = tabs;
   const extra: { id: AppTab; label: string; icon: TabIcon }[] = [{ id: 'guides', label: 'How-to guides', icon: BookOpen }];
-  // The two products, side by side under the logo: Work (running the company, primary) and Hire (people)
+  // The two products as one clean switch under the logo (user, 2026-12-11): Work | Hire side by side, a white thumb
+  // slides to the one you're in. Folded, the same 40px row shows the current product and a click switches
   const switcher = (collapsed: boolean) => {
     const products = [
-      { id: 'work', label: 'Work', icon: Network, home: 'business-work' as AppTab, on: !!work },
+      { id: 'work', label: 'Work', icon: Network, home: (crmOnly ? 'business-projects' : 'business-work') as AppTab, on: !!work },
       { id: 'hire', label: 'Hire', icon: Briefcase, home: 'business-home' as AppTab, on: !work },
     ];
+    if (collapsed) {
+      const cur = products.find((p) => p.on)!;
+      const other = products.find((p) => !p.on)!;
+      return (
+        <button
+          onClick={() => go(other.home)}
+          title={`Corprax ${cur.label}: switch to ${other.label}`}
+          aria-label={`Corprax ${cur.label}. Switch to Corprax ${other.label}`}
+          className="w-10 h-10 flex items-center justify-center rounded-lg bg-slate-200/70 hover:bg-slate-200"
+        >
+          <span className="w-8 h-8 flex items-center justify-center rounded-md bg-white shadow-sm text-indigo-600">
+            <cur.icon className="w-4 h-4" />
+          </span>
+        </button>
+      );
+    }
     return (
-      // Open or folded, the same rows in the same places (two 40px rows), so nothing moves as the menu slides open
-      <div role="radiogroup" aria-label="Product" className="space-y-1">
+      <div role="radiogroup" aria-label="Product" className="relative h-10 p-1 grid grid-cols-2 rounded-lg bg-slate-200/70">
+        <span
+          aria-hidden="true"
+          className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-md bg-white shadow-sm transition-transform duration-200 ease-out ${work ? '' : 'translate-x-full'}`}
+        />
         {products.map((p) => (
           <button
             key={p.id}
             role="radio"
             aria-checked={p.on}
+            aria-label={`Corprax ${p.label}`}
             onClick={() => !p.on && go(p.home)}
-            title={collapsed ? `Corprax ${p.label}` : undefined}
-            aria-label={collapsed ? `Corprax ${p.label}` : undefined}
-            className={
-              collapsed
-                ? `w-10 h-10 flex items-center justify-center rounded-lg ${p.on ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400 hover:bg-slate-200/60 hover:text-slate-900'}`
-                : `w-full h-10 flex items-center gap-3 px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${p.on ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:bg-slate-200/60 hover:text-slate-900'}`
-            }
+            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold whitespace-nowrap transition-colors ${p.on ? 'text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
           >
-            <p.icon className={`w-4 h-4 ${p.on ? 'text-indigo-600' : ''}`} />
-            {!collapsed && `Corprax ${p.label}`}
+            <p.icon className={`w-3.5 h-3.5 ${p.on ? 'text-indigo-600' : ''}`} />
+            {p.label}
           </button>
         ))}
       </div>
@@ -888,7 +911,7 @@ const StaffNav: React.FC<{
         {switcher(collapsed)}
         {collapsed ? (
           <>
-            <button
+            {!(work && crmOnly) && <button
               onClick={() => {
                 if (!work) onNewChat?.();
                 go(chatTab);
@@ -898,14 +921,14 @@ const StaffNav: React.FC<{
               className="w-10 h-10 flex items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-sm"
             >
               <AiMark bare className="w-4 h-4" />
-            </button>
+            </button>}
             <button onClick={() => setRailOpen(true)} aria-label="Search people and tests" title="Search" className="w-10 h-10 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/60 hover:text-slate-900">
               <Search className="w-4 h-4" />
             </button>
           </>
         ) : (
           <>
-            <button
+            {!(work && crmOnly) && <button
               onClick={() => {
                 if (!work) onNewChat?.();
                 go(chatTab);
@@ -914,7 +937,7 @@ const StaffNav: React.FC<{
             >
               <AiMark bare className="w-4 h-4" />
               Create with AI
-            </button>
+            </button>}
             <div className="h-10 flex items-center [&>*]:w-full [&_input]:bg-white">{renderSearch(null)}</div>
           </>
         )}

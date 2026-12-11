@@ -9,7 +9,10 @@ Two decisions to get from the user first (they wanted to clarify before answerin
 2. How to connect: Corprax sign-in via OAuth (recommended; needed for Claude/ChatGPT directories; bigger build on Firebase Auth) or a personal key in the connector URL (quicker, less safe, no directories).
 Then: build the MCP route, the Connect your AI page in company settings with setup steps for Claude, ChatGPT and Gemini, then test from each.
 
-## Agent builder same as the automation builder (asked 2026-12-11, not started)
+## Agent creation like Claude's (asked 2026-12-11, not started)
+User: "agent creation has to change. look at the way agents are built on Claude and copy the creation flow". Agents and automations stay separate, each with a prompt-first flow plus manual creation. Automations: prompt → asks which tools you use → builds the exact workflow (Router where there's an "if", a visible Add router) → connect each app → done. Confirm which Claude flow to copy before building.
+
+## Agent builder same as the automation builder (asked 2026-12-11, superseded by the item above)
 User: "automation filter, routers, agent creation mode, should be same as automation?" The agent creation mode should work like the automation builder, with the same filters on links and Router branching. Check where the agent builder differs today (node builders went make.com style on 2026-12-06), confirm with the user, then make them match.
 
 ## Corprax operating environment (user brief 2026-11-30; Phase 1 built)
@@ -74,10 +77,10 @@ To do, in order:
 ## Launch checklist (2026-12-07, current)
 
 **Blockers before any real candidate or company**
-- [ ] Deploy Firestore rules (profile saves fail live without it; also staff photos, map, leads): `firebase deploy --only firestore:rules --project vetter-7b06f`
-- [ ] Firebase Auth → Authorized domains: add hire.corprax.app (Google sign-in on the candidate site)
+- [x] Deploy Firestore rules (user confirmed 2026-12-11)
+- [x] Firebase Auth → Authorized domains: hire.corprax.app added (user, 2026-12-11)
 - [ ] Live run-through, two browsers: company posts a job on corprax.app → candidate signs up on hire.corprax.app, takes the job sim (full screen, paste, agents, back/forth, feedback-only result) → company sees score, answers, desktop replay. Check the "loads forever after sign-in" report
-- [ ] Remove the 5 sample candidates from the live site
+- [~] 5 sample candidates: user keeps them on the live site for launch (2026-12-11)
 - [ ] Legal: ICO registration + number, registered address (LEGAL_DETAILS), lawyer review
 - [ ] Legal fixes: profiles (integrity reports, hidden results) are publicly readable; "Suspected cheating" auto-archive must be flag-only or human-reviewed (UK GDPR Art. 22)
 

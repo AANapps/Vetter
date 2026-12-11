@@ -8,6 +8,10 @@ export const WORKSPACES_OPEN = false;
 // Corprax team (signed-in platform admins) sees the current version.
 export const WORK_OPEN = false;
 
+// While Work is closed, its CRM (Leads, Contacts, Accounts, Deals) is open to every company (user, 2026-12-11): the Work
+// menu shows only CRM; Home, Agents and the Company Map are still being built (the Corprax team sees everything)
+export const WORK_CRM_OPEN = true;
+
 // The roles Corprax launches with: shown first to visitors ("pick a role, start now"). The rest of the library stays
 // browsable. Next: Sales and Customer Success
 export const LAUNCH_ROLES = ['Data Analyst', 'Customer Support Agent'] as const;

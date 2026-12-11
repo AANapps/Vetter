@@ -69,7 +69,11 @@ export const ProjectsPage: React.FC<{
   header?: React.ReactNode;
   // Not on a company's team yet: the workspace without boards (My work and the sidebar pages), with this message
   noBoards?: string;
-}> = ({ business, me, people, projects, projectTasks, onSaveProject, onDeleteProject, onSaveTask, onDeleteTask, onInviteTeam, member, myWork, extraNav, header, noBoards }) => {
+  // Only the CRM (Leads, Contacts, Accounts, Deals): companies see just this while the rest of Work is being built
+  // (user, 2026-12-11); no workspaces, templates or first-run set-up pop-up
+  crmOnly?: boolean;
+}> = ({ business, me, people, projects: allProjects, projectTasks, onSaveProject, onDeleteProject, onSaveTask, onDeleteTask, onInviteTeam, member, myWork, extraNav, header, noBoards, crmOnly }) => {
+  const projects = crmOnly ? allProjects.filter((p) => !!p.kind && CRM_ORDER.includes(p.kind)) : allProjects;
   const key = `vetter.teamBoard.${business.id}`;
   const [openId, setOpenIdState] = useState<string | null>(() => (myWork ? MY_WORK : store.get(key)));
   const [openTask, setOpenTask] = useState<{ projectId: string; taskId: string; n: number } | null>(null);
@@ -149,7 +153,7 @@ export const ProjectsPage: React.FC<{
           </button>
         </div>
       )}
-      <div className="space-y-3">
+      {!crmOnly && <div className="space-y-3">
         <h2 className="text-sm font-bold text-slate-900">Start a workspace</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {TEMPLATES.map((t) => (
@@ -166,12 +170,12 @@ export const ProjectsPage: React.FC<{
             </button>
           ))}
         </div>
-      </div>
+      </div>}
     </section>
   );
 
   // First time in: the set-up pop-up, until the company has workspaces (a team member never sees it)
-  const firstRun = projects.length === 0 && !member && !noBoards;
+  const firstRun = projects.length === 0 && !member && !noBoards && !crmOnly;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[232px_minmax(0,1fr)] gap-6 items-start">
@@ -188,7 +192,7 @@ export const ProjectsPage: React.FC<{
       {/* The workspace: CRM boards, then projects */}
       <aside className="lg:sticky lg:top-6 space-y-4">
         <div>
-          <h1 className="text-lg font-bold text-slate-900 tracking-tight">Workspace</h1>
+          <h1 className="text-lg font-bold text-slate-900 tracking-tight">{crmOnly ? 'CRM' : 'Workspace'}</h1>
           {header ?? <p className="text-xs text-slate-500">{business.name}</p>}
         </div>
         {!noBoards && <div className="relative">
@@ -217,7 +221,7 @@ export const ProjectsPage: React.FC<{
             </div>
           )}
           {!noBoards && (<>
-          <div className="space-y-0.5">
+          {!crmOnly && <div className="space-y-0.5">
             <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <FolderKanban className="w-3 h-3" />
               Workspaces
@@ -250,7 +254,7 @@ export const ProjectsPage: React.FC<{
                 </button>
               </form>
             )}
-          </div>
+          </div>}
           <div className="pt-2 border-t border-slate-200 space-y-0.5">
             {crm.length === 0 && (
               <button onClick={makeCrm} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
@@ -258,10 +262,10 @@ export const ProjectsPage: React.FC<{
                 Set up CRM
               </button>
             )}
-            <button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
+            {!crmOnly && <button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
               <FolderKanban className="w-4 h-4" />
               Templates
-            </button>
+            </button>}
             {people.length <= 1 && onInviteTeam && (
               <button onClick={onInviteTeam} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
                 <Plus className="w-4 h-4" />
