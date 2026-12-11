@@ -935,6 +935,8 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
   // A job simulation is one day on the desktop in five timed parts, plus 3 minutes to read and switch apps
   const day = plan.items.length > 0 && plan.items.every((item) => item.type === 'part');
   const [open, setOpen] = useState<string[]>([]);
+  // The part (or question) being edited with the pencil
+  const [editing, setEditing] = useState<string | null>(null);
   const [apps, setApps] = useState<ReusableApp[]>([]);
   useEffect(() => {
     let live = true;
@@ -969,35 +971,70 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
           </ul>
         )}
       </div>
-      <ol className="border-t border-slate-100 pt-2 divide-y divide-slate-100">
+      {canBuild && (
+        <p className="flex items-center gap-1.5 border-t border-slate-100 pt-2 text-xs text-slate-500">
+          <Pencil className="w-3.5 h-3.5 text-indigo-500" aria-hidden />
+          {day ? 'You can edit any part: press the pencil beside it, or ask below.' : 'You can edit any question: press the pencil beside it, or ask below.'}
+        </p>
+      )}
+      <ol className={`${canBuild ? '' : 'border-t border-slate-100 pt-2 '}divide-y divide-slate-100`}>
         {rows.map(({ item, number }) => {
           const isOpen = open.includes(item.ref);
+          const isEditing = editing === item.ref;
           const name = day ? `Part ${number}` : number ? `Question ${number}` : 'Case study';
+          const brief = String(item.brief ?? '').trim();
+          // The first line of the prompt, shown under the title
+          const firstLine = brief.split(/(?<=[.!?])\s+|\n/)[0] ?? '';
+          const toggle = () => setOpen((o) => (isOpen ? o.filter((r) => r !== item.ref) : [...o, item.ref]));
           return (
-            <li key={item.ref} className={`text-sm ${item.taskRef ? 'ml-5 pl-3 border-l-2 border-slate-100' : ''}`}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpen((o) => (isOpen ? o.filter((r) => r !== item.ref) : [...o, item.ref]))}
-                className="w-full py-2 flex items-center gap-2 text-left hover:text-indigo-700"
-              >
-                <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden />
-                <span className="min-w-0 flex-1 truncate">
-                  <span className="font-semibold text-slate-900">{name}</span>
-                  <span className="text-slate-700">: {item.title}</span>
-                </span>
-              </button>
+            <li key={item.ref} className={`py-2 text-sm ${item.taskRef ? 'ml-5 pl-3 border-l-2 border-slate-100' : ''}`}>
+              <p className="min-w-0">
+                <span className="font-semibold text-slate-900">{name}</span>
+                <span className="text-slate-700">: {item.title}</span>
+              </p>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <button type="button" aria-expanded={isOpen} onClick={toggle} className="min-w-0 flex-1 flex items-center gap-1 text-left text-xs text-slate-500 hover:text-slate-800">
+                  <span className={`min-w-0 ${isOpen ? '' : 'truncate'}`}>{isOpen ? 'Hide details' : firstLine || 'No details yet'}</span>
+                  <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
+                </button>
+                {canBuild && (
+                  <button
+                    type="button"
+                    title={`Edit ${name.toLowerCase()}`}
+                    aria-label={`Edit ${name.toLowerCase()}`}
+                    aria-pressed={isEditing}
+                    onClick={() => {
+                      setEditing(isEditing ? null : item.ref);
+                      if (!isOpen) toggle();
+                    }}
+                    className={`w-6 h-6 shrink-0 grid place-items-center rounded-md ${isEditing ? 'bg-indigo-50 text-indigo-700' : 'text-slate-400 hover:text-indigo-700 hover:bg-indigo-50'}`}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
               {isOpen && (
-                <div className="pb-3 pl-6 space-y-1.5">
+                <div className="pt-2 space-y-1.5">
                   <p className="text-[11px] text-slate-500">
                     {!day && label(item.type)}
                     {Number(item.minutes) > 0 && `${!day ? ' · ' : ''}${item.minutes} min`}
                   </p>
                   {usesSoftware(item) && <SoftwarePick item={item} apps={apps} editable={canBuild} onChange={(c) => edit(item.ref, c)} />}
-                  {canBuild ? (
-                    <PromptBox value={item.brief ?? ''} label={`Prompt for ${name.toLowerCase()}`} onSave={(brief) => edit(item.ref, { brief })} />
+                  {canBuild && isEditing ? (
+                    <>
+                      <input
+                        aria-label={`Title of ${name.toLowerCase()}`}
+                        defaultValue={item.title}
+                        onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== item.title && edit(item.ref, { title: e.target.value.trim() })}
+                        className="w-full h-8 px-2.5 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:bg-white focus:border-indigo-400 focus:outline-none rounded-lg"
+                      />
+                      <PromptBox value={item.brief ?? ''} label={`Prompt for ${name.toLowerCase()}`} onSave={(b) => edit(item.ref, { brief: b })} />
+                      <button type="button" onClick={() => setEditing(null)} className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900">
+                        Done
+                      </button>
+                    </>
                   ) : (
-                    item.brief && <p className="text-xs text-slate-600 leading-relaxed">{item.brief}</p>
+                    brief && <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">{brief}</p>
                   )}
                 </div>
               )}
@@ -1013,7 +1050,6 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
           {state === 'open' ? 'Open AI test builder' : state === 'draft' ? 'Open draft in AI test builder' : 'Build in AI test builder'}
           <ArrowRight className="w-4 h-4" />
         </button>
-        {canBuild && !state && <span className="text-xs text-slate-500">Open a question to change its prompt, or ask below.</span>}
         {state === 'draft' && <span className="text-xs text-slate-500">Saved automatically, so nothing is lost.</span>}
       </div>
     </div>
