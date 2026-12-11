@@ -2,7 +2,7 @@ import { useCurrency } from '../lib/currency';
 import { TRAINING, asksForTraining, searchTraining } from '../data/trainingCatalogue';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AiMark, BrandWordmark } from './Brand';
+import { AiMark, BrandWordmark, ChatMark } from './Brand';
 import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, MessageSquare, Monitor, Pencil, Plus, Search, Send, Square, Trash2, UserSearch, Wand2, X } from 'lucide-react';
 import { SavedChat } from '../lib/chatHistory';
 import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, levelName } from '../types';
@@ -18,6 +18,7 @@ import { DraftPreview } from './DraftPreview';
 import { kindLabel } from './KindChoice';
 import { CreditMeter, NotCharged } from './CreditMeter';
 import { CreditsDialog } from './CreditsDialog';
+import { TypeOut, typingMs, useFreshMessages } from './TypeOut';
 
 interface BusinessHomeProps {
   business?: Business;
@@ -163,6 +164,8 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
   // The candidate whose profile is open over the chat
   const [viewing, setViewing] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
+  // The newest reply is written out as if typed live
+  const freshTurn = useFreshMessages(turns.length);
   // The test open in the preview pop-up
   const [previewId, setPreviewId] = useState<string | null>(null);
   const previewTest = previewId ? tests.find((t) => t.id === previewId) : undefined;
@@ -425,6 +428,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   sendOptions={sendOptions}
                   onPickTests={onPickTests}
                   onQuickReply={i === turns.length - 1 && !thinking ? send : undefined}
+                  fresh={freshTurn(i)}
                 />
               )
             )
@@ -621,15 +625,17 @@ const AdvisorReply: React.FC<{
   onPickTests?: (candidateIds: string[]) => void;
   // Set on the latest reply only: a quick answer sends it as the company's next message
   onQuickReply?: (text: string) => void;
+  // Just arrived: written out as if typed live
+  fresh?: boolean;
   onEditWithAI: (testId: string) => void;
   onSendTest: (testId: string) => void;
   onCopyLink?: (testId: string) => void;
   onOpenTraining?: (id: string) => void;
-}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, sendOptions, onPickTests, onQuickReply }) => (
+}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, sendOptions, onPickTests, onQuickReply, fresh }) => (
   <div className="flex gap-3">
-    <AiMark className="w-7 h-7 mt-0.5" />
+    <ChatMark className="w-7 h-7 mt-0.5" writingMs={fresh ? typingMs(turn.text) : 0} />
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
-      <p className={`text-sm leading-relaxed whitespace-pre-wrap ${turn.error ? 'text-slate-800' : 'text-slate-800'}`}>{turn.text}</p>
+      <TypeOut text={turn.text} animate={fresh} className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800" />
 
       {/* A question it asked: on the latest reply its answers sit right above the message box; earlier ones stay here */}
       {!!turn.options?.length && onQuickReply && <p className="text-xs font-medium text-indigo-700">Pick an answer below, or type your own.</p>}

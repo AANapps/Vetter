@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 
 /**
  * Corprax's brand: a geometric C made of two blades (a full upper blade and a lower one, split by a thin gap), on the
@@ -65,4 +65,19 @@ export const BrandWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg'; className?: st
       <span className={`brand-word ${text}`}>{LOGO_NAME}</span>
     </span>
   );
+};
+
+/**
+ * The AI chat's avatar beside each reply: the Corprax logo, and the spinning + while the AI is thinking (busy) or
+ * writing a reply out (writingMs: how long the reply takes to appear).
+ */
+export const ChatMark: React.FC<{ className?: string; busy?: boolean; writingMs?: number }> = ({ className = 'w-7 h-7', busy, writingMs }) => {
+  const [writing, setWriting] = useState(!!writingMs);
+  useEffect(() => {
+    if (!writingMs) return setWriting(false);
+    setWriting(true);
+    const t = window.setTimeout(() => setWriting(false), writingMs);
+    return () => window.clearTimeout(t);
+  }, [writingMs]);
+  return busy || writing ? <AiMark className={className} busy /> : <BrandSparkle className={className} />;
 };

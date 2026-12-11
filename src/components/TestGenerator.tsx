@@ -15,6 +15,8 @@ import { aiSimulationsFor } from '../lib/sectors';
 import { Credit, estimateTest, loadCredit, pounds, setAiPurpose, startAiRun, stopAiRun } from '../lib/aiRequest';
 import { CreditsDialog } from './CreditsDialog';
 import { CreditMeter, NotCharged } from './CreditMeter';
+import { TypeOut, typingMs, useFreshMessages } from './TypeOut';
+import { ChatMark } from './Brand';
 
 interface TestGeneratorProps {
   // The job the tests are for; without one, Corprax only writes a test
@@ -212,6 +214,8 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
   const [viewing, setViewing] = useState<{ id: string; label: string; app: string } | undefined>();
   const [aboutWhole, setAboutWhole] = useState(false);
   const focus = !aboutWhole && viewing && chat.draft?.questions.some((q) => q.id === viewing.id) ? viewing : undefined;
+  // The newest reply is written out as if typed live
+  const freshMessage = useFreshMessages(chat.messages.length);
   const scroller = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -766,9 +770,9 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
                   </div>
                 ) : (
                   <div key={i} className="flex gap-2.5">
-                    <VAvatar />
+                    <ChatMark className="mt-0.5 w-7 h-7" writingMs={freshMessage(i) ? typingMs(m.text) : 0} />
                     <div className="max-w-[85%] min-w-0">
-                      <div className="px-3.5 py-2 rounded-2xl rounded-tl-md bg-slate-100 text-slate-800 text-sm leading-relaxed whitespace-pre-wrap">{m.text}</div>
+                      <TypeOut text={m.text} animate={freshMessage(i)} className="px-3.5 py-2 rounded-2xl rounded-tl-md bg-slate-100 text-slate-800 text-sm leading-relaxed whitespace-pre-wrap" />
                       {m.proposal && (
                         <div className={`mt-2 rounded-xl border bg-white p-3 ${m.proposal.built ? 'border-slate-200' : 'border-indigo-200 ring-2 ring-indigo-50'}`}>
                           <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{m.proposal.built ? 'Changes applied' : 'Changes to apply'}</div>
@@ -830,7 +834,7 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
               )}
               {working && (
                 <div className="flex gap-2.5">
-                  <VAvatar pulse />
+                  <ChatMark className="mt-0.5 w-7 h-7" busy />
                   <div className="px-3.5 py-2 rounded-2xl rounded-tl-md bg-slate-100 text-sm leading-relaxed text-slate-600">
                     <WorkingStep stage={stage} />
                   </div>
@@ -1077,16 +1081,6 @@ const PanelHeader: React.FC<{ title: string; detail?: string }> = ({ title, deta
     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{title}</span>
     {detail && <span className="min-w-0 truncate text-xs text-slate-400">{detail}</span>}
   </div>
-);
-
-// Corprax in the chat: a V where the avatar goes, pulsing while it works
-const VAvatar: React.FC<{ pulse?: boolean }> = ({ pulse }) => (
-  <span
-    aria-hidden="true"
-    className={`mt-0.5 w-7 h-7 shrink-0 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center ${pulse ? 'animate-pulse' : ''}`}
-  >
-    V
-  </span>
 );
 
 // What Corprax is doing right now, only ever the step it's really on (sent as each one starts), with how long it's been
