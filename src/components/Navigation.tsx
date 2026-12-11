@@ -824,7 +824,8 @@ const StaffNav: React.FC<{
       { id: 'hire', label: 'Hire', icon: Briefcase, home: 'business-home' as AppTab, on: !work },
     ];
     return (
-      <div role="radiogroup" aria-label="Product" className={collapsed ? 'space-y-1' : 'grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/60'}>
+      // Open or folded, the same rows in the same places (two 40px rows), so nothing moves as the menu slides open
+      <div role="radiogroup" aria-label="Product" className="space-y-1">
         {products.map((p) => (
           <button
             key={p.id}
@@ -836,11 +837,11 @@ const StaffNav: React.FC<{
             className={
               collapsed
                 ? `w-10 h-10 flex items-center justify-center rounded-lg ${p.on ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400 hover:bg-slate-200/60 hover:text-slate-900'}`
-                : `h-8 flex items-center justify-center gap-1.5 rounded-lg text-sm font-semibold ${p.on ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900'}`
+                : `w-full h-10 flex items-center gap-3 px-3 rounded-lg text-sm font-semibold whitespace-nowrap ${p.on ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:bg-slate-200/60 hover:text-slate-900'}`
             }
           >
             <p.icon className={`w-4 h-4 ${p.on ? 'text-indigo-600' : ''}`} />
-            {!collapsed && p.label}
+            {!collapsed && `Corprax ${p.label}`}
           </button>
         ))}
       </div>
@@ -868,13 +869,15 @@ const StaffNav: React.FC<{
 
   const panel = (collapsed: boolean) => (
     <div className="h-full flex flex-col bg-slate-50 border-r border-slate-200">
-      <div className={`h-14 flex items-center justify-between gap-2 shrink-0 ${collapsed ? 'px-3' : 'px-4'}`}>
+      <div className="h-14 flex items-center justify-between gap-2 shrink-0 px-3">
         {collapsed ? (
           <button onClick={() => go(tabs[0].id)} aria-label="Corprax home" className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-slate-200/60">
             <BrandSparkle className="w-6 h-6" />
           </button>
         ) : (
-          <Wordmark onClick={() => go(tabs[0].id)} />
+          <span className="pl-2">
+            <Wordmark onClick={() => go(tabs[0].id)} />
+          </span>
         )}
         <button onClick={() => setDrawerOpen(false)} className="lg:hidden p-2 -mr-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/60" aria-label="Close menu">
           <X className="w-5 h-5" />
@@ -907,12 +910,12 @@ const StaffNav: React.FC<{
                 if (!work) onNewChat?.();
                 go(chatTab);
               }}
-              className="w-full h-10 flex items-center justify-center gap-2 px-3 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 shadow-sm whitespace-nowrap"
+              className="w-full h-10 flex items-center gap-3 px-3 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 shadow-sm whitespace-nowrap"
             >
               <AiMark bare className="w-4 h-4" />
               Create with AI
             </button>
-            <div className="[&_input]:bg-white">{renderSearch(null)}</div>
+            <div className="h-10 flex items-center [&>*]:w-full [&_input]:bg-white">{renderSearch(null)}</div>
           </>
         )}
       </div>
@@ -922,11 +925,11 @@ const StaffNav: React.FC<{
           <React.Fragment key={t.id}>
             {/* A heading over each group: Hiring, then Project Manager */}
             {t.group && t.group !== pages[i - 1]?.group &&
-              (collapsed ? <div className="my-3 mx-2 border-t border-slate-200" /> : <div className="pt-4 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 whitespace-nowrap">{t.group}</div>)}
+              (collapsed ? <div className="h-9 mx-2 flex items-center" aria-hidden="true"><span className="w-full border-t border-slate-200" /></div> : <div className="h-9 flex items-end pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 whitespace-nowrap">{t.group}</div>)}
             {item(t, collapsed)}
           </React.Fragment>
         ))}
-        {collapsed ? <div className="my-3 mx-2 border-t border-slate-200" /> : <div className="pt-4 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">More</div>}
+        {collapsed ? <div className="h-9 mx-2 flex items-center" aria-hidden="true"><span className="w-full border-t border-slate-200" /></div> : <div className="h-9 flex items-end pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">More</div>}
         {extra.map((t) => item(t, collapsed))}
       </nav>
 
@@ -937,7 +940,7 @@ const StaffNav: React.FC<{
           aria-expanded={isMeOpen}
           aria-haspopup="menu"
           aria-label={collapsed ? userName : undefined}
-          className={`w-full flex items-center gap-3 py-2 rounded-lg hover:bg-slate-200/50 text-left ${collapsed ? 'px-1 justify-center' : 'px-2'}`}
+          className="w-full flex items-center gap-3 py-2 px-1 rounded-lg hover:bg-slate-200/50 text-left"
         >
           <Pic src={userAvatar} alt="" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover bg-slate-100 shrink-0" />
           {!collapsed && (
@@ -981,7 +984,9 @@ const StaffNav: React.FC<{
           <button onClick={() => setDrawerOpen(true)} className="p-2 -ml-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Open menu" aria-expanded={drawerOpen}>
             <Menu className="w-5 h-5" />
           </button>
-          <Wordmark onClick={() => go(tabs[0].id)} />
+          <span className="pl-2">
+            <Wordmark onClick={() => go(tabs[0].id)} />
+          </span>
         </div>
         <button
           onClick={() => {
