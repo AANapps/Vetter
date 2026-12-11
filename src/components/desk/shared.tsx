@@ -148,16 +148,17 @@ export const SearchBox: React.FC<{ value: string; onChange: (v: string) => void;
 );
 
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }> = ({ title, onClose, children, footer, wide }) => (
-  <div className="absolute inset-0 z-50 bg-slate-900/30 grid place-items-center p-4" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-    <div role="dialog" aria-label={title} className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-full flex flex-col bg-white rounded-lg shadow-2xl border border-slate-200`}>
-      <div className="flex items-center px-4 h-11 border-b border-slate-200">
+  // The middle scrolls; the title and the buttons always stay in view, however small the window
+  <div className="absolute inset-0 z-50 bg-slate-900/30 flex items-center justify-center p-4 overflow-hidden" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div role="dialog" aria-label={title} className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-full min-h-0 flex flex-col bg-white rounded-lg shadow-2xl border border-slate-200`}>
+      <div className="shrink-0 flex items-center px-4 h-11 border-b border-slate-200">
         <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
         <button onClick={onClose} aria-label="Close" className="ml-auto w-7 h-7 grid place-items-center rounded hover:bg-slate-100">
           <X className="w-4 h-4" />
         </button>
       </div>
-      <div className="p-4 overflow-y-auto space-y-3 text-[13px]">{children}</div>
-      {footer && <div className="px-4 py-3 border-t border-slate-200 flex justify-end gap-2">{footer}</div>}
+      <div className="flex-1 min-h-0 p-4 overflow-y-auto overscroll-contain space-y-3 text-[13px]">{children}</div>
+      {footer && <div className="shrink-0 px-4 py-3 border-t border-slate-200 flex justify-end gap-2">{footer}</div>}
     </div>
   </div>
 );
