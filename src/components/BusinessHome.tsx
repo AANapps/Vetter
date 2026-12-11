@@ -509,6 +509,21 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
               </span>
             </div>
           )}
+          {/* The latest question's answers, right above the message box */}
+          {!thinking && !!turns[turns.length - 1]?.options?.length && turns[turns.length - 1].role !== 'user' && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {turns[turns.length - 1].options!.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  onClick={() => send(o)}
+                  className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50 rounded-full"
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="ai-ring" data-busy={working}>
           <div className="ai-glass-solid flex items-end gap-2 p-2 rounded-[calc(1.25rem-1.5px)]">
             <textarea
@@ -616,15 +631,15 @@ const AdvisorReply: React.FC<{
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
       <p className={`text-sm leading-relaxed whitespace-pre-wrap ${turn.error ? 'text-slate-800' : 'text-slate-800'}`}>{turn.text}</p>
 
-      {/* A question it asked, with answers to tap */}
-      {!!turn.options?.length && (
+      {/* A question it asked: on the latest reply its answers sit right above the message box; earlier ones stay here */}
+      {!!turn.options?.length && onQuickReply && <p className="text-xs font-medium text-indigo-700">Pick an answer below, or type your own.</p>}
+      {!!turn.options?.length && !onQuickReply && (
         <div className="flex flex-wrap gap-2">
           {turn.options.map((o) => (
             <button
               key={o}
-              onClick={() => onQuickReply?.(o)}
-              disabled={!onQuickReply}
-              className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50 rounded-full disabled:opacity-50 disabled:cursor-default"
+              disabled
+              className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 rounded-full opacity-50 cursor-default"
             >
               {o}
             </button>
