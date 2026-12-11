@@ -16,7 +16,7 @@ import {
   type MapView,
   type NodeKind,
 } from './companyModel';
-import { directionFor, layoutGraph, nodeSize } from './companyMapLayout';
+import { ARRANGEMENTS, directionFor, layoutGraph, nodeSize } from './companyMapLayout';
 
 const model = DEMO_COMPANY;
 
@@ -170,7 +170,7 @@ describe('layout', () => {
   it('positions every visible node, in every view, with and without grouping', () => {
     for (const view of Object.keys(MAP_VIEWS) as MapView[]) {
       const g = visibleGraph(model, emptyFilters(view));
-      for (const grouping of ['none', 'department', 'workflow'] as const) {
+      for (const grouping of ['none', 'department', 'workflow', 'owner', 'type'] as const) {
         const l = layoutGraph(g, directionFor(view), grouping);
         for (const n of g.nodes) {
           expect(Number.isFinite(l.positions[n.id]?.x), `${view}/${grouping}/${n.id}`).toBe(true);
@@ -217,6 +217,44 @@ describe('group layout', () => {
           if (a.id >= b.id) continue;
           const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
           expect(overlap, `${view}: ${a.key} / ${b.key}`).toBe(false);
+        }
+    }
+  });
+});
+
+describe('arrangements', () => {
+  it('lays out every item in every arrangement', () => {
+    const g = visibleGraph(model, emptyFilters('all'));
+    for (const [name, a] of Object.entries(ARRANGEMENTS)) {
+      const l = layoutGraph(g, a.direction ?? 'LR', a.grouping, a.tree);
+      for (const n of g.nodes) expect(Number.isFinite(l.positions[n.id]?.x), `${name}/${n.id}`).toBe(true);
+    }
+  });
+
+  it('the hierarchy puts departments above what sits in them', () => {
+    const g = visibleGraph(model, emptyFilters('all'));
+    const l = layoutGraph(g, 'TB', 'none', true);
+    for (const n of g.nodes.filter((x) => x.departmentId && !x.ownerId && !x.workflowId && g.nodes.some((d) => d.id === x.departmentId)))
+      expect(l.positions[n.departmentId!].y, n.id).toBeLessThan(l.positions[n.id].y);
+  });
+
+  it('packs items with no links into a grid, not one long row', () => {
+    const nodes = Array.from({ length: 20 }, (_, i) => ({ ...model.nodes[0], id: `loose-${i}`, kind: 'application' as const }));
+    const l = layoutGraph({ nodes, edges: [] }, 'LR');
+    const rows = new Set(nodes.map((n) => l.positions[n.id].y));
+    expect(rows.size).toBeGreaterThan(2);
+  });
+
+  it('no two items overlap', () => {
+    const g = visibleGraph(model, emptyFilters('all'));
+    for (const [name, a] of Object.entries(ARRANGEMENTS)) {
+      const l = layoutGraph(g, a.direction ?? 'LR', a.grouping, a.tree);
+      const boxes = g.nodes.map((n) => ({ id: n.id, ...l.positions[n.id], ...nodeSize(n.kind) }));
+      for (const p of boxes)
+        for (const q of boxes) {
+          if (p.id >= q.id) continue;
+          const overlap = p.x < q.x + q.width - 1 && q.x < p.x + p.width - 1 && p.y < q.y + q.height - 1 && q.y < p.y + p.height - 1;
+          expect(overlap, `${name}: ${p.id} / ${q.id}`).toBe(false);
         }
     }
   });

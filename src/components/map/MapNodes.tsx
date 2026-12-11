@@ -1,6 +1,6 @@
 // The Company Map's node shapes: a round node per item, coloured by class, its name under it (2026-12-05).
 import React, { createContext, memo, useContext } from 'react';
-import { BaseEdge, Handle, Position, getSmoothStepPath, type EdgeProps, type NodeProps } from '@xyflow/react';
+import { BaseEdge, Handle, Position, getBezierPath, getSmoothStepPath, useInternalNode, type EdgeProps, type InternalNode, type NodeProps } from '@xyflow/react';
 import { CONNECTION_LABELS, NODE_KINDS, VERIFICATION_LABELS, type CompanyNode } from '../../lib/companyModel';
 import { circleOf, type Direction } from '../../lib/companyMapLayout';
 import { AlertDot } from './Popup';
@@ -103,8 +103,10 @@ EntityNode.displayName = 'EntityNode';
 
 // A department's or workflow's box behind its members
 export const GroupNode = memo(({ data }: NodeProps & { data: GroupNodeData }) => (
-  <div className="w-full h-full rounded-md border border-dashed border-slate-300" style={{ opacity: data.dim ? 0.4 : 1 }}>
-    <div className="px-3 pt-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">{data.label}</div>
+  <div className="w-full h-full rounded-xl border" style={{ opacity: data.dim ? 0.4 : 1, background: tint(data.colour, 6), borderColor: tint(data.colour, 30) }}>
+    <div className="px-3 pt-2 text-[12px] font-semibold tracking-wide" style={{ color: data.colour }}>
+      {data.label}
+    </div>
   </div>
 ));
 GroupNode.displayName = 'GroupNode';
@@ -118,9 +120,41 @@ export interface FlowEdgeData extends Record<string, unknown> {
   colour: string;
 }
 const offset = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 997;
+// Where a line meets an item: on the side facing the other item (user, 2026-12-11), so lines never wrap round a node.
+// Sideways, the circle's left or right edge at its middle; downwards, under the item's name; upwards, the circle's top
+type Ends = { sx: number; sy: number; tx: number; ty: number; sp: Position; tp: Position };
+function circleOf2(n: InternalNode) {
+  const d = n.data as Partial<EntityNodeData>;
+  const w = n.measured?.width ?? d.width ?? 140;
+  const h = n.measured?.height ?? d.height ?? 96;
+  const r = (d.entity ? circleOf(d.entity.kind) : 52) / 2;
+  const { x, y } = n.internals.positionAbsolute;
+  return { cx: x + w / 2, cy: y + r, r, top: y, bottom: y + h };
+}
+function facingEnds(a: InternalNode, b: InternalNode): Ends {
+  const s = circleOf2(a);
+  const t = circleOf2(b);
+  const dx = t.cx - s.cx;
+  const dy = t.cy - s.cy;
+  // Mostly sideways: left and right sides; mostly up or down: top and bottom
+  if (Math.abs(dx) >= Math.abs(dy) * 0.8) {
+    const right = dx >= 0;
+    return { sx: s.cx + (right ? s.r : -s.r), sy: s.cy, tx: t.cx + (right ? -t.r : t.r), ty: t.cy, sp: right ? Position.Right : Position.Left, tp: right ? Position.Left : Position.Right };
+  }
+  const down = dy >= 0;
+  return { sx: s.cx, sy: down ? s.bottom : s.top, tx: t.cx, ty: down ? t.top : t.bottom, sp: down ? Position.Bottom : Position.Top, tp: down ? Position.Top : Position.Bottom };
+}
+
 export const FlowEdge = memo((p: EdgeProps & { data?: FlowEdgeData }) => {
-  const [path, labelX, labelY] = getSmoothStepPath({ sourceX: p.sourceX, sourceY: p.sourceY, sourcePosition: p.sourcePosition, targetX: p.targetX, targetY: p.targetY, targetPosition: p.targetPosition, borderRadius: 8 });
-  const len = Math.abs(p.targetX - p.sourceX) + Math.abs(p.targetY - p.sourceY);
+  const a = useInternalNode(p.source);
+  const b = useInternalNode(p.target);
+  const e: Ends = a && b ? facingEnds(a, b) : { sx: p.sourceX, sy: p.sourceY, tx: p.targetX, ty: p.targetY, sp: p.sourcePosition, tp: p.targetPosition };
+  // A smooth curve between the facing sides; a short straight hop on the same line stays a clean step
+  const aligned = Math.abs(e.sx - e.tx) < 4 || Math.abs(e.sy - e.ty) < 4;
+  const [path, labelX, labelY] = aligned
+    ? getSmoothStepPath({ sourceX: e.sx, sourceY: e.sy, sourcePosition: e.sp, targetX: e.tx, targetY: e.ty, targetPosition: e.tp, borderRadius: 12 })
+    : getBezierPath({ sourceX: e.sx, sourceY: e.sy, sourcePosition: e.sp, targetX: e.tx, targetY: e.ty, targetPosition: e.tp, curvature: 0.3 });
+  const len = Math.abs(e.tx - e.sx) + Math.abs(e.ty - e.sy);
   // About 140 px a second, so long and short hops move at the same pace
   const dur = Math.max(1.2, Math.min(6, len / 140));
   const begin = -offset(p.id) * dur;

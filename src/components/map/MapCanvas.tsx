@@ -61,7 +61,7 @@ import {
 } from '../../lib/modelChanges';
 import type { Positions, SavedLayout } from '../../lib/modelStore';
 import { ConfirmDialog, EdgeForm, EntityForm, ghostBtn } from './EntityForms';
-import { directionFor, groupKeyOf, layoutGraph, nodeSize, type Grouping } from '../../lib/companyMapLayout';
+import { ARRANGEMENTS, TYPE_GROUPS, directionFor, groupKeyOf, layoutGraph, nodeSize, type Arrangement } from '../../lib/companyMapLayout';
 import { BrokenContext, EDGE_TYPES, NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
 const NO_BROKEN = new Map<string, string[]>();
 
@@ -124,6 +124,7 @@ type FlowNode = Node<EntityNodeData, 'entity'> | Node<GroupNodeData, 'cluster'>;
 
 const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
+const ARRANGE_KEY = 'corprax-map:arrange';
 // The views, named simply
 const SIMPLE_VIEWS: Record<MapView, string> = { all: 'Everything', org: 'People', process: 'Automations', systems: 'Apps' };
 
@@ -137,7 +138,24 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const rf = useReactFlow();
   const dark = useSiteDark();
   const [filters, setFilters] = useState<MapFilters>(emptyFilters('all'));
-  const [grouping, setGrouping] = useState<Grouping>('none');
+  // How the map is arranged, kept between visits
+  const [arrangement, setArrangementState] = useState<Arrangement>(() => {
+    try {
+      const a = localStorage.getItem(ARRANGE_KEY) as Arrangement | null;
+      return a && a in ARRANGEMENTS ? a : 'flow';
+    } catch {
+      return 'flow';
+    }
+  });
+  const setArrangement = (a: Arrangement) => {
+    setArrangementState(a);
+    try {
+      localStorage.setItem(ARRANGE_KEY, a);
+    } catch {
+      /* kept for this visit */
+    }
+  };
+  const grouping = ARRANGEMENTS[arrangement].grouping;
   // Work and data moving along the connections: on by default (user, 2026-12-03), off for people who ask for less motion
   const [animate, setAnimate] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [selection, setSelection] = useState<Selection>(null);
@@ -156,11 +174,15 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const shownKey = useRef('');
   // Where the person dragged things, per view and grouping, for this session
   const moved = useRef<Record<string, Record<string, { x: number; y: number }>>>({});
-  const layoutKey = `${filters.view}:${grouping}`;
+  const layoutKey = `${filters.view}:${arrangement}`;
 
   const graph = useMemo(() => visibleGraph(model, filters), [model, filters]);
-  const direction = directionFor(filters.view);
-  const layout = useMemo(() => layoutGraph(graph, direction, grouping), [graph, direction, grouping]);
+  const direction = ARRANGEMENTS[arrangement].direction ?? directionFor(filters.view);
+  const tree = !!ARRANGEMENTS[arrangement].tree;
+  const layout = useMemo(() => layoutGraph(graph, direction, grouping, tree), [graph, direction, grouping, tree]);
+  // What's on the map (items and links): when it changes, the map tidies itself
+  const structure = useMemo(() => [...graph.nodes.map((n) => n.id)].sort().join(',') + '|' + [...graph.edges.map((e) => e.id)].sort().join(','), [graph]);
+  const shownStructure = useRef('');
 
   const [entityNodes, setEntityNodes] = useState<Node<EntityNodeData, 'entity'>[]>([]);
   // Fit the map, but never so small that names can't be read: big maps open centred and readable, to pan around
@@ -172,7 +194,16 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
     const key = `${layoutKey}|${JSON.stringify(filters)}`;
     const sameView = shownKey.current === key;
     shownKey.current = key;
-    const overrides = { ...(ed.savedLayout[layoutKey] ?? {}), ...(moved.current[layoutKey] ?? {}) };
+    // Something added, removed or linked: the whole map is laid out afresh, tidy (user, 2026-12-11: "the map needs to
+    // clean up on its own"); places someone dragged things to last only until then. A saved layout is used only when
+    // it still covers everything on the map
+    const changed = shownStructure.current !== structure;
+    shownStructure.current = structure;
+    if (changed) delete moved.current[layoutKey];
+    const saved = ed.savedLayout[layoutKey] ?? {};
+    const savedFits = graph.nodes.every((n) => saved[n.id]);
+    const overrides = { ...(savedFits ? saved : {}), ...(moved.current[layoutKey] ?? {}) };
+    const tidy = sameView && changed;
     setEntityNodes((current) => {
       const here = new Map(current.map((n) => [n.id, n.position]));
       return graph.nodes.map((n) => {
@@ -180,15 +211,15 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
         return {
           id: n.id,
           type: 'entity' as const,
-          position: (sameView ? here.get(n.id) : undefined) ?? overrides[n.id] ?? layout.positions[n.id],
+          position: tidy ? layout.positions[n.id] : (sameView ? here.get(n.id) : undefined) ?? overrides[n.id] ?? layout.positions[n.id],
           data: { entity: n, direction, dim: false, focus: false, width: s.width, height: s.height, editing: false },
           width: s.width,
           height: s.height,
         };
       });
     });
-    // Fit a new view on the next frame, unless we're about to focus a node
-    if (!sameView && !pendingFocus) requestAnimationFrame(() => fit());
+    // Fit a new view (or a freshly tidied map) on the next frame, unless we're about to focus a node
+    if ((!sameView || tidy) && !pendingFocus) requestAnimationFrame(() => fit());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout]);
 
@@ -255,7 +286,11 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
         selectable: false,
         focusable: false,
         zIndex: -1,
-        data: { label: owner?.name ?? g.key, colour: grouping === 'workflow' ? CLASS_COLOURS.process : CLASS_COLOURS.org, dim: !!focusSet },
+        data: {
+          label: g.key.startsWith('type:') ? TYPE_GROUPS[g.key.slice(5) as keyof typeof TYPE_GROUPS] : owner?.name ?? g.key,
+          colour: grouping === 'workflow' ? CLASS_COLOURS.process : grouping === 'owner' ? CLASS_COLOURS.human : CLASS_COLOURS.org,
+          dim: !!focusSet,
+        },
       };
     });
   }, [entityNodes, grouping, layout.groups, model, focusSet]);
@@ -289,7 +324,9 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           style: {
             stroke: colour,
             strokeWidth: isSel ? 3 : 1.75,
-            opacity: touches ? 1 : 0.12,
+            // Nothing selected: work moving (steps, data, reporting lines) stays solid; background links (who uses or owns
+            // what) are faint, so the map reads at a glance. Selecting an item brings its links forward
+            opacity: !touches ? 0.12 : focusSet || FLOWING.has(e.kind) || e.kind === 'reporting' || condition ? 1 : 0.3,
             transition: 'opacity 150ms',
           },
           interactionWidth: 14,
@@ -488,6 +525,39 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               ))}
             </select>
           )}
+          <label className="ml-1 inline-flex items-center gap-1.5 text-[11.5px] text-slate-500" title={ARRANGEMENTS[arrangement].blurb}>
+            <Group className="w-3.5 h-3.5" />
+            Arrange by
+            <select
+              aria-label="Arrange by"
+              value={arrangement}
+              onChange={(ev) => {
+                const a = ev.target.value as Arrangement;
+                setArrangement(a);
+                log(`Arranged by ${ARRANGEMENTS[a].label.toLowerCase()}`);
+              }}
+              className="h-7 pl-2 text-[12px] text-slate-800"
+            >
+              {(Object.keys(ARRANGEMENTS) as Arrangement[]).map((a) => (
+                <option key={a} value={a}>
+                  {ARRANGEMENTS[a].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className={btn}
+            onClick={() => {
+              delete moved.current[layoutKey];
+              setEntityNodes((ns) => ns.map((n) => ({ ...n, position: layout.positions[n.id] })));
+              requestAnimationFrame(() => fit());
+              if (editing) tryTo(() => ed.saveLayout(layoutKey, {}));
+              log('Tidied the map');
+            }}
+            title="Tidy the map: lay everything out neatly again"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Tidy up
+          </button>
           <div className="flex-1" />
           <button className={`${btn} ${advanced ? btnOn : ''}`} onClick={() => setAdvanced((v) => !v)} aria-expanded={advanced} title="Views, filters, legend, history">
             <SlidersHorizontal className="w-3.5 h-3.5" /> More
@@ -520,41 +590,11 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
             <Funnel className="w-3.5 h-3.5" /> Filters
             {activeFilterCount > 0 && <span className="px-1 rounded bg-indigo-50 text-indigo-700 text-[10px]">{activeFilterCount}</span>}
           </button>
-          <label className="inline-flex items-center gap-1.5 text-slate-500" title="Group by">
-            <Group className="w-3.5 h-3.5" />
-            <select
-              aria-label="Group by"
-              value={grouping}
-              onChange={(ev) => {
-                setGrouping(ev.target.value as Grouping);
-                log(`Grouping: ${ev.target.value}`);
-              }}
-              className="h-7 pl-2 text-[12px]"
-            >
-              <option value="none">No grouping</option>
-              <option value="department">By department</option>
-              <option value="workflow">By workflow</option>
-            </select>
-          </label>
           <button className={`${btn} ${animate ? btnOn : ''}`} onClick={() => setAnimate((a) => !a)} aria-pressed={animate} title="Animate data flow">
             <Waves className="w-3.5 h-3.5" /> <span className="hidden 2xl:inline">Flow</span>
           </button>
           <button className={`${btn} ${panel === 'legend' ? btnOn : ''}`} onClick={() => setPanel(panel === 'legend' ? null : 'legend')} aria-expanded={panel === 'legend'} title="Legend">
             <Layers className="w-3.5 h-3.5" /> <span className="hidden 2xl:inline">Legend</span>
-          </button>
-          <button
-            className={btn}
-            onClick={() => {
-              delete moved.current[layoutKey];
-              setEntityNodes((ns) => ns.map((n) => ({ ...n, position: layout.positions[n.id] })));
-              requestAnimationFrame(() => fit());
-              if (editing) tryTo(() => ed.saveLayout(layoutKey, {}));
-              log(editing ? 'Reset the saved layout' : 'Reset the layout');
-            }}
-            title="Reset layout"
-            aria-label="Reset layout"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
         )}
