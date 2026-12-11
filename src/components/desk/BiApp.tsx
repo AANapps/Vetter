@@ -27,7 +27,7 @@ const COLORS = ['#118dff', '#12239e', '#e66c37', '#6b007b', '#e044a7', '#744ec2'
 // Each visual's numbers can be copied or saved as a CSV, and the visual saved as an image to attach to an email.
 export const BiApp: React.FC<{ ctx: DeskCtx; cfg: BiConfig }> = ({ ctx, cfg }) => {
   const charts = ctx.state.desk?.bi?.charts ?? cfg.charts ?? [];
-  const datasets = useMemo(() => datasetsOf(ctx.files, ctx.cfg.tables ?? []), [ctx.files, ctx.cfg.tables]);
+  const datasets = useMemo(() => datasetsOf(ctx.files, ctx.cfg.tables ?? [], ctx.state.workbook, ctx.cfg.workbookName || 'Spreadsheet'), [ctx.files, ctx.cfg.tables, ctx.state.workbook, ctx.cfg.workbookName]);
   const [editing, setEditing] = useState<BiChart | null>(null);
   const [tab, setTab] = useState<'report' | 'data'>('report');
   const [dataAt, setDataAt] = useState(datasets[0]?.name ?? '');

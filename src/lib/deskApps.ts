@@ -1,5 +1,6 @@
 import { CaseFile } from '../types';
 import { fileGrid, fileText } from './deskData';
+import { Calc, parseWorkbook, toText, usedSize } from './spreadsheet';
 import type { AutomationsConfig, AutomationsState } from './automations';
 import { lastRunOn } from './automations';
 import type { MockApiConfig, MockApiState } from './mockApi';
@@ -465,8 +466,26 @@ export interface Dataset {
   grid: string[][];
 }
 
-export function datasetsOf(files: CaseFile[], tables: { name: string; columns: string[]; rows: Record<string, unknown>[] }[]): Dataset[] {
+// BI's data, as Power BI connects to it: the database's tables, the Spreadsheet's sheets (their values, formulas
+// worked out, as they stand now) and any table file on the computer
+export function datasetsOf(files: CaseFile[], tables: { name: string; columns: string[]; rows: Record<string, unknown>[] }[], workbook?: string, workbookName = 'Spreadsheet'): Dataset[] {
+  const sheets: Dataset[] = [];
+  if (workbook) {
+    try {
+      const wb = parseWorkbook(workbook);
+      const calc = new Calc(wb);
+      wb.sheets.forEach((sheet, i) => {
+        const used = usedSize(sheet);
+        if (used.rows < 2 || !used.cols) return;
+        const grid = Array.from({ length: used.rows }, (_, r) => Array.from({ length: used.cols }, (_, c) => toText(calc.value(i, r, c))));
+        sheets.push({ name: `sheet:${sheet.name}`, label: `${sheet.name} (${workbookName})`, grid });
+      });
+    } catch {
+      /* a workbook that can't be read adds nothing */
+    }
+  }
   return [
+    ...sheets,
     ...tables.map((t) => ({ name: `table:${t.name}`, label: `${t.name} (database)`, grid: [t.columns, ...t.rows.map((r) => t.columns.map((c) => (r[c] == null ? '' : String(r[c]))))] })),
     ...files.flatMap((f) => {
       const g = fileGrid(f);
