@@ -109,6 +109,7 @@ const PLANNED: Partial<Record<Area | `_${string}`, { what: string[]; today?: { l
   },
 };
 
+const DEMO_KEY = 'corprax-map:showDemo';
 const COLLAPSE_KEY = 'corprax-map-nav-collapsed';
 const MORE_KEY = 'corprax-map-nav-more';
 
@@ -141,7 +142,23 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   const source = useMemo<MapSource>(() => (given.kind === 'demo' ? { kind: 'local', userName: 'You' } : given), [given]);
   const own = useMemo(() => storeFor(source), [source]);
   const demo = useMemo(() => storeFor({ kind: 'demo' }), []);
-  const [showDemo, setShowDemo] = useState(teamOnly);
+  // Your company or the demo: the last choice is kept (leaving a Work tab and coming back, or refreshing, used to flip
+  // the Corprax team back to the demo, which looked like their own work had gone); your own map by default
+  const [showDemo, setShowDemoState] = useState(() => {
+    try {
+      return localStorage.getItem(DEMO_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setShowDemo = useCallback((demo: boolean) => {
+    setShowDemoState(demo);
+    try {
+      localStorage.setItem(DEMO_KEY, demo ? '1' : '0');
+    } catch {
+      /* kept for this visit */
+    }
+  }, []);
   const store = showDemo ? demo : own;
   const state = useMapStore(store);
   const model = state.model;
