@@ -202,6 +202,8 @@ THE STRUCTURE (fixed; every Corprax job simulation has exactly these five timed 
    plus ONE grey-area decision with no perfect answer, where they must decide and give a reason (e.g. a colleague asks
    them to leave something out, bend a rule, or prioritise their request over the manager's). (briefs.juggling)
 5. Report back, 7 min: an email to the manager (or another team) summarising the work. (briefs.report)
+When THE PLAN gives other minutes for the parts (the company chose a different length), those minutes stand: size each
+part's work to fit them, less work for a shorter day.
 Plus 3 minutes to read, switch apps and check.
 
 TO FIT 40 MINUTES

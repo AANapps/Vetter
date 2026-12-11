@@ -861,7 +861,9 @@ function jobSimPlan(plan: TestPlan): TestPlan {
   }
   const items = JOB_SIM_PARTS.map(([ref, title, minutes]) => {
     const given = plan.items?.find((item) => item.ref === ref) ?? plan.items?.find((item) => String(item.title ?? '').toLowerCase().startsWith(title.toLowerCase()));
-    return { ref, taskRef: '', type: 'part', title: given?.title?.trim() || title, brief: given?.brief ?? '', points: 0, minutes, software: given?.software ?? '', softwareKind: given?.softwareKind ?? '', appId: given?.appId ?? '' };
+    // The plan's own minutes when the company chose another length, else the standard ones
+    const own = Math.round(Number(given?.minutes));
+    return { ref, taskRef: '', type: 'part', title: given?.title?.trim() || title, brief: given?.brief ?? '', points: 0, minutes: own >= 1 && own <= 60 ? own : minutes, software: given?.software ?? '', softwareKind: given?.softwareKind ?? '', appId: given?.appId ?? '' };
   });
   return { ...plan, focus: '', items };
 }
@@ -886,6 +888,14 @@ async function writeJobSimDay(
   }
   // A focused day (the company asked to test only one thing): from the plan, or the day being changed
   const focus = String(extra.plan?.focus ?? (current as { focus?: string } | undefined)?.focus ?? '').trim();
+  // A full day's minutes per part: the plan's (the company may have chosen another length), or the day being changed's
+  const partMinutes: Record<string, number> | undefined = focus
+    ? undefined
+    : extra.plan?.items?.length
+      ? Object.fromEntries(extra.plan.items.map((i) => [i.ref, Number(i.minutes)]))
+      : extra.current
+        ? Object.fromEntries((extra.current.questions[0]?.desktop?.phases ?? []).map((p) => [p.id, p.minutes]))
+        : undefined;
   // The AI-at-work layer: the company's switch on the plan (on by default, off on a focused day: nothing they didn't
   // ask for); a day being changed keeps what it had
   const aiLayer = extra.plan?.aiLayer ?? (extra.current ? !!extra.current.questions[0]?.desktop?.apps.includes('agents') : !focus);
@@ -1008,7 +1018,7 @@ async function writeJobSimDay(
   list.start('script', 'Writing the day against that data: the emails, who writes back, each part’s brief and how it’s marked…');
   const sc = await writeScript(world);
   if (sc.failure) return { failure: sc.failure };
-  let raw = { ...world, ...sc.script, customApps: apps, ...(focus && { focus }) } as unknown as RawJobSim;
+  let raw = { ...world, ...sc.script, customApps: apps, ...(focus && { focus }), ...(partMinutes && { partMinutes }) } as unknown as RawJobSim;
 
   list.start('check', 'Working out every answer from the data and checking each part can be marked…');
   let made = assembleJobSim(raw, ctx.business, false, initial, aiLayer);
@@ -1027,7 +1037,7 @@ async function writeJobSimDay(
     }
     const again = await writeScript(fixedWorld, made.problems, raw);
     if (again.script) {
-      const next = { ...fixedWorld, ...again.script, customApps: apps, ...(focus && { focus }) } as unknown as RawJobSim;
+      const next = { ...fixedWorld, ...again.script, customApps: apps, ...(focus && { focus }), ...(partMinutes && { partMinutes }) } as unknown as RawJobSim;
       const remade = assembleJobSim(next, ctx.business, false, initial, aiLayer);
       // The fix is kept when it passes, or when the first version can't stand even with its broken checks left out
       if (!remade.problems.length || !assembleJobSim(raw, ctx.business, true, kept.initial, aiLayer).test) {

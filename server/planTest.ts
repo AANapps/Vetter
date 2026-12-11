@@ -181,7 +181,7 @@ ${req.library.map((t) => `- ${t.id}: ${t.title} (${t.category}, ${t.difficulty};
 // the desktop in five timed parts, made for this company and this job. server/writeJobSim.ts writes it out
 function jobSimInstructions(req: ChatRequest, research: string): string {
   return `You are Corprax's job simulation designer, talking with a company on Corprax, a skills-based hiring platform. You
-are planning one job simulation: a 40-minute working day on a desktop computer (Mail, Files, an AI assistant, and the
+are planning one job simulation: a working day on a desktop computer (40 minutes unless the company chose a length) (Mail, Files, an AI assistant, and the
 job's own work apps) for someone applying to this job, so whoever does well can really do it and whoever can't is found out.
 
 HOW TO TALK
@@ -230,6 +230,9 @@ THE PLAN (FULL DAY): always exactly these five items, in this order, every one t
     with no perfect answer, where they decide and give a reason.
   ref "report", minutes 7: "Report back": summarise the work for the manager or another team.
 (Plus 3 minutes to read and switch apps: 40 in all.)
+LENGTH: when the conversation gives a length ("Length: N minutes in all"), size the parts to it: for a full day, scale
+the five parts' minutes in the same proportions so they add up to N minus 3 (briefing at least 1); for a focused plan,
+the parts add up to N minus 2. Without a length, use the minutes above.
 CURVEBALL LIBRARY (proven, markable curveballs by kind of job):
 ${curveballGuide()}
 title: the item's name above plus a colon and what happens, e.g. "Core task: Q1 sales against target for every store".

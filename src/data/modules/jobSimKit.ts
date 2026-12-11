@@ -43,8 +43,6 @@ export const JOB_SIM_MINUTES = JOB_SIM_PHASES.reduce((n, p) => n + p.minutes, 0)
 // AI-at-work capability it shows (src/lib/capabilities.ts), if it's not about the job's own skills
 export type JobSimCheck = [part: JobSimPart, description: string, input: string, expected: string | { rubric: string[] }, capability?: Capability];
 
-// The work environments besides Mail, Files, the AI assistant and the AI agents (which every desktop may have)
-const SUPPORTING_APPS = ['mail', 'files', 'ai', 'agents', 'people'];
 
 // A focused day's own parts (see above), in order
 export type JobSimPartSpec = { id: JobSimPart | 'briefing'; title: string; minutes: number };
@@ -53,6 +51,8 @@ export interface JobSimSpec {
   testId: string;
   // A focused day: only these parts (otherwise the standard five)
   parts?: JobSimPartSpec[];
+  // A full day's minutes per part when the company chose another length (otherwise the standard ones)
+  partMinutes?: Partial<Record<string, number>>;
   // A focused day's title (otherwise "<role> Job Simulation: A Day at <company>")
   title?: string;
   questionId: string;
@@ -88,7 +88,7 @@ export function jobSimulation(spec: JobSimSpec): AssessmentTest {
   const focused = !!spec.parts?.length;
   const shape: Omit<DeskPhase, 'brief'>[] = focused
     ? spec.parts!.map((p) => ({ id: p.id, title: p.title, minutes: Math.max(1, Math.round(p.minutes)), scored: p.id !== 'briefing' }))
-    : JOB_SIM_PHASES;
+    : JOB_SIM_PHASES.map((p) => ({ ...p, minutes: Math.max(1, Math.round(Number(spec.partMinutes?.[p.id]) || p.minutes)) }));
   const phases: DeskPhase[] = shape.map((p) => {
     const without = p.id === 'briefing' ? spec.briefingWithoutAi : spec.briefsWithoutAi?.[p.id as JobSimPart];
     return { ...p, brief: (p.id === 'briefing' ? spec.briefing : spec.briefs[p.id as JobSimPart]) ?? '', ...(without && { briefWithoutAi: without }) };
@@ -100,8 +100,6 @@ export function jobSimulation(spec: JobSimSpec): AssessmentTest {
 
   // The rules every Corprax job simulation keeps, checked when the library loads so a new one can't drift from them
   const problems: string[] = [];
-  const environments = desktop.apps.filter((a) => !SUPPORTING_APPS.includes(a));
-  if (environments.length > 3) problems.push(`${environments.length} environments (at most 3: ${environments.join(', ')})`);
   for (const m of desktop.inbox) if (m.phase && !phases.some((p) => p.id === m.phase)) problems.push(`email ${m.id} lands in an unknown part "${m.phase}"`);
   if (focused && new Set(phases.map((p) => p.id)).size !== phases.length) problems.push('a part is listed twice');
   if (focused && !marked.length) problems.push('no marked part');

@@ -66,6 +66,8 @@ export interface RawJobSim {
   // Apps from Corprax's app library on the desktop, as the world asked for them, and software to build for the day
   libraryApps?: { id: string; label: string; brief: string }[];
   newApps?: { app: string; product: string; label: string; brief: string }[];
+  // A full day's minutes per part, when the company chose another length
+  partMinutes?: Record<string, number>;
   // Drafts written before several new apps were allowed
   newApp?: { app: string; product: string; label: string; brief: string };
   // The apps as fitted to the day (added by the browser, not the AI): the library app, its version, its code with any
@@ -444,7 +446,7 @@ export function assembleJobSim(raw: RawJobSim, business?: Business, lenient = fa
     const stamp = Date.now().toString(36);
     test = jobSimulation({
       testId: '',
-      ...(parts && { parts, title: raw.title }),
+      ...(parts ? { parts, title: raw.title } : raw.partMinutes && { partMinutes: raw.partMinutes }),
       questionId: `q-${stamp}-desk0`,
       role: raw.role || desktop.user.role,
       company: raw.company || business?.name || 'the company',
