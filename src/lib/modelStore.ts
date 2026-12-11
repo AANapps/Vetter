@@ -11,6 +11,7 @@
  * read-only.
  */
 import { useEffect, useState } from 'react';
+import { saveToStorage } from './safeStorage';
 import { FieldPath, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, setDoc, where, writeBatch, type Unsubscribe } from 'firebase/firestore';
 import { db } from './firebase';
 import { fromFirestore, toFirestore } from './firestoreSafe';
@@ -82,7 +83,7 @@ function memoryCollections(persistKey?: string) {
   const save = (c: MapCollection, v: Record<string, unknown>) => {
     data.set(c, v);
     try {
-      if (persistKey) localStorage.setItem(`${persistKey}:${c}`, JSON.stringify(v));
+      if (persistKey) saveToStorage(`${persistKey}:${c}`, JSON.stringify(v));
     } catch {
       // Full or private: kept for this visit
     }
@@ -278,7 +279,7 @@ function localStore(userName: string): MapStore {
   const write = (next: LocalData) => {
     data = next;
     try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
+      saveToStorage(LOCAL_KEY, JSON.stringify(next));
     } catch {
       // Full or private: kept for this visit only
     }
@@ -336,8 +337,12 @@ function demoStore(): MapStore {
 }
 const demoCollections = memoryCollections();
 
+// The map kept in this browser is one store for the whole visit: leaving a Work tab and coming back (which remounts the
+// page) finds it as it was, even when the browser's storage is full and saves only live in memory
+let localOne: MapStore | null = null;
 export function storeFor(source: MapSource): MapStore {
-  return source.kind === 'company' ? firestoreStore(source) : source.kind === 'local' ? localStore(source.userName) : demoStore();
+  if (source.kind === 'local') return (localOne ??= localStore(source.userName));
+  return source.kind === 'company' ? firestoreStore(source) : demoStore();
 }
 
 export function useMapStore(store: MapStore): MapState {
