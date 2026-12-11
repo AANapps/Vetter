@@ -68,7 +68,7 @@ export const BrandWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg'; className?: st
 };
 
 /**
- * The AI chat's avatar beside each reply: the Corprax logo, and the spinning + while the AI is thinking (busy) or
+ * The AI chat's avatar beside each reply: nothing at rest (user, 2026-12-11), and the spinning + while the AI is thinking (busy) or
  * writing a reply out (writingMs: how long the reply takes to appear).
  */
 export const ChatMark: React.FC<{ className?: string; busy?: boolean; writingMs?: number }> = ({ className = 'w-7 h-7', busy, writingMs }) => {
@@ -79,5 +79,6 @@ export const ChatMark: React.FC<{ className?: string; busy?: boolean; writingMs?
     const t = window.setTimeout(() => setWriting(false), writingMs);
     return () => window.clearTimeout(t);
   }, [writingMs]);
-  return busy || writing ? <AiMark className={className} busy /> : <BrandSparkle className={className} />;
+  // At rest nothing shows, but the space is kept so the reply doesn't move when the + goes
+  return busy || writing ? <AiMark className={className} busy /> : <span aria-hidden="true" className={`${className} shrink-0 block`} />;
 };
