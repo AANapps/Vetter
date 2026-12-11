@@ -563,7 +563,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                 New chat
               </button>
             )}
-            {chatHistory.length > 0 && onOpenChat && (
+            {onOpenChat && (
               <button type="button" onClick={() => setSearchOpen(true)} className="font-semibold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1">
                 <Search className="w-3 h-3" />
                 Search chats
@@ -1497,7 +1497,7 @@ const ChatSearch: React.FC<{ chats: SavedChat[]; onOpen: (chat: SavedChat) => vo
               )}
             </li>
           ))}
-          {!found.length && <li className="px-4 py-8 text-center text-sm text-slate-500">{chats.length ? 'No chats match that.' : 'No earlier chats yet.'}</li>}
+          {!found.length && <li className="px-4 py-8 text-center text-sm text-slate-500">{chats.length ? 'No chats match that.' : 'No earlier chats yet. Start a new chat and this one is kept here.'}</li>}
         </ul>
       </div>
     </div>,
