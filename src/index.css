@@ -165,6 +165,24 @@
 }
 
 @layer base {
+  /* Every pop-up fits the screen and scrolls, so its buttons can always be reached. Zero specificity in the base layer:
+     a pop-up's own max-h-* or overflow-* utilities still win. Cards are a full-screen overlay's dialog, or a card-like
+     child of it (a max width and a shadow); a scrolling part of a flex column may shrink so it scrolls instead of
+     pushing what's below it out of view */
+  :where(.fixed.inset-0) > :where([role='dialog'], [class*='max-w-'][class*='shadow']) {
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :where(.absolute.inset-0) > :where([role='dialog'], [class*='max-w-'][class*='shadow']) {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :where(.flex-col) > :where(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
+    min-height: 0;
+  }
+
   html, body {
     background-color: #ffffff;
     color: #0f172a;
