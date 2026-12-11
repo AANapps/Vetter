@@ -1007,7 +1007,7 @@ html.dark .brand-word:not(.theme-light *) { background-image: linear-gradient(90
   55%, 100% { transform: rotate(360deg); }
 }
 @keyframes ai-plus-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ai-plus-turn, .ai-plus-spin { animation: none; } }
+/* The + always moves (user, 2026-12-11), even when the device asks for less motion: it's how the AI shows it's working */
 @keyframes brand-spin { 50% { transform: scale(0.88); opacity: 0.8; } }
 .brand-spin { animation: brand-spin 1.4s ease-in-out infinite; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: reduce) { .brand-spin { animation: none; } }
