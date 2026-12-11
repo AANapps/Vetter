@@ -414,7 +414,8 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   onOpenTest={onOpenTest}
                   onPreview={setPreviewId}
                   onTopUp={() => setTopUpOpen(true)}
-                  canBuild={!!turn.plan && !!build?.planning && build.plan === turn.plan && !working}
+                  // The plan being planned, or after a refresh (nothing being planned) the chat's latest plan, stays editable
+                  canBuild={!!turn.plan && !working && (build?.planning ? build.plan === turn.plan : i === turns.map((t) => !!t.plan).lastIndexOf(true))}
                   onBuild={() => buildIt(turn.plan)}
                   planState={turn.plan && planState?.(turn.plan)}
                   busy={working}
@@ -988,13 +989,12 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
           const toggle = () => setOpen((o) => (isOpen ? o.filter((r) => r !== item.ref) : [...o, item.ref]));
           return (
             <li key={item.ref} className={`py-2 text-sm ${item.taskRef ? 'ml-5 pl-3 border-l-2 border-slate-100' : ''}`}>
-              <p className="min-w-0">
-                <span className="font-semibold text-slate-900">{name}</span>
-                <span className="text-slate-700">: {item.title}</span>
+              <p className="min-w-0 font-semibold text-slate-900">
+                {name}: {item.title}
               </p>
               <div className="mt-0.5 flex items-center gap-1.5">
                 <button type="button" aria-expanded={isOpen} onClick={toggle} className="min-w-0 flex-1 flex items-center gap-1 text-left text-xs text-slate-500 hover:text-slate-800">
-                  <span className={`min-w-0 ${isOpen ? '' : 'truncate'}`}>{isOpen ? 'Hide details' : firstLine || 'No details yet'}</span>
+                  <span className={`min-w-0 font-normal ${isOpen ? '' : 'truncate'}`}>{isOpen ? 'Hide details' : firstLine || 'No details yet'}</span>
                   <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
                 {canBuild && (
