@@ -159,14 +159,15 @@ const WORLD_KEYS = ['role', 'company', 'domain', 'day', 'description', 'category
 const DESK_KEYS = ['workbookName', 'sheets', 'databaseName', 'tables', 'homepage', 'pages', 'files', 'work', 'project'];
 const SCRIPT_KEYS = ['reply', 'briefs', 'briefsWithoutAi', 'inbox', 'replies', 'checks'];
 // planted: for the script's writer, each issue in the data and where it is, and the facts and figures the day turns on
-// libraryApps: apps from the library on the desktop, each with what it must hold for the day; newApp: software the job
+// libraryApps: apps from the library on the desktop, each with what it must hold for the day; newApps: software the job
 // uses that the library doesn't have yet, which Corprax builds (empty strings when there's none)
 const appBrief = { type: 'object', properties: { id: str, label: str, brief: str }, required: ['id', 'label', 'brief'], additionalProperties: false };
 const newApp = { type: 'object', properties: { app: str, product: str, label: str, brief: str }, required: ['app', 'product', 'label', 'brief'], additionalProperties: false };
+const newApps = { type: 'array', items: newApp };
 // A focused day's own parts, in order (the standard day leaves this [])
 const partSpec = { type: 'object', properties: { id: { type: 'string', enum: ['briefing', 'core', 'curveball', 'juggling', 'report'] }, title: str, minutes: { type: 'number' } }, required: ['id', 'title', 'minutes'], additionalProperties: false };
 const STAGE_SCHEMAS = {
-  world: pick(WORLD_KEYS, { planted: strs, libraryApps: { type: 'array', items: appBrief }, newApp, parts: { type: 'array', items: partSpec }, title: str }),
+  world: pick(WORLD_KEYS, { planted: strs, libraryApps: { type: 'array', items: appBrief }, newApps, parts: { type: 'array', items: partSpec }, title: str }),
   desk: pick(DESK_KEYS, { planted: strs }),
   script: pick(SCRIPT_KEYS),
 };
@@ -209,7 +210,9 @@ TO FIT 40 MINUTES
 - Every task counts twice: plant one or two issues in the day (duplicate rows, a wrong figure, a missing detail, a
   failing edge case) that nobody mentions. The juggling or core work is marked on handling them, and the report back
   is marked on whether it names them.
-- Two work environments, three at most (apps), besides Mail, Files and the AI assistant, which every desktop has.
+- As many work environments (apps) as the job's real process uses, besides Mail, Files and the AI assistant, which every
+  desktop has: no fewer than two, and no limit. Corprax builds new apps one at a time, so four or more is fine when the
+  work really moves through them; never drop a tool the process needs.
 - Short briefs: reading time counts. Each brief is 1 to 3 sentences, pointing to the emails for detail.
 
 MADE FOR THIS COMPANY AND THIS JOB
@@ -221,18 +224,19 @@ MADE FOR THIS COMPANY AND THIS JOB
   libraryApps: its id, label (the name on the taskbar, e.g. "Deskly") and brief: everything it must hold for the day
   (the records, how many, the planted issues and exactly where they are, the curveball's effect), consistent with the
   rest of the world. Corprax writes its data from that brief. If the job's main software isn't in the library, describe
-  it in newApp: app (the real product, or "Generic <kind>"), product (its kind in a few words), label (an invented
-  name for the taskbar) and brief (its screens and what it must hold for the day); Corprax builds it. Otherwise newApp
-  has empty strings and libraryApps is []. A library or new app counts as one of the two or three work environments.
+  it in newApps, one entry per app the library lacks: app (the real product, or "Generic <kind>"), product (its kind
+  in a few words), label (an invented name for the taskbar) and brief (its screens and what it must hold for the day);
+  Corprax builds each. Otherwise newApps and libraryApps are []. Every library or new app is one of the work
+  environments.
 - Pick the other environments from the tools the job really uses: sheet (Spreadsheet: Excel-style, formulas), browser (an
   intranet, a client portal, a supplier site, documentation: pages with text, tables, links and downloads), sql (a
   database to query with SQL; data only, its results reach the marks through the sheet or emails), code (a small
   JavaScript project with tests), and Corprax's BUILT-IN work apps: chat (Slack/Teams), helpdesk (Zendesk-style tickets),
   crm (Salesforce/HubSpot-style records), docs (Word/Google Docs), bi (Power BI-style report from any CSV or table),
   forms (internal forms: refunds, incidents), calendar (meetings and invites), kb (help centre or policies, read only),
-  board (monday.com or Jira project board). PREFER A BUILT-IN APP over libraryApps or newApp whenever the job's software
+  board (monday.com or Jira project board). PREFER A BUILT-IN APP over libraryApps or newApps whenever the job's software
   is one of those kinds (they're ready, cost nothing to build and share data with every other app); use libraryApps or
-  newApp only for software of another kind (an ads manager, a till, a booking system) or when the plan names a library
+  newApps only for software of another kind (an ads manager, a till, a booking system) or when the plan names a library
   app id.
 - THE APPS WORK TOGETHER like real ones: every table can be saved from one app as a CSV in Files (Spreadsheet Export CSV,
   Database Save results, the help desk, CRM, board and forms' Save as CSV, BI's Save data) and opened, imported, attached
@@ -356,7 +360,7 @@ export async function writeJobSim(body: unknown, apiKey: string | undefined, mod
         req.plan.blueprint?.length && `What the hire needs:\n${req.plan.blueprint.join('\n')}`,
         req.plan.items?.length &&
           `The parts:\n${req.plan.items
-            .map((i) => `- ${i.title} (${i.minutes} min): ${i.brief}${i.software?.trim() ? ` [Done in ${i.software}: ${i.appId?.trim() ? `library app ${i.appId}, so list it in libraryApps` : 'not in the library, so describe it in newApp'}]` : ''}`)
+            .map((i) => `- ${i.title} (${i.minutes} min): ${i.brief}${i.software?.trim() ? ` [Done in ${i.software}: ${i.appId?.trim() ? `library app ${i.appId}, so list it in libraryApps` : 'not in the library, so describe it in newApps'}]` : ''}`)
             .join('\n')}`,
       ]
         .filter(Boolean)
@@ -380,7 +384,7 @@ export async function writeJobSim(body: unknown, apiKey: string | undefined, mod
           .map((a) => `- id ${a.id}: ${String(a.name).slice(0, 80)} (${String(a.product).slice(0, 60)}). ${String(a.summary).slice(0, 300)} Features: ${(a.features ?? []).slice(0, 25).join('; ').slice(0, 900)}`)
           .join('\n')}`
       : req.stage === 'world'
-        ? "CORPRAX'S APP LIBRARY is empty: libraryApps is []; use newApp if the job's main software is needed."
+        ? "CORPRAX'S APP LIBRARY is empty: libraryApps is []; use newApps for any software the job needs that isn't built in."
         : '',
     req.stage === 'script' && req.world ? `THE WORLD, ALREADY WRITTEN:\n${JSON.stringify(req.world).slice(0, 60000)}` : '',
     req.stage === 'script' && req.appsInDay?.length

@@ -65,6 +65,8 @@ export interface RawJobSim {
   checks: { part: JobSimPart; description: string; input: string; expected: string; rubric: string[]; capability?: string }[];
   // Apps from Corprax's app library on the desktop, as the world asked for them, and software to build for the day
   libraryApps?: { id: string; label: string; brief: string }[];
+  newApps?: { app: string; product: string; label: string; brief: string }[];
+  // Drafts written before several new apps were allowed
   newApp?: { app: string; product: string; label: string; brief: string };
   // The apps as fitted to the day (added by the browser, not the AI): the library app, its version, its code with any
   // edits, and the day's data. The code isn't kept in the test's own copy of the day (it's in the desktop)

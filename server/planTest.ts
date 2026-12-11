@@ -242,7 +242,7 @@ MADE FOR THIS COMPANY AND THIS JOB
   sector, location, tools and teams, and the duties, tools and seniority in the job description. Every task is work
   the job description says this person does, done the way it's really done.
 - setting: 2 to 3 sentences: the candidate's role there, the day (e.g. Monday morning before a board meeting), and the
-  work apps on the desktop: two (three at most) of Spreadsheet, Browser (an intranet, client portal, supplier site or
+  work apps on the desktop: as many as the job really uses (two or more, no limit) of Spreadsheet, Browser (an intranet, client portal, supplier site or
   documentation), Database (SQL) and Code (a small JavaScript project with tests), whichever the job really uses. The
   data is pre-loaded, so the candidate works rather than sets up.
 - people: the cast, 3 to 6 colleagues, each "Name | Role | first.last@domain" (the company's email domain).

@@ -951,8 +951,7 @@ async function writeJobSimDay(
       .filter((i) => i.appId?.trim() && library.some((l) => l.id === i.appId))
       .map((i) => raw.libraryApps?.find((a) => a.id === i.appId) ?? { id: i.appId!, label: library.find((l) => l.id === i.appId)!.name, brief: i.brief });
     const wanted = [...fromPlan, ...(raw.libraryApps ?? []).filter((a) => library.some((l) => l.id === a.id))]
-      .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i)
-      .slice(0, 2);
+      .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i);
     const day = `${raw.role} at ${raw.company}. ${raw.scenario ?? ''}\nThe people: ${(raw.contacts ?? []).map((c) => `${c.name} (${c.role}, ${c.email})`).join('; ')}\nPlanted in the day: ${((world.planted as string[]) ?? []).join('; ')}`;
     const out: DayApp[] = [];
     for (const want of wanted) {
@@ -976,15 +975,18 @@ async function writeJobSimDay(
           stateShape: fitted.stateShape,
         });
     }
-    const n = raw.newApp;
-    if (n?.app?.trim() && n.brief?.trim() && out.length < 2) {
-      list.start('apps', `Building ${n.label || n.app} for the day (it isn't in Corprax's app library yet, so it's added there after)… a few minutes`);
+    // Software the library lacks: every one the day needs, built one at a time
+    const wantedNew = [...(raw.newApps ?? []), ...(raw.newApp ? [raw.newApp] : [])].filter((n) => n?.app?.trim() && n.brief?.trim());
+    for (const [k, n] of wantedNew.entries()) {
+      list.start('apps', `Building ${n.label || n.app} for the day${wantedNew.length > 1 ? ` (${k + 1} of ${wantedNew.length})` : ''} (it isn't in Corprax's app library yet, so it's added there after)… a few minutes`);
       const brief = `A working copy of ${n.app} (${n.product}), called ${n.label || n.app}, as people in this job use it day to day: its real layout, navigation and look, with the screens the day needs. What it must hold for the day:\n${n.brief}`;
       const built = await buildAppPage({ type: 'app', title: n.label || n.app, prompt: day, appHtml: brief, testCases: [], points: 1, timeLimitMinutes: 40 } as RawQuestion, extra.research, {}, () => {}, { owner: ctx.business?.name });
       if (built.appHtml && built.appHtml !== brief) {
         const { app, data } = splitData(built.appHtml);
-        const id = (n.label || n.app).toLowerCase().replace(/[^a-z0-9]+/g, '') || 'app';
-        out.push({ id: out.some((a) => a.id === id) ? `${id}2` : id, label: n.label || n.app, envId: '', version: 0, data: (data as Record<string, unknown>) ?? {}, html: app, planted: [] });
+        const base = (n.label || n.app).toLowerCase().replace(/[^a-z0-9]+/g, '') || 'app';
+        let id = base;
+        for (let j = 2; out.some((a) => a.id === id); j++) id = `${base}${j}`;
+        out.push({ id, label: n.label || n.app, envId: '', version: 0, data: (data as Record<string, unknown>) ?? {}, html: app, planted: [] });
       }
     }
     // How each app starts: what the script marks against, and what no check may already match
