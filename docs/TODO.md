@@ -9,6 +9,9 @@ Two decisions to get from the user first (they wanted to clarify before answerin
 2. How to connect: Corprax sign-in via OAuth (recommended; needed for Claude/ChatGPT directories; bigger build on Firebase Auth) or a personal key in the connector URL (quicker, less safe, no directories).
 Then: build the MCP route, the Connect your AI page in company settings with setup steps for Claude, ChatGPT and Gemini, then test from each.
 
+## Agent builder same as the automation builder (asked 2026-12-11, not started)
+User: "automation filter, routers, agent creation mode, should be same as automation?" The agent creation mode should work like the automation builder, with the same filters on links and Router branching. Check where the agent builder differs today (node builders went make.com style on 2026-12-06), confirm with the user, then make them match.
+
 ## Corprax operating environment (user brief 2026-11-30; Phase 1 built)
 Full plan, phases and rules: docs/company-model.md.
 - [x] Phase 1: Company Map (business-map): graph, demo company, inspectors, search, filters, views, grouping, agent directory and adapter catalogue
