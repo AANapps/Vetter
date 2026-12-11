@@ -414,8 +414,8 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   onOpenTest={onOpenTest}
                   onPreview={setPreviewId}
                   onTopUp={() => setTopUpOpen(true)}
-                  // The plan being planned, or after a refresh (nothing being planned) the chat's latest plan, stays editable
-                  canBuild={!!turn.plan && !working && (build?.planning ? build.plan === turn.plan : i === turns.map((t) => !!t.plan).lastIndexOf(true))}
+                  // Every plan in the chat can be edited (after a refresh too) while Corprax isn't working
+                  canBuild={!!turn.plan && !working}
                   onBuild={() => buildIt(turn.plan)}
                   planState={turn.plan && planState?.(turn.plan)}
                   busy={working}
