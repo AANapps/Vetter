@@ -2,6 +2,13 @@
 
 Kept up to date as work is asked for and finished. Newest items at the bottom of each section.
 
+## Connectors (MCP) for Claude, ChatGPT and Google Gemini (asked 2026-12-11, NEXT, not started)
+User asked: "need to create mcp for claude and chatgpt and google". Plan already in docs/ai-agents.md (remote MCP at /mcp as a Vercel API route, Connect your AI page, registries, directories).
+Two decisions to get from the user first (they wanted to clarify before answering):
+1. What the AI can do: Hire read (find tests, jobs, applicants, scores; recommended first), Hire act (send test, create job, build test/sim with AI credit), Work Company Map (read/add departments, people, apps, automations, agents; Work closed to non-admins).
+2. How to connect: Corprax sign-in via OAuth (recommended; needed for Claude/ChatGPT directories; bigger build on Firebase Auth) or a personal key in the connector URL (quicker, less safe, no directories).
+Then: build the MCP route, the Connect your AI page in company settings with setup steps for Claude, ChatGPT and Gemini, then test from each.
+
 ## Corprax operating environment (user brief 2026-11-30; Phase 1 built)
 Full plan, phases and rules: docs/company-model.md.
 - [x] Phase 1: Company Map (business-map): graph, demo company, inspectors, search, filters, views, grouping, agent directory and adapter catalogue
