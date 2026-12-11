@@ -426,7 +426,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                 </div>
                 <h1 className="mt-1 text-[20px] font-semibold text-slate-900">{current.label}</h1>
               </header>
-              {area === 'departments' && <DepartmentsArea model={model} showOnMap={showOnMap} />}
+              {area === 'departments' && <DepartmentsArea model={model} showOnMap={showOnMap} canEdit={canEdit} onAdd={(d) => commit([addNodeOp(createNode({ kind: 'department', ...d }, store.actor))], `Added the ${d.name} department`).then(() => log(`Added the ${d.name} department`))} />}
               {area === 'automations' && (
                 <AutomationsArea
                   model={model}
@@ -753,9 +753,64 @@ const Table: React.FC<{ head: string[]; children: React.ReactNode }> = ({ head, 
   </div>
 );
 
-function DepartmentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap: ShowOnMap }) {
+// The departments, and a form to add one: it goes straight onto the Company Map (user, 2026-12-11)
+function DepartmentsArea({ model, showOnMap, canEdit, onAdd }: { model: CompanyModel; showOnMap: ShowOnMap; canEdit: boolean; onAdd: (d: { name: string; description: string; ownerId?: string }) => Promise<unknown> }) {
   const depts = model.nodes.filter((n) => n.kind === 'department');
+  const people = model.nodes.filter((n) => n.kind === 'employee');
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [about, setAbout] = useState('');
+  const [head, setHead] = useState('');
+  const [error, setError] = useState('');
+  const taken = depts.some((d) => d.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const save = async () => {
+    if (!name.trim() || taken) return;
+    setError('');
+    try {
+      await onAdd({ name: name.trim(), description: about.trim() || `The ${name.trim()} department.`, ...(head && { ownerId: head }) });
+      setName('');
+      setAbout('');
+      setHead('');
+      setAdding(false);
+    } catch (e) {
+      setError(String((e as Error)?.message ?? e));
+    }
+  };
   return (
+    <>
+      {canEdit && (
+        <div className="mb-3">
+          {adding ? (
+            <div className="max-w-xl p-3 rounded-lg border border-slate-200 bg-white space-y-2">
+              <input autoFocus className={inputCls} placeholder="Department name, e.g. Marketing" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} aria-label="Department name" />
+              <input className={inputCls} placeholder="What it does (optional)" value={about} onChange={(e) => setAbout(e.target.value)} aria-label="What it does" />
+              <select className={inputCls} value={head} onChange={(e) => setHead(e.target.value)} aria-label="Head of department">
+                <option value="">Head of department (optional)</option>
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              {taken && <p className="text-[11.5px] text-amber-700">There's already a department called that.</p>}
+              {error && <p className="text-[11.5px] text-red-600">{error}</p>}
+              <div className="flex items-center gap-2">
+                <button className={primaryBtn} disabled={!name.trim() || taken} onClick={save}>
+                  Add to the map
+                </button>
+                <button className={ghostBtn} onClick={() => setAdding(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button className={primaryBtn} onClick={() => setAdding(true)}>
+              New department
+            </button>
+          )}
+        </div>
+      )}
+      {!depts.length && <p className="mb-3 text-[12.5px] text-slate-500">No departments yet.{canEdit ? ' Add one and it appears on the Company Map.' : ''}</p>}
     <Table head={['Department', 'Head', 'Teams', 'People', 'Agents', 'Systems owned', 'Workflows', '']}>
       {depts.map((d) => {
         const inDept = model.nodes.filter((n) => n.departmentId === d.id && n.id !== d.id);
@@ -782,6 +837,7 @@ function DepartmentsArea({ model, showOnMap }: { model: CompanyModel; showOnMap:
         );
       })}
     </Table>
+    </>
   );
 }
 
