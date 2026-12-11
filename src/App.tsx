@@ -52,6 +52,7 @@ import { CandidateHome } from './components/CandidateHome';
 import { Award, CheckCircle2, GraduationCap, Settings, Users } from 'lucide-react';
 import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
+import { companyHub } from './lib/companyHub';
 import { loadProfile, saveProfile } from './lib/profiles';
 import { Account, Company, accountError, setHiddenTests, signOut, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
@@ -2711,6 +2712,20 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               }
               turns={advisorTurns}
               onTurns={setAdvisorTurns}
+              getHub={() =>
+                companyHub({
+                  business: activeRole === 'admin' ? undefined : recruiterBusiness,
+                  jobs,
+                  tests,
+                  drafts: testDrafts,
+                  candidates: allCandidates,
+                  team,
+                  assignments,
+                  projects,
+                  tasks: projectTasks,
+                  mapSource,
+                })
+              }
               onAddToJob={addTestToJob}
               onCopyTestLink={copyTestLink}
               onNewChat={newHomeChat}

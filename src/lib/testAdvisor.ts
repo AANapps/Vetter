@@ -112,7 +112,7 @@ export interface AdvisorTurn {
   askFocus?: { brief: string; kind: TestKind; ideas: CustomIdea[] };
 }
 
-export type AdvisorIntent = 'candidates' | 'test' | 'both' | 'training' | 'unclear';
+export type AdvisorIntent = 'candidates' | 'test' | 'both' | 'training' | 'answer' | 'unclear';
 
 export interface SuggestedPerson {
   candidateId: string;
@@ -154,7 +154,7 @@ function matchPeople(asked: string, candidates: User[]) {
     }));
 }
 
-export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], business?: Business, candidates: User[] = [], jobs: JobPosting[] = []): Promise<AdvisorTurn> {
+export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], business?: Business, candidates: User[] = [], jobs: JobPosting[] = [], hub?: Record<string, unknown>): Promise<AdvisorTurn> {
   const library = libraryFor(tests, business);
   // The company's own jobs and job simulations, so "find me the best candidates for my job" means the one it named
   const titleOf = (id: string) => tests.find((t) => t.id === id)?.title ?? id;
@@ -176,6 +176,8 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
       body: JSON.stringify({
         messages,
         company: business?.name,
+        // Everything about the company (src/lib/companyHub.ts), so the chat can answer anything about it
+        ...(hub && { hub }),
         simulations: aiSimulationsFor(business),
         candidates: candidates.map((c) => ({
             id: c.id,

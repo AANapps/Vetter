@@ -33,6 +33,8 @@ interface BusinessHomeProps {
   // The conversation, kept by the app so it survives moving between pages
   turns: AdvisorTurn[];
   onTurns: React.Dispatch<React.SetStateAction<AdvisorTurn[]>>;
+  // Everything about the company, sent with each message (src/lib/companyHub.ts)
+  getHub?: () => Promise<Record<string, unknown>>;
   // Chat history (src/lib/chatHistory.ts): a new chat puts this one in it; earlier chats can be opened or deleted
   onNewChat?: () => void;
   chatHistory?: SavedChat[];
@@ -123,6 +125,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
   aiAllowed,
   turns,
   onTurns,
+  getHub,
   onNewChat,
   chatHistory = [],
   onOpenChat,
@@ -290,7 +293,8 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
     const next: AdvisorTurn[] = [...turns, { role: 'user', text: t }];
     onTurns(next);
     setThinking(true);
-    const reply = await askAdvisor(next, tests, business, candidates, jobs);
+    const hub = await getHub?.().catch(() => undefined);
+    const reply = await askAdvisor(next, tests, business, candidates, jobs, hub);
     onTurns((prev) => [...prev, reply]);
     setThinking(false);
     inputRef.current?.focus();
