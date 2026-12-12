@@ -1707,18 +1707,16 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
 
       {/* While answers are marked */}
       {isSubmitting && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white/90 backdrop-blur-sm text-center px-6">
+        <div className="fixed inset-0 z-[210] flex flex-col items-center justify-center bg-white/90 backdrop-blur-sm text-center px-6">
           <Pulse label="Marking your answers" />
-          <p className="text-sm font-semibold text-slate-900" aria-live="polite">
-            {isAiMarking ? 'Taking a closer look at your answers…' : 'Marking your answers…'}
-          </p>
-          <p className="text-xs text-slate-500 mt-1 max-w-sm">Answers that are nearly right get credit, so a typo or a small slip doesn't cost you everything.</p>
+          <MarkingProgress aiStep={isAiMarking} />
+          <p className="text-xs text-slate-500 mt-3 max-w-sm">Answers that are nearly right get credit, so a typo or a small slip doesn't cost you everything.</p>
         </div>
       )}
 
       {/* Taken before signing up: marked and kept, shown once they have an account */}
       {showCompletionModal && guest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-[210] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-center">
             <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
               <CheckCircle2 className="w-7 h-7" />
@@ -1745,7 +1743,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
       {showCompletionModal && !guest && (() => {
         return (
           // The result can be taller than the screen (the breakdown, every task's feedback): it scrolls within the screen
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+          <div className="fixed inset-0 z-[210] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6 space-y-5 shadow-2xl">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-xs">
@@ -1853,6 +1851,39 @@ export const CaseMaterial: React.FC<{ question: Question }> = ({ question: q }) 
     </article>
   </div>
 );
+
+// Submitting shows how far the marking has got (user, 2026-12-12: it looked stuck): its steps, and a bar that keeps
+// moving. The written answers' AI read is the long part; it gives up after 45s (src/lib/aiMarking.ts)
+const MarkingProgress: React.FC<{ aiStep: boolean }> = ({ aiStep }) => {
+  const [pct, setPct] = useState(5);
+  useEffect(() => {
+    const t = setInterval(() => setPct((p) => (aiStep ? p + (95 - p) * 0.06 : Math.min(p + 6, 35))), 500);
+    return () => clearInterval(t);
+  }, [aiStep]);
+  const steps = [
+    { label: 'Saving your work', done: true },
+    { label: 'Checking each task', done: aiStep },
+    { label: 'Reading your written answers', done: false, on: aiStep },
+  ];
+  return (
+    <div className="w-full max-w-xs space-y-3" aria-live="polite">
+      <div className="h-2 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Marking">
+        <div className="h-full rounded-full bg-indigo-600 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
+      <ol className="space-y-1.5 text-left text-sm">
+        {steps.map((st, i) => {
+          const current = !st.done && (st.on || (i === 1 && !aiStep));
+          return (
+            <li key={st.label} className={`flex items-center gap-2 ${st.done ? 'text-emerald-700' : current ? 'text-slate-900 font-semibold' : 'text-slate-400'}`}>
+              {st.done ? <CheckCircle2 className="w-4 h-4" /> : <span className={`w-4 h-4 rounded-full border-2 ${current ? 'border-indigo-600 border-t-transparent animate-spin' : 'border-slate-300'}`} />}
+              {st.label}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+};
 
 // A part's clock, m:ss
 const phaseClock = (secs: number) => `${Math.floor(Math.max(secs, 0) / 60)}:${String(Math.max(secs, 0) % 60).padStart(2, '0')}`;
