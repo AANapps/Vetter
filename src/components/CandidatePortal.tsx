@@ -245,6 +245,17 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
       {/* SECTION 2: JOB BOARD */}
       {view === 'jobs' && (
         <div className="space-y-6 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Job Board</h1>
+            <p className="text-xs text-slate-500">
+              {boardJobs.length === activeJobs.length
+                ? `${activeJobs.length} open ${sector === 'all' ? '' : `${sectorLabel(sector)} `}jobs.`
+                : `${boardJobs.length} of ${activeJobs.length} open ${sector === 'all' ? '' : `${sectorLabel(sector)} `}jobs match your search.`}{' '}
+              Your fit score is based on your test scores.
+            </p>
+          </div>
+          {/* The jobs a company sent them, in a pop-up (user, 2026-12-12) */}
           {!visitor && (
             <YourJobs
               candidate={candidate}
@@ -254,14 +265,6 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
               onStart={(test, jobId) => (onStartJobTest ? onStartJobTest(test, jobId) : onStartTest(test))}
             />
           )}
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Job Board</h1>
-            <p className="text-xs text-slate-500">
-              {boardJobs.length === activeJobs.length
-                ? `${activeJobs.length} open ${sector === 'all' ? '' : `${sectorLabel(sector)} `}jobs.`
-                : `${boardJobs.length} of ${activeJobs.length} open ${sector === 'all' ? '' : `${sectorLabel(sector)} `}jobs match your search.`}{' '}
-              Your fit score is based on your test scores.
-            </p>
           </div>
 
           {/* Search, where, the rest of the filters behind a button, and the order */}
