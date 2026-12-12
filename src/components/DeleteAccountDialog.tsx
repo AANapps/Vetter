@@ -92,8 +92,9 @@ export const DeleteAccountDialog: React.FC<{
                 <input id="delete-typed" value={typed} onChange={(e) => setTyped(e.target.value)} className={input} autoComplete="off" />
               </div>
               <button
-                disabled={busy || typed.trim().toUpperCase() !== 'DELETE'}
-                onClick={() => run(async () => (await requestCompanyClosure(account, company?.name ?? '', reason), setRequested(true)))}
+                // Never greyed out (user, 2026-12-12): pressed too soon, it says what's missing
+                disabled={busy}
+                onClick={() => typed.trim().toUpperCase() !== 'DELETE' ? setError('Type DELETE in the box above first.') : run(async () => (await requestCompanyClosure(account, company?.name ?? '', reason), setRequested(true)))}
                 className="w-full py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg"
               >
                 {busy ? 'Sending…' : 'Ask to close my company and delete my account'}
@@ -125,7 +126,15 @@ export const DeleteAccountDialog: React.FC<{
             ) : (
               <p className="text-xs text-slate-500">You’ll be asked to sign in with Google once more to confirm it’s you.</p>
             )}
-            <button disabled={busy || !ready} onClick={deleteNow} className="w-full py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg">
+            <button
+              disabled={busy}
+              onClick={() =>
+                typed.trim().toUpperCase() !== 'DELETE'
+                  ? setError('Type DELETE in the box above first.')
+                  : !ready
+                    ? setError('Enter your password to confirm it’s you.')
+                    : deleteNow()
+              } className="w-full py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg">
               {busy ? 'Deleting…' : 'Delete my account'}
             </button>
           </>
