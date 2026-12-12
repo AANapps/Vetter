@@ -97,6 +97,7 @@ import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
 import { AccountSettings } from './components/AccountSettings';
+import { activeProfileOf, profilesOf } from './lib/jobProfiles';
 import { PlansDialog } from './components/PlansDialog';
 import { PaidCelebration } from './components/PaidCelebration';
 import { Locked, PlanScope, useCompanyPlan, usePlanPreview, useTiers, type PlanId } from './lib/plan';
@@ -3625,6 +3626,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   .catch(reportCloudError)
           }
           onPhoto={activeRole === 'candidate' ? setMyPhoto : setStaffPhoto}
+          {...(activeRole === 'candidate' && {
+            profession: activeProfileOf(candidate).title,
+            onProfession: (title: string) =>
+              setCandidate((prev) => {
+                const active = activeProfileOf(prev);
+                return { ...prev, title: active.id === 'main' ? title : prev.title, jobProfiles: profilesOf(prev).map((p) => (p.id === active.id ? { ...p, title } : p)), activeProfileId: active.id };
+              }),
+          })}
           onDelete={
             user && account && account.role !== 'admin'
               ? () => {

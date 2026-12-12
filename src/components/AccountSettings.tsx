@@ -1,51 +1,109 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Settings, X } from 'lucide-react';
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
+import { AlertTriangle, Camera, Check, CheckCircle2, Eye, EyeOff, KeyRound, Mail, MailCheck, Settings, Trash2, UserRound, X } from 'lucide-react';
+import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
 import { auth, firebaseEnabled } from '../lib/firebase';
 import { confirmItsYou, hasPassword, isGoogleSignIn } from '../lib/accountDeletion';
 import { accountError } from '../lib/accounts';
 import { imageFromFile, isRealImage } from '../lib/imageUpload';
 
 /**
- * Account settings (user, 2026-12-12), opened from the cog in the account menu: your name and photo, your email and
- * password, and deleting your account (behind its own button here, no longer straight from the menu).
+ * Account settings (user, 2026-12-12), opened from the cog in the account menu. A sidebar of sections: Profile (photo,
+ * name, profession), Email (changed by confirming a link sent to the new address), Password (strength and requirements
+ * shown as you type, or a reset link), and Delete account, kept apart.
  */
+
+type Section = 'profile' | 'email' | 'password' | 'delete';
+type Note = { ok: boolean; text: string } | null;
+
+const label = 'block text-xs font-semibold text-slate-700 mb-1.5';
+const field = 'w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 placeholder:text-slate-400';
+const primary = 'h-10 px-5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed';
+const secondary = 'h-10 px-4 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50';
+
+const Message: React.FC<{ note: Note }> = ({ note }) =>
+  note ? (
+    <p role="status" className={`flex items-start gap-2 text-[13px] rounded-lg px-3 py-2.5 ${note.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
+      {note.ok ? <CheckCircle2 className="w-4 h-4 mt-px shrink-0" /> : <AlertTriangle className="w-4 h-4 mt-px shrink-0" />}
+      {note.text}
+    </p>
+  ) : null;
+
+// A password box with show and hide
+const Secret: React.FC<{ id: string; value: string; onChange: (v: string) => void; autoComplete: string; placeholder?: string }> = ({ id, value, onChange, autoComplete, placeholder }) => {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${field} pr-10`} />
+      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1 w-8 h-8 grid place-items-center rounded-md text-slate-400 hover:text-slate-700">
+        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+};
+
+const Header: React.FC<{ title: string; sub: string }> = ({ title, sub }) => (
+  <div className="mb-6">
+    <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+    <p className="text-sm text-slate-500 mt-0.5">{sub}</p>
+  </div>
+);
+
 export const AccountSettings: React.FC<{
   name: string;
   email: string;
   avatar: string;
+  // The headline under their name (candidates); left out where there's none to edit
+  profession?: string;
   onRename: (name: string) => void;
+  onProfession?: (title: string) => void;
   onPhoto: (photo: string | null) => void;
   onDelete?: () => void;
   onClose: () => void;
-}> = ({ name, email, avatar, onRename, onPhoto, onDelete, onClose }) => {
+}> = ({ name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose }) => {
   const user = firebaseEnabled ? auth().currentUser : null;
   const usesPassword = !!user && hasPassword(user);
   const usesGoogle = !!user && isGoogleSignIn(user);
+  const [section, setSection] = useState<Section>('profile');
 
+  // Profile
   const [newName, setNewName] = useState(name);
+  const [newTitle, setNewTitle] = useState(profession ?? '');
+  const [profileNote, setProfileNote] = useState<Note>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const profileChanged = (newName.trim() && newName.trim() !== name) || (onProfession && newTitle.trim() !== (profession ?? '').trim());
+  const saveProfile = () => {
+    if (!newName.trim()) return setProfileNote({ ok: false, text: 'Your name can’t be blank.' });
+    if (newName.trim() !== name) onRename(newName);
+    if (onProfession && newTitle.trim() !== (profession ?? '').trim()) onProfession(newTitle.trim());
+    setProfileNote({ ok: true, text: 'Profile saved.' });
+  };
 
+  // Email: new address, then password, then a link to confirm
   const [newEmail, setNewEmail] = useState('');
   const [emailPassword, setEmailPassword] = useState('');
-  const [emailNote, setEmailNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [emailNote, setEmailNote] = useState<Note>(null);
+  const [sentTo, setSentTo] = useState('');
 
+  // Password
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
-  const [passNote, setPassNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState<'' | 'email' | 'password'>('');
-
-  const label = 'block text-xs font-semibold text-slate-700 mb-1';
-  const input = 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500';
-  const btn = 'h-9 px-4 rounded-lg text-sm font-semibold disabled:opacity-50';
-  const note = (n: { ok: boolean; text: string } | null) => n && <p role="status" className={`text-xs ${n.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{n.text}</p>;
+  const [passNote, setPassNote] = useState<Note>(null);
+  const [busy, setBusy] = useState<'' | 'email' | 'password' | 'reset'>('');
+  const rules = [
+    { ok: next.length >= 8, text: 'At least 8 characters' },
+    { ok: /[a-z]/i.test(next) && /\d/.test(next), text: 'Letters and numbers' },
+    { ok: !!next && next !== current, text: 'Different from your current password' },
+  ];
+  const strength = !next ? 0 : Math.min(4, rules.filter((r) => r.ok).length + (next.length >= 12 && /[^a-z0-9]/i.test(next) ? 1 : 0));
+  const strengthText = ['', 'Weak', 'Fair', 'Good', 'Strong'][strength];
+  const strengthTone = ['bg-slate-200', 'bg-rose-500', 'bg-amber-500', 'bg-lime-500', 'bg-emerald-500'][strength];
 
   const changeEmail = async () => {
     const to = newEmail.trim();
     if (!user) return setEmailNote({ ok: false, text: 'Sign in to change your email.' });
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setEmailNote({ ok: false, text: 'Enter the new email address.' });
-    if (to.toLowerCase() === email.toLowerCase()) return setEmailNote({ ok: false, text: 'That’s already your email.' });
+    if (!/^\S+@\S+\.\S+$/.test(to)) return setEmailNote({ ok: false, text: 'Enter a valid email address.' });
+    if (to.toLowerCase() === email.toLowerCase()) return setEmailNote({ ok: false, text: 'That’s already your email address.' });
     if (usesPassword && !emailPassword) return setEmailNote({ ok: false, text: 'Enter your password to confirm it’s you.' });
     setBusy('email');
     setEmailNote(null);
@@ -53,7 +111,7 @@ export const AccountSettings: React.FC<{
       await confirmItsYou(emailPassword || undefined);
       // The address only changes once they click the link sent to it, so a typo can't lock them out
       await verifyBeforeUpdateEmail(user, to);
-      setEmailNote({ ok: true, text: `We’ve sent a link to ${to}. Click it to switch, then sign in with the new address.` });
+      setSentTo(to);
       setNewEmail('');
       setEmailPassword('');
     } catch (err) {
@@ -66,14 +124,14 @@ export const AccountSettings: React.FC<{
   const changePassword = async () => {
     if (!user?.email) return;
     if (!current) return setPassNote({ ok: false, text: 'Enter your current password.' });
-    if (next.length < 8) return setPassNote({ ok: false, text: 'Your new password needs at least 8 characters.' });
+    if (!rules.every((r) => r.ok)) return setPassNote({ ok: false, text: 'Your new password doesn’t meet the requirements yet.' });
     if (next !== again) return setPassNote({ ok: false, text: 'The new passwords don’t match.' });
     setBusy('password');
     setPassNote(null);
     try {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
       await updatePassword(user, next);
-      setPassNote({ ok: true, text: 'Password changed.' });
+      setPassNote({ ok: true, text: 'Your password has been updated. Use it next time you sign in.' });
       setCurrent('');
       setNext('');
       setAgain('');
@@ -84,123 +142,265 @@ export const AccountSettings: React.FC<{
     }
   };
 
+  const sendReset = async () => {
+    if (!user?.email) return;
+    setBusy('reset');
+    try {
+      await sendPasswordResetEmail(auth(), user.email);
+      setPassNote({ ok: true, text: `We’ve emailed a reset link to ${user.email}.` });
+    } catch (err) {
+      setPassNote({ ok: false, text: accountError(err) });
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const nav: { id: Section; label: string; Icon: typeof UserRound }[] = [
+    { id: 'profile', label: 'Profile', Icon: UserRound },
+    { id: 'email', label: 'Email', Icon: Mail },
+    { id: 'password', label: 'Password', Icon: KeyRound },
+  ];
+
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="account-settings-title" className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="sticky top-0 bg-white flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h2 id="account-settings-title" className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Settings className="w-4 h-4 text-slate-500" />
-            Account settings
-          </h2>
-          <button aria-label="Close" onClick={onClose} className="p-1 rounded text-slate-400 hover:text-slate-700">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-7">
-          {/* Photo and name */}
-          <section className="space-y-4" aria-label="Your profile">
-            <div className="flex items-center gap-4">
-              <img src={avatar} alt="" className="w-16 h-16 rounded-full object-cover bg-slate-100" />
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => fileRef.current?.click()} className={`${btn} bg-slate-100 hover:bg-slate-200 text-slate-800 inline-flex items-center gap-1.5`}>
-                  <Camera className="w-4 h-4" />
-                  {isRealImage(avatar) ? 'Change photo' : 'Add a photo'}
-                </button>
-                {isRealImage(avatar) && (
-                  <button onClick={() => onPhoto(null)} className={`${btn} text-slate-600 hover:bg-slate-100`}>
-                    Remove
-                  </button>
-                )}
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f) onPhoto(await imageFromFile(f, { size: 320, square: true }));
-                  }}
-                />
-              </div>
-            </div>
-            <div>
-              <label className={label} htmlFor="settings-name">Name</label>
-              <div className="flex gap-2">
-                <input id="settings-name" value={newName} onChange={(e) => setNewName(e.target.value)} className={input} maxLength={80} />
-                <button disabled={!newName.trim() || newName.trim() === name} onClick={() => onRename(newName)} className={`${btn} bg-indigo-600 hover:bg-indigo-700 text-white`}>
-                  Save
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* Email */}
-          <section className="space-y-3 border-t border-slate-100 pt-6" aria-labelledby="settings-email">
-            <h3 id="settings-email" className="text-sm font-bold text-slate-900">Email</h3>
-            <p className="text-sm text-slate-600">{email || 'No email'}</p>
-            {usesGoogle && !usesPassword ? (
-              <p className="text-xs text-slate-500">You sign in with Google, so your email is your Google account&rsquo;s.</p>
-            ) : (
-              <>
-                <div>
-                  <label className={label} htmlFor="settings-new-email">New email</label>
-                  <input id="settings-new-email" type="email" autoComplete="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={input} />
-                </div>
-                {usesPassword && (
-                  <div>
-                    <label className={label} htmlFor="settings-email-password">Your password</label>
-                    <input id="settings-email-password" type="password" autoComplete="current-password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} className={input} />
-                  </div>
-                )}
-                <button onClick={changeEmail} disabled={busy === 'email'} className={`${btn} bg-slate-900 hover:bg-slate-800 text-white`}>
-                  {busy === 'email' ? 'Sending…' : 'Change email'}
-                </button>
-                {note(emailNote)}
-              </>
-            )}
-          </section>
-
-          {/* Password */}
-          <section className="space-y-3 border-t border-slate-100 pt-6" aria-labelledby="settings-password">
-            <h3 id="settings-password" className="text-sm font-bold text-slate-900">Password</h3>
-            {usesPassword ? (
-              <>
-                <div>
-                  <label className={label} htmlFor="settings-current">Current password</label>
-                  <input id="settings-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={input} />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={label} htmlFor="settings-next">New password</label>
-                    <input id="settings-next" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={input} />
-                  </div>
-                  <div>
-                    <label className={label} htmlFor="settings-again">New password again</label>
-                    <input id="settings-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={input} />
-                  </div>
-                </div>
-                <button onClick={changePassword} disabled={busy === 'password'} className={`${btn} bg-slate-900 hover:bg-slate-800 text-white`}>
-                  {busy === 'password' ? 'Saving…' : 'Change password'}
-                </button>
-                {note(passNote)}
-              </>
-            ) : (
-              <p className="text-xs text-slate-500">{user ? 'You sign in with Google, so there’s no Corprax password to change.' : 'Sign in to change your password.'}</p>
-            )}
-          </section>
-
-          {/* Deleting the account, at the end and behind its own confirmation */}
-          {onDelete && (
-            <section className="space-y-2 border-t border-slate-100 pt-6" aria-labelledby="settings-delete">
-              <h3 id="settings-delete" className="text-sm font-bold text-rose-700">Delete account</h3>
-              <p className="text-xs text-slate-600">Deletes your account and everything in it for good. You&rsquo;ll be asked to confirm.</p>
-              <button onClick={onDelete} className={`${btn} border border-rose-200 text-rose-700 hover:bg-rose-50`}>
-                Delete my account…
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="account-settings-title"
+        className="w-full max-w-3xl h-[min(640px,calc(100dvh-2rem))] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col sm:flex-row"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Sections */}
+        <aside className="sm:w-60 shrink-0 bg-slate-50 border-b sm:border-b-0 sm:border-r border-slate-200 flex flex-col">
+          <div className="px-5 pt-5 pb-4 flex items-center justify-between">
+            <h2 id="account-settings-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <Settings className="w-4 h-4 text-slate-500" />
+              Account settings
+            </h2>
+            <button aria-label="Close" onClick={onClose} className="sm:hidden p-1 rounded text-slate-400 hover:text-slate-700">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="hidden sm:flex items-center gap-3 mx-3 mb-3 p-3 rounded-xl bg-white border border-slate-200">
+            <img src={avatar} alt="" className="w-10 h-10 rounded-full object-cover bg-slate-100" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-slate-900 truncate">{name}</span>
+              <span className="block text-[11px] text-slate-500 truncate">{email}</span>
+            </span>
+          </div>
+          <nav className="flex sm:flex-col gap-1 px-3 pb-3 overflow-x-auto" aria-label="Settings">
+            {nav.map(({ id, label: text, Icon }) => (
+              <button
+                key={id}
+                onClick={() => setSection(id)}
+                aria-current={section === id ? 'page' : undefined}
+                className={`shrink-0 flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm font-medium ${section === id ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'}`}
+              >
+                <Icon className="w-4 h-4" />
+                {text}
               </button>
-            </section>
-          )}
+            ))}
+            {onDelete && (
+              <button
+                onClick={() => setSection('delete')}
+                aria-current={section === 'delete' ? 'page' : undefined}
+                className={`shrink-0 sm:mt-auto flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm font-medium ${section === 'delete' ? 'bg-white text-rose-700 shadow-sm ring-1 ring-rose-200' : 'text-rose-600 hover:bg-rose-50'}`}
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete account
+              </button>
+            )}
+          </nav>
+        </aside>
+
+        {/* The section */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="hidden sm:flex justify-end px-3 pt-3">
+            <button aria-label="Close" onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-6 sm:px-8 pb-8 pt-4 sm:pt-0">
+            {section === 'profile' && (
+              <>
+                <Header title="Profile" sub="How you appear to companies and other people on Corprax." />
+                <div className="flex items-center gap-5 pb-6 mb-6 border-b border-slate-100">
+                  <img src={avatar} alt="" className="w-20 h-20 rounded-full object-cover bg-slate-100 ring-4 ring-slate-50" />
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={() => fileRef.current?.click()} className={`${secondary} inline-flex items-center gap-1.5`}>
+                        <Camera className="w-4 h-4" />
+                        {isRealImage(avatar) ? 'Change photo' : 'Upload a photo'}
+                      </button>
+                      {isRealImage(avatar) && (
+                        <button onClick={() => onPhoto(null)} className="h-10 px-3 rounded-lg text-sm font-medium text-slate-500 hover:text-rose-700">
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500">A square photo of your face works best. JPG or PNG.</p>
+                  </div>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) onPhoto(await imageFromFile(f, { size: 320, square: true }));
+                    }}
+                  />
+                </div>
+                <div className="space-y-5 max-w-md">
+                  <div>
+                    <label className={label} htmlFor="settings-name">Full name</label>
+                    <input id="settings-name" value={newName} onChange={(e) => setNewName(e.target.value)} className={field} maxLength={80} autoComplete="name" />
+                  </div>
+                  {onProfession && (
+                    <div>
+                      <label className={label} htmlFor="settings-title">Profession</label>
+                      <input id="settings-title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className={field} maxLength={100} placeholder="e.g. Data Analyst" autoComplete="organization-title" />
+                      <p className="text-[11px] text-slate-500 mt-1.5">Shown under your name on your profile and leaderboards.</p>
+                    </div>
+                  )}
+                  <Message note={profileNote} />
+                  <button onClick={saveProfile} disabled={!profileChanged} className={primary}>
+                    Save changes
+                  </button>
+                </div>
+              </>
+            )}
+
+            {section === 'email' && (
+              <>
+                <Header title="Email address" sub="The address you sign in with and where we send updates." />
+                <div className="max-w-md space-y-6">
+                  <div>
+                    <span className={label}>Current email</span>
+                    <div className="h-10 px-3 flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800">
+                      <span className="truncate">{email || 'No email'}</span>
+                      {user?.emailVerified && (
+                        <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Verified
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {usesGoogle && !usesPassword ? (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                      You sign in with Google, so your email address is managed by your Google account.
+                    </div>
+                  ) : sentTo ? (
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-5 space-y-3">
+                      <MailCheck className="w-6 h-6 text-indigo-600" />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">Check your inbox</p>
+                        <p className="text-sm text-slate-600 mt-1">
+                          We&rsquo;ve sent a confirmation link to <b>{sentTo}</b>. Your email changes once you click it. Until then, keep signing in with {email}.
+                        </p>
+                      </div>
+                      <button onClick={() => setSentTo('')} className="text-sm font-semibold text-indigo-700 hover:underline">
+                        Use a different address
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-5 border-t border-slate-100 pt-6">
+                      <div>
+                        <label className={label} htmlFor="settings-new-email">New email address</label>
+                        <input id="settings-new-email" type="email" autoComplete="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={field} placeholder="name@example.com" />
+                      </div>
+                      {usesPassword && (
+                        <div>
+                          <label className={label} htmlFor="settings-email-password">Current password</label>
+                          <Secret id="settings-email-password" value={emailPassword} onChange={setEmailPassword} autoComplete="current-password" />
+                          <p className="text-[11px] text-slate-500 mt-1.5">To keep your account safe, confirm it&rsquo;s you.</p>
+                        </div>
+                      )}
+                      <Message note={emailNote} />
+                      <button onClick={changeEmail} disabled={busy === 'email' || !newEmail.trim()} className={primary}>
+                        {busy === 'email' ? 'Sending link…' : 'Send confirmation link'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {section === 'password' && (
+              <>
+                <Header title="Password" sub="Use a strong password you don’t use anywhere else." />
+                {usesPassword ? (
+                  <div className="max-w-md space-y-5">
+                    <div>
+                      <label className={label} htmlFor="settings-current">Current password</label>
+                      <Secret id="settings-current" value={current} onChange={setCurrent} autoComplete="current-password" />
+                    </div>
+                    <div>
+                      <label className={label} htmlFor="settings-next">New password</label>
+                      <Secret id="settings-next" value={next} onChange={setNext} autoComplete="new-password" />
+                      {next && (
+                        <div className="mt-2.5 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 grid grid-cols-4 gap-1">
+                              {[1, 2, 3, 4].map((i) => (
+                                <span key={i} className={`h-1.5 rounded-full ${i <= strength ? strengthTone : 'bg-slate-200'}`} />
+                              ))}
+                            </div>
+                            <span className="text-[11px] font-semibold text-slate-600 w-12 text-right">{strengthText}</span>
+                          </div>
+                          <ul className="space-y-1">
+                            {rules.map((r) => (
+                              <li key={r.text} className={`flex items-center gap-1.5 text-[12px] ${r.ok ? 'text-emerald-700' : 'text-slate-500'}`}>
+                                {r.ok ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <span className="w-3.5 h-3.5 grid place-items-center"><span className="w-1 h-1 rounded-full bg-slate-400" /></span>}
+                                {r.text}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label className={label} htmlFor="settings-again">Confirm new password</label>
+                      <Secret id="settings-again" value={again} onChange={setAgain} autoComplete="new-password" />
+                      {again && next !== again && <p className="text-[12px] text-rose-700 mt-1.5">The passwords don&rsquo;t match.</p>}
+                    </div>
+                    <Message note={passNote} />
+                    <div className="flex flex-wrap items-center gap-4">
+                      <button onClick={changePassword} disabled={busy === 'password' || !current || !next || !again} className={primary}>
+                        {busy === 'password' ? 'Updating…' : 'Update password'}
+                      </button>
+                      <button onClick={sendReset} disabled={busy === 'reset'} className="text-sm font-medium text-slate-500 hover:text-indigo-700">
+                        {busy === 'reset' ? 'Sending…' : 'Forgot your password?'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="max-w-md rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                    {user ? 'You sign in with Google, so there’s no Corprax password to manage. Your Google account’s security settings apply.' : 'Sign in to manage your password.'}
+                  </div>
+                )}
+              </>
+            )}
+
+            {section === 'delete' && onDelete && (
+              <>
+                <Header title="Delete account" sub="Permanently delete your account and everything in it." />
+                <div className="max-w-md rounded-xl border border-rose-200 bg-rose-50/50 p-5 space-y-4">
+                  <ul className="text-sm text-slate-700 space-y-1.5 list-disc pl-5 marker:text-rose-300">
+                    <li>Your profile, CV, photo and skills</li>
+                    <li>Your test results, answers and applications</li>
+                    <li>Your posts, comments and notifications</li>
+                  </ul>
+                  <p className="text-[13px] text-slate-600">This can&rsquo;t be undone. You&rsquo;ll be asked to confirm on the next step.</p>
+                  <button onClick={onDelete} className="h-10 px-4 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">
+                    Delete my account…
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
