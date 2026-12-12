@@ -11,6 +11,7 @@ import { getTestStats } from '../lib/leaderboard';
 import { jobsUsing } from '../lib/demand';
 import { CAPABILITIES } from '../lib/capabilities';
 import { LevelPicker } from './LevelPicker';
+import { BrandSparkle } from './Brand';
 
 /**
  * Corprax's tests, laid out for someone who has never been here. With no role picked it asks what job they want (or
@@ -403,7 +404,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
     <div className="tl-aurora space-y-10">
       <section className="text-center max-w-2xl mx-auto pt-6 space-y-5">
         <span className="tl-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium text-slate-600">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+          <BrandSparkle className="w-3.5 h-3.5" />
           {forBusiness ? 'Ready to send · marked automatically · free to start' : 'Free · marked in seconds · retake any time'}
         </span>
         {forBusiness ? (
