@@ -1603,16 +1603,16 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
       {/* Out of full screen: recorded, and the test stays covered until they go back */}
       {wantsFullscreen && outOfFullscreen && hasStarted && !leftTab && !confirmingExit && !isSubmitting && !showCompletionModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xl animate-in fade-in" role="alertdialog" aria-modal="true" aria-labelledby="fullscreen-title">
-          <div className="bg-white border-2 border-rose-500 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-rose-600 border border-rose-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-white">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5 text-rose-600" />
+              <div className="w-10 h-10 rounded-full bg-white/15 border border-white/30 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5 text-white" />
               </div>
               <div className="space-y-1">
-                <h3 id="fullscreen-title" className="text-base font-bold text-slate-900">
+                <h3 id="fullscreen-title" className="text-base font-bold text-white">
                   {flags.fullscreen ? 'You left full screen' : 'This test runs full screen'}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-rose-50">
                   {flags.fullscreen ? (
                     `Leaving full screen has been recorded (${flags.fullscreen} ${flags.fullscreen === 1 ? 'time' : 'times'}), with how long you were out of it. The company sees it with your result.`
                   ) : (
@@ -1621,10 +1621,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                 </p>
               </div>
             </div>
-            <p className="text-xs text-slate-700">
-              The clock is still running: {limitMinutes === null ? 'time taken' : 'time left'} <span className="font-mono font-semibold tabular-nums">{formatTime(secondsRemaining)}</span>.
+            <p className="text-xs text-rose-50">
+              The clock is still running: {limitMinutes === null ? 'time taken' : 'time left'} <span className="font-mono font-semibold tabular-nums text-white">{formatTime(secondsRemaining)}</span>.
             </p>
-            <button onClick={enterFullscreen} autoFocus className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-xs">
+            <button onClick={enterFullscreen} autoFocus className="w-full py-2.5 px-4 bg-white hover:bg-rose-50 text-rose-700 font-semibold text-xs rounded-lg shadow-xs">
               Back to test
             </button>
           </div>
