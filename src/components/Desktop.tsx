@@ -217,6 +217,25 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   const posOf = (app: string) => placed[app] ?? spot(Math.max(open.indexOf(app), 0));
   const [selected, setSelected] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
+  // Where the arrow sits: over that app on the taskbar, measured from the screen's left
+  const [pointX, setPointX] = useState<number | null>(null);
+  useEffect(() => {
+    if (!pointAt) return;
+    const place = () => {
+      const btn = document.querySelector<HTMLElement>(`[data-ref="taskbar-${pointAt}"]`);
+      const box = screenRef.current?.getBoundingClientRect();
+      if (!btn || !box) return;
+      const r = btn.getBoundingClientRect();
+      setPointX(r.left + r.width / 2 - box.left);
+    };
+    place();
+    window.addEventListener('resize', place);
+    const t = setTimeout(place, 300);
+    return () => {
+      window.removeEventListener('resize', place);
+      clearTimeout(t);
+    };
+  }, [pointAt]);
   const launch = (app: string) => {
     if (app === pointAt) setPointAt(null);
     if (!open.includes(app)) setMaxed((prev) => (prev.includes(app) ? prev : [...prev, app]));
@@ -509,7 +528,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                 onDoubleClick={() => launch(app)}
                 onKeyDown={(e) => e.key === 'Enter' && launch(app)}
                 title={`Double-click to open ${label}`}
-                className={`relative w-[76px] py-2 flex flex-col items-center gap-1 rounded border text-white ${
+                className={`w-[76px] py-2 flex flex-col items-center gap-1 rounded border text-white ${
                   selected === app ? 'bg-white/25 border-white/40' : 'border-transparent hover:bg-white/15'
                 }`}
                 data-ref={`icon-${app}`}
@@ -519,12 +538,6 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                   {app === 'mail' && unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-bold grid place-items-center">{unread}</span>}
                 </span>
                 <span className="text-[11px] leading-tight text-center [text-shadow:0_1px_2px_rgba(0,0,0,0.7)]">{label}</span>
-                {pointAt === app && !briefing && (
-                  <span className="open-first absolute left-full top-4 ml-1 flex items-center gap-1 pointer-events-none" aria-hidden="true" data-ref="open-first">
-                    <svg viewBox="0 0 24 24" className="w-6 h-6 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                    <span className="whitespace-nowrap text-[11px] font-semibold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">Open {label} first</span>
-                  </span>
-                )}
               </button>
             );
           })}
@@ -574,6 +587,12 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             </section>
           );
         })}
+        {/* A filled white arrow bouncing over the app to open first, on the taskbar */}
+        {pointAt && pointX !== null && !briefing && (
+          <svg viewBox="0 0 24 24" className="open-first absolute bottom-1 z-[96] w-7 h-7 -ml-3.5 pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]" style={{ left: pointX }} aria-hidden="true" data-ref="open-first">
+            <path d="M9 2h6v10h5l-8 10-8-10h5z" fill="white" />
+          </svg>
+        )}
         {testPane && <div className="absolute bottom-2.5 left-2.5 z-[95] max-w-[calc(100%-1.25rem)]">{testPane}</div>}
         {/* The Start menu: every app, and who's signed in */}
         {startOpen && <StartMenu cfg={cfg} unread={unread} onLaunch={launch} onClose={() => setStartOpen(false)} appInfo={appInfo} />}

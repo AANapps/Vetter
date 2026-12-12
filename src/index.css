@@ -1388,8 +1388,8 @@ html.dark .tool-name { color: var(--tool-dark); }
   animation: open-first 1s ease-in-out infinite;
 }
 @keyframes open-first {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(-6px); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .holo-pane::before, .holo-pane::after, .open-first { animation: none; }
