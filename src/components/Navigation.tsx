@@ -5,7 +5,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -44,6 +44,8 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
     { id: 'ranked', label: 'Ranked', icon: Trophy },
     { id: 'tests', label: 'Tests', icon: ClipboardCheck },
     { id: 'jobs', label: 'Jobs', icon: Briefcase },
+    // Courses in the menu itself, no longer under More (user, 2026-12-12)
+    { id: 'learn', label: 'Courses', icon: GraduationCap },
     { id: 'profile', label: 'Profile', icon: UserRound },
   ],
   // Companies have two products (user, 2026-12-02), never in one menu: Hire (this list) and Work (WORK_TABS). Each
@@ -78,9 +80,8 @@ const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string 
 ];
 
 // A candidate's other pages, under More: still a click away, never in the way
-export const MORE_TABS: { id: AppTab; label: string; icon: TabIcon; blurb: string }[] = [
-  { id: 'learn', label: 'Courses', icon: Repeat, blurb: 'Switch career or grow in the job you have' },
-];
+// Empty since Courses moved into the menu (user, 2026-12-12): More shows only when it has something in it
+export const MORE_TABS: { id: AppTab; label: string; icon: TabIcon; blurb: string }[] = [];
 
 const VIEWS: { role: UserRole; label: string }[] = [
   { role: 'candidate', label: 'candidate view' },
@@ -441,7 +442,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   const tabButton = (tab: (typeof tabs)[number], placement: 'top' | 'bottom') => {
     const Icon = tab.icon;
-    const isActive = currentTab === tab.id;
+    const isActive = currentTab === tab.id || (tab.id === 'learn' && currentTab === 'upskill');
     return (
       <button
         key={tab.id}
@@ -542,13 +543,13 @@ export const Navigation: React.FC<NavigationProps> = ({
             ) : (
               <>
                 {tabs.map((tab) => tabButton(tab, 'top'))}
-                {activeRole === 'candidate' && moreButton('top')}
+                {activeRole === 'candidate' && MORE_TABS.length > 0 && moreButton('top')}
               </>
             )}
           </nav>
 
           {/* Phones: More sits up here, left of Notifications */}
-          {activeRole === 'candidate' && !inWork && moreButton('phone')}
+          {activeRole === 'candidate' && !inWork && MORE_TABS.length > 0 && moreButton('phone')}
 
           {notifications && (
             <div ref={bellRef} className="relative">
