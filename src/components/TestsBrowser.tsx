@@ -95,9 +95,14 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
   const pathFor = (role: TestRole) =>
     (ROLE_SECTIONS[role] ?? []).map((sec) => ({ sec, test: library.find((t) => t.id === sec.testIds[0]) })).filter((m): m is { sec: TestSection; test: AssessmentTest } => !!m.test);
 
+  // Every word of the search is found in the text (so "data sql" finds a Data Analysis test on SQL)
+  const hits = (text: string) => {
+    const lower = text.toLowerCase();
+    return q.trim().toLowerCase().split(/\s+/).every((w) => lower.includes(w));
+  };
   // Filters shared by every list
   const matches = (t: AssessmentTest) =>
-    (!q.trim() || `${t.title} ${t.category} ${t.description} ${t.skillsTested.join(' ')}`.toLowerCase().includes(q.trim().toLowerCase())) &&
+    (!q.trim() || hits(`${t.title} ${t.category} ${(t.roles ?? []).join(' ')} ${t.description} ${t.skillsTested.join(' ')}`)) &&
     (!levels.length || levelsOf(t, tests).some((v) => levels.includes(v.difficulty))) &&
     (status === 'all' || (status === 'done' ? passed(t) : !passed(t)));
 
@@ -426,7 +431,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Or search a test or skill, e.g. SQL, Excel, React"
+            placeholder="Search a job, category or skill, e.g. Data Analyst, Excel, SQL"
             className="w-full h-12 pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none"
           />
           {q && (
@@ -452,6 +457,44 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
               Back to roles
             </button>
           </div>
+          {/* Categories and jobs that match, to open straight away (user, 2026-12-12) */}
+          {q.trim() &&
+            (() => {
+              const catHits = [...new Set(library.filter((t) => !simOf(t)).map((t) => t.category))].filter((c) => hits(c));
+              const simHit = sims.length > 0 && hits('job simulations simulation day');
+              const roleHits = [...new Set(library.flatMap((t) => t.roles ?? []))].filter((r) => hits(r)).sort();
+              if (!catHits.length && !simHit && !roleHits.length) return null;
+              return (
+                <div className="space-y-2">
+                  {(catHits.length > 0 || simHit) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold text-slate-500 mr-1">Categories</span>
+                      {simHit && (
+                        <button onClick={() => (setCategory('__sims'), setQ(''), setBrowseAll(false))} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5">
+                          <Monitor className="w-3.5 h-3.5" />
+                          Job simulations
+                        </button>
+                      )}
+                      {catHits.map((c) => (
+                        <button key={c} onClick={() => (setCategory(c), setQ(''), setBrowseAll(false))} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold">
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {roleHits.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold text-slate-500 mr-1">Jobs</span>
+                      {roleHits.map((r) => (
+                        <button key={r} onClick={() => (setQ(''), onTestFieldChange({ label: r, roles: [r] }))} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold">
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           {toolbar(false)}
           {everything.length ? splitList(everything, (t) => card(t, simOf(t) ? { sim: true } : undefined)) : empty}
         </section>
