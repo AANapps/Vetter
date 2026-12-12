@@ -1084,7 +1084,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                   {briefView !== 'min' && (
                     <aside
                       aria-label="Your brief"
-                      className={`absolute right-3 top-3 bottom-[118px] z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
+                      className={`absolute right-3 top-[60px] bottom-14 z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
                     >
                       <div className="h-10 shrink-0 flex items-center gap-1 pl-4 pr-1.5 border-b border-slate-200">
                         <span className="text-xs font-semibold text-slate-700 flex-1 truncate">{briefInfo ? 'The task and how it’s marked' : 'Brief'}</span>

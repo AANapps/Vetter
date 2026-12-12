@@ -2,9 +2,9 @@ import React from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, FileText, LogOut } from 'lucide-react';
 
 /**
- * A test or job simulation on the desktop: everything for the test sits on one glass pane at the bottom of the screen,
- * off the taskbar (user, 2026-12-12): the whole test's clock, < [current question and its own clock] >, Next, then
- * Brief, Submit and Exit. A job simulation's timed parts count as questions.
+ * A test or job simulation on the desktop: everything for the test sits in one plain white row across the top, off
+ * the taskbar (user, 2026-12-12): the whole test's clock, < [current question and its own clock] >, Next on the left;
+ * Brief, Submit and Exit on the right. A job simulation's timed parts count as questions.
  */
 
 export interface SimItem {
@@ -36,10 +36,10 @@ export const QuestionNav: React.FC<{
   })();
   const next = items[current + 1] && !items[current + 1].disabled ? items[current + 1] : null;
   const it = items[current];
-  const arrow = 'w-7 h-8 shrink-0 grid place-items-center rounded-md text-slate-700 hover:bg-white/70 disabled:opacity-30 disabled:hover:bg-transparent';
+  const arrow = 'w-7 h-8 shrink-0 grid place-items-center rounded-md text-slate-700 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent';
   return (
     <div className="flex items-center gap-1.5 min-w-0" data-ref="question-nav">
-      <span className={`h-8 px-2 shrink-0 rounded-lg bg-white/70 border border-white/80 inline-flex items-center gap-1 text-xs font-mono tabular-nums font-semibold ${clockLow ? 'text-rose-600' : 'text-slate-900'}`} title={clockTitle}>
+      <span className={`h-8 px-2 shrink-0 rounded-lg bg-white border border-slate-300 inline-flex items-center gap-1 text-xs font-mono tabular-nums font-semibold ${clockLow ? 'text-rose-600' : 'text-slate-900'}`} title={clockTitle}>
         <Clock className="w-3.5 h-3.5 text-indigo-500" />
         {clock}
       </span>
@@ -110,19 +110,19 @@ export const TestActions: React.FC<{
     >
       {submitting ? 'Marking…' : 'Submit'}
     </button>
-    <button onClick={onExit} className="h-8 px-2 rounded-md text-xs font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 inline-flex items-center gap-1" title="Exit">
+    <button onClick={onExit} className="h-8 px-2 rounded-md text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 inline-flex items-center gap-1" title="Exit">
       <LogOut className="w-3.5 h-3.5" />
       Exit
     </button>
   </div>
 );
 
-// The glass pane itself: the questions and clocks, Next, then the test's buttons
+// The test's row: the questions and clocks and Next on the left, the test's buttons on the right
 export const TestPane: React.FC<React.ComponentProps<typeof QuestionNav> & React.ComponentProps<typeof TestActions>> = (p) => {
   const next = p.items[p.current + 1] && !p.items[p.current + 1].disabled ? p.items[p.current + 1] : null;
   const go = next ? next.onGo : p.forward?.run;
   return (
-    <div className="holo-pane flex items-center gap-2 h-12 pl-2 pr-1.5 rounded-2xl" role="toolbar" aria-label="Test" data-ref="test-pane">
+    <div className="w-full flex items-center gap-2" role="toolbar" aria-label="Test" data-ref="test-pane">
       <QuestionNav {...p} />
       <button
         onClick={() => go?.()}
@@ -134,7 +134,7 @@ export const TestPane: React.FC<React.ComponentProps<typeof QuestionNav> & React
         Next
         <ArrowRight className="w-3.5 h-3.5" />
       </button>
-      <span className="w-px h-6 bg-white/60 shrink-0" aria-hidden="true" />
+      <span className="flex-1" />
       <TestActions {...p} />
     </div>
   );

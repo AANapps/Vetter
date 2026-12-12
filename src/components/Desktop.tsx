@@ -130,7 +130,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   onPhases,
   testPane,
 }) => {
-  // In a test, its controls sit on a glass pane at the bottom of the screen (user, 2026-12-12)
+  // In a test, its controls sit in a white row across the top (user, 2026-12-12)
   const testMode = !!testPane;
   // The basic apps are always there; the AI assistant only where the desktop has it
   const cfg = useMemo(() => ({ ...q.desktop!, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), hasDirectory(q.desktop!)) }), [q.desktop]);
@@ -485,6 +485,8 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   return (
     <div className={`h-full flex flex-col overflow-hidden select-none ${frameless ? '' : 'rounded-lg border border-slate-300 shadow-sm'}`} data-ref="desktop">
       {phases.length > 0 && !briefing && !onPhases && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
+      {/* In a test, its controls are a plain white row of their own across the top (user, 2026-12-12) */}
+      {testPane && <div className="h-12 shrink-0 bg-white border-b border-slate-200 flex items-center px-2 relative z-[100]">{testPane}</div>}
       {/* The screen: a wallpaper with the computer's shortcuts, and the open windows over it */}
       <div
         ref={screenRef}
@@ -560,7 +562,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
               style={{ zIndex: 10 + stack.indexOf(app), ...(at && { left: at.x, top: at.y, width: 'calc(100% - 160px)', height: 'calc(100% - 66px)' }) }}
               // Each app keeps its own light look in dark mode, like the real tools it stands in for: their fixed colours
               // (an Excel ribbon, an Outlook pane) never mix with dark mode's flipped ones (user, 2026-12-08)
-              className={`theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : testMode ? 'inset-x-0 top-0 bottom-[68px]' : 'inset-0'} ${
+              className={`theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : 'inset-0'} ${
                 focused ? 'border-slate-400/70' : 'border-slate-300'
               } ${minimised.includes(app) ? 'hidden' : ''}`}
             >
@@ -593,7 +595,6 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             <path d="M9 2h6v10h5l-8 10-8-10h5z" fill="white" />
           </svg>
         )}
-        {testPane && <div className="absolute bottom-2.5 left-2.5 z-[95] max-w-[calc(100%-1.25rem)]">{testPane}</div>}
         {/* The Start menu: every app, and who's signed in */}
         {startOpen && <StartMenu cfg={cfg} unread={unread} onLaunch={launch} onClose={() => setStartOpen(false)} appInfo={appInfo} />}
         {/* Notifications pop up bottom right, like the computer's own */}
