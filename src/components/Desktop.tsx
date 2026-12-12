@@ -501,7 +501,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   const visible = open.filter((a) => !minimised.includes(a));
   return (
     <div className={`h-full flex flex-col overflow-hidden select-none ${frameless ? '' : 'rounded-lg border border-slate-300 shadow-sm'}`} data-ref="desktop">
-      {phases.length > 0 && !briefing && !onPhases && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
+      {phases.length > 0 && !briefing && !onPhases && !readOnly && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
       {/* In a test, its controls are a plain white row of their own across the top (user, 2026-12-12) */}
       {testPane && <div className="h-12 shrink-0 bg-white border-b border-slate-200 flex items-center px-2 relative z-[100]">{testPane}</div>}
       {/* The screen: a wallpaper with the computer's shortcuts, and the open windows over it */}
