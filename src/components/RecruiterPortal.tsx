@@ -226,7 +226,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
       ].filter((sec) => sec.tests.length > 0)
     : [{ heading: null, tests: shownTests }];
   // The Candidates tab: the leads pipeline, or everyone on Corprax ranked for a job
-  const [candidatesView, setCandidatesView] = useState<'leads' | 'browse' | 'ranked'>(leads ? 'leads' : browse ? 'browse' : 'ranked');
+  const candidatesView: 'leads' | 'browse' | 'ranked' = leads ? 'leads' : browse ? 'browse' : 'ranked';
   const showRanked = section === 'candidates' && (candidatesView === 'ranked' || (candidatesView === 'leads' && !leads) || (candidatesView === 'browse' && !browse));
   const selectedJob = jobs.find((j) => j.id === selectedJobId) || jobs[0];
 
@@ -335,39 +335,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
 
       {/* Candidates */}
       {section === 'candidates' && outcomes}
-      {section === 'candidates' && (leads || browse) && (
-        <div role="tablist" aria-label="Candidates" className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
-          {(
-            [
-              ...(leads ? [['leads', 'Your pipeline'] as const] : []),
-              ...(browse ? [['browse', 'Everyone on Corprax'] as const] : []),
-              ['ranked', 'Best fit for a job'] as const,
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={candidatesView === id}
-              onClick={() => setCandidatesView(id)}
-              className={`px-3 py-1.5 rounded-md transition-colors ${
-                candidatesView === id ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      {/* What each view is: the company's own people across its jobs, everyone on Corprax, or everyone ranked for one job */}
-      {section === 'candidates' && (
-        <p className="text-xs text-slate-500 -mt-1">
-          {candidatesView === 'leads' && leads
-            ? 'Everyone in your hiring, across all your jobs: who applied, who you sent tests to, and the stage they’re at. Each job’s page has just its own.'
-            : candidatesView === 'browse' && browse
-            ? 'Every candidate on Corprax, whether or not they’ve applied to you. Send any of them a job’s tests.'
-            : 'Everyone on Corprax ranked for one of your jobs by their scores on its tests, applied or not.'}
-        </p>
-      )}
+      {/* One list: the company's pipeline, with a single job picker (All jobs, or one job) on its bar. The tabs for
+          everyone on Corprax and best fit for a job are gone (user, 2026-12-12) */}
       {section === 'candidates' && leads && candidatesView === 'leads' && leads}
       {section === 'candidates' && browse && candidatesView === 'browse' && browse}
       {showRanked && !selectedJob && (

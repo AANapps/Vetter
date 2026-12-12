@@ -368,7 +368,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
         >
           <Filter className="w-4 h-4" /> Filters{filterCount ? ` (${filterCount})` : ''}
         </button>
-        {!fixedJob && jobs.length > 1 && (
+        {!fixedJob && jobs.length > 0 && (
           <select
             value={filters.jobIds.length === 1 ? filters.jobIds[0] : ''}
             onChange={(e) => set({ jobIds: e.target.value ? [e.target.value] : [] })}
