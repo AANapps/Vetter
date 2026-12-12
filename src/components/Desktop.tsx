@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MailBody } from './MailBody';
 import {
   ArrowLeft,
   ArrowRight,
@@ -1014,7 +1015,7 @@ const MailApp: React.FC<{
               <button onClick={() => startReply(current, true)} className="h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-xs flex items-center gap-1.5"><ReplyAll className="w-3.5 h-3.5" />Reply all</button>
               <button onClick={() => forward(current)} className="h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-xs flex items-center gap-1.5"><Forward className="w-3.5 h-3.5" />Forward</button>
             </div>
-            <div className="whitespace-pre-wrap leading-relaxed text-slate-800 border-t border-slate-100 pt-3">{current.body}</div>
+            <div className="border-t border-slate-100 pt-4"><MailBody text={current.body} /></div>
             {current.attachments?.length ? (
               <div className="flex flex-wrap gap-2 pt-2">
                 {current.attachments.map((a) => (

@@ -330,8 +330,14 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     }
   };
 
-  // Keep the cell being moved to on screen
+  // Keep the cell being moved to on screen, except after picking a whole row or column from its header: that
+  // selection runs to the last row or column, and the view stays where it is (user, 2026-12-12)
+  const keepView = useRef(false);
   useEffect(() => {
+    if (keepView.current) {
+      keepView.current = false;
+      return;
+    }
     const box = gridRef.current;
     const cell = box?.querySelector(`[data-cell="${end.r}:${end.c}"]`);
     if (!box || !cell) return;
@@ -977,6 +983,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                     if (edit) commitEdit('none');
                     e.preventDefault();
                     gridRef.current?.focus({ preventScroll: true });
+                    keepView.current = true;
                     setActive({ r: 0, c: e.shiftKey ? active.c : c });
                     setEnd({ r: rowCount - 1, c });
                   }}
@@ -1005,6 +1012,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                     if (edit) commitEdit('none');
                     e.preventDefault();
                     gridRef.current?.focus({ preventScroll: true });
+                    keepView.current = true;
                     setActive({ r: e.shiftKey ? active.r : r, c: 0 });
                     setEnd({ r, c: colCount - 1 });
                   }}
