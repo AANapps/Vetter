@@ -130,6 +130,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   barLeft,
   barRight,
 }) => {
+  const testBar = !!(barLeft || barRight);
   // The basic apps are always there; the AI assistant only where the desktop has it
   const cfg = useMemo(() => ({ ...q.desktop!, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), hasDirectory(q.desktop!)) }), [q.desktop]);
   const appInfo = (c: DesktopConfig, app: string) => (slot && app === slot.id ? { ...(APPS[slot.look ?? 'code'] ?? APPS.code), label: slot.label } : baseAppInfo(c, app));
@@ -579,8 +580,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
       {/* The taskbar: Start, search, the apps in the middle (a line under the ones open), and the tray with the clock */}
       {/* A test's controls sit at either end (barLeft: its questions; barRight: its clock, Brief and Submit) */}
       <nav aria-label="Taskbar" className="h-12 shrink-0 bg-slate-100/95 backdrop-blur border-t border-slate-300 flex items-center gap-2 px-2" data-ref="taskbar">
-        <span className={`flex-1 basis-0 flex items-center ${barLeft ? "min-w-[17rem] overflow-hidden" : "min-w-0"}`}>{barLeft}</span>
-        <TaskbarApps>
+        {/* In a test, Start, search and the apps go left and everything for the test right (user, 2026-12-12); otherwise
+            the apps sit in the middle, as on Windows */}
+        {!testBar && <span className="flex-1 basis-0 min-w-0" />}
+        <TaskbarApps left={testBar}>
           <button
             onClick={() => setStartOpen((v) => !v)}
             aria-expanded={startOpen}
@@ -622,7 +625,8 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             );
           })}
         </TaskbarApps>
-        <span className="flex-1 basis-0 min-w-max flex items-center justify-end gap-1 text-slate-700">
+        <span className={`${testBar ? 'shrink-0' : 'flex-1 basis-0'} min-w-max flex items-center justify-end gap-1 text-slate-700`}>
+          {barLeft && <span className="flex items-center min-w-[17rem] mr-1">{barLeft}</span>}
           {barRight}
           <span className={`${barRight ? 'hidden' : 'hidden sm:flex'} items-center gap-2 h-9 px-2 rounded-md hover:bg-white/80`} aria-hidden="true">
             <ChevronUp className="w-3.5 h-3.5" />
@@ -645,7 +649,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
 };
 
 // The taskbar's middle (Start, search and the apps): when there are more than fit, < and > scroll through them
-const TaskbarApps: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const TaskbarApps: React.FC<{ children: React.ReactNode; left?: boolean }> = ({ children, left }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const [edge, setEdge] = useState({ left: false, right: false });
   const check = () => {
@@ -665,7 +669,7 @@ const TaskbarApps: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * Math.max(120, (ref.current?.clientWidth ?? 200) * 0.7), behavior: 'smooth' });
   const arrow = 'w-6 h-10 shrink-0 grid place-items-center rounded-md text-slate-500 hover:bg-white/80';
   return (
-    <span className="min-w-0 max-w-[60%] flex items-center shrink">
+    <span className={`min-w-0 flex items-center shrink ${left ? 'flex-1' : 'max-w-[60%]'}`}>
       {edge.left && (
         <button onClick={() => scroll(-1)} className={arrow} aria-label="Earlier apps" title="Earlier apps">
           <ChevronLeft className="w-4 h-4" />

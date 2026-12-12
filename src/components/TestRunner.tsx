@@ -246,8 +246,11 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
   // Everything the integrity monitor has seen so far, and the finished report once submitted
   const [flags, setFlags] = useState({ away: 0, pastes: 0, total: 0, fullscreen: 0 });
   // The test runs full screen, where the browser can (not on an iPhone, say); leaving it is recorded and the test is
-  // covered until the candidate goes back. Not in a preview or training
-  const wantsFullscreen = (!preview || !!practice) && !training && !instant && typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  // covered until the candidate goes back. Not in a preview or training; the Corprax team's runs are watched like a
+  // candidate's (user, 2026-12-12), so they see exactly what candidates get
+  const wantsFullscreen = (!preview || !!practice || !!instant) && !training && typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  // Leaving the tab covers the test too, as for a candidate
+  const watchAway = (!preview || !!instant) && !training;
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
   // The Corprax team's run went full screen as it opened: back out when it closes
   useEffect(() => {
@@ -257,9 +260,18 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
     };
   }, [instant]);
   const enterFullscreen = () => {
-    if (wantsFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    if (wantsFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen?.().then(lockEscape, () => {});
   };
+  // In full screen, Chrome and Edge can hold Escape for the page: a tap no longer leaves full screen (holding it still
+  // does, as the browser says). Elsewhere a tap leaves and the test is covered until they go back
+  const lockEscape = () => (navigator as Navigator & { keyboard?: { lock?: (keys: string[]) => Promise<void> } }).keyboard?.lock?.(['Escape']).catch(() => {});
   const [focusWarning, setFocusWarning] = useState<string | null>(null);
+  // The cheat alert shows for 5 seconds (user, 2026-12-12)
+  useEffect(() => {
+    if (!focusWarning) return;
+    const t = setTimeout(() => setFocusWarning(null), 5000);
+    return () => clearTimeout(t);
+  }, [focusWarning]);
   const monitorRef = useRef<ReturnType<typeof startIntegrityMonitor> | null>(null);
   const integrityRef = useRef<IntegrityReport | undefined>(undefined);
   // Screens counted with the candidate's permission when they pressed Begin
@@ -429,10 +441,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
           total: r.tabSwitches + r.windowSwitches + (r.fullscreenExits ?? 0) + r.externalPastes + r.resizes + r.copies + r.cuts + r.screenshotKeys,
         });
         if (e.type === 'tab-hidden' || e.type === 'window-blur') {
-          if (!preview && !training) awaySinceRef.current ??= Date.now();
+          if (watchAway) awaySinceRef.current ??= Date.now();
           const away = r.tabSwitches + r.windowSwitches;
           setFocusWarning(`You left the test: recorded (${away} ${away === 1 ? 'time' : 'times'})`);
-          if (!preview && !training) setLeftTab(true);
+          if (watchAway) setLeftTab(true);
         }
         if (e.type === 'fullscreen-exit') setFocusWarning(`You left full screen: recorded (${r.fullscreenExits ?? 1} ${(r.fullscreenExits ?? 1) === 1 ? 'time' : 'times'})`);
         if (e.type === 'paste-external') setFocusWarning('Pasted text from outside the test: recorded');
@@ -457,7 +469,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
   // Full screen: watched from the start (the browser may have refused it on Begin), and left once the test is done
   useEffect(() => {
     if (!hasStarted || !wantsFullscreen) return;
-    const onChange = () => setOutOfFullscreen(!document.fullscreenElement);
+    const onChange = () => {
+      setOutOfFullscreen(!document.fullscreenElement);
+      if (document.fullscreenElement) lockEscape();
+    };
     onChange();
     document.addEventListener('fullscreenchange', onChange);
     return () => {
@@ -981,7 +996,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
       )}
 
       {/* Notices: on the desktop they float over it rather than push it down */}
-      <div className={onDesktop ? 'absolute top-10 left-1/2 -translate-x-1/2 z-[90] w-[min(720px,calc(100%-1rem))] space-y-1.5 [&>*]:rounded-lg [&>*]:shadow-lg [&>*]:border' : 'contents'}>
+      <div className={onDesktop ? 'absolute top-10 left-1/2 -translate-x-1/2 z-[190] w-[min(720px,calc(100%-1rem))] space-y-1.5 [&>*]:rounded-lg [&>*]:shadow-lg [&>*]:border' : 'contents'}>
       {/* Every question seen: from now on, quitting locks the test */}
       {sawAllNotice && (
         <div className="px-6 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3" role="alert">
@@ -998,16 +1013,14 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
       )}
 
       {/* Focus Warning Banner if flagged */}
+      {/* The cheat alert: red, for 5 seconds */}
       {focusWarning && (
-        <div className="px-6 py-2 bg-indigo-50 border-b border-slate-200 text-slate-800 text-xs flex items-center justify-between">
+        <div key={focusWarning} className="px-6 py-2.5 bg-rose-600 border-b border-rose-700 text-white text-xs flex items-center justify-between gap-3 shadow-lg" role="alert" data-ref="cheat-alert">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0 text-indigo-600" />
-            <span className="font-medium">{focusWarning}</span>
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            <span className="font-semibold">{focusWarning}</span>
           </div>
-          <button
-            onClick={() => setFocusWarning(null)}
-            className="text-indigo-700 hover:text-indigo-900 underline font-mono text-[11px]"
-          >
+          <button onClick={() => setFocusWarning(null)} className="text-white/80 hover:text-white underline font-mono text-[11px]">
             Dismiss
           </button>
         </div>
@@ -1553,7 +1566,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
 
       {/* Back after leaving the tab: it's recorded, and leaving the test itself means starting again */}
       {leftTab && !confirmingExit && !isSubmitting && !showCompletionModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in" role="alertdialog" aria-modal="true" aria-labelledby="left-tab-title">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xl animate-in fade-in" role="alertdialog" aria-modal="true" aria-labelledby="left-tab-title">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-indigo-50 border border-slate-200 flex items-center justify-center shrink-0">
@@ -1605,11 +1618,11 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
 
       {/* Out of full screen: recorded, and the test stays covered until they go back */}
       {wantsFullscreen && outOfFullscreen && hasStarted && !leftTab && !confirmingExit && !isSubmitting && !showCompletionModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md animate-in fade-in" role="alertdialog" aria-modal="true" aria-labelledby="fullscreen-title">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xl animate-in fade-in" role="alertdialog" aria-modal="true" aria-labelledby="fullscreen-title">
+          <div className="bg-white border-2 border-rose-500 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-indigo-50 border border-slate-200 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5 text-indigo-600" />
+              <div className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5 text-rose-600" />
               </div>
               <div className="space-y-1">
                 <h3 id="fullscreen-title" className="text-base font-bold text-slate-900">
@@ -1633,7 +1646,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
               The clock is still running: {limitMinutes === null ? 'time taken' : 'time left'} <span className="font-mono font-semibold tabular-nums">{formatTime(secondsRemaining)}</span>.
             </p>
             <button onClick={enterFullscreen} autoFocus className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-xs">
-              Back to full screen
+              Back to test
             </button>
           </div>
         </div>
@@ -1641,7 +1654,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
 
       {/* Exiting mid-test */}
       {confirmingExit && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in" role="alertdialog" aria-modal="true" aria-labelledby="exit-title">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in" role="alertdialog" aria-modal="true" aria-labelledby="exit-title">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-indigo-50 border border-slate-200 flex items-center justify-center shrink-0">
