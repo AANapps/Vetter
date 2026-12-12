@@ -992,7 +992,7 @@ html.dark .build-veil { background: rgb(11 17 30 / 0.6); }
 /* ---- Corprax's wordmark: a rounded geometric sans in the AI gradient, and the sparkle turning while the AI works ---- */
 .brand-word {
   font-family: var(--font-brand); font-weight: 600; letter-spacing: -0.025em; line-height: 1;
-  background: linear-gradient(90deg, #3b6fe0, #8b5cf6 55%, #db5a9e); -webkit-background-clip: text; background-clip: text; color: transparent;
+  background: linear-gradient(90deg, #1f5eff, #7c3aed 55%, #ec2f8f); -webkit-background-clip: text; background-clip: text; color: transparent;
   padding-bottom: 0.08em;
 }
 /* The name's gradient, lighter so it reads on the dark page */

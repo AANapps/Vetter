@@ -12,9 +12,9 @@ export const BrandSparkle: React.FC<{ className?: string; busy?: boolean; title?
     <svg viewBox="0 0 24 24" className={`${className} shrink-0 ${busy ? 'brand-spin' : ''}`} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       <defs>
         <linearGradient id={`bs-${id}`} x1="1" y1="20" x2="23" y2="4" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#3b6fe0" />
-          <stop offset="0.55" stopColor="#8b5cf6" />
-          <stop offset="1" stopColor="#db5a9e" />
+          <stop offset="0" stopColor="#1f5eff" />
+          <stop offset="0.55" stopColor="#7c3aed" />
+          <stop offset="1" stopColor="#ec2f8f" />
         </linearGradient>
       </defs>
       <path fill={`url(#bs-${id})`} d="M9 1.5H23.2C22 5 19.6 8.3 16 8.3H9C4.9 8.3 1.6 11.1 0.6 14.6C0.4 13.9 0.3 12.9 0.3 12C0.3 6.2 4.2 1.5 9 1.5Z" />
