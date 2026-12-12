@@ -579,7 +579,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
       {/* The taskbar: Start, search, the apps in the middle (a line under the ones open), and the tray with the clock */}
       {/* A test's controls sit at either end (barLeft: its questions; barRight: its clock, Brief and Submit) */}
       <nav aria-label="Taskbar" className="h-12 shrink-0 bg-slate-100/95 backdrop-blur border-t border-slate-300 flex items-center gap-2 px-2" data-ref="taskbar">
-        <span className={`flex-1 basis-0 flex items-center ${barLeft ? "min-w-[15rem] overflow-hidden" : "min-w-0"}`}>{barLeft}</span>
+        <span className={`flex-1 basis-0 flex items-center ${barLeft ? "min-w-[17rem] overflow-hidden" : "min-w-0"}`}>{barLeft}</span>
         <TaskbarApps>
           <button
             onClick={() => setStartOpen((v) => !v)}

@@ -1310,3 +1310,37 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
 /* A tool's name in its brand colour (the candidate landing's strip), lighter where needed in dark mode to stay readable */
 .tool-name { color: var(--tool); }
 html.dark .tool-name { color: var(--tool-dark); }
+
+/* Brief on a test's taskbar (SimControls.tsx): Corprax's gradient drifting, with small white specks floating up */
+.brief-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(110deg, #2f6cf0, #7b4cf0, #e0458f, #7b4cf0, #2f6cf0);
+  background-size: 300% 100%;
+  animation: brief-drift 6s ease-in-out infinite alternate;
+  transition: filter 0.15s;
+}
+.brief-btn:hover { filter: brightness(1.1); }
+.brief-btn > :not(.brief-specks) { position: relative; z-index: 1; }
+.brief-specks { position: absolute; inset: 0; pointer-events: none; }
+.brief-specks i {
+  position: absolute;
+  bottom: -3px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  animation-name: brief-speck;
+  animation-timing-function: ease-in;
+  animation-iteration-count: infinite;
+}
+@keyframes brief-drift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes brief-speck {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate(3px, -36px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brief-btn, .brief-specks i { animation: none; }
+}

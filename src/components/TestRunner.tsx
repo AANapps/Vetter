@@ -902,21 +902,19 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                 ? { label: 'Next', run: testNext }
                 : undefined
           }
-          onExit={() => (preview ? onClose() : setConfirmingExit(true))}
-          badge={instant ? runLabel ?? 'Admin run · not saved' : undefined}
+          clock={formatTime(secondsRemaining)}
+          clockTitle={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left for the whole test'}
+          clockLow={limitMinutes !== null && secondsRemaining <= 60}
         />
       ),
       barRight: (
         <TestActions
-          clock={formatTime(secondsRemaining)}
-          clockTitle={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left for the whole test'}
-          clockLow={limitMinutes !== null && secondsRemaining <= 60}
+          onExit={() => (preview ? onClose() : setConfirmingExit(true))}
           onSubmit={handleSubmitTest}
           confirmSubmit={Math.max(0, current) < items.length - 1 || moreParts}
           submitting={isSubmitting}
           onBrief={codeOnDesk ? undefined : () => setBriefView(briefView === 'min' ? 'open' : 'min')}
           briefOpen={briefView !== 'min'}
-          monitored={`Monitored: tab and window switches, resizing, copy and paste, and screens connected${flags.total ? ` · ${flags.total} recorded` : ''}`}
         />
       ),
     };
