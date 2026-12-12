@@ -97,6 +97,8 @@ import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
 import { AccountSettings } from './components/AccountSettings';
+import { AttachToJobDialog } from './components/AttachToJobDialog';
+import { NewJobs } from './components/NewJobs';
 import { activeProfileOf, profilesOf } from './lib/jobProfiles';
 import { PlansDialog } from './components/PlansDialog';
 import { PaidCelebration } from './components/PaidCelebration';
@@ -1313,15 +1315,17 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       setShareJobId(job.id);
       openBusinessJob(job.id);
     } else {
-      setJobForSend(true);
-      setPlanJobTests([testId]);
+      // Not on a job yet: add it to one of theirs, or create a job with it (user, 2026-12-12)
+      setAttachTestId(testId);
     }
   };
+  const [attachTestId, setAttachTestId] = useState<string | null>(null);
 
   // From the home chat, once a test is made: add it to a job (a new one is filled in from the job description pasted in
   // the chat), or send it on its own by link
   const addTestToJob = (testId: string) => {
     if (ourJobs.some((j) => j.testIds.includes(testId))) return sendTest(testId);
+    if (ourJobs.length) return setAttachTestId(testId);
     const ad = advisorTurns.find((t) => t.role === 'user' && t.text.trim().length >= 250)?.text.trim();
     if (ad) setPlanJobAd({ title: readJobAd(ad).title, description: ad });
     setJobForSend(true);
@@ -1330,6 +1334,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // A link to the test on its own: results come back to the company (refFromHash), no job needed
   const copyTestLink = (testId: string) => {
     if (!recruiterBusiness) return;
+    // Job simulations only go out through a job (user, 2026-12-12)
+    const t = tests.find((x) => x.id === testId);
+    if (t && isJobSim(t)) return sendTest(testId);
     const link = `${candidateOrigin()}${testPathOf(testId)}?ref=${encodeURIComponent(recruiterBusiness.id)}`;
     navigator.clipboard?.writeText(link).then(
       () => showToast('Link copied. Anyone who takes the test from it appears in your Candidates with their results.', 6000),
@@ -2563,7 +2570,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   ? () => (setJobForSend(true), setPlanJobTests([testPageTest.id]))
                   : () => setEditingTests({ addTestIds: [testPageTest.id] })
               }
-              onSendToCandidates={activeRole === 'recruiter' && recruiterBusiness ? () => setCandidatesTestId(testPageTest.id) : undefined}
+              onSendToCandidates={activeRole === 'recruiter' && recruiterBusiness ? () => (isJobSim(testPageTest) ? sendTest(testPageTest.id) : setCandidatesTestId(testPageTest.id)) : undefined}
               onSendToStaff={activeRole !== 'candidate' && recruiterBusiness ? () => setStaffTestId(testPageTest.id) : undefined}
               onCustomize={
                 // Any test in the library, Corprax's or another company's approved one, can start a test of their own
@@ -2737,6 +2744,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onStartJobTest={startJobTest}
                 />
                 </div>
+                <NewJobs candidate={candidate} jobs={sectorJobs} tests={tests} onOpenJob={openJobPage} onStart={startJobTest} onSeeAll={() => goToTab('jobs')} />
                 {(
               <DiscoverFeed
                 candidate={candidate}
@@ -3216,6 +3224,24 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       {plansReason !== null && <PlansDialog reason={plansReason} access={planAccess} onClose={() => setPlansReason(null)} onDone={(text) => showToast(text)}
         {...(previewing && { onPreview: (plan) => setPlanPreview({ plan, used: 0, credit: planPreview?.credit ?? 0 }) })} />}
 
+      {attachTestId && (
+        <AttachToJobDialog
+          title={tests.find((t) => t.id === attachTestId)?.title ?? 'This simulation'}
+          jobs={ourJobs.filter((j) => j.status !== 'filled')}
+          onPickJob={(jobId) => {
+            setEditingTests({ jobId, addTestIds: [attachTestId] });
+            setAttachTestId(null);
+          }}
+          onNewJob={() => {
+            const ad = advisorTurns.find((t) => t.role === 'user' && t.text.trim().length >= 250)?.text.trim();
+            if (ad) setPlanJobAd({ title: readJobAd(ad).title, description: ad });
+            setJobForSend(true);
+            setPlanJobTests([attachTestId]);
+            setAttachTestId(null);
+          }}
+          onClose={() => setAttachTestId(null)}
+        />
+      )}
       {editingTests && (
         <JobTestsEditor
           jobs={jobs.filter((j) =>

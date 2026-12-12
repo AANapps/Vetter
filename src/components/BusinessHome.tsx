@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { AiMark, BrandWordmark, ChatMark } from './Brand';
 import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, MessageSquare, Monitor, Pencil, Plus, Search, Send, Square, Trash2, UserSearch, Wand2, X } from 'lucide-react';
 import { SavedChat } from '../lib/chatHistory';
-import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, levelName } from '../types';
+import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, isJobSim, levelName } from '../types';
 import { Pic } from './Pic';
 import { StarterArt, StarterArtKind } from './StarterArt';
 import { AdvisorTurn, CUSTOM_KIND_LABELS, CustomIdea, HomeBuild, SuggestedPerson, askAdvisor, testOutline } from '../lib/testAdvisor';
@@ -421,6 +421,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                   onEditWithAI={onEditWithAI}
                   onSendTest={onAddToJob ?? onSendTest}
                   onCopyLink={onCopyTestLink}
+                  isSim={(id) => { const t = tests.find((x) => x.id === id); return !!t && isJobSim(t); }}
                   onSeePlans={onSeePlans}
                   onOpenTest={onOpenTest}
                   onPreview={setPreviewId}
@@ -642,8 +643,10 @@ const AdvisorReply: React.FC<{
   onEditWithAI: (testId: string) => void;
   onSendTest: (testId: string) => void;
   onCopyLink?: (testId: string) => void;
+  // Job simulations only go out through a job: no link on their own (user, 2026-12-12)
+  isSim?: (testId: string) => boolean;
   onOpenTraining?: (id: string) => void;
-}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, sendOptions, onPickTests, onQuickReply, fresh }) => (
+}> = ({ turn, onOpenTraining, onEditWithAI, onSendTest, onCopyLink, isSim, aiAllowed, picked, onTogglePick, onPickAll, onEditCopy, onBuildWithAI, onSeePlans, onOpenTest, onPreview, onTopUp, canBuild, planState, busy, onBuild, onChangePlan, onOpenLibrary, candidates, onViewPerson, jobs, onInvite, sendOptions, onPickTests, onQuickReply, fresh }) => (
   <div className="flex gap-3">
     <ChatMark className="w-7 h-7 mt-0.5" writingMs={fresh ? typingMs(turn.text) : 0} />
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
@@ -762,7 +765,7 @@ const AdvisorReply: React.FC<{
                   <Briefcase className="w-3.5 h-3.5" />
                   Add to a job
                 </button>
-                {onCopyLink && (
+                {onCopyLink && !isSim?.(turn.created.testId) && (
                   <button onClick={() => onCopyLink(turn.created!.testId!)} title="Send the test on its own, without a job: results come back to you" className="px-3 py-2 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 hover:border-indigo-400 rounded-lg inline-flex items-center gap-1.5">
                     <Send className="w-3.5 h-3.5" />
                     Copy link to send

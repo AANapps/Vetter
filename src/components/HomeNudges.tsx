@@ -6,7 +6,7 @@ import { activeProfileOf } from '../lib/jobProfiles';
 import { SectorId } from '../lib/sectors';
 import { useProfileProgress } from '../lib/profileProgress';
 import { getBestTestScore } from '../lib/matchingAlgorithm';
-import { invitesFor, jobTestProgress, jobTestsOf, totalMinutes } from '../lib/jobTests';
+import { attemptsAt, invitesFor, jobTestProgress, jobTestsOf, totalMinutes } from '../lib/jobTests';
 import { isOverdue } from '../lib/work';
 
 /**
@@ -50,7 +50,10 @@ export const HomeNudges: React.FC<{
 
   // 1. Jobs waiting on them: ones a company sent them, and ones they've started from a link but not applied to
   const applied = new Set(candidate.appliedJobIds ?? []);
-  const invited = invitesFor(candidate, jobs).filter((i) => i.progress.score === undefined);
+  // An invitation leaves home once it's done (user, 2026-12-12): every test submitted (or out of tries), or applied
+  const invited = invitesFor(candidate, jobs).filter(
+    (i) => !applied.has(i.job.id) && i.progress.score === undefined && !(i.job.closingDate && new Date(i.job.closingDate).getTime() < Date.now() - 86400000) && !i.job.testIds.every((id) => i.progress.scores[id] !== undefined || attemptsAt(i.job, candidate, id).left === 0)
+  );
   const started = jobs
     .filter((j) => j.status === 'active' && j.testIds.length && !applied.has(j.id) && !invited.some((i) => i.job.id === j.id))
     .map((job) => ({ job, progress: jobTestProgress(job, candidate) }))

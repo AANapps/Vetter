@@ -34,12 +34,21 @@ export const YourJobs: React.FC<{
       </div>
       <ul className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {mine.map(({ job, progress, list, done: doneCount, all }) => (
-          <li key={job.id} className="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+          // The whole card opens the job (user, 2026-12-12); Start now starts the test itself
+          <li
+            key={job.id}
+            role="link"
+            tabIndex={0}
+            aria-label={`${job.title} at ${job.companyName}`}
+            onClick={() => onOpenJob(job.id)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpenJob(job.id))}
+            className="group p-4 bg-white border border-slate-200 rounded-xl space-y-3 cursor-pointer hover:border-indigo-300 hover:shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
             <div className="flex items-start justify-between gap-3">
-              <button onClick={() => onOpenJob(job.id)} className="text-left min-w-0 group">
+              <div className="text-left min-w-0">
                 <div className="text-[11px] font-semibold text-indigo-700">{job.companyName}</div>
-                <div className="text-sm font-semibold text-slate-900 group-hover:underline truncate">{job.title}</div>
-              </button>
+                <div className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 truncate">{job.title}</div>
+              </div>
               <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${all ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700'}`}>
                 {all ? 'All done' : `${doneCount} of ${list.length} done`}
               </span>
@@ -66,7 +75,11 @@ export const YourJobs: React.FC<{
                         Not submitted
                       </span>
                     ) : (
-                      <button onClick={() => onStart(test, job.id)} className="shrink-0 inline-flex items-center gap-1 px-3 h-7 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold" data-ref="job-test-start">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onStart(test, job.id);
+                        }} className="shrink-0 inline-flex items-center gap-1 px-3 h-7 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold" data-ref="job-test-start">
                         <Play className="w-3 h-3 fill-current" />
                         Start now
                       </button>
