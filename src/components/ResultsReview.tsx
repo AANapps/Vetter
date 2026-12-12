@@ -182,7 +182,7 @@ export const ResultsReview: React.FC<{
                       title={`${it.label}. ${it.title}: ${it.skipped ? 'not counted' : it.score}`}
                       className={`min-w-[2.25rem] h-7 px-1.5 rounded-md text-[11px] font-semibold border ${
                         it.key === item?.key ? 'ring-2 ring-indigo-500 ring-offset-1' : ''
-                      } ${it.skipped ? 'bg-slate-50 border-slate-200 text-slate-500' : it.score === 100 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : it.score > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}
+                      } ${it.skipped ? 'bg-slate-400 border-slate-400 text-white' : it.score === 100 ? 'bg-emerald-600 border-emerald-600 text-white' : it.score > 0 ? 'bg-amber-500 border-amber-500 text-white' : 'bg-rose-600 border-rose-600 text-white'}`}
                     >
                       {it.label}
                     </button>
