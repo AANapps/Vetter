@@ -15,6 +15,7 @@ import { agentRequest } from '../../lib/evaluation';
 import { runAgentSim } from '../../lib/agentClient';
 import { SYSTEM_KINDS } from '../../lib/fitToMap';
 import { NotWorking } from './Popup';
+import { Markdown } from '../AiChat';
 import { ExamplesDialog, addAgentExample, addFlowExample } from './ExamplesDialog';
 
 type ShowOnMap = (i: { view?: MapView; workflowId?: string; focusId?: string }) => void;
@@ -433,7 +434,9 @@ function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: Co
             <div key={m.id} className="flex gap-2.5">
               {avatar('w-7 h-7')}
               <div className="min-w-0 max-w-[85%] space-y-2">
-                <div className="rounded-2xl rounded-tl-md bg-slate-100 px-3.5 py-2 text-[13.5px] text-slate-900 whitespace-pre-wrap">{m.text}</div>
+                <div className="rounded-2xl rounded-tl-md bg-slate-100 px-3.5 py-2 text-[13.5px] text-slate-900 [&>p:first-child]:mt-0">
+                  <Markdown text={m.text} exportTables />
+                </div>
                 {!!m.steps?.length && (
                   <details className="text-[12px] text-slate-500">
                     <summary className="cursor-pointer select-none">What it did ({m.steps.length})</summary>

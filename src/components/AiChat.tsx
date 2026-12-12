@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Copy, Sparkles } from 'lucide-react';
+import { ArrowUp, Check, Copy, Download, Sparkles } from 'lucide-react';
 
 /**
  * The pieces of the AI assistant candidates use in tests and job simulations, made to look and feel like the AI chat
@@ -56,7 +56,46 @@ const CopyButton: React.FC<{ text: string; label?: string; className?: string }>
 
 const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 
-export const Markdown: React.FC<{ text: string }> = ({ text }) => {
+// A table's cell as plain text for a spreadsheet: a link alone in its cell gives its address when its text is just
+// "Open"/"Apply"/a URL, otherwise its text; bold and code marks go
+const plainCell = (c: string) => {
+  const link = /^\[([^\]]*)\]\((\S+?)\)$/.exec(c.trim());
+  if (link) return /^(open|apply|view|link|source|posting|here|website|careers?|job)$/i.test(link[1].trim()) || link[1].trim() === link[2] ? link[2] : link[1];
+  return c.replace(/\[([^\]]*)\]\((\S+?)\)/g, '$1 ($2)').replace(/\*\*|__|`/g, '').trim();
+};
+const csvOf = (rows: string[][]) => rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\r\n');
+
+// Above a table, when asked: how many rows, and Download CSV / Copy (as tab-separated, so it pastes into Excel or Sheets as cells)
+const TableExport: React.FC<{ head: string[]; rows: string[][] }> = ({ head, rows }) => {
+  const plain = [head, ...rows].map((r) => r.map(plainCell));
+  const [copied, setCopied] = useState(false);
+  const download = () => {
+    const blob = new Blob(['\ufeff' + csvOf(plain)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `table-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const copy = () => {
+    void navigator.clipboard?.writeText(plain.map((r) => r.map((c) => c.replace(/\t|\n/g, ' ')).join('\t')).join('\n')).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)));
+  };
+  return (
+    <div className="flex items-center gap-1 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11.5px] text-slate-500">
+      <span className="mr-auto">{rows.length} {rows.length === 1 ? 'row' : 'rows'}</span>
+      <button type="button" onClick={download} className="inline-flex items-center gap-1 h-6 px-2 rounded-md hover:bg-white hover:text-slate-900 font-medium">
+        <Download className="w-3.5 h-3.5" /> Download CSV
+      </button>
+      <button type="button" onClick={copy} className="inline-flex items-center gap-1 h-6 px-2 rounded-md hover:bg-white hover:text-slate-900 font-medium">
+        {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
+  );
+};
+
+// exportTables: each table gets a Download CSV / Copy bar (the Agents chat, user 2026-12-12)
+export const Markdown: React.FC<{ text: string; exportTables?: boolean }> = ({ text, exportTables }) => {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const blocks: React.ReactNode[] = [];
   let i = 0;
@@ -100,7 +139,9 @@ export const Markdown: React.FC<{ text: string }> = ({ text }) => {
       const rows: string[][] = [];
       while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(cells(lines[i++]));
       blocks.push(
-        <div key={key} className="my-3 overflow-x-auto">
+        <div key={key} className={`my-3 ${exportTables ? 'rounded-xl border border-slate-200 bg-white overflow-hidden' : ''}`}>
+          {exportTables && <TableExport head={head} rows={rows} />}
+          <div className="overflow-x-auto">
           <table className="text-sm border-collapse">
             <thead>
               <tr>{head.map((c, j) => <th key={j} className="text-left font-semibold px-3 py-1.5 border-b border-slate-300">{inline(c, `${key}h${j}`)}</th>)}</tr>
@@ -111,6 +152,7 @@ export const Markdown: React.FC<{ text: string }> = ({ text }) => {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       );
       continue;
