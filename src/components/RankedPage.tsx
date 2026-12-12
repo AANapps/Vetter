@@ -23,7 +23,9 @@ export const RankedPage: React.FC<{
   // A company looking: its jobs, for each candidate's fit, and opening a profile from a name (with that job)
   companyJobs?: JobPosting[];
   onOpenPerson?: (candidateId: string, jobId?: string) => void;
-}> = ({ tests, allCandidates, viewerId, onOpenTest, companyJobs = [], onOpenPerson }) => {
+  // Scores show for companies; candidates see names in order. Anyone can open a profile
+  showScores?: boolean;
+}> = ({ tests, allCandidates, viewerId, onOpenTest, companyJobs = [], onOpenPerson, showScores = CANDIDATE_SCORES }) => {
   // Every public test, taken or not, most taken first
   const boards: Board[] = useMemo(
     () =>
@@ -109,7 +111,7 @@ export const RankedPage: React.FC<{
 
         <div className="min-w-0">
           {board ? (
-            <TestBoard board={board} allCandidates={allCandidates} viewerId={viewerId} onOpenTest={onOpenTest} onBack={() => pick(null)} companyJobs={companyJobs} onOpenPerson={onOpenPerson} />
+            <TestBoard board={board} allCandidates={allCandidates} viewerId={viewerId} onOpenTest={onOpenTest} onBack={() => pick(null)} companyJobs={companyJobs} onOpenPerson={onOpenPerson} showScores={showScores} />
           ) : ranked.length === 0 ? (
             <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-6 text-center">{boards.length === 0 ? 'No tests in this sector yet.' : 'No one has been ranked yet. Take a test to be first.'}</p>
           ) : (
@@ -117,9 +119,13 @@ export const RankedPage: React.FC<{
             <ol className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {ranked.map((b, i) => (
                 <li key={b.test.id} className="min-w-0">
-                  <button
+                  {/* The card opens the board; a name in it opens that person's profile instead */}
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => pick(b.test.id)}
-                    className="w-full h-full text-left bg-white border border-slate-200 rounded-2xl p-5 flex flex-col gap-3 hover:border-slate-300 hover:shadow-sm transition-shadow group"
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(b.test.id))}
+                    className="w-full h-full text-left bg-white border border-slate-200 rounded-2xl p-5 flex flex-col gap-3 hover:border-slate-300 hover:shadow-sm transition-shadow group cursor-pointer"
                   >
                     <div className="w-full flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -131,8 +137,8 @@ export const RankedPage: React.FC<{
                       <span className="shrink-0 text-[11px] font-mono text-slate-400">#{i + 1}</span>
                     </div>
                     {/* The top three, padded with the open place and not yet ranked when fewer have taken it */}
-                    <div className="w-[calc(100%+2.5rem)] -mx-5 flex-1">
-                      <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={CANDIDATE_SCORES || !!onOpenPerson} />
+                    <div className="w-[calc(100%+2.5rem)] -mx-5 flex-1" onClick={(e) => (e.target as HTMLElement).closest('button') && e.stopPropagation()}>
+                      <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
                     </div>
                     <div className="w-full flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-100 pt-3">
                       <span className="inline-flex items-center gap-1">
@@ -144,7 +150,7 @@ export const RankedPage: React.FC<{
                         <ChevronRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
-                  </button>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -164,7 +170,8 @@ const TestBoard: React.FC<{
   onBack: () => void;
   companyJobs: JobPosting[];
   onOpenPerson?: (candidateId: string, jobId?: string) => void;
-}> = ({ board, allCandidates, viewerId, onOpenTest, onBack, companyJobs, onOpenPerson }) => {
+  showScores: boolean;
+}> = ({ board, allCandidates, viewerId, onOpenTest, onBack, companyJobs, onOpenPerson, showScores }) => {
   const [pickedJob, setPickedJob] = useState<string | null>(null);
   const fitJob = companyJobs.find((j) => j.id === pickedJob) ?? jobForTest(companyJobs, board.test.id);
   const stats = getTestStats(board.test, allCandidates);
@@ -191,7 +198,7 @@ const TestBoard: React.FC<{
         </button>
         {board.entries.length > 0 && (
           <dl className="w-full grid grid-cols-3 gap-2">
-            {(CANDIDATE_SCORES || onOpenPerson
+            {(showScores
               ? [
                   ['Ranked', stats.candidatesRanked],
                   ['Top score', stats.topScore],
@@ -216,6 +223,7 @@ const TestBoard: React.FC<{
         key={board.test.id}
         board={board}
         viewerId={viewerId}
+        showScores={showScores}
         onClaim={() => onOpenTest(board.test.id)}
         {...(fitJob && { fitOf: (c: User) => (jobTestProgress(fitJob, c).done ? calculateCandidateJobMatch(c, fitJob).overallFitPercentage : undefined) })}
         {...(onOpenPerson && { onOpenPerson: (id: string) => onOpenPerson(id, fitJob?.id) })}
@@ -230,7 +238,7 @@ const SLOTS = 5;
 
 // One test's leaderboard as a table: only the top ten. A viewer ranked below them sees their own place underneath, in
 // the same format (e.g. #45)
-const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void; fitOf?: (c: User) => number | undefined; onOpenPerson?: (id: string) => void }> = ({ board, viewerId, onClaim, fitOf, onOpenPerson }) => {
+const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void; fitOf?: (c: User) => number | undefined; onOpenPerson?: (id: string) => void; showScores: boolean }> = ({ board, viewerId, onClaim, fitOf, onOpenPerson, showScores }) => {
   const yours = board.entries.find((e) => e.candidate.id === viewerId);
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -242,7 +250,7 @@ const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void;
         onClaim={onClaim}
         fitOf={fitOf}
         onOpenPerson={onOpenPerson}
-        showScores={CANDIDATE_SCORES || !!onOpenPerson}
+        showScores={showScores}
       />
     </div>
   );

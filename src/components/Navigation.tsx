@@ -38,10 +38,11 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
   // mode of its own, switched to from their name (Work mode). The rest is
   // under More (MORE_TABS)
   candidate: [
+    // Ranked straight after Home (user, 2026-12-12)
     { id: 'home', label: 'Home', icon: House },
+    { id: 'ranked', label: 'Ranked', icon: Trophy },
     { id: 'tests', label: 'Tests', icon: ClipboardCheck },
     { id: 'jobs', label: 'Jobs', icon: Briefcase },
-    { id: 'ranked', label: 'Ranked', icon: Trophy },
     { id: 'profile', label: 'Profile', icon: UserRound },
   ],
   // Companies have two products (user, 2026-12-02), never in one menu: Hire (this list) and Work (WORK_TABS). Each

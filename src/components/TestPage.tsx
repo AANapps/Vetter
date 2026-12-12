@@ -297,7 +297,8 @@ export const TestPage: React.FC<TestPageProps> = ({
         testId={test.id}
         // A company sees each candidate's fit for its own jobs
         companyJobs={viewerRole === 'recruiter' && viewerBusinessId ? jobs.filter((j) => j.businessId === viewerBusinessId) : []}
-        onOpenPerson={viewerRole !== 'candidate' ? onOpenPerson : undefined}
+        onOpenPerson={onOpenPerson}
+        showScores={viewerRole !== 'candidate'}
       />
 
       {/* Module tests: the core areas every level covers, and what this level adds */}

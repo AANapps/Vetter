@@ -23,11 +23,13 @@ interface TestLeaderboardProps {
   testId?: string;
   companyJobs?: JobPosting[];
   onOpenPerson?: (candidateId: string, jobId?: string) => void;
+  // Scores show for companies only (candidates get names in order); opening a profile is for everyone
+  showScores?: boolean;
 }
 
 // A test page's leaderboard: only the top ten are shown. A viewer ranked below them sees their own place underneath, in
 // the same format (e.g. #45), so nobody else's lower scores are on show
-export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, currentCandidateId, onTakeTest, testId = '', companyJobs = [], onOpenPerson }) => {
+export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, currentCandidateId, onTakeTest, testId = '', companyJobs = [], onOpenPerson, showScores = false }) => {
   const [isOpen, setIsOpen] = useState(true);
   const [pickedJob, setPickedJob] = useState<string | null>(null);
   const fitJob = companyJobs.find((j) => j.id === pickedJob) ?? jobForTest(companyJobs, testId);
@@ -66,7 +68,7 @@ export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, curre
             pinned={yourEntry}
             onClaim={onTakeTest}
             // A company (it can open people) sees the scores; candidates see names in order
-            showScores={!!onOpenPerson}
+            showScores={showScores}
             {...(fitJob && { fitOf: (c) => (jobTestProgress(fitJob, c).done ? calculateCandidateJobMatch(c, fitJob).overallFitPercentage : undefined) })}
             {...(onOpenPerson && { onOpenPerson: (id) => onOpenPerson(id, fitJob?.id) })}
           />

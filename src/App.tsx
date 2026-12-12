@@ -1271,6 +1271,9 @@ export default function App() {
   // A company opening a candidate from one of its jobs or a leaderboard: their profile pops up over the page, with why
   // they fit that job first
   const [profilePopup, setProfilePopup] = useState<{ personId: string; jobId?: string } | null>(null);
+  // A name on a leaderboard opens their profile in a pop-up (user, 2026-12-12): a company's full view of a candidate, or
+  // the profile card candidates and visitors see
+  const openOnBoard = (personId: string, jobId?: string) => (activeRole !== 'candidate' && !isVisitor ? openPersonFor(personId, jobId) : setProfilePersonId(personId));
   const openPersonFor = (personId: string, jobId?: string) => {
     if (roleRef.current === 'candidate') return setProfilePersonId(personId);
     setProfilePopup({ personId, jobId });
@@ -2502,7 +2505,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             })()
           )}
           {currentTab === 'ranked' && !testPageTest && (
-            <RankedPage tests={sectorTests} allCandidates={allCandidates} viewerId={isVisitor ? '' : candidate.id} onOpenTest={openTestPage} companyJobs={activeRole === 'recruiter' ? ourJobs : []} onOpenPerson={activeRole !== 'candidate' && !isVisitor ? openPersonFor : undefined} />
+            <RankedPage tests={sectorTests} allCandidates={allCandidates} viewerId={isVisitor ? '' : candidate.id} onOpenTest={openTestPage} companyJobs={activeRole === 'recruiter' ? ourJobs : []} onOpenPerson={openOnBoard} showScores={activeRole !== 'candidate' && !isVisitor} />
           )}
           {currentTab === 'guides' && <GuidesPage slug={guideSlug} onOpen={(slug) => navigateTo(slug ? `/guides/${slug}/` : '/guides/')} />}
           {testPageTest && (
@@ -2514,7 +2517,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               adminRun={isPraxaAdmin}
               viewerRole={activeRole}
               viewerBusinessId={recruiterBusiness?.id}
-              onOpenPerson={openPersonFor}
+              onOpenPerson={openOnBoard}
               currentCandidateId={activeRole === 'candidate' ? candidate.id : undefined}
               referredByCompany={
                 activeRole === 'candidate'
