@@ -62,6 +62,39 @@ export const isCandidateAddress = (u: URL) =>
   !isCompanyAddress(u) && !(u.pathname === '/' && (u.hash === '' || u.hash.startsWith('#/business/hire') || u.hash === '#/pricing')) && !/^\/hiring(\/|$)/.test(u.pathname) && !u.search;
 
 const toMain = (u: URL) => `${mainOrigin()}${u.pathname}${u.search}${u.hash}`;
+
+// A shared test or job link opened on hire.corprax.app by someone signed in on corprax.app: sign-ins don't carry across
+// subdomains, so it looked like they'd been signed out (user, 2026-12-12). The link first looks in on corprax.app: signed
+// in there, it opens there; otherwise straight back here, marked as checked so it doesn't go round again
+export const SIGNIN_CHECK = 'signin-check';
+const CHECKED = 'checked';
+const isSharedLink = (u: URL) => /^\/(tests|jobs)\/[^/]+/.test(u.pathname);
+const withParam = (u: URL, key: string, drop?: string) => {
+  const next = new URL(u.href);
+  if (drop) next.searchParams.delete(drop);
+  next.searchParams.set(key, '1');
+  return next;
+};
+const without = (u: URL, key: string) => {
+  const next = new URL(u.href);
+  next.searchParams.delete(key);
+  return `${next.pathname}${next.search}${next.hash}`;
+};
+
+// Run on corprax.app before the app draws, when a shared link is looking in: true when it's going back to the candidate
+// site (not signed in here)
+export async function signInCheck(isSignedIn: () => Promise<boolean>): Promise<boolean> {
+  const here = new URL(window.location.href);
+  if (onHireHost || !here.searchParams.has(SIGNIN_CHECK)) return false;
+  // Signed in here, or no candidate site to go back to (local and preview addresses): it opens here
+  if (!hireOrigin() || (await isSignedIn().catch(() => false))) {
+    window.history.replaceState(window.history.state, '', without(here, SIGNIN_CHECK));
+    return false;
+  }
+  const back = withParam(here, CHECKED, SIGNIN_CHECK);
+  window.location.replace(`${hireOrigin()}${back.pathname}${back.search}${back.hash}`);
+  return true;
+}
 const toHire = (u: URL) => `${hireOrigin()}${u.pathname}${u.search}${u.hash}`;
 
 // Run before the app draws. True when the page is leaving for the other site
@@ -79,6 +112,13 @@ export function setUpHireHost(): boolean {
   if (isCompanyAddress(here)) {
     window.location.replace(toMain(here));
     return true;
+  }
+  if (isSharedLink(here)) {
+    if (here.searchParams.has(CHECKED)) window.history.replaceState(window.history.state, '', without(here, CHECKED));
+    else {
+      window.location.replace(toMain(withParam(here, SIGNIN_CHECK)));
+      return true;
+    }
   }
   // The candidate site opens on the job seekers' landing, at its plain address
   // Moving to a company page goes to the main site

@@ -494,7 +494,9 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
   const done = jobTests.filter((t) => t.score !== undefined).length;
   const allTaken = jobTests.length > 0 && done === jobTests.length;
   // Which step they're on: 1 account, 2 tests, 3 apply, 4 applied
-  const at = visitor ? 1 : jobTests.length && !allTaken ? 2 : isApplied ? 4 : 3;
+  // Every test submitted: the application has gone with them, so step 3 is done (green) at once (user, 2026-12-12)
+  const sent = isApplied || (allTaken && (job.testsRequired || job.invitations.some((i) => i.candidateId === candidate.id)));
+  const at = visitor ? 1 : jobTests.length && !allTaken ? 2 : sent ? 4 : 3;
   const steps = [
     { n: 1, title: visitor ? 'Create your free account' : 'Signed in', body: visitor ? 'Takes a minute. You come straight back here.' : `As ${candidate.name}` },
     {
@@ -502,7 +504,7 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
       title: jobTests.length ? `Take ${jobTests.length === 1 ? 'the test' : `the ${jobTests.length} tests`}` : 'No tests for this job',
       body: jobTests.length ? `About ${minutes} min${jobTests.length > 1 ? ' in all' : ''} · ${done} of ${jobTests.length} done` : 'Apply straight away',
     },
-    { n: 3, title: isApplied ? 'Applied' : 'Send your application', body: `${job.companyName} sees your scores${isApplied ? '' : ' once you apply'}` },
+    { n: 3, title: sent ? 'Applied' : 'Send your application', body: `${job.companyName} sees your results${sent ? '' : ' once you apply'}` },
   ];
   return (
     <section aria-label="How to apply" className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5 sm:p-6 space-y-4">

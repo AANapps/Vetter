@@ -1713,7 +1713,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       const scored = CANDIDATE_SCORES
         ? `${progress.total > 1 ? 'You averaged' : 'You scored'} ${progress.score}/100 on ${job.title}'s ${progress.total > 1 ? 'tests' : 'test'}`
         : `${job.title}'s ${progress.total > 1 ? 'tests are' : 'test is'} done`;
-      if (progress.status === 'completed' && job.testsRequired && !applied) {
+      // Invited by the company, finishing its tests is applying too (user, 2026-12-12: step 3 goes green on submitting)
+      const invitedHere = job.invitations.some((i) => i.candidateId === candidate.id);
+      if (progress.status === 'completed' && (job.testsRequired || invitedHere) && !applied) {
         handleApplyJob(job.id);
         showToast(`${scored}. Your application to ${job.companyName} has been sent with your ${CANDIDATE_SCORES ? 'score' : 'result'}.`);
         // Kept in the bell too, so they have a record of it after the toast has gone

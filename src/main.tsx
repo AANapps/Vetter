@@ -3,7 +3,8 @@ import App from './App.tsx';
 import {AdminPage} from './components/AdminPage.tsx';
 import {AssessmentPage} from './components/AssessmentPage.tsx';
 import './index.css';
-import { setUpHireHost } from './lib/hireHost';
+import { setUpHireHost, signInCheck } from './lib/hireHost';
+import { auth, firebaseEnabled } from './lib/firebase';
 import { captureRef } from './lib/affiliates';
 import { AffiliatePage } from './components/AffiliatePage.tsx';
 import { AFFILIATES_OPEN } from './lib/features';
@@ -27,14 +28,31 @@ const isAffiliatePath = AFFILIATES_OPEN && /^\/affiliates\/?$/.test(window.locat
 // hire.corprax.app is the candidate site, corprax.app the company site; each sends the other's pages across (src/lib/hireHost.ts)
 const leaving = setUpHireHost();
 
-if (!leaving) createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : isAffiliatePath ? <AffiliatePage /> : <App />);
+// A shared link looking in from the candidate site: stays here when signed in here, otherwise goes back (hireHost.ts)
+const checking = leaving
+  ? Promise.resolve(true)
+  : signInCheck(async () => {
+      if (!firebaseEnabled) return false;
+      await auth().authStateReady();
+      return !!auth().currentUser;
+    });
+
+checking.then((away) => {
+  if (away) return;
+  createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : isAffiliatePath ? <AffiliatePage /> : <App />);
+  hideBoot();
+});
+
+
 
 // The boot screen (index.html) fades once the app has drawn: by then it shows the same loader, or the page itself
-const boot = document.getElementById('boot');
-if (boot)
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      boot.classList.add('gone');
-      setTimeout(() => boot.remove(), 250);
-    })
-  );
+function hideBoot() {
+  const boot = document.getElementById('boot');
+  if (boot)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        boot.classList.add('gone');
+        setTimeout(() => boot.remove(), 250);
+      })
+    );
+}
