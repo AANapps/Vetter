@@ -7,6 +7,8 @@ import { removeDeletedSignIn } from './accountDeletion';
 export interface AccountState {
   // Still finding out who's signed in
   loading: boolean;
+  // The account or company couldn't be loaded, even after a retry
+  failed?: boolean;
   user: FirebaseUser | null;
   account: Account | null;
   company: Company | null;
@@ -44,16 +46,28 @@ export function useAccount(): AccountState {
           .then((t) => (t.claims.email_verified === false ? user.getIdToken(true) : undefined))
           .catch(() => {});
       let companyId: string | undefined;
-      stopAccount = watchAccount(user.uid, (account) => {
+      const onAccount = (account: Account | null) => {
         // An account that was deleted: its sign-in goes too (src/lib/accountDeletion.ts)
         if (!account) removeDeletedSignIn(user).catch(() => {});
-        setState((s) => ({ ...s, loading: false, user, account }));
+        setState((s) => ({ ...s, loading: false, failed: false, user, account }));
         if (account?.companyId !== companyId) {
           stopCompany();
           companyId = account?.companyId;
-          stopCompany = companyId ? watchCompany(companyId, (company) => setState((s) => ({ ...s, company }))) : () => {};
+          stopCompany = companyId ? watchCompany(companyId, (company) => setState((s) => ({ ...s, company })), () => setState((s) => ({ ...s, failed: true }))) : () => {};
           if (!companyId) setState((s) => ({ ...s, company: null }));
         }
+      };
+      // Couldn't be read (offline, a dropped connection, a stale token): a fresh sign-in token and one more go; after
+      // that the loading screen offers Reload instead of waiting forever
+      stopAccount = watchAccount(user.uid, onAccount, () => {
+        if (watchingUid !== user.uid) return;
+        user
+          .getIdToken(true)
+          .catch(() => {})
+          .finally(() => {
+            if (watchingUid !== user.uid) return;
+            stopAccount = watchAccount(user.uid, onAccount, () => setState((s) => ({ ...s, failed: true })));
+          });
       });
     });
     return () => {

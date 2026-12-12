@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 
 // Something is being worked on: the Corprax mark between two map nodes, with data flowing fast along the links. The
 // classes (cx-*) are styled in index.html, so the loading screen before the app loads is the same drawing
@@ -42,8 +42,30 @@ export const Pulse: React.FC<{ label: string }> = ({ label }) => (
 );
 
 // The whole screen while the app loads: identical to the boot screen in index.html, so the hand-over can't be seen
-export const LoadingScreen: React.FC<{ label?: string }> = ({ label = 'Loading Corprax' }) => (
-  <div className="cx-screen" role="status">
-    <CorpraxLoader label={label} />
-  </div>
-);
+// Never a dead end (user, 2026-12-12: it sometimes stayed on the loading screen): after a while, or at once when
+// loading failed, it says so and offers Reload. waitingOn names what it's still waiting for, logged for diagnosis
+export const LoadingScreen: React.FC<{ label?: string; failed?: boolean; waitingOn?: string[] }> = ({ label = 'Loading Corprax', failed, waitingOn }) => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 12000);
+    return () => clearTimeout(t);
+  }, []);
+  const stuck = slow || failed;
+  useEffect(() => {
+    if (stuck && waitingOn?.length) console.warn('Corprax is still loading, waiting on:', waitingOn.join(', '));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stuck]);
+  return (
+    <div className="cx-screen" role="status">
+      <CorpraxLoader label={label} />
+      {stuck && (
+        <div style={{ position: 'absolute', bottom: '18%', left: 0, right: 0 }} className="flex flex-col items-center gap-3 text-center px-6">
+          <p className="text-sm text-slate-600">{failed ? 'Corprax couldn’t connect. Check your internet, then reload.' : 'This is taking longer than it should.'}</p>
+          <button onClick={() => window.location.reload()} className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+            Reload
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};

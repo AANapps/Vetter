@@ -312,7 +312,7 @@ export default function App() {
   const candidateRef = useRef(candidate);
   candidateRef.current = candidate;
   // Accounts, when Firebase is set up: who's signed in decides what they see. Without it, Corprax is a demo with a view switcher
-  const { loading: accountLoading, user, account, company } = useAccount();
+  const { loading: accountLoading, failed: accountFailed, user, account, company } = useAccount();
   // Opened from hire.corprax.app's buttons: the form they pressed, open here (src/lib/hireHost.ts)
   const [authDialog, setAuthDialog] = useState<{ mode: AuthMode; reason?: string; role?: 'candidate' | 'recruiter' } | null>(() => authFromAddress());
   // Sign-in and sign-up open as a pop-up on whichever site they're on, for either kind of account (user, 2026-12-08)
@@ -942,6 +942,14 @@ export default function App() {
     (accountLoading ||
       roleSettledFor !== (user?.uid ?? '') ||
       (!!user && (!account || (account.role !== 'admin' && expectedRole !== activeRole))));
+  // A page or tab switch that lands on the other side (company or candidate) is put right at once, rather than
+  // leaving the loading screen up until the next sign-in (user, 2026-12-12)
+  useEffect(() => {
+    if (!firebaseEnabled || accountLoading || !account || account.role === 'admin' || roleSettledFor !== (user?.uid ?? '')) return;
+    if (onHireHost && expectedRole === 'recruiter') return;
+    if (expectedRole !== activeRole) handleRoleChange(expectedRole);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRole, expectedRole, roleSettledFor, accountLoading]);
 
   // A candidate account's profile and progress come from their account, so they follow them to any device. Until
   // it has loaded, nothing is saved back (a blank profile mustn't overwrite theirs); saving stays off if it can't load
@@ -1113,7 +1121,16 @@ export default function App() {
       !cloud ||
       (candidateAccountUid && profileSync?.uid !== candidateAccountUid) ||
       (user?.emailVerified && account?.role === 'recruiter' && account.status === 'active' && company?.status !== 'active')) ? (
-      <LoadingScreen />
+      <LoadingScreen
+        failed={accountFailed}
+        waitingOn={[
+          accountLoading && 'account',
+          navPending && !!account && 'switching side',
+          !cloud && 'data',
+          candidateAccountUid && profileSync?.uid !== candidateAccountUid && 'profile',
+          account?.role === 'recruiter' && company?.status !== 'active' && 'company',
+        ].filter((x): x is string => !!x)}
+      />
     ) : firebaseEnabled && user && (!user.emailVerified || !account || account.status !== 'active') ? (
       <AccountGate user={user} account={account} company={company} />
     ) : null;

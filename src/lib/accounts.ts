@@ -246,15 +246,30 @@ export async function companyForDomain(domain: string): Promise<Company | null> 
   return snap.exists() ? ({ id: snap.id, ...snap.data() } as Company) : null;
 }
 
-export function watchAccount(uid: string, onChange: (account: Account | null) => void) {
-  return onSnapshot(userRef(uid), (snap) => onChange(snap.exists() ? ({ uid, ...snap.data() } as Account) : null));
+// onError: it couldn't be read (offline, a dropped connection). Without it the app waited on the loading screen forever
+export function watchAccount(uid: string, onChange: (account: Account | null) => void, onError?: (err: unknown) => void) {
+  return onSnapshot(
+    userRef(uid),
+    (snap) => onChange(snap.exists() ? ({ uid, ...snap.data() } as Account) : null),
+    (err) => {
+      console.error('Loading the account failed', err);
+      onError?.(err);
+    }
+  );
 }
 
 // The owner changing the sector the company hires in
 export const updateCompanySector = (companyId: string, sector: SectorId) => updateDoc(companyRef(companyId), { sector });
 
-export function watchCompany(id: string, onChange: (company: Company | null) => void) {
-  return onSnapshot(companyRef(id), (snap) => onChange(snap.exists() ? ({ id, ...snap.data() } as Company) : null));
+export function watchCompany(id: string, onChange: (company: Company | null) => void, onError?: (err: unknown) => void) {
+  return onSnapshot(
+    companyRef(id),
+    (snap) => onChange(snap.exists() ? ({ id, ...snap.data() } as Company) : null),
+    (err) => {
+      console.error('Loading the company failed', err);
+      onError?.(err);
+    }
+  );
 }
 
 // The company owner's view of colleagues asking to join
