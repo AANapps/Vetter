@@ -11,7 +11,10 @@ Two decisions to get from the user first (they wanted to clarify before answerin
 2. How to connect: Corprax sign-in via OAuth (recommended; needed for Claude/ChatGPT directories; bigger build on Firebase Auth) or a personal key in the connector URL (quicker, less safe, no directories).
 Then: build the MCP route, the Connect your AI page in company settings with setup steps for Claude, ChatGPT and Gemini, then test from each.
 
-## Agent creation like Claude's (asked 2026-12-11, not started)
+## Agents: save chat tables to a sheet (asked 2026-12-12, not started)
+Agents (Duet-style tabs, built 2026-12-12) reply with tables (job listings etc.) that can be downloaded as CSV or copied. Next: "Save to sheet" on each table, writing to the exact sheet through a connected integration (Google Sheets / Excel). Agents still run in practice mode in apps; chats are kept per browser.
+
+## Agent creation like Claude's (asked 2026-12-11, built 2026-12-12 as Duet-style tabs, see above)
 User: "agent creation has to change. look at the way agents are built on Claude and copy the creation flow". Agents and automations stay separate, each with a prompt-first flow plus manual creation. Automations: prompt → asks which tools you use → builds the exact workflow (Router where there's an "if", a visible Add router) → connect each app → done. Confirm which Claude flow to copy before building.
 
 ## Agent builder same as the automation builder (asked 2026-12-11, superseded by the item above)
