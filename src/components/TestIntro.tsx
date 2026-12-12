@@ -362,6 +362,34 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                     ))}
                   </ol>
                   <CheatingWarning />
+                  {/* Each task and how it's marked, read before signing (user, 2026-12-12); the same list opens from the
+                      brief's i during the test */}
+                  {test.questions.some((q) => q.testCases.length) && (
+                    <details className="border border-slate-200 rounded-xl bg-white group" data-ref="intro-marking">
+                      <summary className="cursor-pointer list-none px-5 py-3.5 flex items-center justify-between gap-3">
+                        <span>
+                          <Label>How it&rsquo;s marked</Label>
+                          <span className="block text-xs text-slate-500 mt-0.5">Each task and what&rsquo;s checked when you submit</span>
+                        </span>
+                        <span className="text-xs font-semibold text-indigo-700 group-open:hidden">Show</span>
+                        <span className="text-xs font-semibold text-indigo-700 hidden group-open:inline">Hide</span>
+                      </summary>
+                      <ol className="px-5 pb-4 space-y-3">
+                        {test.questions.filter((q) => q.testCases.length).map((q, i) => (
+                          <li key={q.id}>
+                            <div className="text-sm font-semibold text-slate-900">
+                              Task {i + 1}: {q.title} <span className="font-normal text-slate-500">&middot; {q.weight}%</span>
+                            </div>
+                            <ul className="mt-1 space-y-1 pl-4 list-disc marker:text-slate-300 text-[13px] text-slate-700">
+                              {q.testCases.map((tc) => (
+                                <li key={tc.id}>{tc.description}</li>
+                              ))}
+                            </ul>
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
                   {attempt && <AttemptTerms attempt={attempt} isLast={isLastAttempt} />}
                   <div className="border border-indigo-200 rounded-xl p-5 space-y-4 bg-indigo-50/40">
                     <Label>Candidate declaration</Label>

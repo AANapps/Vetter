@@ -38,7 +38,7 @@ const desktop: DesktopConfig = {
       to: [ME],
       date: 'Mon 08:55',
       subject: 'Your practice task',
-      body: 'Hi,\n\nOpen the Spreadsheet and put the total of the orders in B5. A formula like =SUM(B2:B4) is best.\n\nWhen you’re done, press › next to the question at the bottom left, or wait for the clock.\n\nAlex',
+      body: 'Hi,\n\nOpen the Spreadsheet and put the total of the orders in B5. A formula like =SUM(B2:B4) is best.\n\nWhen you’re done, press Next on the bar at the bottom, or wait for the clock.\n\nAlex',
     },
     {
       id: 'p-curveball',

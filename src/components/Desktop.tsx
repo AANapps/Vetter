@@ -117,7 +117,7 @@ export interface DeskPhaseState {
   advance: () => void;
 }
 
-export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper; onPhases?: (p: DeskPhaseState | null) => void; barLeft?: React.ReactNode; barRight?: React.ReactNode }> = ({
+export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper; onPhases?: (p: DeskPhaseState | null) => void; testPane?: React.ReactNode }> = ({
   question: q,
   answer,
   onChange,
@@ -128,10 +128,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   frameless,
   wallpaper,
   onPhases,
-  barLeft,
-  barRight,
+  testPane,
 }) => {
-  const testBar = !!(barLeft || barRight);
+  // In a test, its controls sit on a glass pane at the bottom of the screen (user, 2026-12-12)
+  const testMode = !!testPane;
   // The basic apps are always there; the AI assistant only where the desktop has it
   const cfg = useMemo(() => ({ ...q.desktop!, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), hasDirectory(q.desktop!)) }), [q.desktop]);
   const appInfo = (c: DesktopConfig, app: string) => (slot && app === slot.id ? { ...(APPS[slot.look ?? 'code'] ?? APPS.code), label: slot.label } : baseAppInfo(c, app));
@@ -147,7 +147,11 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     onChange(JSON.stringify(latest.current));
   };
   // The day starts in the inbox when there is one
-  const first = startApp ?? (cfg.apps.includes('mail') ? 'mail' : null);
+  // In a test the desktop starts empty, with an arrow bouncing beside the app to open first, gone once it's opened
+  // (user, 2026-12-12)
+  const startHere = startApp ?? (cfg.apps.includes('mail') ? 'mail' : null);
+  const first = testMode ? null : startHere;
+  const [pointAt, setPointAt] = useState<string | null>(testMode ? startHere : null);
   const [open, setOpen] = useState<string[]>(first ? [first] : []);
   const [active, setActive] = useState<string | null>(first);
   const [toast, setToast] = useState<string | null>(null);
@@ -214,6 +218,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   const [selected, setSelected] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const launch = (app: string) => {
+    if (app === pointAt) setPointAt(null);
     if (!open.includes(app)) setMaxed((prev) => (prev.includes(app) ? prev : [...prev, app]));
     setOpen((prev) => (prev.includes(app) ? prev : [...prev, app]));
     setStack((prev) => [...prev.filter((a) => a !== app), app]);
@@ -504,7 +509,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                 onDoubleClick={() => launch(app)}
                 onKeyDown={(e) => e.key === 'Enter' && launch(app)}
                 title={`Double-click to open ${label}`}
-                className={`w-[76px] py-2 flex flex-col items-center gap-1 rounded border text-white ${
+                className={`relative w-[76px] py-2 flex flex-col items-center gap-1 rounded border text-white ${
                   selected === app ? 'bg-white/25 border-white/40' : 'border-transparent hover:bg-white/15'
                 }`}
                 data-ref={`icon-${app}`}
@@ -514,11 +519,17 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                   {app === 'mail' && unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-bold grid place-items-center">{unread}</span>}
                 </span>
                 <span className="text-[11px] leading-tight text-center [text-shadow:0_1px_2px_rgba(0,0,0,0.7)]">{label}</span>
+                {pointAt === app && !briefing && (
+                  <span className="open-first absolute left-full top-4 ml-1 flex items-center gap-1 pointer-events-none" aria-hidden="true" data-ref="open-first">
+                    <svg viewBox="0 0 24 24" className="w-6 h-6 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    <span className="whitespace-nowrap text-[11px] font-semibold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">Open {label} first</span>
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        {visible.length === 0 && !briefing && (
+        {visible.length === 0 && !briefing && !testMode && (
           <p className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-black/25 text-xs text-white/90 backdrop-blur-sm">
             Double-click an app on the desktop, or pick it on the taskbar. Your inbox is a good place to start.
           </p>
@@ -536,7 +547,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
               style={{ zIndex: 10 + stack.indexOf(app), ...(at && { left: at.x, top: at.y, width: 'calc(100% - 160px)', height: 'calc(100% - 66px)' }) }}
               // Each app keeps its own light look in dark mode, like the real tools it stands in for: their fixed colours
               // (an Excel ribbon, an Outlook pane) never mix with dark mode's flipped ones (user, 2026-12-08)
-              className={`theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : 'inset-0'} ${
+              className={`theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : testMode ? 'inset-x-0 top-0 bottom-[68px]' : 'inset-0'} ${
                 focused ? 'border-slate-400/70' : 'border-slate-300'
               } ${minimised.includes(app) ? 'hidden' : ''}`}
             >
@@ -563,6 +574,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             </section>
           );
         })}
+        {testPane && <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[95] max-w-[calc(100%-1rem)]">{testPane}</div>}
         {/* The Start menu: every app, and who's signed in */}
         {startOpen && <StartMenu cfg={cfg} unread={unread} onLaunch={launch} onClose={() => setStartOpen(false)} appInfo={appInfo} />}
         {/* Notifications pop up bottom right, like the computer's own */}
@@ -579,12 +591,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         )}
       </div>
       {/* The taskbar: Start, the apps in the middle (a line under the ones open), and the tray with the clock */}
-      {/* A test's controls sit at either end (barLeft: its questions; barRight: its clock, Brief and Submit) */}
       <nav aria-label="Taskbar" className="h-12 shrink-0 bg-slate-100/95 backdrop-blur border-t border-slate-300 flex items-center gap-2 px-2" data-ref="taskbar">
-        {/* In a test, Start, search and the apps go left and everything for the test right (user, 2026-12-12); otherwise
-            the apps sit in the middle, as on Windows */}
-        {!testBar && <span className="flex-1 basis-0 min-w-0" />}
-        <TaskbarApps left={testBar}>
+        {/* The apps sit in the middle, as on Windows */}
+        <span className="flex-1 basis-0 min-w-0" />
+        <TaskbarApps>
           <button
             onClick={() => setStartOpen((v) => !v)}
             aria-expanded={startOpen}
@@ -619,10 +629,8 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             );
           })}
         </TaskbarApps>
-        <span className={`${testBar ? 'shrink-0' : 'flex-1 basis-0'} min-w-max flex items-center justify-end gap-1 text-slate-700`}>
-          {barLeft && <span className="flex items-center min-w-[17rem] mr-1">{barLeft}</span>}
-          {barRight}
-          <span className={`${barRight ? 'hidden' : 'hidden sm:flex'} items-center gap-2 h-9 px-2 rounded-md hover:bg-white/80`} aria-hidden="true">
+        <span className="flex-1 basis-0 min-w-max flex items-center justify-end gap-1 text-slate-700">
+          <span className={`hidden sm:flex items-center gap-2 h-9 px-2 rounded-md hover:bg-white/80`} aria-hidden="true">
             <ChevronUp className="w-3.5 h-3.5" />
             <Wifi className="w-4 h-4" />
             <Volume2 className="w-4 h-4" />

@@ -1,12 +1,10 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Clock, FileText, LogOut } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, FileText, LogOut } from 'lucide-react';
 
 /**
- * A test or job simulation on the desktop: its controls sit in the desktop's taskbar, nothing floats over the apps
- * (user, 2026-12-12).
- * - Left, everything about time and questions: the whole test's clock, then < [current question and its own clock] >.
- *   A job simulation's timed parts count as questions.
- * - Right: Brief, Submit and Exit.
+ * A test or job simulation on the desktop: everything for the test sits on one glass pane at the bottom of the screen,
+ * off the taskbar (user, 2026-12-12): the whole test's clock, < [current question and its own clock] >, Next, then
+ * Brief, Submit and Exit. A job simulation's timed parts count as questions.
  */
 
 export interface SimItem {
@@ -38,10 +36,10 @@ export const QuestionNav: React.FC<{
   })();
   const next = items[current + 1] && !items[current + 1].disabled ? items[current + 1] : null;
   const it = items[current];
-  const arrow = 'w-7 h-8 shrink-0 grid place-items-center rounded-md text-slate-600 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent';
+  const arrow = 'w-7 h-8 shrink-0 grid place-items-center rounded-md text-slate-700 hover:bg-white/70 disabled:opacity-30 disabled:hover:bg-transparent';
   return (
     <div className="flex items-center gap-1.5 min-w-0" data-ref="question-nav">
-      <span className={`h-8 px-2 shrink-0 rounded-md bg-white border border-slate-300 inline-flex items-center gap-1 text-xs font-mono tabular-nums font-semibold ${clockLow ? 'text-rose-600' : 'text-slate-900'}`} title={clockTitle}>
+      <span className={`h-8 px-2 shrink-0 rounded-lg bg-white/70 border border-white/80 inline-flex items-center gap-1 text-xs font-mono tabular-nums font-semibold ${clockLow ? 'text-rose-600' : 'text-slate-900'}`} title={clockTitle}>
         <Clock className="w-3.5 h-3.5 text-indigo-500" />
         {clock}
       </span>
@@ -49,8 +47,8 @@ export const QuestionNav: React.FC<{
         <ChevronLeft className="w-4 h-4" />
       </button>
       {it && (
-        <span className="min-w-0 flex items-center gap-1.5 text-xs" title={`${it.num}. ${it.title}`} aria-live="polite">
-          <span className="truncate font-semibold text-slate-800 max-w-[16rem]">
+        <span className="shrink-0 flex items-center gap-1.5 text-xs" title={`${it.num}. ${it.title}`} aria-live="polite">
+          <span className="truncate font-semibold text-slate-800 max-w-[18rem]">
             {it.num}. {it.title}
           </span>
           {it.timer && (
@@ -112,9 +110,32 @@ export const TestActions: React.FC<{
     >
       {submitting ? 'Marking…' : 'Submit'}
     </button>
-    <button onClick={onExit} className="h-8 px-2 rounded-md text-xs font-medium text-slate-500 hover:bg-white hover:text-slate-900 inline-flex items-center gap-1" title="Exit">
+    <button onClick={onExit} className="h-8 px-2 rounded-md text-xs font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 inline-flex items-center gap-1" title="Exit">
       <LogOut className="w-3.5 h-3.5" />
       Exit
     </button>
   </div>
 );
+
+// The glass pane itself: the questions and clocks, Next, then the test's buttons
+export const TestPane: React.FC<React.ComponentProps<typeof QuestionNav> & React.ComponentProps<typeof TestActions>> = (p) => {
+  const next = p.items[p.current + 1] && !p.items[p.current + 1].disabled ? p.items[p.current + 1] : null;
+  const go = next ? next.onGo : p.forward?.run;
+  return (
+    <div className="holo-pane flex items-center gap-2 h-12 pl-2 pr-1.5 rounded-2xl" role="toolbar" aria-label="Test" data-ref="test-pane">
+      <QuestionNav {...p} />
+      <button
+        onClick={() => go?.()}
+        disabled={!go}
+        className="h-8 px-3 shrink-0 rounded-lg bg-slate-900/85 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-30"
+        title={next ? `On to ${next.num}. ${next.title}` : p.forward?.label ?? 'This is the last question'}
+        data-ref="pane-next"
+      >
+        Next
+        <ArrowRight className="w-3.5 h-3.5" />
+      </button>
+      <span className="w-px h-6 bg-white/60 shrink-0" aria-hidden="true" />
+      <TestActions {...p} />
+    </div>
+  );
+};

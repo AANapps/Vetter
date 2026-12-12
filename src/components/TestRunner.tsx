@@ -1,7 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import { RichText, TaskPrompt, splitParts } from './RichText';
 import { Desktop, DeskPhaseState, DeskWallpaper } from './Desktop';
-import { QuestionNav, SimItem, TestActions } from './SimControls';
+import { SimItem, TestPane } from './SimControls';
 import { firstWorkApp, taskDesktop, taskSlot } from '../lib/taskDesktop';
 import type { DeskCtx } from './desk/shared';
 import { Pic } from './Pic';
@@ -39,6 +39,7 @@ import {
   FileText,
   Check,
   ChevronDown,
+  Info,
 } from 'lucide-react';
 import { ChartPreview, parseChartSpec } from './ChartPreview';
 import { AnswerInput } from './AnswerInputs';
@@ -232,6 +233,9 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   const [hasStarted, setHasStarted] = useState(!!instant);
   // A job simulation's brief over the desktop: minimised (the default: the desktop shows each part's brief), open or wide
   const [briefView, setBriefView] = useState<'min' | 'open' | 'wide'>('min');
+  // On the desktop the brief shows only the current question; the task and how it's marked open from its i button
+  // (user, 2026-12-12)
+  const [briefInfo, setBriefInfo] = useState(false);
   // A job simulation's timed parts, from its desktop (shown in the floating controls), and which part's brief is shown
   const [deskPhases, setDeskPhases] = useState<DeskPhaseState | null>(null);
   const [phaseView, setPhaseView] = useState(0);
@@ -709,8 +713,8 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     );
   const taskPanel = !currentGroup?.task ? null : (
     <>
-              {test.scenario && <CaseBrief scenario={test.scenario} />}
-              <div>
+              {test.scenario && (!onDesktop || briefInfo) && <CaseBrief scenario={test.scenario} />}
+              {(!onDesktop || briefInfo) && <div>
                 <div className="text-xs text-slate-500 font-medium mb-1">
                   {currentQ.type === 'case' ? (currentQ.section ? 'Section' : 'Case study') : 'Task'} &middot;{' '}
                   {(() => {
@@ -723,9 +727,9 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                 <h2 className="text-lg font-bold text-slate-900 tracking-tight">
                   {`${partNo}. ${currentQ.title}`}
                 </h2>
-              </div>
-              {/* One question per slide: jump to any, or use Next below once done */}
-              {slideCount > 1 && (
+              </div>}
+              {/* One question per slide: jump to any, or use Next below once done (on the desktop, the glass pane does it) */}
+              {slideCount > 1 && !onDesktop && (
                 <nav aria-label="Questions in this task" className="flex flex-wrap gap-1.5">
                   {Array.from({ length: slideCount }, (_, i) => {
                     const fq = i >= promptSlides ? followUps[i - promptSlides] : undefined;
@@ -748,7 +752,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
               {onSlide < promptSlides ? (
                 <>
                   <TaskPrompt text={currentQ.prompt} checks={currentQ.testCases} only={taskParts.length ? onSlide : undefined} prefix={partNo} className="text-sm leading-relaxed text-slate-800" />
-                  {currentQ.testCases.length > 0 && (
+                  {currentQ.testCases.length > 0 && (!onDesktop || briefInfo) && (
                     <div className="space-y-2">
                       {/* A task in numbered questions lists each question's checks under it instead */}
                       {taskParts.length === 0 && (
@@ -868,8 +872,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     />
   );
 
-  // On the desktop, the test's controls sit in its taskbar (user, 2026-12-12): < and > through the questions on the
-  // left, the clock, Brief and Submit on the right
+  // On the desktop, the test's controls sit on a glass pane at the bottom (user, 2026-12-12)
   const deskBar = (() => {
     if (!onDesktop) return {};
     const items: SimItem[] = steps.flatMap((t, i) => {
@@ -909,9 +912,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     const moreParts = !!deskPhases && deskPhases.at < deskPhases.phases.length - 1;
     const testNext =
       onSlide < slideCount - 1 ? () => setSlide(onSlide + 1) : !isLastGroup ? () => goToGroup(groupIndex + 1) : undefined;
+    const confirmSubmit = Math.max(0, current) < items.length - 1 || moreParts;
     return {
-      barLeft: (
-        <QuestionNav
+      testPane: (
+        <TestPane
           items={items}
           current={Math.max(0, current)}
           forward={
@@ -924,13 +928,9 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
           clock={formatTime(secondsRemaining)}
           clockTitle={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left for the whole test'}
           clockLow={limitMinutes !== null && secondsRemaining <= 60}
-        />
-      ),
-      barRight: (
-        <TestActions
           onExit={() => (preview ? onClose() : setConfirmingExit(true))}
           onSubmit={handleSubmitTest}
-          confirmSubmit={Math.max(0, current) < items.length - 1 || moreParts}
+          confirmSubmit={confirmSubmit}
           submitting={isSubmitting}
           onBrief={codeOnDesk ? undefined : () => setBriefView(briefView === 'min' ? 'open' : 'min')}
           briefOpen={briefView !== 'min'}
@@ -1084,10 +1084,20 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                   {briefView !== 'min' && (
                     <aside
                       aria-label="Your brief"
-                      className={`absolute right-3 top-12 bottom-14 z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
+                      className={`absolute right-3 top-3 bottom-[118px] z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
                     >
                       <div className="h-10 shrink-0 flex items-center gap-1 pl-4 pr-1.5 border-b border-slate-200">
-                        <span className="text-xs font-semibold text-slate-700 flex-1 truncate">Your brief and what&rsquo;s marked</span>
+                        <span className="text-xs font-semibold text-slate-700 flex-1 truncate">{briefInfo ? 'The task and how it’s marked' : 'Brief'}</span>
+                        <button
+                          onClick={() => setBriefInfo((v) => !v)}
+                          aria-pressed={briefInfo}
+                          title={briefInfo ? 'Back to the brief' : 'The task and how it’s marked'}
+                          aria-label="The task and how it’s marked"
+                          className={`w-8 h-8 grid place-items-center rounded-md ${briefInfo ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-100'}`}
+                          data-ref="brief-info"
+                        >
+                          <Info className="w-4 h-4" />
+                        </button>
                         <button onClick={() => setBriefView(briefView === 'wide' ? 'open' : 'wide')} title={briefView === 'wide' ? 'Make narrower' : 'Make wider'} aria-label={briefView === 'wide' ? 'Make narrower' : 'Make wider'} className="w-8 h-8 grid place-items-center rounded-md text-slate-500 hover:bg-slate-100">
                           {briefView === 'wide' ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                         </button>
@@ -1096,7 +1106,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                         </button>
                       </div>
                       <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
-                        {deskPhases && (() => {
+                        {deskPhases && !briefInfo && (() => {
                           const p = deskPhases.phases[Math.min(phaseView, deskPhases.at)] ?? deskPhases.phases[deskPhases.at];
                           const i = deskPhases.phases.indexOf(p);
                           const over = i === deskPhases.at && i === deskPhases.phases.length - 1 && deskPhases.left !== null && deskPhases.left <= 0;
@@ -1111,7 +1121,8 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                             </section>
                           );
                         })()}
-                        {taskPanel}
+                        {/* A timed day's brief is its part's; the task under it opens from i */}
+                        {(!deskPhases || briefInfo) && taskPanel}
                       </div>
                     </aside>
                   )}

@@ -1344,3 +1344,53 @@ html.dark .tool-name { color: var(--tool-dark); }
 @media (prefers-reduced-motion: reduce) {
   .brief-btn, .brief-specks i { animation: none; }
 }
+
+/* The test's glass pane (user, 2026-12-12): frosted like a macOS window, with a slow holographic sheen */
+.holo-pane {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, rgba(255,255,255,0.62), rgba(255,255,255,0.38));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.7);
+  box-shadow: 0 10px 40px -8px rgba(15,23,42,0.35), inset 0 1px 0 rgba(255,255,255,0.9);
+}
+.holo-pane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: linear-gradient(110deg, rgba(167,139,250,0.22), rgba(56,189,248,0.18), rgba(244,114,182,0.2), rgba(52,211,153,0.16), rgba(167,139,250,0.22));
+  background-size: 300% 100%;
+  animation: holo-shift 9s linear infinite;
+}
+.holo-pane::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(110deg, rgba(167,139,250,0.9), rgba(56,189,248,0.9), rgba(244,114,182,0.9), rgba(52,211,153,0.8), rgba(167,139,250,0.9));
+  background-size: 300% 100%;
+  animation: holo-shift 9s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.7;
+}
+@keyframes holo-shift {
+  to { background-position: 300% 0; }
+}
+/* The bouncing arrow pointing at the app to open first */
+.open-first {
+  animation: open-first 1s ease-in-out infinite;
+}
+@keyframes open-first {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-pane::before, .holo-pane::after, .open-first { animation: none; }
+}
