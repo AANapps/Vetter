@@ -27,6 +27,7 @@ import { TestsBrowser } from './TestsBrowser';
 import { totalMinutes } from '../lib/jobTests';
 import { useProfileProgress } from '../lib/profileProgress';
 import { JobFilters } from './JobFilters';
+import { YourJobs } from './YourJobs';
 import { CITIES } from '../lib/geo';
 import { JobFilterState, MAX_RADIUS, countActiveFilters, defaultJobFilters, jobMatchesFilters } from '../lib/jobFilters';
 
@@ -244,6 +245,15 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
       {/* SECTION 2: JOB BOARD */}
       {view === 'jobs' && (
         <div className="space-y-6 min-w-0">
+          {!visitor && (
+            <YourJobs
+              candidate={candidate}
+              jobs={jobs}
+              tests={tests}
+              onOpenJob={onOpenJob}
+              onStart={(test, jobId) => (onStartJobTest ? onStartJobTest(test, jobId) : onStartTest(test))}
+            />
+          )}
           <div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">Job Board</h1>
             <p className="text-xs text-slate-500">
