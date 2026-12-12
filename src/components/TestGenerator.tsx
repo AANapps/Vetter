@@ -301,7 +301,8 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
   const [minimised, setMinimised] = useState(false);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !minimised && close();
+    // Not while a test is being tried over it: Escape there is for the test (it left full screen and closed the editor)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !minimised && !document.body.dataset.testRunning && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });

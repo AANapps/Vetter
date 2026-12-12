@@ -440,7 +440,7 @@ export const TestBuilder: React.FC<TestBuilderProps> = ({ business, initial, dra
 
 
       {preview && (
-        <TestRunner test={preview} preview onClose={() => setPreview(null)} onComplete={() => setPreview(null)} />
+        <TestRunner test={preview} preview unwatched onClose={() => setPreview(null)} onComplete={() => setPreview(null)} />
       )}
     </div>
   );

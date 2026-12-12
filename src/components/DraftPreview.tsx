@@ -228,7 +228,7 @@ export const DraftPreview: React.FC<DraftPreviewProps> = ({ test: given, onChang
             // The transform makes the runner's full-window layout fill this box instead, so it's a popup, not full screen
             <div className="fixed inset-0 z-[220] bg-slate-900/70 backdrop-blur-sm p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={`Preview: ${test.title}`}>
               <div className="relative h-full w-full rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 bg-slate-50" style={{ transform: 'translateZ(0)' }}>
-                <TestRunner test={test} preview instant runLabel="Preview · nothing saved" onClose={() => setRunning(false)} onComplete={() => setRunning(false)} />
+                <TestRunner test={test} preview instant unwatched runLabel="Preview · nothing saved" onClose={() => setRunning(false)} onComplete={() => setRunning(false)} />
               </div>
             </div>,
             document.body

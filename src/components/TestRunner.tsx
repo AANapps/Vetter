@@ -158,6 +158,9 @@ interface TestRunnerProps {
   // The Corprax team trying a test (with preview: nothing saved): straight in, with no intro, signing, countdown or
   // full screen, and a note at the top saying so
   instant?: boolean;
+  // Trying a test while making it (the editors' Preview): just the test, with no full screen, cheat alerts or
+  // monitoring (user, 2026-12-12)
+  unwatched?: boolean;
   // The hiring company's own name and logo on the test (Scale plan)
   brand?: { name: string; logo?: string };
   // With instant: the note at the top instead of "Admin run · not saved" (e.g. a company previewing its draft)
@@ -188,7 +191,7 @@ export const TestRunner: React.FC<TestRunnerProps> = (props) => {
   return <TestRunnerInner {...props} test={own} />;
 };
 
-const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, brand, runLabel, guest, wallpaper }) => {
+const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, unwatched, brand, runLabel, guest, wallpaper }) => {
   // Each hands-on task is shown with the questions about it; every other question on its own
   const groups = useMemo(() => groupQuestions(test.questions), [test.questions]);
   const ordered = useMemo(() => groups.flatMap((g) => g.questions), [groups]);
@@ -245,12 +248,19 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
   const [secondsRemaining, setSecondsRemaining] = useState((limitMinutes ?? 0) * 60);
   // Everything the integrity monitor has seen so far, and the finished report once submitted
   const [flags, setFlags] = useState({ away: 0, pastes: 0, total: 0, fullscreen: 0 });
+  // While a test is open, Escape belongs to it: windows behind it (the test editor) mustn't close on it
+  useEffect(() => {
+    document.body.dataset.testRunning = '1';
+    return () => {
+      delete document.body.dataset.testRunning;
+    };
+  }, []);
   // The test runs full screen, where the browser can (not on an iPhone, say); leaving it is recorded and the test is
   // covered until the candidate goes back. Not in a preview or training; the Corprax team's runs are watched like a
   // candidate's (user, 2026-12-12), so they see exactly what candidates get
-  const wantsFullscreen = (!preview || !!practice || !!instant) && !training && typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  const wantsFullscreen = (!preview || !!practice || !!instant) && !training && !unwatched && typeof document !== 'undefined' && !!document.fullscreenEnabled;
   // Leaving the tab covers the test too, as for a candidate
-  const watchAway = (!preview || !!instant) && !training;
+  const watchAway = (!preview || !!instant) && !training && !unwatched;
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
   // The Corprax team's run went full screen as it opened: back out when it closes
   useEffect(() => {
@@ -430,7 +440,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
 
   // The integrity monitor: tabs, windows, resizing, copy and paste, screens. Leaving the test brings up a warning
   useEffect(() => {
-    if (!hasStarted) return;
+    if (!hasStarted || unwatched) return;
     const monitor = startIntegrityMonitor(
       () => currentQuestionRef.current,
       (e, r) => {
