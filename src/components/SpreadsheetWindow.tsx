@@ -33,6 +33,7 @@ import {
   CellFormat,
   Workbook,
   cellAddr,
+  colIndex,
   colName,
   displayValue,
   freeSheetName,
@@ -109,9 +110,11 @@ interface SpreadsheetWindowProps {
   incoming?: { name: string; content: string; key: number };
   // In a desktop window, whose own title bar already names the file: no second one, so more rows show
   inWindow?: boolean;
+  // Results review: go to a cell (A1, or Sheet!A1), shown selected (user, 2026-12-12)
+  focusCell?: { ref: string; n: number };
 }
 
-export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onChange, fileName, files = [], onSaveFile, incoming, inWindow }) => {
+export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onChange, fileName, files = [], onSaveFile, incoming, inWindow, focusCell }) => {
   const [wb, setWb] = useState<Workbook>(() => parseWorkbook(value));
   const [sheet, setSheet] = useState(0);
   const [active, setActive] = useState<Pos>({ r: 0, c: 0 });
@@ -333,6 +336,17 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   // Keep the cell being moved to on screen, except after picking a whole row or column from its header: that
   // selection runs to the last row or column, and the view stays where it is (user, 2026-12-12)
   const keepView = useRef(false);
+  useEffect(() => {
+    if (!focusCell) return;
+    const m = focusCell.ref.match(/^(?:'?([^'!]+)'?!)?\$?([A-Za-z]{1,3})\$?(\d+)$/);
+    if (!m) return;
+    const at = m[1] ? wb.sheets.findIndex((s) => s.name.toLowerCase() === m[1].toLowerCase()) : -1;
+    if (at >= 0) setSheet(at);
+    const pos = { r: Number(m[3]) - 1, c: colIndex(m[2]) };
+    setActive(pos);
+    setEnd(pos);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusCell?.n]);
   useEffect(() => {
     if (keepView.current) {
       keepView.current = false;

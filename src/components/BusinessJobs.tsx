@@ -37,6 +37,7 @@ import {
 import { formatDuration } from './TestLeaderboard';
 import { JobForm } from './JobForm';
 import { JobCandidates } from './JobCandidates';
+import { ResultsReview } from './ResultsReview';
 import { LeadChange, LeadsView } from './LeadsView';
 import { LEAD_STAGES, LeadRow } from '../lib/leads';
 import { ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, Download, Link2, Mail, MapPin, Pencil, Plus, Search, Send, Share2, Sparkles, Trash2, UserPlus, X } from 'lucide-react';
@@ -557,6 +558,8 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   const [filter, setFilter] = useState<TrackingStatus | 'all'>('all');
   // Ticked people in the results table, to move to a stage together (user, 2026-12-12)
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // See results: one candidate's work on this job's tests, with the marking beside it (user, 2026-12-12)
+  const [reviewFor, setReviewFor] = useState<{ id: string; name: string } | null>(null);
   const leadOf = (candidateId: string) => leadRows.find((l) => l.job.id === job.id && l.candidate.id === candidateId);
   // A candidate opened from this job pops up with why they fit it; without that, their full page opens
   const onOpenPerson = (personId: string) => (onOpenPersonForJob ? onOpenPersonForJob(personId, job.id) : openFullPage(personId));
@@ -575,7 +578,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   const shown = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
   // Everyone's tier by their overall score, from the whole list so a filter doesn't move anyone
   const tiers = tiersOf(rows, (r) => r.progress.score);
-  const columns = 6 + jobTests.length + (jobTests.length > 1 ? 1 : 0);
+  const columns = 7 + jobTests.length + (jobTests.length > 1 ? 1 : 0);
   const accountEmails = new Set(candidates.map((c) => c.email.toLowerCase()));
   const pendingEmails = (job.invitedEmails ?? []).filter((e) => !accountEmails.has(e));
 
@@ -746,6 +749,9 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
         />
       )}
 
+      {reviewFor && (
+        <ResultsReview businessId={job.businessId ?? ""} candidateId={reviewFor.id} candidateName={reviewFor.name} testIds={job.testIds} tests={tests} onClose={() => setReviewFor(null)} />
+      )}
       {sharing && <ShareDialog job={job} candidates={candidates} onEmail={onEmail} onInvite={onInvite} onClose={() => setSharing(false)} />}
 
       <section className="bg-white border border-slate-200 rounded-xl p-5">
@@ -853,7 +859,8 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
                   ))}
                   {jobTests.length > 1 && <th className="px-2 py-2.5 font-medium text-right">Overall</th>}
                   <th className="px-2 py-2.5 font-medium text-right">Time</th>
-                  <th className="px-5 py-2.5 font-medium text-right whitespace-nowrap">Last activity</th>
+                  <th className="px-2 py-2.5 font-medium text-right whitespace-nowrap">Last activity</th>
+                  <th className="px-5 py-2.5"><span className="sr-only">Results</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -960,12 +967,23 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
                       <td className="px-2 py-3 text-right font-mono text-slate-600 tabular-nums whitespace-nowrap">
                         {r.progress.seconds ? formatDuration(r.progress.seconds) : '–'}
                       </td>
-                      <td className="px-5 py-3 text-right text-slate-500 whitespace-nowrap">
+                      <td className="px-2 py-3 text-right text-slate-500 whitespace-nowrap">
                         {r.progress.lastActivity
                           ? formatDay(r.progress.lastActivity)
                           : r.invitation.openedAt
                           ? `Opened ${formatDay(r.invitation.openedAt)}`
                           : '–'}
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        {r.progress.done > 0 && (
+                          <button
+                            onClick={() => setReviewFor({ id: r.candidate.id, name: r.candidate.name })}
+                            className="h-7 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold whitespace-nowrap"
+                            data-ref="see-results"
+                          >
+                            See results
+                          </button>
+                        )}
                       </td>
                     </tr>
                     </React.Fragment>

@@ -117,7 +117,16 @@ export interface DeskPhaseState {
   advance: () => void;
 }
 
-export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper; onPhases?: (p: DeskPhaseState | null) => void; testPane?: React.ReactNode }> = ({
+// Where a results review points the desktop: an app, and in it a cell or the email sent to someone
+export interface DeskFocus {
+  app: string;
+  cell?: string;
+  mail?: boolean;
+  mailTo?: string;
+  n: number;
+}
+
+export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper; onPhases?: (p: DeskPhaseState | null) => void; testPane?: React.ReactNode; focus?: DeskFocus | null }> = ({
   question: q,
   answer,
   onChange,
@@ -129,6 +138,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   wallpaper,
   onPhases,
   testPane,
+  focus,
 }) => {
   // In a test, its controls sit in a white row across the top (user, 2026-12-12)
   const testMode = !!testPane;
@@ -245,6 +255,11 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     setActive(app);
     setStartOpen(false);
   };
+  // Results review: open the app a check is about, at the spot it checked (user, 2026-12-12)
+  useEffect(() => {
+    if (focus) launch(focus.app);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.n]);
   const topmost = (except: string, stackNow = stack, minNow = minimised) => [...stackNow].reverse().find((a) => a !== except && !minNow.includes(a)) ?? null;
   const minimise = (app: string) => {
     const next = [...minimised.filter((a) => a !== app), app];
@@ -388,6 +403,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             files={files}
             composeTo={composeTo}
             onComposed={() => setComposeTo(null)}
+            focusSent={focus?.app === 'mail' && focus.mail ? { to: focus.mailTo, n: focus.n } : null}
             onRead={(id) => !state.read.includes(id) && save({ read: [...state.read, id] })}
             onSend={sendEmail}
             onOpenFile={(name) => (setFocusFile(name), launch('files'))}
@@ -422,6 +438,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             onChange={(wb) => save({ workbook: wb })}
             fileName={cfg.workbookName ?? 'Book1.xlsx'}
             inWindow
+            focusCell={focus?.app === 'sheet' && focus.cell ? { ref: focus.cell, n: focus.n } : undefined}
             files={files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))}
             onSaveFile={saveFile}
             incoming={incoming?.app === 'sheet' ? incoming : undefined}
@@ -935,9 +952,24 @@ const MailApp: React.FC<{
   // Someone picked in People: a new email to them, opened once
   composeTo?: { to: string; n: number } | null;
   onComposed?: () => void;
-}> = ({ cfg, state, inbox, files, onRead, onSend, onOpenFile, composeTo, onComposed }) => {
+  // Results review: open the last email sent to this address (or the last sent at all)
+  focusSent?: { to?: string; n: number } | null;
+}> = ({ cfg, state, inbox, files, onRead, onSend, onOpenFile, composeTo, onComposed, focusSent }) => {
   const [folder, setFolder] = useState<'inbox' | 'sent'>('inbox');
   const [openId, setOpenId] = useState<string | null>(null);
+  // A sent email open to read, by its place in state.sent
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!focusSent) return;
+    const want = focusSent.to?.toLowerCase();
+    const idx = state.sent.map((m, i) => (!want || [...m.to, ...(m.cc ?? [])].some((a) => a.toLowerCase().includes(want)) ? i : -1)).filter((i) => i >= 0).at(-1);
+    setFolder('sent');
+    setOpenId(null);
+    setDraft(null);
+    setSentAt(idx ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSent?.n]);
+  const sentOpen = folder === 'sent' && sentAt !== null ? state.sent[sentAt] : undefined;
   const [draft, setDraft] = useState<{ to: string; cc: string; subject: string; body: string; attachments: string[] } | null>(null);
   useEffect(() => {
     if (!composeTo) return;
@@ -985,7 +1017,7 @@ const MailApp: React.FC<{
       <aside className="w-48 shrink-0 border-r border-[#e0e0e0] bg-[#f5f5f5] p-2 space-y-0.5">
         <div className="px-2.5 pb-1 text-[11px] font-semibold text-[#616161]">Folders</div>
         {(['inbox', 'sent'] as const).map((f) => (
-          <button key={f} onClick={() => (setFolder(f), setOpenId(null))} className={`w-full h-8 px-2.5 rounded flex items-center gap-2 text-xs ${folder === f ? 'bg-[#ebf3fc] text-[#242424] font-semibold' : 'text-[#424242] hover:bg-black/5'}`}>
+          <button key={f} onClick={() => (setFolder(f), setOpenId(null), setSentAt(null))} className={`w-full h-8 px-2.5 rounded flex items-center gap-2 text-xs ${folder === f ? 'bg-[#ebf3fc] text-[#242424] font-semibold' : 'text-[#424242] hover:bg-black/5'}`}>
             {f === 'inbox' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
             {f === 'inbox' ? 'Inbox' : 'Sent'}
             <span className="ml-auto tabular-nums text-[#0f6cbd] font-semibold">{f === 'inbox' ? inbox.filter((m) => !state.read.includes(m.id)).length || '' : state.sent.length || ''}</span>
@@ -1015,17 +1047,41 @@ const MailApp: React.FC<{
             })
           : sentList.length === 0
             ? <p className="p-4 text-xs text-slate-500">Nothing sent yet.</p>
-            : sentList.map((m, i) => (
-                <div key={i} className="px-3 py-2.5 border-b border-slate-100">
-                  <div className="truncate text-slate-700">To: {m.to.join(', ')}</div>
-                  <div className="truncate text-xs text-slate-800 font-medium">{m.subject || '(no subject)'}</div>
-                  <div className="truncate text-xs text-slate-400">{m.attachments.length ? `📎 ${m.attachments.join(', ')} · ` : ''}{m.body.split('\n')[0]}</div>
-                </div>
-              ))}
+            : sentList.map((m, i) => {
+                const at = state.sent.length - 1 - i;
+                return (
+                  <button key={i} onClick={() => (setSentAt(at), setDraft(null))} className={`w-full text-left px-3 py-2.5 border-b border-slate-100 ${sentAt === at ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
+                    <div className="truncate text-slate-700">To: {m.to.join(', ')}</div>
+                    <div className="truncate text-xs text-slate-800 font-medium">{m.subject || '(no subject)'}</div>
+                    <div className="truncate text-xs text-slate-400">{m.attachments.length ? `📎 ${m.attachments.join(', ')} · ` : ''}{m.body.split('\n')[0]}</div>
+                  </button>
+                );
+              })}
       </div>
       <div className="flex-1 min-w-0 overflow-y-auto">
         {draft ? (
           <Composer cfg={cfg} files={files} draft={draft} onDraft={setDraft} onCancel={() => setDraft(null)} onSend={(m) => (onSend(m), setDraft(null))} />
+        ) : sentOpen ? (
+          <article className="p-6 space-y-4" data-ref="mail-sent-open">
+            <h2 className="text-[20px] font-semibold text-[#242424]">{sentOpen.subject || '(no subject)'}</h2>
+            <div className="text-xs text-[#616161] space-y-0.5">
+              <div>
+                <span className="text-[14px] font-semibold text-[#242424]">{cfg.user.name}</span> &lt;{cfg.user.email}&gt;
+              </div>
+              <div>To: {sentOpen.to.join(', ')}{sentOpen.cc?.length ? ` · Cc: ${sentOpen.cc.join(', ')}` : ''}</div>
+            </div>
+            <div className="border-t border-slate-100 pt-4"><MailBody text={sentOpen.body} /></div>
+            {sentOpen.attachments.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {sentOpen.attachments.map((a) => (
+                  <span key={a} className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-slate-500" />
+                    {a}
+                  </span>
+                ))}
+              </div>
+            )}
+          </article>
         ) : current ? (
           <article className="p-6 space-y-4">
             <h2 className="text-[20px] font-semibold text-[#242424]">{current.subject}</h2>
