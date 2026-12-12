@@ -577,7 +577,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
           </div>
         )}
       </div>
-      {/* The taskbar: Start, search, the apps in the middle (a line under the ones open), and the tray with the clock */}
+      {/* The taskbar: Start, the apps in the middle (a line under the ones open), and the tray with the clock */}
       {/* A test's controls sit at either end (barLeft: its questions; barRight: its clock, Brief and Submit) */}
       <nav aria-label="Taskbar" className="h-12 shrink-0 bg-slate-100/95 backdrop-blur border-t border-slate-300 flex items-center gap-2 px-2" data-ref="taskbar">
         {/* In a test, Start, search and the apps go left and everything for the test right (user, 2026-12-12); otherwise
@@ -592,13 +592,6 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             className={`w-10 h-10 grid place-items-center rounded-md ${startOpen ? 'bg-white shadow-sm' : 'hover:bg-white/80'}`}
           >
             <LayoutGrid className="w-5 h-5 text-sky-600" />
-          </button>
-          <button
-            onClick={() => setStartOpen(true)}
-            className="hidden lg:flex items-center gap-2 h-8 w-44 px-3 mr-1 rounded-full bg-white border border-slate-300 text-xs text-slate-400 hover:border-slate-400"
-          >
-            <Search className="w-3.5 h-3.5" />
-            Search
           </button>
           {[...cfg.apps, ...open.filter((a) => cfg.more?.includes(a) && !cfg.apps.includes(a))].map((app) => {
             const { label, Icon, tint } = appInfo(cfg, app);
