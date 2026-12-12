@@ -5,7 +5,7 @@
 // Agents run in practice mode (server/agentSim.ts): they read sample data and every change waits here, nothing reaches a
 // live app. Chats, tasks and approvals are kept in this browser until agents run live.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Bot, Check, CheckCircle2, ClipboardList, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Settings, ShieldCheck, Trash2, Wrench, X, XCircle } from 'lucide-react';
+import { ArrowUp, Bot, Check, CheckCircle2, ClipboardList, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, ShieldCheck, Trash2, Wrench, X, XCircle } from 'lucide-react';
 import { nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, deleteNodeOps, updateNodeOp, type ChangeOp } from '../../lib/modelChanges';
@@ -402,9 +402,9 @@ function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: Co
     setBusy(true);
     // The last few turns, so it can carry on from what was said
     const context = msgs.slice(-6).map((m) => `${m.from === 'you' ? 'Manager' : agent.name}: ${m.text}`);
-    const r = await runAgentSim(agentRequest(model, agent, task, context, {}));
+    const r = await runAgentSim({ ...agentRequest(model, agent, task, context, {}), chat: true });
     setBusy(false);
-    const steps = r.actions.filter((a) => a.type === 'read' || a.type === 'write' || a.type === 'escalate');
+    const steps = r.actions.filter((a) => a.type === 'read' || a.type === 'write' || a.type === 'escalate' || a.type === 'search');
     const said = r.actions.filter((a) => a.type === 'message' || a.type === 'finish').map((a) => a.detail).filter(Boolean).pop();
     const reply =
       r.error === 'no-credit' ? 'Your company is out of AI credit, so I can’t work on this yet.' : r.error ? 'Something went wrong and I couldn’t start. Try again in a moment.' : said || r.summary || 'Done.';
@@ -420,7 +420,7 @@ function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: Co
             {avatar('w-11 h-11 mx-auto')}
             <p className="mt-3 text-[14px] font-medium text-slate-800">Give {agent.name} a job</p>
             <p className="mt-1 text-[12.5px] text-slate-500">
-              {apps ? `It works in ${apps} app${apps === 1 ? '' : 's'} and asks you before it changes anything.` : 'It has no apps yet: add them in Apps so it can do real work.'}
+              {apps ? `Ask it anything. It can search the web and works in ${apps} app${apps === 1 ? '' : 's'}, asking you before it changes anything.` : 'Ask it anything: it can answer and search the web. Add apps in Apps for work in your tools.'}
             </p>
           </div>
         )}
@@ -440,9 +440,9 @@ function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: Co
                     <ul className="mt-1.5 space-y-1 pl-1">
                       {m.steps.map((s, i) => (
                         <li key={i} className="flex gap-1.5">
-                          {s.type === 'read' ? <Eye className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'escalate' ? <ArrowUp className="w-3.5 h-3.5 mt-px shrink-0 text-amber-600" /> : s.denied ? <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" /> : <Pencil className="w-3.5 h-3.5 mt-px shrink-0 text-indigo-600" />}
+                          {s.type === 'search' ? <Search className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'read' ? <Eye className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'escalate' ? <ArrowUp className="w-3.5 h-3.5 mt-px shrink-0 text-amber-600" /> : s.denied ? <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" /> : <Pencil className="w-3.5 h-3.5 mt-px shrink-0 text-indigo-600" />}
                           <span>
-                            {s.type === 'read' ? `Looked in ${s.system}` : s.type === 'escalate' ? 'Handed to a person' : s.denied ? `Wasn’t allowed to change ${s.system}` : `Wants to change ${s.system}`}
+                            {s.type === 'search' ? 'Searched the web' : s.type === 'read' ? `Looked in ${s.system}` : s.type === 'escalate' ? 'Handed to a person' : s.denied ? `Wasn’t allowed to change ${s.system}` : `Wants to change ${s.system}`}
                             {s.detail ? `: ${s.detail}` : ''}
                           </span>
                         </li>
@@ -482,7 +482,7 @@ function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: Co
           </button>
         </form>
         <p className="mt-1.5 text-[11px] text-slate-400">
-          Practice mode: it works on sample data and every change waits for your OK.{' '}
+          It can search the web. In your apps it’s in practice mode: sample data, and every change waits for your OK.{' '}
           <button className="underline underline-offset-2" onClick={() => setTab('apps')}>
             Its apps
           </button>

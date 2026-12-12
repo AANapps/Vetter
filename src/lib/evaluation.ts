@@ -52,6 +52,8 @@ export interface AgentSimRequest {
     connectionId?: string;
   };
   task: string;
+  // The Agents chat: may answer in words and search the web
+  chat?: boolean;
   context: string[];
   sandboxData: Record<string, string>;
 }

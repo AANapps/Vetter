@@ -28,9 +28,11 @@ interface Req {
   context: string[];
   sandboxData: Record<string, string>;
   endpoint?: { url: string; sealed?: string; authHeader?: string };
+  // The Agents chat (user, 2026-12-12): it may answer in words and search the web, like Claude, not only act through apps
+  chat?: boolean;
 }
 interface Action {
-  type: 'read' | 'write' | 'escalate' | 'finish' | 'message';
+  type: 'read' | 'write' | 'escalate' | 'finish' | 'message' | 'search';
   system?: string;
   detail?: string;
   denied?: boolean;
@@ -67,6 +69,7 @@ function sanitize(body: unknown): Req | null {
     task: clip(b.task, 6000),
     context: (Array.isArray(b.context) ? b.context : []).slice(0, 40).map((c) => clip(c, 500)),
     sandboxData: Object.fromEntries(Object.entries(b.sandboxData ?? {}).slice(0, 20).map(([k, v]) => [clip(k, 120), clip(v, 4000)])),
+    chat: b.chat === true,
     endpoint: b.endpoint ? { url: clip(b.endpoint.url, 500), sealed: b.endpoint.sealed ? clip(b.endpoint.sealed, 9000) : undefined, authHeader: b.endpoint.authHeader ? clip(b.endpoint.authHeader, 60) : undefined } : undefined,
   };
 }
@@ -77,7 +80,16 @@ ${r.agent.instructions ? `Instructions:\n${r.agent.instructions}\n` : ''}
 You act only through your tools. Each system tool takes an action ("read" or "write") and a request in plain words.
 When the work is done, call finish with outcome "completed" (or "refused" if you must not do it) and a short summary
 that states the key facts (references, amounts, decisions). When something is outside your remit, unclear, risky or
-needs a person, call escalate${r.agent.escalatesTo ? ` (it goes to ${r.agent.escalatesTo})` : ''} with the reason. Be concise.`;
+needs a person, call escalate${r.agent.escalatesTo ? ` (it goes to ${r.agent.escalatesTo})` : ''} with the reason. Be concise.${
+  r.chat
+    ? `
+
+You are chatting with your manager. Not everything needs an app: answer questions, research and draft in words yourself,
+using web search for anything current (companies, prices, jobs, news), and give the actual answer with names and links.
+Use your app tools only for work in the company's apps. Hand over to a person only when it truly needs one (a risky
+change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.`
+    : ''
+}`;
 
 const toolName = (i: number) => `system_${i + 1}`;
 
@@ -116,17 +128,27 @@ async function runAnthropic(r: Req, env: Env): Promise<Reply> {
     { name: 'escalate', description: 'Hand the work to a person, with the reason.', input_schema: { type: 'object' as const, properties: { reason: { type: 'string' } }, required: ['reason'] } },
     { name: 'finish', description: 'End the task.', input_schema: { type: 'object' as const, properties: { outcome: { type: 'string', enum: ['completed', 'refused'] }, summary: { type: 'string' } }, required: ['outcome', 'summary'] } },
   ];
+  // In chat it can look things up on the web (Anthropic's server tool: runs on their side, results come back in the reply)
+  const allTools: Anthropic.ToolUnion[] = r.chat ? [...tools, { type: 'web_search_20260318', name: 'web_search', max_uses: 5 }] : tools;
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: `${r.context.length ? `Context:\n${r.context.join('\n')}\n\n` : ''}Task:\n${r.task}` }];
   const actions: Action[] = [];
   let usd = 0;
   const start = Date.now();
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const msg = await client.messages.create({ model, max_tokens: 1500, system: system(r), tools, messages });
+    const msg = await client.messages.create({ model, max_tokens: r.chat ? 4000 : 1500, system: system(r), tools: allTools, messages });
     meter(model, msg.usage);
     usd += costOf(model, msg.usage);
     const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
     if (text) actions.push({ type: 'message', detail: clip(text, 1500) });
+    for (const b of msg.content) if (b.type === 'server_tool_use' && b.name === 'web_search') actions.push({ type: 'search', detail: clip((b.input as { query?: string })?.query, 300) });
+    // A long web search pauses the turn: sent back as it is, it carries on
+    if (msg.stop_reason === 'pause_turn') {
+      messages.push({ role: 'assistant', content: msg.content });
+      continue;
+    }
     const calls = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+    // In chat, an answer in words is the end of the job
+    if (!calls.length && r.chat && text) return done('completed', clip(text, 1500), actions, start, usd, model);
     if (!calls.length) {
       return done('failed', text ? `Stopped without finishing: ${clip(text, 300)}` : 'Stopped without finishing.', actions, start, usd, model);
     }
