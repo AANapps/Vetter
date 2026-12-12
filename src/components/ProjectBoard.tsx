@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { crossRoute, openTab } from '../lib/crossRoute';
 import {
   BarChart3,
   CalendarDays,
@@ -28,6 +29,7 @@ import {
   X,
   Zap,
   Network,
+  ArrowRight,
 } from 'lucide-react';
 import {
   Project,
@@ -995,7 +997,7 @@ const SUGGESTIONS: Record<string, string[]> = {
   project: ['What is late or stuck?', 'Who has the most open work?', 'What should we do this week?', 'Which automations would save us time?'],
 };
 
-type AiMessage = { role: 'user' | 'assistant'; text: string; actions?: CrmAction[]; picked?: boolean[]; result?: { done: number; skipped: string[]; undone?: boolean } };
+type AiMessage = { role: 'user' | 'assistant'; text: string; go?: { tab: string; label: string }; actions?: CrmAction[]; picked?: boolean[]; result?: { done: number; skipped: string[]; undone?: boolean } };
 
 // If anything in the panel goes wrong, it says so in the panel instead of taking the page down with it
 class PanelGuard extends React.Component<{ onClose: () => void; children: React.ReactNode }, { failed: boolean }> {
@@ -1051,8 +1053,14 @@ const AskAi: React.FC<{
   const ask = async (q: string) => {
     if (!q.trim() || busy) return;
     const next = [...messages, { role: 'user' as const, text: q.trim() }];
-    setMessages(next);
     setInput('');
+    // Asking to hire, make a test or train the team: shown the way to Hire, without asking the AI
+    const route = crossRoute(q, 'work');
+    if (route) {
+      setMessages([...next, { role: 'assistant', text: route.text, go: { tab: route.tab, label: route.label } }]);
+      return;
+    }
+    setMessages(next);
     setBusy(true);
     setError('');
     try {
@@ -1119,6 +1127,12 @@ const AskAi: React.FC<{
             ) : (
               <div key={i} className="mr-4 space-y-2">
                 <p className="px-3 py-2 rounded-2xl rounded-bl-md bg-slate-100 text-slate-800 text-sm whitespace-pre-wrap">{m.text}</p>
+                {m.go && (
+                  <button onClick={() => openTab(m.go!.tab)} className="btn-shine h-8 px-3 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5" data-ref="cross-route">
+                    {m.go.label}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 {/* Changes it suggests: ticked to apply, then undoable */}
                 {m.actions && (
                   <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2">

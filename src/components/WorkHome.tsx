@@ -3,6 +3,7 @@
 // in" adds them to Accounts; "the website copy is done" completes that task. Each change shows the record it made or
 // edited, on its board, with the board's headers, and can be undone. Deleting still asks first.
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
+import { crossRoute, openTab } from '../lib/crossRoute';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
 import { Business, Project, ProjectColumn, ProjectTask } from '../types';
@@ -148,6 +149,8 @@ type Change = { board: Project; after?: ProjectTask; before?: ProjectTask };
 type Turn = {
   role: 'user' | 'assistant';
   text: string;
+  // A button to where this is done, in Hire (src/lib/crossRoute.ts)
+  go?: { tab: string; label: string };
   changes?: Change[];
   notes?: string[];
   skipped?: string[];
@@ -236,9 +239,16 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const ask = async (q: string) => {
     if (!q.trim() || busy) return;
     const next: Turn[] = [...turns, { role: 'user', text: q.trim() }];
-    setTurns(next);
     setInput('');
     setShown(true);
+    // Asking to hire, make a test or train the team: shown the way to Hire, without asking the AI
+    const route = crossRoute(q, 'work');
+    if (route) {
+      setTurns([...next, { role: 'assistant', text: route.text, go: { tab: route.tab, label: route.label } }]);
+      scrollEnd();
+      return;
+    }
+    setTurns(next);
     setBusy(true);
     setError('');
     scrollEnd();
@@ -512,6 +522,13 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
                         <ReplyText text={t.text} struck={t.undone} />
                       </div>
                     </div>
+                    {t.go && (
+                      <div className="ml-8">
+                        <button onClick={() => openTab(t.go!.tab)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800" data-ref="cross-route">
+                          {t.go.label} <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                     {t.solutions && (
                       <div className="ml-8 flex flex-wrap gap-2">
                         {t.solutions.map((s, k) => (

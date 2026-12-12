@@ -18,6 +18,7 @@ import { getLeaderboard } from './lib/leaderboard';
 import { simulateAttempt, simulateJobTestStep } from './lib/liveActivity';
 import { Navigation, AppTab, isWorkTab } from './components/Navigation';
 import { WorkHome } from './components/WorkHome';
+import { GO_EVENT, setRouteAdmin } from './lib/crossRoute';
 import { CandidatePortal, CandidateSection } from './components/CandidatePortal';
 import { bestProfileFor } from './lib/jobProfiles';
 import { RecruiterPortal, BusinessSection } from './components/RecruiterPortal';
@@ -1118,6 +1119,7 @@ export default function App() {
     ) : null;
   // The Corprax team tries any test straight away: no intro, retake gap, attempt or saving (TestRunner's instant run)
   const isPraxaAdmin = account?.role === 'admin' || (!firebaseEnabled && activeRole === 'admin');
+  setRouteAdmin(isPraxaAdmin);
   // Workspaces are in beta: only the Corprax team sees them
   const workspacesOn = WORKSPACES_OPEN || isPraxaAdmin;
   // Work is closed to everyone but the Corprax team: they see the coming-soon page there
@@ -1213,7 +1215,15 @@ export default function App() {
     const path = TAB_PATHS[tab];
     navigateTo(tab === 'home' ? '/' + window.location.search : path, replace);
     setCurrentTab(tab);
-  };
+  };  // Chats deep in a page open another part of Corprax with openTab (src/lib/crossRoute.ts)
+  const goToTabRef = useRef(goToTab);
+  goToTabRef.current = goToTab;
+  useEffect(() => {
+    const go = (e: Event) => goToTabRef.current((e as CustomEvent<AppTab>).detail);
+    window.addEventListener(GO_EVENT, go);
+    return () => window.removeEventListener(GO_EVENT, go);
+  }, []);
+
   // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens). Tests they can
   // browse, every list and test page, but starting one asks them to sign up first (startTest; user, 2026-12-08)
   useEffect(() => {

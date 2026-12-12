@@ -18,6 +18,7 @@ import { DraftPreview } from './DraftPreview';
 import { kindLabel } from './KindChoice';
 import { CreditMeter, NotCharged } from './CreditMeter';
 import { CreditsDialog } from './CreditsDialog';
+import { crossRoute, openTab } from '../lib/crossRoute';
 import { TypeOut, typingMs, useFreshMessages } from './TypeOut';
 
 interface BusinessHomeProps {
@@ -272,6 +273,12 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
     if (build?.planning) {
       onTurns((prev) => [...prev, { role: 'user', text: t }]);
       runPlan(t, build.kind, build.chat, build.plan);
+      return;
+    }
+    // Asking to make something that lives in Work (an agent, an automation, the map, the CRM): shown the way there
+    const route = crossRoute(t, 'hire');
+    if (route) {
+      onTurns((prev) => [...prev, { role: 'user', text: t }, { role: 'assistant', text: route.text, go: { tab: route.tab, label: route.label } }]);
       return;
     }
     // (A pasted job description goes through the chat; the job is made at the end, from the test's card)
@@ -641,6 +648,14 @@ const AdvisorReply: React.FC<{
     <ChatMark className="w-7 h-7 mt-0.5" writingMs={fresh ? typingMs(turn.text) : 0} />
     <div className="ai-glass min-w-0 flex-1 space-y-4 p-4 sm:p-5 rounded-2xl rounded-tl-md border border-white/80 shadow-sm">
       <TypeOut text={turn.text} animate={fresh} className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800" />
+
+      {/* Where this is done, in the other product */}
+      {turn.go && (
+        <button onClick={() => openTab(turn.go!.tab)} className="btn-shine h-9 px-4 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5" data-ref="cross-route">
+          {turn.go.label}
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      )}
 
       {/* A question it asked: on the latest reply its answers sit right above the message box; earlier ones stay here */}
       {!!turn.options?.length && onQuickReply && <p className="text-xs font-medium text-indigo-700">Pick an answer below, or type your own.</p>}

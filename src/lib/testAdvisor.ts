@@ -83,6 +83,8 @@ export interface AdvisorTurn {
   intent?: AdvisorIntent;
   // Quick answers to a question the reply asks
   options?: string[];
+  // A button to where this is done, in the other product (src/lib/crossRoute.ts): Work's agents, map or CRM
+  go?: { tab: string; label: string };
   // For a test: what Corprax's AI would write it from
   brief?: string;
   // Set when the reply is a failure rather than advice
