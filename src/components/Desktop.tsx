@@ -574,7 +574,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             </section>
           );
         })}
-        {testPane && <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[95] max-w-[calc(100%-1rem)]">{testPane}</div>}
+        {testPane && <div className="absolute bottom-2.5 left-2.5 z-[95] max-w-[calc(100%-1.25rem)]">{testPane}</div>}
         {/* The Start menu: every app, and who's signed in */}
         {startOpen && <StartMenu cfg={cfg} unread={unread} onLaunch={launch} onClose={() => setStartOpen(false)} appInfo={appInfo} />}
         {/* Notifications pop up bottom right, like the computer's own */}
