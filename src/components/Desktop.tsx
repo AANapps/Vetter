@@ -107,7 +107,16 @@ export interface DeskSlot {
   render: (ctx: DeskCtx) => React.ReactNode;
 }
 
-export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper }> = ({
+// A timed day's parts, handed to the test's floating controls (TestRunner) instead of the bar along the top
+export interface DeskPhaseState {
+  phases: DeskPhase[];
+  at: number;
+  // Seconds left in the part it's at (null with no clock)
+  left: number | null;
+  advance: () => void;
+}
+
+export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper; onPhases?: (p: DeskPhaseState | null) => void }> = ({
   question: q,
   answer,
   onChange,
@@ -117,6 +126,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   readOnly,
   frameless,
   wallpaper,
+  onPhases,
 }) => {
   // The basic apps are always there; the AI assistant only where the desktop has it
   const cfg = useMemo(() => ({ ...q.desktop!, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), hasDirectory(q.desktop!)) }), [q.desktop]);
@@ -171,6 +181,14 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phaseLeft !== null && phaseLeft <= 0, phaseAt]);
   const briefing = !readOnly && phases.length > 0 && phaseAt === 0 && !phases[0].scored;
+  const advanceRef = useRef(advance);
+  advanceRef.current = advance;
+  useEffect(() => {
+    if (!onPhases) return;
+    onPhases(phases.length && !readOnly ? { phases, at: phaseAt, left: phaseLeft, advance: () => advanceRef.current(latest.current.phase ?? 0) } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phases, phaseAt, phaseLeft, readOnly]);
+  useEffect(() => () => onPhases?.(null), []);
 
   const inbox = inboxOf(cfg, state);
   const files = filesOf(cfg, state);
@@ -438,7 +456,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   const visible = open.filter((a) => !minimised.includes(a));
   return (
     <div className={`h-full flex flex-col overflow-hidden select-none ${frameless ? '' : 'rounded-lg border border-slate-300 shadow-sm'}`} data-ref="desktop">
-      {phases.length > 0 && !briefing && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
+      {phases.length > 0 && !briefing && !onPhases && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
       {/* The screen: a wallpaper with the computer's shortcuts, and the open windows over it */}
       <div
         ref={screenRef}

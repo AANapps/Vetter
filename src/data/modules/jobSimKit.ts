@@ -121,7 +121,7 @@ export function jobSimulation(spec: JobSimSpec): AssessmentTest {
     id: spec.questionId,
     title: spec.day,
     type: 'desktop',
-    prompt: `Your ${focused ? 'task' : 'day'} runs on the desktop in ${focused ? (phases.length === 1 ? 'one timed part' : `${phases.length} timed parts`) : 'five timed parts'}. Each part's tasks appear at the top of the desktop as it starts, and new emails land then. Everything stays open, so you can come back to earlier work.
+    prompt: `Your ${focused ? 'task' : 'day'} runs on the desktop in ${focused ? (phases.length === 1 ? 'one timed part' : `${phases.length} timed parts`) : 'five timed parts'}. Each part's tasks open in the Brief as it starts, and new emails land then. Everything stays open, so you can come back to earlier work.
 
 ${plan}
 Plus ${buffer} min to read, switch between apps and check your work.

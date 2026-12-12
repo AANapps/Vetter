@@ -1,6 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import { RichText, TaskPrompt, splitParts } from './RichText';
-import { Desktop, DeskWallpaper } from './Desktop';
+import { Desktop, DeskPhaseState, DeskWallpaper } from './Desktop';
+import { SimControls, SimItem } from './SimControls';
 import { firstWorkApp, taskDesktop, taskSlot } from '../lib/taskDesktop';
 import type { DeskCtx } from './desk/shared';
 import { Pic } from './Pic';
@@ -228,6 +229,9 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
   const [hasStarted, setHasStarted] = useState(!!instant);
   // A job simulation's brief over the desktop: minimised (the default: the desktop shows each part's brief), open or wide
   const [briefView, setBriefView] = useState<'min' | 'open' | 'wide'>('min');
+  // A job simulation's timed parts, from its desktop (shown in the floating controls), and which part's brief is shown
+  const [deskPhases, setDeskPhases] = useState<DeskPhaseState | null>(null);
+  const [phaseView, setPhaseView] = useState(0);
 
   // The timer's auto-submit runs inside a long-lived interval, so it reads the latest code from a ref
   const userCodesRef = useRef(userCodes);
@@ -649,6 +653,14 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
     if (shellTask || (currentQ?.type === 'desktop' && !currentQ.desktop?.phases?.length)) setBriefView('open');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentQ?.id]);
+  // Each new part of the day opens its brief (after the briefing, which has its own screen)
+  const phaseAt = deskPhases?.at ?? -1;
+  useEffect(() => {
+    if (phaseAt < 0) return;
+    setPhaseView(phaseAt);
+    if (phaseAt > 0 || deskPhases?.phases[0]?.scored) setBriefView((v) => (v === 'min' ? 'open' : v));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phaseAt]);
   const shellDesktop = (render: (ctx: DeskCtx) => React.ReactNode) => {
     const slot = taskSlot(currentQ);
     const cfg = taskDesktop(test, currentQ, aiHere);
@@ -838,63 +850,65 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden text-slate-900 font-sans">
-      {/* A job simulation is a real desktop, full screen: one slim strip with where they are, the brief, the clock and
-          moving on (user, 2026-12-07), instead of the header and footer that squeezed the apps */}
-      {onDesktop && (
-        <div className="cx-topbar h-11 shrink-0 bg-white text-slate-700 px-3 flex items-center gap-3 text-xs" data-ref="sim-strip">
-          <button onClick={() => (preview ? onClose() : setConfirmingExit(true))} className="h-8 px-2.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 font-medium">
-            Exit
-          </button>
-          <span className="h-5 w-px bg-slate-200" aria-hidden="true" />
-          <span className="font-semibold text-slate-900 truncate min-w-0 max-w-[24vw]" title={test.title}>
-            {test.title}
-          </span>
-          {instant && <span className="px-1.5 py-px rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide shrink-0">{runLabel ?? 'Admin run · not saved'}</span>}
-          {/* Every part as a bubble: click one to go to it */}
-          <div className="mx-auto min-w-0 flex items-center gap-3">
-            {steps.length > 1 && questionBubbles}
-            {groups.length > 1 && (
-              <span className="hidden lg:inline text-slate-500 truncate max-w-[16vw]" title={groupLabel(groupIndex)}>
-                {groupLabel(groupIndex)}
-              </span>
-            )}
-          </div>
-          {!codeOnDesk && (
-            <button
-              onClick={() => setBriefView(briefView === 'min' ? 'open' : 'min')}
-              aria-pressed={briefView !== 'min'}
-              className={`h-8 px-3 rounded-lg font-semibold inline-flex items-center gap-1.5 border ${briefView !== 'min' ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'border-slate-200 hover:bg-slate-50'}`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              Brief
-            </button>
-          )}
-          <span className="h-8 px-3 rounded-lg bg-slate-50 border border-slate-200 inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-slate-900" title={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left'}>
-            <Clock className="w-3.5 h-3.5 text-indigo-500" />
-            {formatTime(secondsRemaining)}
-          </span>
-          <span className="w-7 h-7 grid place-items-center text-slate-400" title={`Monitored: tab and window switches, resizing, copy and paste, and screens connected${flags.total ? ` · ${flags.total} recorded` : ''}`}>
-            <Eye className="w-3.5 h-3.5" />
-          </span>
-          {/* Kept apart from the clock, so it's never pressed by mistake */}
-          <span className="h-5 w-px bg-slate-200 mx-1" aria-hidden="true" />
-          {onSlide < slideCount - 1 ? (
-            <button onClick={() => setSlide(onSlide + 1)} className="btn-shine h-8 px-4 rounded-lg text-white font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
-              Next
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          ) : isLastGroup ? (
-            <button onClick={handleSubmitTest} disabled={isSubmitting} className="h-8 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold whitespace-nowrap">
-              {isSubmitting ? 'Marking…' : 'Submit test'}
-            </button>
-          ) : (
-            <button onClick={() => goToGroup(groupIndex + 1)} className="btn-shine h-8 px-4 rounded-lg text-white font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
-              Next
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      )}
+      {/* On the desktop, everything the test needs is in one small floating panel the candidate drags anywhere and
+          minimises (user, 2026-12-12): the desktop keeps the whole screen */}
+      {onDesktop && (() => {
+        const items: SimItem[] = steps.flatMap((t, i) => {
+          const here = i === stepAt;
+          if (here && deskPhases && deskPhases.phases.length) {
+            const prefix = steps.length > 1 ? `${t.num}.` : '';
+            return deskPhases.phases.map((p, pi) => ({
+              key: `phase-${pi}`,
+              num: `${prefix}${pi + 1}`,
+              title: p.title,
+              done: pi < deskPhases.at,
+              disabled: pi > deskPhases.at,
+              timer:
+                pi === deskPhases.at && deskPhases.left !== null
+                  ? { text: phaseClock(deskPhases.left), tone: deskPhases.left <= 0 ? 'over' : deskPhases.left <= 60 ? 'low' : 'normal' }
+                  : null,
+              onGo: () => {
+                setPhaseView(pi);
+                setBriefView((v) => (v === 'min' ? 'open' : v));
+              },
+            }));
+          }
+          return [{
+            key: `step-${i}`,
+            num: t.num,
+            title: t.title,
+            done: t.done,
+            onGo: () => {
+              if (t.group !== groupIndex) goToGroup(t.group);
+              setSlide(t.slide);
+            },
+          }];
+        });
+        // Where they are: the part being looked at on a timed day, otherwise the question
+        const phaseStart = deskPhases?.phases.length ? stepAt : -1;
+        const current = phaseStart >= 0 ? phaseStart + Math.min(phaseView, deskPhases!.at) : items.findIndex((it) => it.key === `step-${stepAt}`);
+        const moreParts = !!deskPhases && deskPhases.at < deskPhases.phases.length - 1;
+        const testNext =
+          onSlide < slideCount - 1 ? () => setSlide(onSlide + 1) : !isLastGroup ? () => goToGroup(groupIndex + 1) : undefined;
+        return (
+          <SimControls
+            items={items}
+            current={Math.max(0, current)}
+            forward={moreParts && phaseView >= deskPhases!.at ? { label: `Start ${deskPhases!.phases[deskPhases!.at + 1].title}`, run: deskPhases!.advance } : undefined}
+            clock={formatTime(secondsRemaining)}
+            clockTitle={limitMinutes === null ? 'Time taken so far: this test has no time limit' : 'Time left for the whole test'}
+            clockLow={limitMinutes !== null && secondsRemaining <= 60}
+            onNext={moreParts ? deskPhases!.advance : testNext}
+            onSubmit={handleSubmitTest}
+            submitting={isSubmitting}
+            onBrief={codeOnDesk ? undefined : () => setBriefView(briefView === 'min' ? 'open' : 'min')}
+            briefOpen={briefView !== 'min'}
+            onExit={() => (preview ? onClose() : setConfirmingExit(true))}
+            monitored={`Monitored: tab and window switches, resizing, copy and paste, and screens connected${flags.total ? ` · ${flags.total} recorded` : ''}`}
+            badge={instant ? runLabel ?? 'Admin run · not saved' : undefined}
+          />
+        );
+      })()}
       {/* Top bar: Corprax's look (light, with the brand gradient along its edge), the test, every question as a bubble to
           jump to, then the clock and Submit kept well apart */}
       {!onDesktop && (
@@ -1032,7 +1046,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
               ) : onDesktop ? (
                 <div className="relative h-full">
                   {currentQ.type === 'desktop' ? (
-                    <Desktop key={currentQ.id} question={currentQ.desktop?.phases?.length || !aiHere ? currentQ : { ...currentQ, desktop: { ...currentQ.desktop!, apps: [...currentQ.desktop!.apps, 'ai'] } }} answer={currentCode} onChange={handleCodeChange} company={test.scenario?.company ?? test.companyName} startApp={currentQ.desktop?.phases?.length ? undefined : firstWorkApp(currentQ.desktop!)} frameless wallpaper={wallpaper} />
+                    <Desktop key={currentQ.id} question={currentQ.desktop?.phases?.length || !aiHere ? currentQ : { ...currentQ, desktop: { ...currentQ.desktop!, apps: [...currentQ.desktop!.apps, 'ai'] } }} answer={currentCode} onChange={handleCodeChange} company={test.scenario?.company ?? test.companyName} startApp={currentQ.desktop?.phases?.length ? undefined : firstWorkApp(currentQ.desktop!)} frameless wallpaper={wallpaper} onPhases={setDeskPhases} />
                   ) : (
                     shellDesktop((ctx) => taskWindow(ctx))
                   )}
@@ -1040,7 +1054,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                   {briefView !== 'min' && (
                     <aside
                       aria-label="Your brief"
-                      className={`absolute right-3 top-12 bottom-14 z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
+                      className={`absolute right-3 top-3 bottom-14 z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
                     >
                       <div className="h-10 shrink-0 flex items-center gap-1 pl-4 pr-1.5 border-b border-slate-200">
                         <span className="text-xs font-semibold text-slate-700 flex-1 truncate">Your brief and what&rsquo;s marked</span>
@@ -1051,7 +1065,24 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
                           <Minus className="w-4 h-4" />
                         </button>
                       </div>
-                      <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">{taskPanel}</div>
+                      <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
+                        {deskPhases && (() => {
+                          const p = deskPhases.phases[Math.min(phaseView, deskPhases.at)] ?? deskPhases.phases[deskPhases.at];
+                          const i = deskPhases.phases.indexOf(p);
+                          const over = i === deskPhases.at && i === deskPhases.phases.length - 1 && deskPhases.left !== null && deskPhases.left <= 0;
+                          return (
+                            <section className="rounded-lg border-l-4 border-violet-500 bg-violet-50/60 px-4 py-3 select-text" data-ref="phase-brief">
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-violet-700">
+                                Part {i + 1} of {deskPhases.phases.length}
+                                {i < deskPhases.at && <span className="ml-2 normal-case tracking-normal font-medium text-emerald-700">Earlier part · its work is still open</span>}
+                              </div>
+                              <h3 className="text-sm font-bold text-slate-900 mt-0.5">{p.title}</h3>
+                              <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-line">{over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : p.brief}</p>
+                            </section>
+                          );
+                        })()}
+                        {taskPanel}
+                      </div>
                     </aside>
                   )}
                 </div>
@@ -1846,6 +1877,9 @@ export const CaseMaterial: React.FC<{ question: Question }> = ({ question: q }) 
     </article>
   </div>
 );
+
+// A part's clock, m:ss
+const phaseClock = (secs: number) => `${Math.floor(Math.max(secs, 0) / 60)}:${String(Math.max(secs, 0) % 60).padStart(2, '0')}`;
 
 // The top row's questions: all of them when they fit; otherwise previous, current and next, with earlier and later ones in a
 // drop-down on each side

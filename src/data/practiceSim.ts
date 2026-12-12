@@ -38,7 +38,7 @@ const desktop: DesktopConfig = {
       to: [ME],
       date: 'Mon 08:55',
       subject: 'Your practice task',
-      body: 'Hi,\n\nOpen the Spreadsheet and put the total of the orders in B5. A formula like =SUM(B2:B4) is best.\n\nWhen you’re done, press “Move on to A new email” at the top, or wait for the clock.\n\nAlex',
+      body: 'Hi,\n\nOpen the Spreadsheet and put the total of the orders in B5. A formula like =SUM(B2:B4) is best.\n\nWhen you’re done, press › (next) in the small panel at the top, or wait for the clock.\n\nAlex',
     },
     {
       id: 'p-curveball',
@@ -86,7 +86,7 @@ export const PRACTICE_SIM: AssessmentTest = {
       title: 'Practice: a tiny day at Practice Co',
       type: 'desktop',
       prompt:
-        'This is a practice: nothing is scored or saved. It works like the real job simulation, only shorter: two timed parts, each with its task at the top of the desktop. A new email lands when the second part starts.',
+        'This is a practice: nothing is scored or saved. It works like the real job simulation, only shorter: two timed parts, each with its task in the Brief. A new email lands when the second part starts.',
       starterCode: '',
       desktop,
       testCases: [
