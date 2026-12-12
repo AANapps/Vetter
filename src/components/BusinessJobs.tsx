@@ -4,7 +4,7 @@ import { JobAuthor } from './JobAuthor';
 import { BackButton } from './BackButton';
 import { backOr } from '../lib/back';
 import { AssessmentTest, Business, JobPosting, TestDraft, TrialResult, User } from '../types';
-import { JobDetailsModal } from './JobDetails';
+import { BulletList, JobDetailsModal } from './JobDetails';
 import { SectorSelect } from './SectorPicker';
 import { FOCUS_SECTOR, SectorId, jobSector, sectorLabel as sectorName } from '../lib/sectors';
 import { TIERS, tiersOf } from '../lib/tiers';
@@ -668,7 +668,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
           </span>
           )}
         </p>
-        <p className="text-sm text-slate-600 max-w-2xl">{job.description}</p>
+        <FullJobDescription job={job} />
       </div>
 
       {/* Hiring in three steps: tests on the job, the link out to candidates, then who's applied */}
@@ -1623,6 +1623,41 @@ const AllListings: React.FC<{
           }}
           onClose={() => setViewing(null)}
         />
+      )}
+    </div>
+  );
+};
+
+// The job description on the company's job page: a short preview, and a button that opens the whole thing
+const FullJobDescription: React.FC<{ job: JobPosting }> = ({ job }) => {
+  const [open, setOpen] = useState(false);
+  const hasMore =
+    (job.description?.length ?? 0) > 220 ||
+    [job.responsibilities, job.qualifications, job.niceToHave, job.benefits].some((l) => l && l.length > 0);
+  return (
+    <div className="max-w-3xl space-y-2">
+      {open ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+          <div className="space-y-2">
+            <h4 className="text-sm font-bold text-slate-900">Full job description</h4>
+            <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{job.description}</p>
+          </div>
+          <BulletList title="What you'll do" items={job.responsibilities} />
+          <BulletList title="What you'll need" items={job.qualifications} />
+          <BulletList title="Nice to have" items={job.niceToHave} />
+          <BulletList title="Benefits" items={job.benefits} />
+        </div>
+      ) : (
+        <p className="text-sm text-slate-600 line-clamp-2">{job.description}</p>
+      )}
+      {hasMore && (
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1"
+        >
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+          {open ? 'Hide full job description' : 'Show full job description'}
+        </button>
       )}
     </div>
   );

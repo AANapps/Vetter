@@ -47,7 +47,7 @@ const Detail: React.FC<{ label: string; value: React.ReactNode; note?: string }>
   </div>
 );
 
-const BulletList: React.FC<{ title: string; items?: string[] }> = ({ title, items }) =>
+export const BulletList: React.FC<{ title: string; items?: string[] }> = ({ title, items }) =>
   items && items.length > 0 ? (
     <div className="space-y-2">
       <h4 className="text-sm font-bold text-slate-900">{title}</h4>
