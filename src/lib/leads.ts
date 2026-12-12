@@ -68,7 +68,8 @@ export function buildLeadRows(jobs: JobPosting[], candidates: User[], leads: Lea
   return jobs.flatMap((job) => {
     const ids = new Set([
       ...job.invitations.map((i) => i.candidateId),
-      ...candidates.filter((c) => c.appliedJobIds?.includes(job.id)).map((c) => c.id),
+      // Only people invited, or who applied and took the job's tests (user, 2026-12-12: not every applicant on Corprax)
+      ...candidates.filter((c) => c.appliedJobIds?.includes(job.id) && (job.testIds.length === 0 || jobTestProgress(job, c).done > 0)).map((c) => c.id),
       ...leads.filter((l) => l.jobId === job.id).map((l) => l.candidateId),
     ]);
     return [...ids].flatMap((candidateId) => {

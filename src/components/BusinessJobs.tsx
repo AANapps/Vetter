@@ -773,6 +773,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
           fixedJob={job}
           onUpdateLead={onUpdateLead}
           onOpenPerson={onOpenPerson}
+          tests={tests}
         />
       </section>
 
@@ -1061,7 +1062,12 @@ const SkillRanking: React.FC<{
               </div>
             ))}
           </div>
-          <JobCandidates key={job.id} job={job} allCandidates={candidates} testTitles={Object.fromEntries(tests.map((t) => [t.id, t.title]))} tests={tests} />
+          {/* Only the people this job reached: invited, or who took its tests (user, 2026-12-12) */}
+          <JobCandidates
+            key={job.id}
+            job={job}
+            allCandidates={candidates.filter((c) => job.invitations.some((i) => i.candidateId === c.id) || !!c.appliedJobIds?.includes(job.id))}
+            testTitles={Object.fromEntries(tests.map((t) => [t.id, t.title]))} tests={tests} />
         </div>
       )}
     </section>

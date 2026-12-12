@@ -8,7 +8,7 @@ import { applicationProfileOf } from '../lib/jobProfiles';
 import { distanceMiles } from '../lib/geo';
 import { Award, CheckCircle2, ChevronDown, AlertTriangle, FileText, MinusCircle, ShieldAlert } from 'lucide-react';
 import { IntegrityBadge } from './IntegrityBadge';
-import { AnswersDialog } from './AnswersDialog';
+import { ResultsReview } from './ResultsReview';
 import { isAutoRejected, jobSittings } from '../lib/integrity';
 
 interface JobCandidatesProps {
@@ -234,7 +234,7 @@ export const JobCandidates: React.FC<JobCandidatesProps> = ({ job, allCandidates
                             className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-xs font-semibold text-indigo-700 hover:border-indigo-400 flex items-center gap-1.5"
                           >
                             <FileText className="w-3.5 h-3.5" />
-                            See their answers
+                            See results
                           </button>
                         )}
                       </div>
@@ -277,7 +277,7 @@ export const JobCandidates: React.FC<JobCandidatesProps> = ({ job, allCandidates
   return (
     <div className="space-y-3">
       {answersFor && job.businessId && (
-        <AnswersDialog businessId={job.businessId} candidateId={answersFor.id} candidateName={answersFor.name} testIds={job.testIds} tests={tests} onClose={() => setAnswersFor(null)} />
+        <ResultsReview businessId={job.businessId} candidateId={answersFor.id} candidateName={answersFor.name} testIds={job.testIds} tests={tests ?? []} onClose={() => setAnswersFor(null)} />
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>

@@ -17,7 +17,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ArchiveReason, JobPosting, Lead, LeadStage } from '../types';
+import { ArchiveReason, AssessmentTest, JobPosting, Lead, LeadStage } from '../types';
+import { ResultsReview } from './ResultsReview';
 import {
   ARCHIVE_REASONS,
   LEAD_STAGES,
@@ -51,6 +52,8 @@ interface LeadsViewProps {
   onOpenPerson: (personId: string) => void;
   // From the overall view, open a job's own leads
   onOpenJobLeads?: (jobId: string) => void;
+  // The tests, for See results: a candidate's work on the job's tests with the marking (user, 2026-12-12)
+  tests?: AssessmentTest[];
 }
 
 // "Jane Doe" as "Jane D.", to keep a card to two short lines
@@ -154,7 +157,8 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 
 // A company's hiring pipeline: every candidate for its jobs by stage, as a board or a table, with filters for almost
 // everything Corprax knows about them. On a job's page it shows only that job's
-export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUpdateLead, onOpenPerson, onOpenJobLeads }) => {
+export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUpdateLead, onOpenPerson, onOpenJobLeads, tests }) => {
+  const [reviewOf, setReviewOf] = useState<LeadRow | null>(null);
   const [filters, setFilters] = useState<LeadFilters>(emptyLeadFilters);
   const [sort, setSort] = useState<LeadSort>('fit');
   // A table first, with selection and moving many at once; best fit at the top (user, 2026-12-12)
@@ -293,6 +297,9 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
 
   return (
     <div className="space-y-4">
+      {reviewOf && tests && (
+        <ResultsReview businessId={reviewOf.job.businessId ?? ''} candidateId={reviewOf.candidate.id} candidateName={reviewOf.candidate.name} testIds={reviewOf.job.testIds} tests={tests} onClose={() => setReviewOf(null)} />
+      )}
       {/* Each stage with how many are in it; click one to show only that stage */}
       <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
         {LEAD_STAGES.map((s) => {
@@ -626,7 +633,8 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
                   <th className="px-2 py-2.5 font-medium">Source</th>
                   <th className="px-2 py-2.5 font-medium whitespace-nowrap">Date</th>
                   <th className="px-2 py-2.5 font-medium">Added</th>
-                  <th className="pl-2 pr-4 py-2.5 font-medium whitespace-nowrap">Last activity</th>
+                  <th className="px-2 py-2.5 font-medium whitespace-nowrap">Last activity</th>
+                  {tests && <th className="pr-4 py-2.5"><span className="sr-only">Results</span></th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -685,7 +693,23 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
                     <td className="px-2 py-2.5 text-slate-600 whitespace-nowrap">{SOURCE_LABELS[r.source]}</td>
                     <td className="px-2 py-2.5 text-amber-700 whitespace-nowrap">{r.lead?.dueDate ? formatDay(r.lead.dueDate) : ''}</td>
                     <td className="px-2 py-2.5 text-slate-500 whitespace-nowrap">{formatDay(r.addedAt)}</td>
-                    <td className="pl-2 pr-4 py-2.5 text-slate-500 whitespace-nowrap">{formatDay(r.lastActivity)}</td>
+                    <td className="px-2 py-2.5 text-slate-500 whitespace-nowrap">{formatDay(r.lastActivity)}</td>
+                    {tests && (
+                      <td className="pr-4 py-2.5 text-right">
+                        {r.progress.done > 0 && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setReviewOf(r);
+                            }}
+                            className="h-7 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold whitespace-nowrap"
+                            data-ref="see-results"
+                          >
+                            See results
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

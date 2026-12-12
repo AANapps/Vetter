@@ -3169,6 +3169,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onUpdateLead={handleUpdateLead}
                   onOpenPerson={openPerson}
                   onOpenJobLeads={openJobLeads}
+                  tests={tests}
                 />
               }
             />

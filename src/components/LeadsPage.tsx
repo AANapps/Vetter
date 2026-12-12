@@ -1,5 +1,5 @@
 import React from 'react';
-import { Business, JobPosting } from '../types';
+import { AssessmentTest, Business, JobPosting } from '../types';
 import { LeadRow } from '../lib/leads';
 import { LeadChange, LeadsView } from './LeadsView';
 
@@ -12,10 +12,11 @@ interface LeadsPageProps {
   onOpenPerson: (personId: string) => void;
   // Opens a job's page, on its own leads
   onOpenJobLeads: (jobId: string) => void;
+  tests?: AssessmentTest[];
 }
 
 // Shown in the Candidates tab: every lead across a company's jobs
-export const LeadsPage: React.FC<LeadsPageProps> = ({ business, jobs, rows, onUpdateLead, onOpenPerson, onOpenJobLeads }) => {
+export const LeadsPage: React.FC<LeadsPageProps> = ({ business, jobs, rows, onUpdateLead, onOpenPerson, onOpenJobLeads, tests }) => {
   return (
     <div className="space-y-8">
       <div className="space-y-1">
@@ -26,7 +27,7 @@ export const LeadsPage: React.FC<LeadsPageProps> = ({ business, jobs, rows, onUp
         </p>
       </div>
 
-      <LeadsView rows={rows} jobs={jobs} onUpdateLead={onUpdateLead} onOpenPerson={onOpenPerson} onOpenJobLeads={onOpenJobLeads} />
+      <LeadsView rows={rows} jobs={jobs} onUpdateLead={onUpdateLead} onOpenPerson={onOpenPerson} onOpenJobLeads={onOpenJobLeads} tests={tests} />
     </div>
   );
 };
