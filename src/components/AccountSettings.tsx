@@ -16,14 +16,14 @@ type Section = 'profile' | 'email' | 'password' | 'delete';
 type Note = { ok: boolean; text: string } | null;
 
 const label = 'block text-xs font-semibold text-slate-700 mb-1.5';
-const field = 'w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 placeholder:text-slate-400';
-const primary = 'h-10 px-5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed';
-const secondary = 'h-10 px-4 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50';
+const field = 'w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400';
+const primary = 'h-9 px-4 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed';
+const secondary = 'h-9 px-3 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50';
 
 const Message: React.FC<{ note: Note }> = ({ note }) =>
   note ? (
-    <p role="status" className={`flex items-start gap-2 text-[13px] rounded-lg px-3 py-2.5 ${note.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
-      {note.ok ? <CheckCircle2 className="w-4 h-4 mt-px shrink-0" /> : <AlertTriangle className="w-4 h-4 mt-px shrink-0" />}
+    <p role="status" className={`flex items-start gap-1.5 text-xs ${note.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+      {note.ok ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
       {note.text}
     </p>
   ) : null;
@@ -34,7 +34,7 @@ const Secret: React.FC<{ id: string; value: string; onChange: (v: string) => voi
   return (
     <div className="relative">
       <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${field} pr-10`} />
-      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1 w-8 h-8 grid place-items-center rounded-md text-slate-400 hover:text-slate-700">
+      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 grid place-items-center rounded-md text-slate-400 hover:text-slate-700">
         {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
       </button>
     </div>
@@ -42,9 +42,9 @@ const Secret: React.FC<{ id: string; value: string; onChange: (v: string) => voi
 };
 
 const Header: React.FC<{ title: string; sub: string }> = ({ title, sub }) => (
-  <div className="mb-6">
-    <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-    <p className="text-sm text-slate-500 mt-0.5">{sub}</p>
+  <div className="mb-4">
+    <h3 className="text-base font-bold text-slate-900">{title}</h3>
+    <p className="text-xs text-slate-500">{sub}</p>
   </div>
 );
 
@@ -167,12 +167,12 @@ export const AccountSettings: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-settings-title"
-        className="w-full max-w-3xl h-[min(640px,calc(100dvh-2rem))] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col sm:flex-row"
+        className="w-full max-w-2xl h-[min(500px,calc(100dvh-2rem))] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col sm:flex-row"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sections */}
-        <aside className="sm:w-60 shrink-0 bg-slate-50 border-b sm:border-b-0 sm:border-r border-slate-200 flex flex-col">
-          <div className="px-5 pt-5 pb-4 flex items-center justify-between">
+        <aside className="sm:w-44 shrink-0 bg-slate-50 border-b sm:border-b-0 sm:border-r border-slate-200 flex flex-col">
+          <div className="px-4 pt-4 pb-3 flex items-center justify-between">
             <h2 id="account-settings-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Settings className="w-4 h-4 text-slate-500" />
               Account settings
@@ -181,22 +181,15 @@ export const AccountSettings: React.FC<{
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="hidden sm:flex items-center gap-3 mx-3 mb-3 p-3 rounded-xl bg-white border border-slate-200">
-            <img src={avatar} alt="" className="w-10 h-10 rounded-full object-cover bg-slate-100" />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-slate-900 truncate">{name}</span>
-              <span className="block text-[11px] text-slate-500 truncate">{email}</span>
-            </span>
-          </div>
-          <nav className="flex sm:flex-col gap-1 px-3 pb-3 overflow-x-auto" aria-label="Settings">
+          <nav className="flex-1 flex sm:flex-col gap-0.5 px-2 pb-2 overflow-x-auto" aria-label="Settings">
             {nav.map(({ id, label: text, Icon }) => (
               <button
                 key={id}
                 onClick={() => setSection(id)}
                 aria-current={section === id ? 'page' : undefined}
-                className={`shrink-0 flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm font-medium ${section === id ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'}`}
+                className={`shrink-0 flex items-center gap-2 h-8 px-2.5 rounded-md text-[13px] font-medium ${section === id ? 'bg-slate-200/70 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5" />
                 {text}
               </button>
             ))}
@@ -204,9 +197,9 @@ export const AccountSettings: React.FC<{
               <button
                 onClick={() => setSection('delete')}
                 aria-current={section === 'delete' ? 'page' : undefined}
-                className={`shrink-0 sm:mt-auto flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm font-medium ${section === 'delete' ? 'bg-white text-rose-700 shadow-sm ring-1 ring-rose-200' : 'text-rose-600 hover:bg-rose-50'}`}
+                className={`shrink-0 sm:mt-auto flex items-center gap-2 h-8 px-2.5 rounded-md text-[13px] font-medium ${section === 'delete' ? 'bg-rose-100/70 text-rose-700' : 'text-rose-600 hover:bg-rose-50'}`}
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-3.5 h-3.5" />
                 Delete account
               </button>
             )}
@@ -220,20 +213,20 @@ export const AccountSettings: React.FC<{
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto px-6 sm:px-8 pb-8 pt-4 sm:pt-0">
+          <div className="flex-1 overflow-y-auto px-5 sm:px-6 pb-6 pt-3 sm:pt-0">
             {section === 'profile' && (
               <>
                 <Header title="Profile" sub="How you appear to companies and other people on Corprax." />
-                <div className="flex items-center gap-5 pb-6 mb-6 border-b border-slate-100">
-                  <img src={avatar} alt="" className="w-20 h-20 rounded-full object-cover bg-slate-100 ring-4 ring-slate-50" />
-                  <div className="space-y-2">
+                <div className="flex items-center gap-4 pb-4 mb-4 border-b border-slate-100">
+                  <img src={avatar} alt="" className="w-14 h-14 rounded-full object-cover bg-slate-100" />
+                  <div className="space-y-1">
                     <div className="flex flex-wrap gap-2">
                       <button onClick={() => fileRef.current?.click()} className={`${secondary} inline-flex items-center gap-1.5`}>
                         <Camera className="w-4 h-4" />
                         {isRealImage(avatar) ? 'Change photo' : 'Upload a photo'}
                       </button>
                       {isRealImage(avatar) && (
-                        <button onClick={() => onPhoto(null)} className="h-10 px-3 rounded-lg text-sm font-medium text-slate-500 hover:text-rose-700">
+                        <button onClick={() => onPhoto(null)} className="h-9 px-2 rounded-lg text-sm font-medium text-slate-500 hover:text-rose-700">
                           Remove
                         </button>
                       )}
@@ -252,7 +245,7 @@ export const AccountSettings: React.FC<{
                     }}
                   />
                 </div>
-                <div className="space-y-5 max-w-md">
+                <div className="space-y-4 max-w-sm">
                   <div>
                     <label className={label} htmlFor="settings-name">Full name</label>
                     <input id="settings-name" value={newName} onChange={(e) => setNewName(e.target.value)} className={field} maxLength={80} autoComplete="name" />
@@ -275,10 +268,10 @@ export const AccountSettings: React.FC<{
             {section === 'email' && (
               <>
                 <Header title="Email address" sub="The address you sign in with and where we send updates." />
-                <div className="max-w-md space-y-6">
+                <div className="max-w-sm space-y-4">
                   <div>
                     <span className={label}>Current email</span>
-                    <div className="h-10 px-3 flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800">
+                    <div className="px-3 py-2 flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800">
                       <span className="truncate">{email || 'No email'}</span>
                       {user?.emailVerified && (
                         <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
@@ -289,15 +282,15 @@ export const AccountSettings: React.FC<{
                     </div>
                   </div>
                   {usesGoogle && !usesPassword ? (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                       You sign in with Google, so your email address is managed by your Google account.
                     </div>
                   ) : sentTo ? (
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-5 space-y-3">
-                      <MailCheck className="w-6 h-6 text-indigo-600" />
+                    <div className="rounded-lg border border-slate-200 p-4 space-y-2">
+                      <MailCheck className="w-5 h-5 text-indigo-600" />
                       <div>
                         <p className="text-sm font-semibold text-slate-900">Check your inbox</p>
-                        <p className="text-sm text-slate-600 mt-1">
+                        <p className="text-xs text-slate-600 mt-1">
                           We&rsquo;ve sent a confirmation link to <b>{sentTo}</b>. Your email changes once you click it. Until then, keep signing in with {email}.
                         </p>
                       </div>
@@ -306,7 +299,7 @@ export const AccountSettings: React.FC<{
                       </button>
                     </div>
                   ) : (
-                    <div className="space-y-5 border-t border-slate-100 pt-6">
+                    <div className="space-y-4 border-t border-slate-100 pt-4">
                       <div>
                         <label className={label} htmlFor="settings-new-email">New email address</label>
                         <input id="settings-new-email" type="email" autoComplete="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={field} placeholder="name@example.com" />
@@ -332,7 +325,7 @@ export const AccountSettings: React.FC<{
               <>
                 <Header title="Password" sub="Use a strong password you don’t use anywhere else." />
                 {usesPassword ? (
-                  <div className="max-w-md space-y-5">
+                  <div className="max-w-sm space-y-4">
                     <div>
                       <label className={label} htmlFor="settings-current">Current password</label>
                       <Secret id="settings-current" value={current} onChange={setCurrent} autoComplete="current-password" />
@@ -377,7 +370,7 @@ export const AccountSettings: React.FC<{
                     </div>
                   </div>
                 ) : (
-                  <div className="max-w-md rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                  <div className="max-w-sm rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                     {user ? 'You sign in with Google, so there’s no Corprax password to manage. Your Google account’s security settings apply.' : 'Sign in to manage your password.'}
                   </div>
                 )}
@@ -387,14 +380,14 @@ export const AccountSettings: React.FC<{
             {section === 'delete' && onDelete && (
               <>
                 <Header title="Delete account" sub="Permanently delete your account and everything in it." />
-                <div className="max-w-md rounded-xl border border-rose-200 bg-rose-50/50 p-5 space-y-4">
-                  <ul className="text-sm text-slate-700 space-y-1.5 list-disc pl-5 marker:text-rose-300">
+                <div className="max-w-sm rounded-lg border border-rose-200 p-4 space-y-3">
+                  <ul className="text-xs text-slate-700 space-y-1.5 list-disc pl-5 marker:text-rose-300">
                     <li>Your profile, CV, photo and skills</li>
                     <li>Your test results, answers and applications</li>
                     <li>Your posts, comments and notifications</li>
                   </ul>
-                  <p className="text-[13px] text-slate-600">This can&rsquo;t be undone. You&rsquo;ll be asked to confirm on the next step.</p>
-                  <button onClick={onDelete} className="h-10 px-4 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">
+                  <p className="text-xs text-slate-600">This can&rsquo;t be undone. You&rsquo;ll be asked to confirm on the next step.</p>
+                  <button onClick={onDelete} className="h-9 px-4 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">
                     Delete my account…
                   </button>
                 </div>
