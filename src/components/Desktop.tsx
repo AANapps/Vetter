@@ -116,7 +116,7 @@ export interface DeskPhaseState {
   advance: () => void;
 }
 
-export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper; onPhases?: (p: DeskPhaseState | null) => void }> = ({
+export const Desktop: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; startApp?: string; slot?: DeskSlot; readOnly?: boolean; frameless?: boolean; wallpaper?: DeskWallpaper; onPhases?: (p: DeskPhaseState | null) => void; barLeft?: React.ReactNode; barRight?: React.ReactNode }> = ({
   question: q,
   answer,
   onChange,
@@ -127,6 +127,8 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   frameless,
   wallpaper,
   onPhases,
+  barLeft,
+  barRight,
 }) => {
   // The basic apps are always there; the AI assistant only where the desktop has it
   const cfg = useMemo(() => ({ ...q.desktop!, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), hasDirectory(q.desktop!)) }), [q.desktop]);
@@ -575,9 +577,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         )}
       </div>
       {/* The taskbar: Start, search, the apps in the middle (a line under the ones open), and the tray with the clock */}
-      <nav aria-label="Taskbar" className="h-12 shrink-0 bg-slate-100/95 backdrop-blur border-t border-slate-300 grid grid-cols-[1fr_auto_1fr] items-center px-2" data-ref="taskbar">
-        <span />
-        <span className="flex items-center gap-1">
+      {/* A test's controls sit at either end (barLeft: its questions; barRight: its clock, Brief and Submit) */}
+      <nav aria-label="Taskbar" className="h-12 shrink-0 bg-slate-100/95 backdrop-blur border-t border-slate-300 flex items-center gap-2 px-2" data-ref="taskbar">
+        <span className={`flex-1 basis-0 flex items-center ${barLeft ? "min-w-[15rem] overflow-hidden" : "min-w-0"}`}>{barLeft}</span>
+        <TaskbarApps>
           <button
             onClick={() => setStartOpen((v) => !v)}
             aria-expanded={startOpen}
@@ -618,9 +621,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
               </button>
             );
           })}
-        </span>
-        <span className="justify-self-end flex items-center gap-1 text-slate-700">
-          <span className="hidden sm:flex items-center gap-2 h-9 px-2 rounded-md hover:bg-white/80" aria-hidden="true">
+        </TaskbarApps>
+        <span className="flex-1 basis-0 min-w-max flex items-center justify-end gap-1 text-slate-700">
+          {barRight}
+          <span className={`${barRight ? 'hidden' : 'hidden sm:flex'} items-center gap-2 h-9 px-2 rounded-md hover:bg-white/80`} aria-hidden="true">
             <ChevronUp className="w-3.5 h-3.5" />
             <Wifi className="w-4 h-4" />
             <Volume2 className="w-4 h-4" />
@@ -637,6 +641,45 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         </span>
       </nav>
     </div>
+  );
+};
+
+// The taskbar's middle (Start, search and the apps): when there are more than fit, < and > scroll through them
+const TaskbarApps: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  const check = () => {
+    const el = ref.current;
+    if (!el) return;
+    setEdge({ left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+  };
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  });
+  const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * Math.max(120, (ref.current?.clientWidth ?? 200) * 0.7), behavior: 'smooth' });
+  const arrow = 'w-6 h-10 shrink-0 grid place-items-center rounded-md text-slate-500 hover:bg-white/80';
+  return (
+    <span className="min-w-0 max-w-[60%] flex items-center shrink">
+      {edge.left && (
+        <button onClick={() => scroll(-1)} className={arrow} aria-label="Earlier apps" title="Earlier apps">
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+      )}
+      <span ref={ref} onScroll={check} className="min-w-0 flex items-center gap-1 overflow-x-auto [&>*]:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {children}
+      </span>
+      {edge.right && (
+        <button onClick={() => scroll(1)} className={arrow} aria-label="More apps" title="More apps">
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      )}
+    </span>
   );
 };
 
