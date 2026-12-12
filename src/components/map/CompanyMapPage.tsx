@@ -849,7 +849,7 @@ function WorkflowsArea({ model, showOnMap, canEdit, onNew, onSimulate, onAutomat
   const flows = model.nodes.filter((n) => n.kind === 'workflow');
   return (
     <>
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         {canEdit && (
           <button className={primaryBtn} onClick={onNew}>
             New workflow

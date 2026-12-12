@@ -48,8 +48,8 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
 
 export const inputCls = 'w-full h-8 px-2 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400';
 export const areaCls = 'w-full px-2 py-1.5 rounded-md bg-white border border-slate-200 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400';
-export const primaryBtn = 'h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-[12.5px] font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed';
-export const ghostBtn = 'h-8 px-3 rounded-md border border-slate-200 text-[12.5px] text-slate-700 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40';
+export const primaryBtn = 'h-8 px-3 whitespace-nowrap shrink-0 rounded-md bg-indigo-600 hover:bg-indigo-700 text-[12.5px] font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed';
+export const ghostBtn = 'h-8 px-3 whitespace-nowrap shrink-0 rounded-md border border-slate-200 text-[12.5px] text-slate-700 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40';
 export const dangerBtn = 'h-8 px-3 rounded-md border border-red-300 text-[12.5px] text-red-700 hover:bg-red-50';
 
 export const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode; className?: string }> = ({ label, hint, children, className }) => (
