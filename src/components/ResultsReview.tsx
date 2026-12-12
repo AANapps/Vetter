@@ -59,10 +59,12 @@ export const ResultsReview: React.FC<{
   }, [onClose, subId, subs]);
 
   const sub = subs?.find((s) => s.id === subId);
-  const answers = sub?.answers ?? [];
-  const cur = answers[Math.min(qAt, Math.max(0, answers.length - 1))];
+  // Every question in the bar: a job simulation's desktop is one answer, so each of its tasks (1.1, 2.3…) is its own step (user, 2026-12-12)
+  const items = useMemo(() => stepsOf(sub?.answers ?? []), [sub?.id]);
+  const item = items[Math.min(qAt, Math.max(0, items.length - 1))];
+  const cur = item?.a;
   const step = (d: number) => {
-    setQAt((i) => Math.max(0, Math.min(answers.length - 1, i + d)));
+    setQAt((i) => Math.max(0, Math.min(items.length - 1, i + d)));
     setFocus(null);
     setPicked(null);
   };
@@ -83,6 +85,11 @@ export const ResultsReview: React.FC<{
     const f = tc && desk && a.id === desk.a.id ? focusOf(tc.input, desk.apps) : null;
     if (f) setFocus({ ...f, n: Date.now() });
   };
+  // On a task of the desktop, open the spot it checked straight away
+  useEffect(() => {
+    if (item?.check !== undefined && cur?.checks) go(`${cur.id}:${item.check}`, cur, cur.checks[item.check], item.check);
+  }, [item?.key, desk?.a.id]);
+  const shown = cur?.checks ? (item?.check !== undefined ? [item.check] : cur.checks.map((_, i) => i)) : [];
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-slate-900/80 backdrop-blur-sm p-2 sm:p-4" onClick={onClose}>
@@ -167,17 +174,17 @@ export const ResultsReview: React.FC<{
                 </div>
                 {/* Every question, coloured by how it went: click to go to it */}
                 <div className="flex flex-wrap gap-1" aria-label="Questions">
-                  {answers.map((a, i) => (
+                  {items.map((it, i) => (
                     <button
-                      key={a.id}
+                      key={it.key}
                       onClick={() => step(i - qAt)}
-                      aria-current={a.id === cur?.id ? 'step' : undefined}
-                      title={`${a.label}. ${a.title}: ${a.score}`}
+                      aria-current={it.key === item?.key ? 'step' : undefined}
+                      title={`${it.label}. ${it.title}: ${it.skipped ? 'not counted' : it.score}`}
                       className={`min-w-[2.25rem] h-7 px-1.5 rounded-md text-[11px] font-semibold border ${
-                        a.id === cur?.id ? 'ring-2 ring-indigo-500 ring-offset-1' : ''
-                      } ${a.score === 100 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : a.score > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}
+                        it.key === item?.key ? 'ring-2 ring-indigo-500 ring-offset-1' : ''
+                      } ${it.skipped ? 'bg-slate-50 border-slate-200 text-slate-500' : it.score === 100 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : it.score > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}
                     >
-                      {a.label}
+                      {it.label}
                     </button>
                   ))}
                 </div>
@@ -187,19 +194,20 @@ export const ResultsReview: React.FC<{
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-[11px] text-slate-500">
-                        Question {qAt + 1} of {answers.length} · {cur.weight}% of the marks
+                        Question {qAt + 1} of {items.length} · {item.check !== undefined ? `Task ${item.label} of ${cur.title}` : `${cur.weight}% of the marks`}
                       </div>
-                      <div className="text-[14px] font-semibold text-slate-900">{cur.title}</div>
+                      <div className="text-[14px] font-semibold text-slate-900">{item.title}</div>
                     </div>
-                    <span className={`shrink-0 font-mono text-sm font-bold tabular-nums ${cur.score === 100 ? 'text-emerald-700' : cur.score > 0 ? 'text-amber-700' : 'text-rose-700'}`}>{cur.score}/100</span>
+                    <span className={`shrink-0 font-mono text-sm font-bold tabular-nums ${item.skipped ? 'text-slate-500' : item.score === 100 ? 'text-emerald-700' : item.score > 0 ? 'text-amber-700' : 'text-rose-700'}`}>{item.skipped ? '—' : `${item.score}/100`}</span>
                   </div>
                   {cur.checks && cur.checks.length > 0 ? (
                     <>
                       <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        What was marked · {cur.checks.filter((c) => c.passed).length} of {cur.checks.length} passed
+                        {item.check !== undefined ? 'What was marked' : `What was marked · ${cur.checks.filter((c) => c.passed).length} of ${cur.checks.length} passed`}
                       </div>
                       <ul className="space-y-1">
-                        {cur.checks.map((c, i) => {
+                        {shown.map((i) => {
+                          const c = cur.checks![i];
                           const key = `${cur.id}:${i}`;
                           const q = questionOf(cur);
                           const tc = q && caseFor(q, c.description, i);
@@ -222,9 +230,9 @@ export const ResultsReview: React.FC<{
                                 ) : (
                                   <span className="mt-1 pl-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-[11px] text-slate-600">
                                     <span className="text-slate-400">Looked for</span>
-                                    <span className="break-words line-clamp-3">{c.expected || '—'}</span>
+                                    <span className={`break-words ${item.check !== undefined ? 'whitespace-pre-wrap' : 'line-clamp-3'}`}>{c.expected || '—'}</span>
                                     <span className="text-slate-400">Found</span>
-                                    <span className="break-words line-clamp-4">{c.actual || '—'}</span>
+                                    <span className={`break-words ${item.check !== undefined ? 'whitespace-pre-wrap' : 'line-clamp-4'}`}>{c.actual || '—'}</span>
                                   </span>
                                 )}
                               </button>
@@ -260,11 +268,11 @@ export const ResultsReview: React.FC<{
                 </button>
                 <button
                   onClick={() => step(1)}
-                  disabled={qAt >= answers.length - 1}
+                  disabled={qAt >= items.length - 1}
                   className="flex-1 h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-1"
                   data-ref="review-next"
                 >
-                  {qAt >= answers.length - 1 ? 'Last question' : 'Next question'} <ChevronRight className="w-4 h-4" />
+                  {qAt >= items.length - 1 ? 'Last question' : 'Next question'} <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </aside>
@@ -283,3 +291,32 @@ const opens = (text: string) => {
     return false;
   }
 };
+
+interface Step {
+  key: string;
+  a: AnswerRecord;
+  // The desktop task this step is (an index into a.checks), when the answer is split by task
+  check?: number;
+  label: string;
+  title: string;
+  score: number;
+  skipped?: boolean;
+}
+
+// One step per question, and one per task where a desktop's checks are numbered by part ("2.3 · Sent the summary")
+function stepsOf(answers: AnswerRecord[]): Step[] {
+  return answers.flatMap((a): Step[] => {
+    const checks = a.checks ?? [];
+    const numbered = checks.map((c) => /^(\d+\.\d+)\s*·\s*(.*)$/s.exec(c.description));
+    if (a.type !== 'desktop' || checks.length < 2 || numbered.some((m) => !m)) return [{ key: a.id, a, label: a.label, title: a.title, score: a.score }];
+    return checks.map((c, i) => ({
+      key: `${a.id}:${i}`,
+      a,
+      check: i,
+      label: numbered[i]![1],
+      title: numbered[i]![2],
+      score: c.passed ? 100 : Math.round((c.credit ?? 0) * 100),
+      ...(c.skipped && { skipped: true }),
+    }));
+  });
+}
