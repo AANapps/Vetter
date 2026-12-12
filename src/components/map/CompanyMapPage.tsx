@@ -469,6 +469,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   model={model}
                   store={store}
                   canEdit={canEdit}
+                  canApprove={isAdmin}
                   demo={showDemo}
                   companyName={companyName}
                   commit={commit}
