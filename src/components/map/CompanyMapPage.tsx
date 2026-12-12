@@ -123,6 +123,8 @@ interface Props {
   about?: string;
   // The area it opens at: the menu's Map, AI agents and Insights all open this page
   initialArea?: Area;
+  // Called once a request has been opened, so it isn't opened again when the page next mounts (clicking Agents after it showed the map)
+  onRequestDone?: () => void;
   // A question asked on Work's home chat, put to the map's assistant once the map has loaded
   ask?: { text: string; nonce: number };
   // A solution from Work's home chat: the area to open, and for the map or Automations what to build
@@ -135,7 +137,7 @@ interface Props {
   onBoardsOffMap?: (boardIds: string[]) => void;
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', ask, request, boards, members, boardOwners, onBoardsOffMap }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', onRequestDone, ask, request, boards, members, boardOwners, onBoardsOffMap }) => {
   // An account with no company of its own (the Corprax team) opens on the demo, and its own side is a test map kept
   // in this browser, so the Your company | Demo company switch is always there
   const teamOnly = given.kind === 'demo';
@@ -210,6 +212,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     if (request.area === 'automations' && request.text) setAutoPreset({ text: request.text, nonce: request.nonce });
     if (request.area === 'agents' && request.text) setAgentPreset({ text: request.text, nonce: request.nonce, send: true });
     if (request.area === 'map' && request.text) setPreset({ text: request.text, nonce: Date.now(), send: true });
+    onRequestDone?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, state.loading]);
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);

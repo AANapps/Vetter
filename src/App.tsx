@@ -2950,6 +2950,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onGoTo={goToTab}
                   about={account?.companySetup?.about}
                   request={mapRequest}
+                  onRequestDone={() => setMapRequest(undefined)}
                   boards={mapBoards}
                   members={mapMembers}
                   boardOwners={mapBoardOwners}
