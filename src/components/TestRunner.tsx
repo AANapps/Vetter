@@ -1,4 +1,3 @@
-import { CANDIDATE_SCORES } from '../lib/features';
 import { RichText, TaskPrompt, splitParts } from './RichText';
 import { Desktop, DeskPhaseState, DeskWallpaper } from './Desktop';
 import { SimItem, TestPane } from './SimControls';
@@ -11,13 +10,11 @@ import { AnswerRecord, answerRecords } from '../lib/submissions';
 import { BackButton } from './BackButton';
 import { AssessmentTest, CaseFile, Question, ResultBreakdown, timerOf, isPublic, levelName } from '../types';
 import { breakdownFor } from '../lib/modules';
-import { ResultBreakdownPanel } from './ResultBreakdownPanel';
 import { MOCK_DATABASE } from '../lib/sqlEngine';
 import { runQuestion, gradeTest, QuestionRunResult, weightedScore } from '../lib/grading';
 import { makeVariant, newVariantSeed } from '../lib/variants';
 import { AiMark, aiMarks } from '../lib/aiMarking';
 import { aiScoreOf, capabilityScores } from '../lib/capabilities';
-import { AiScorePanel } from './AiScorePanel';
 import { Pulse } from './Pulse';
 import {
   Play,
@@ -113,8 +110,6 @@ const ResizeHandle: React.FC<{ onPointerDown: (e: React.PointerEvent) => void; o
   </div>
 );
 
-// In training, the worked answer is shown for questions whose solutionCode is written for a person to read
-const WORKED_ANSWER_TYPES: Question['type'][] = ['choice', 'multi', 'text', 'written', 'order', 'match', 'email', 'assistant', 'scenario'];
 
 // The page numbers to show in the footer: all of them when there are few, else the first, the last and the ones around
 // where you are, with gaps (null) between
@@ -220,7 +215,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // What went well on each task: the checks it passed (candidates see feedback, not scores)
   const [questionStrengths, setQuestionStrengths] = useState<Record<string, string[]>>({});
   const [finalScore, setFinalScore] = useState(0);
-  const [finalRank, setFinalRank] = useState<{ rank: number; of: number } | null>(null);
+  const [, setFinalRank] = useState<{ rank: number; of: number } | null>(null);
   // Module tests: the score by level and by area, and the level reached
   const [breakdown, setBreakdown] = useState<ResultBreakdown | undefined>();
   const [finalDuration, setFinalDuration] = useState(0);
@@ -1761,15 +1756,15 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                   <p className="text-xs text-slate-500">
                     {instant
                       ? runLabel
-                        ? 'Preview: nothing was saved, recorded or sent to anyone. This is how candidates are scored.'
+                        ? 'Preview: nothing was saved, recorded or sent to anyone. This is the feedback candidates get.'
                         : 'Admin test run: nothing was saved, recorded or put on a leaderboard.'
                       : practice
                       ? 'Nothing was scored or saved. Below is what the checks found, so you can see how the real day is marked.'
                       : preview
-                      ? 'This is how candidates are scored. Nothing is saved.'
+                      ? 'This is the feedback candidates get. Nothing is saved.'
                       : savedNote
                       ? savedNote
-                      : !CANDIDATE_SCORES && !training
+                      : !training
                       ? `Here’s your feedback. Your result is saved${isPublic(test) ? ' to your profile' : ` and shared with ${test.companyName}`}${retakeDays ? `; you can take it again in ${retakeDays} days` : ''}.`
                       : isPublic(test)
                       ? 'Your score is saved to your profile and this test’s leaderboard'
@@ -1778,42 +1773,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                 </div>
               </div>
 
-              {training ? (
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center">
-                  <div className="text-xs text-slate-500 mb-1 font-medium">{breakdown?.ai && test.questions.some((q) => q.testCases?.some((tc) => !tc.capability)) ? 'Job score' : 'Your score'}</div>
-                  <div className="text-3xl font-extrabold font-mono tabular-nums text-slate-900">{finalScore}</div>
-                  <div className={`text-[11px] mt-1 font-medium ${finalScore >= test.passingScore ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {finalScore >= test.passingScore ? 'Well done: you’ve got the hang of it' : `Worth another go: ${test.passingScore} shows you’ve got it`}
-                  </div>
-                </div>
-              ) : practice || (!CANDIDATE_SCORES && !instant && !preview) ? null : (
-                <>
-              {/* The score, and where it ranks on the test's leaderboard. No pass mark or badge: the score is the result */}
-              <div className={`grid ${finalRank ? 'grid-cols-2' : 'grid-cols-1'} gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl text-center`}>
-                <div>
-                  <div className="text-xs text-slate-500 mb-1 font-medium">{breakdown?.ai && test.questions.some((q) => q.testCases?.some((tc) => !tc.capability)) ? 'Job score' : 'Your score'}</div>
-                  <div className="text-3xl font-extrabold font-mono tabular-nums text-slate-900">
-                    {finalScore}
-                    <span className="text-sm font-medium text-slate-400">/100</span>
-                  </div>
-                </div>
-                {finalRank && (
-                  <div>
-                    <div className="text-xs text-slate-500 mb-1 font-medium">Your rank on this test</div>
-                    <div className="text-3xl font-extrabold text-slate-900 font-mono tabular-nums">#{finalRank.rank}</div>
-                    <div className="text-[11px] text-indigo-700 mt-1 font-medium">of {finalRank.of}</div>
-                  </div>
-                )}
-              </div>
+              {/* No numbered score on submitting, for anyone: feedback only (user, 2026-12-12). Companies see scores on
+                  their candidates */}
 
-                </>
-              )}
 
-              {(CANDIDATE_SCORES || instant || preview || training) && breakdown && breakdown.tiers.length > 0 && <ResultBreakdownPanel breakdown={breakdown} testLevel={test.difficulty} />}
-              {(CANDIDATE_SCORES || instant || preview || training) && breakdown?.ai && <AiScorePanel ai={breakdown.ai} />}
 
               {/* A candidate's result: feedback only, what went well and what to work on, with no numbers */}
-              {!CANDIDATE_SCORES && !instant && !preview && !training && (() => {
+              {(() => {
                 const tasks = ordered.filter((q) => q.type !== 'case');
                 const plain = (t: string) => t.replace(/\s*\(\d+\/100\)/g, '').replace(/\b\d+\/100\b/g, '').trim();
                 const well = tasks.flatMap((q) => (questionStrengths[q.id] ?? []).slice(0, 2).map((t) => ({ q, t: plain(t) }))).slice(0, 6);
@@ -1852,48 +1818,6 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                 );
               })()}
 
-              {(CANDIDATE_SCORES || instant || preview || training) && (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-1.5 max-h-64 overflow-y-auto">
-                <div className="font-bold text-slate-900">Score and feedback by task</div>
-                {ordered.filter((q) => q.type !== 'case').map((q, idx) => {
-                  const missed = questionFeedback[q.id] ?? [];
-                  const byAi = aiMarked[q.id];
-                  return (
-                    <div key={q.id}>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="truncate">
-                          {idx + 1}. {q.title} <span className="text-slate-400">({q.weight}%)</span>
-                          {byAi && (
-                            <span className="ml-1.5 px-1.5 py-px rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold" title="Marked again by Corprax's AI, which gives credit for answers that are nearly right">
-                              AI-marked
-                            </span>
-                          )}
-                        </span>
-                        <span className="font-mono font-semibold tabular-nums text-slate-900">{questionScores[q.id] ?? 0}/100</span>
-                      </div>
-                      {training && q.solutionCode && WORKED_ANSWER_TYPES.includes(q.type) && (
-                        <div className="mt-0.5 pl-4 text-[11px] text-slate-600 whitespace-pre-wrap">
-                          <span className="font-semibold text-slate-800">How to do it: </span>
-                          {q.solutionCode}
-                        </div>
-                      )}
-                      {missed.length > 0 && (
-                        <ul
-                          className={`mt-0.5 pl-4 text-[11px] list-disc ${
-                            (questionScores[q.id] ?? 0) === 100 ? 'text-emerald-700' : byAi && (questionScores[q.id] ?? 0) > 0 ? 'text-amber-800' : 'text-rose-700'
-                          }`}
-                        >
-                          {missed.slice(0, 3).map((m) => (
-                            <li key={m}>{m}</li>
-                          ))}
-                          {missed.length > 3 && <li className="list-none text-slate-500">and {missed.length - 3} more</li>}
-                        </ul>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              )}
 
               {Object.keys(aiMarked).length > 0 && (
                 <p className="text-[11px] text-slate-500">
@@ -1905,7 +1829,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                 onClick={handleConfirmFinish}
                 className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs"
               >
-                <span>{instant ? 'Done' : practice ? 'Back to the job simulation' : preview ? 'Back to the builder' : 'Done'}</span>
+                <span>{instant ? 'Done' : practice ? 'Back to the job simulation' : preview ? 'Back to the builder' : 'Back to the job simulation'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

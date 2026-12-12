@@ -1710,11 +1710,11 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       } else {
         showToast(`${CANDIDATE_SCORES ? `You scored ${finalScore}/100. ` : ''}${progress.done} of ${progress.total} of ${job.title}'s tests done.`);
       }
-      // Started from the job's own page: stay there
-      if (!jobPageId) goToTab('jobs');
+      // Submitting goes back to the job's page (user, 2026-12-12)
+      if (!jobPageId) openJobPage(job.id);
     } else if (!testPageId) {
-      // Started from a test page: stay there so the candidate sees where they now rank
-      goToTab(isPublic(completedTest) ? 'profile' : 'jobs');
+      // And a test or job simulation taken on its own, back to its page
+      openTestPage(completedTest.id);
     }
 
     // The runner stays open on the result (saved already); closing it clears these
