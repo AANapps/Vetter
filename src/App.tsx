@@ -203,6 +203,7 @@ const TAB_PATHS: Record<AppTab, string> = {
   'business-home': '/business/',
   'business-map': '/business/map/',
   'business-agents': '/business/agents/',
+  'business-automations': '/business/automations/',
   'business-work': '/business/work/',
   'business-jobs': '/business/jobs/',
   'business-tests': '/business/tests/',
@@ -229,7 +230,7 @@ const businessCandidateIdFromPath = () => {
 // The pages each side has; companies is on both
 const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   candidate: ['home', 'tests', 'jobs', 'work', 'ranked', 'learn', 'upskill', 'profile', 'companies', 'guides'],
-  staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
+  staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-automations', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 // Companies open the product they used last: Work (the primary product since 2026-12-02) unless they were last in Hire
@@ -2937,13 +2938,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           )}
 
           {/* Company Map and Agents are the same operating environment, opened at a different area */}
-          {!detailPage && !workClosedHere && (currentTab === 'business-map' || currentTab === 'business-agents') && canViewCompanyMap(activeRole) && (
+          {!detailPage && !workClosedHere && (currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-automations') && canViewCompanyMap(activeRole) && (
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">
               <React.Suspense fallback={<div className="h-full grid place-items-center"><Pulse label="Loading the Company Map" /></div>}>
                 <CompanyMapPage
                   key={currentTab}
-                  initialArea={currentTab === 'business-agents' ? 'agents' : 'map'}
+                  initialArea={currentTab === 'business-agents' ? 'agents' : currentTab === 'business-automations' ? 'automations' : 'map'}
                   source={mapSource}
                   colleagues={mapColleagues}
                   onGoTo={goToTab}

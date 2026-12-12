@@ -5,7 +5,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -20,6 +20,7 @@ export type AppTab =
   | 'business-map'
   | 'business-work'
   | 'business-agents'
+  | 'business-automations'
   | 'business-jobs'
   | 'business-tests'
   | 'business-candidates'
@@ -61,12 +62,20 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
 export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
   { id: 'business-work', label: 'Home', icon: House },
   { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
+  { id: 'business-automations', label: 'Automations', icon: Zap },
   { id: 'business-agents', label: 'Agents', icon: Bot },
   { id: 'business-map', label: 'Company Map', icon: Network },
 ];
 export const isWorkTab = (t: AppTab) => WORK_TABS.some((w) => w.id === t);
 // While the rest of Work is being built, companies get only its CRM (the Project manager page in CRM-only mode)
-const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon }[] = [{ id: 'business-projects', label: 'CRM', icon: Handshake }];
+// The rest of Work shows too, each opening its coming-soon page with a demo to try (user, 2026-12-12)
+const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
+  { id: 'business-projects', label: 'CRM', icon: Handshake },
+  { id: 'business-map', label: 'Company Map', icon: Network, group: 'Coming soon' },
+  { id: 'business-automations', label: 'Automations', icon: Zap, group: 'Coming soon' },
+  { id: 'business-agents', label: 'Agents', icon: Bot, group: 'Coming soon' },
+  { id: 'business-work', label: 'Work chat', icon: House, group: 'Coming soon' },
+];
 
 // A candidate's other pages, under More: still a click away, never in the way
 export const MORE_TABS: { id: AppTab; label: string; icon: TabIcon; blurb: string }[] = [
