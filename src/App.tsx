@@ -1084,6 +1084,13 @@ export default function App() {
     if (window.location.pathname === '/' && !window.location.search && !window.location.hash) !onHireHost && navigateTo(BUSINESS_LANDING, true);
   }, [user, accountLoading, hiringHome, currentTab]);
 
+  // A candidate who signed up or in from a landing page (the companies' one on corprax.app, or the job seekers') goes
+  // straight to their home feed, not a page selling to companies (user, 2026-12-12)
+  useEffect(() => {
+    if (!firebaseEnabled || accountLoading || !user || account?.role !== 'candidate') return;
+    if (hiringHome || isSeekersLandingUrl()) navigateTo('/', true);
+  }, [user?.uid, account?.role, accountLoading, hiringHome, href]);
+
   // Candidate pages live on hire.corprax.app and company pages on the main site: each address goes to its own site
   useEffect(() => {
     if (!firebaseEnabled || accountLoading || (user && !account)) return;
@@ -2655,8 +2662,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onOpenGuide={(slug) => navigateTo(slug ? `/guides/${slug}/` : '/guides/')}
             />
           )}
-          {/* A candidate's home. What to do next comes first (on phones above everything); someone who hasn't taken a test
-              yet sees only that and their card, with no leaderboards, people or feed until they've started */}
+          {/* A candidate's home. What to do next comes first (on phones above everything), with the feed, leaderboards and
+              people to follow from the start (user, 2026-12-12) */}
           {!detailPage && !isVisitor && !hiringHome && activeRole === 'candidate' && currentTab === 'home' && (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
               <div className="lg:hidden">
@@ -2675,9 +2682,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 />
               </div>
               <div
-                className={`grid grid-cols-1 gap-6 items-start ${
-                  candidate.testResults.length ? 'lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,280px)]' : 'lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]'
-                }`}
+                // All three columns from day one, before any test (user, 2026-12-12)
+                className="grid grid-cols-1 gap-6 items-start lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,280px)]"
               >
               <CandidateHome
                 candidate={candidate}
@@ -2692,7 +2698,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 sector={sector}
                 work={myTeams.length ? { companies: [...new Set(myTeams.map((m) => m.companyName))], open: myAssignments.filter((a) => !a.completedAt).length } : undefined}
               />
-              {candidate.testResults.length > 0 && (
+              {(
               <div className="space-y-4 order-last lg:order-none lg:col-start-3 lg:row-start-1">
                 <TopPerformers tests={sectorTests} allCandidates={allCandidates} onOpenTest={openTestPage} onOpenRanked={() => goToTab('ranked')} />
                 <FollowSuggestions
@@ -2720,7 +2726,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onStartJobTest={startJobTest}
                 />
                 </div>
-                {candidate.testResults.length > 0 && (
+                {(
               <DiscoverFeed
                 candidate={candidate}
                 allCandidates={allCandidates}
