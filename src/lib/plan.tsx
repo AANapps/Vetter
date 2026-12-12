@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { doc, onSnapshot } from 'firebase/firestore';
 import { aiFetch, setAiPreview } from './aiRequest';
 import { db, firebaseEnabled } from './firebase';
-import { Feature, Interval, PLANS, PlanId, PlanInfo, PlanPreview, PlanStatus, TierSettings, applyTiers, cheapestWith, hasFeature } from '../../server/plans';
+import { Feature, Interval, PLANS, PlanId, PlanInfo, PlanPreview, PlanStatus, TierSettings, applyTiers, cheapestWith, hasFeature, PAYWALLS_OFF } from '../../server/plans';
 
 /**
  * The signed-in company's plan, as the server reads it from Stripe (server/billing.ts), and every paywall's check.
@@ -132,6 +132,8 @@ export function useCompanyPlan(company: string | null, onUpgrade: (reason?: stri
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
   }, [refresh]);
+  // Paywalls off for testing (server/plans.ts): every company has everything; an admin's plan preview still works
+  if (PAYWALLS_OFF && !preview) return { ...UNLOCKED, refresh: () => refresh(true) };
   if (preview) {
     const s = previewStatus(preview);
     return { status: s, info: PLANS[s.plan], can: (f) => hasFeature(s.plan, f), upgrade: onUpgrade, refresh: () => {} };

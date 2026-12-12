@@ -2,6 +2,8 @@
 
 Kept up to date as work is asked for and finished. Newest items at the bottom of each section.
 
+> **Before launch:** paywalls are switched off for testing (`PAYWALLS_OFF = true` in server/plans.ts, 2026-12-12). Set it to false to bring back plans, job limits and AI credit.
+
 ## Connectors (MCP) for Claude, ChatGPT and Google Gemini (asked 2026-12-11, NEXT, not started)
 User asked: "need to create mcp for claude and chatgpt and google". Plan already in docs/ai-agents.md (remote MCP at /mcp as a Vercel API route, Connect your AI page, registries, directories).
 Two decisions to get from the user first (they wanted to clarify before answering):

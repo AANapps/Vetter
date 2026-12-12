@@ -31,7 +31,7 @@ import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
 import { affiliate } from './affiliates.js';
 import { aiLeft, billingFor, buyPass, canTopUp, closeBilling, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
-import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature } from './plans.js';
+import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature, PAYWALLS_OFF } from './plans.js';
 
 // The AI endpoints, answered by server.ts in production and the Vite dev server in development
 type Env = Record<string, string | undefined>;
@@ -86,6 +86,8 @@ const logged =
 const billed =
   (name: string, handler: Handler): Handler =>
   async (body, env, meta) => {
+    // Paywalls off for testing (server/plans.ts): nobody is refused or charged
+    if (PAYWALLS_OFF) return handler(body, env, meta);
     // An admin trying a plan: refused as that plan would be once its AI is used up, never charged
     if (meta?.preview) {
       const caller = await whoIsAsking(meta.authorization, env);

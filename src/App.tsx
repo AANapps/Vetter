@@ -1,6 +1,6 @@
 import { CANDIDATE_SCORES } from './lib/features';
 import { isRealImage } from './lib/imageUpload';
-import { hasFeature } from '../server/plans';
+import { PAYWALLS_OFF, hasFeature } from '../server/plans';
 import { TrainingCatalogue } from './components/TrainingCatalogue';
 import type { IntegrityReport } from './lib/integrity';
 import { PublicTestReview } from './components/PublicTestReview';
@@ -3471,7 +3471,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           brand={(() => {
             // A job's company on the Scale plan puts its own name and logo on the test
             const biz = activeTestJobId ? businesses.find((b) => b.id === jobs.find((j) => j.id === activeTestJobId)?.businessId) : undefined;
-            return biz?.plan && biz.plan !== 'free' && hasFeature(biz.plan, 'branding') ? { name: biz.name, ...(biz.logo && { logo: biz.logo }) } : undefined;
+            return biz && (PAYWALLS_OFF || (biz.plan && biz.plan !== 'free' && hasFeature(biz.plan, 'branding'))) ? { name: biz.name, ...(biz.logo && { logo: biz.logo }) } : undefined;
           })()}
           onClose={() => {
             setActiveTest(null);
