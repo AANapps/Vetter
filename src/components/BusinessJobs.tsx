@@ -40,7 +40,7 @@ import { JobCandidates } from './JobCandidates';
 import { ResultsReview } from './ResultsReview';
 import { LeadChange, LeadsView } from './LeadsView';
 import { LEAD_STAGES, LeadRow } from '../lib/leads';
-import { ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, Download, Link2, Mail, MapPin, Pencil, Plus, Search, Send, Share2, Sparkles, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, Link2, Mail, MapPin, Pencil, Plus, Search, Send, Share2, Sparkles, Trash2, UserPlus, X } from 'lucide-react';
 
 interface BusinessJobsProps {
   // The company signed in; without one, the Corprax team sees every company's jobs
@@ -566,6 +566,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   const [sharing, setSharing] = useState(false);
   // The hiring steps (tests, link, who applied) in a pop-up from Share tests
   const [showSteps, setShowSteps] = useState(false);
+  const [showJob, setShowJob] = useState(false);
   // Just posted, or sent here to share: the sharing opens straight away
   useEffect(() => {
     if (shareJobId && shareJobId === job.id) {
@@ -614,7 +615,16 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
         {!business && <div className="text-xs font-semibold text-indigo-700">{job.companyName}</div>}
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{job.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{job.title}</h1>
+              <button
+                onClick={() => setShowJob(true)}
+                className="px-3 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full inline-flex items-center gap-0.5"
+              >
+                See full job
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
             <JobAuthor job={job} className="block text-xs" />
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -668,7 +678,6 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
           </span>
           )}
         </p>
-        <FullJobDescription job={job} />
       </div>
 
 
@@ -700,6 +709,13 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
                     {i + 1}. {versionTitle(t)}
                   </button>
                   <button
+                    onClick={() => onTryTest(t, job.id)}
+                    title="Take it exactly as candidates get it"
+                    className="px-2 py-1 border-l border-slate-200 font-semibold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900"
+                  >
+                    Try
+                  </button>
+                  <button
                     onClick={() => onEditTest(job.id, t.id)}
                     title="Edit this test"
                     className="pl-2 pr-2.5 py-1 border-l border-slate-200 font-semibold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900 flex items-center gap-1"
@@ -709,13 +725,18 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
                   </button>
                 </span>
               ) : (
-                <button
-                  key={t.id}
-                  onClick={() => onOpenTest(t.id)}
-                  className="text-xs px-2.5 py-1 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 rounded-full text-slate-700"
-                >
-                  {i + 1}. {versionTitle(t)}
-                </button>
+                <span key={t.id} className="inline-flex items-stretch text-xs bg-slate-50 border border-slate-200 rounded-full text-slate-700 overflow-hidden">
+                  <button onClick={() => onOpenTest(t.id)} className="pl-2.5 pr-2 py-1 hover:bg-indigo-50 hover:text-indigo-800">
+                    {i + 1}. {versionTitle(t)}
+                  </button>
+                  <button
+                    onClick={() => onTryTest(t, job.id)}
+                    title="Take it exactly as candidates get it"
+                    className="pl-2 pr-2.5 py-1 border-l border-slate-200 font-semibold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900"
+                  >
+                    Try
+                  </button>
+                </span>
               )
             )}
             <span className="text-xs text-slate-500">
@@ -751,6 +772,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
         <ResultsReview businessId={job.businessId ?? ""} candidateId={reviewFor.id} candidateName={reviewFor.name} testIds={job.testIds} tests={tests} onClose={() => setReviewFor(null)} />
       )}
       {/* Hiring in three steps: tests on the job, the link out to candidates, then who's applied */}
+      {showJob && <JobDescriptionDialog job={job} onClose={() => setShowJob(false)} />}
       {showSteps && (
         <HireStepsDialog
           job={job}
@@ -1524,19 +1546,7 @@ const TeamTries: React.FC<{ job: JobPosting; jobTests: AssessmentTest[]; trials:
   const ours = trials.filter((t) => jobTests.some((jt) => jt.id === t.testId)).sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   return (
     <div className="pt-3 border-t border-slate-100 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-slate-800">Try them yourself:</span>
-        {jobTests.map((t, i) => (
-          <button
-            key={t.id}
-            onClick={() => onTryTest(t, job.id)}
-            className="text-xs font-semibold px-2.5 py-1 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-full"
-          >
-            Take {jobTests.length > 1 ? `test ${i + 1}` : 'the test'}
-          </button>
-        ))}
-      </div>
-      <p className="text-[11px] text-slate-500">Exactly as candidates get it. Your scores are saved here for your team, and never count among the job's candidates.</p>
+      <p className="text-[11px] text-slate-500">Try a test to take it exactly as candidates get it. Your team's scores are saved here and never count among the job's candidates.</p>
       {ours.length > 0 && (
         <table className="w-full text-xs">
           <thead>
@@ -1681,16 +1691,32 @@ const AllListings: React.FC<{
   );
 };
 
-// The job description on the company's job page: a short preview, and a button that opens the whole thing
-const FullJobDescription: React.FC<{ job: JobPosting }> = ({ job }) => {
-  const [open, setOpen] = useState(false);
-  const hasMore =
-    (job.description?.length ?? 0) > 220 ||
-    [job.responsibilities, job.qualifications, job.niceToHave, job.benefits].some((l) => l && l.length > 0);
+// See full job: the whole job description in a pop-up
+const JobDescriptionDialog: React.FC<{ job: JobPosting; onClose: () => void }> = ({ job, onClose }) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
-    <div className="max-w-3xl space-y-2">
-      {open ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Full job description for ${job.title}`}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white sm:rounded-2xl rounded-t-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] overflow-y-auto shadow-2xl"
+      >
+        <div className="px-6 pt-5 pb-4 border-b border-slate-200 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-slate-900">{job.title}</h2>
+            <p className="text-xs text-slate-500 truncate">{job.companyName}</p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-700">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-6 space-y-5">
           <div className="space-y-2">
             <h4 className="text-sm font-bold text-slate-900">Full job description</h4>
             <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{job.description}</p>
@@ -1700,18 +1726,7 @@ const FullJobDescription: React.FC<{ job: JobPosting }> = ({ job }) => {
           <BulletList title="Nice to have" items={job.niceToHave} />
           <BulletList title="Benefits" items={job.benefits} />
         </div>
-      ) : (
-        <p className="text-sm text-slate-600 line-clamp-2">{job.description}</p>
-      )}
-      {hasMore && (
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1"
-        >
-          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
-          {open ? 'Hide full job description' : 'Show full job description'}
-        </button>
-      )}
+      </div>
     </div>
   );
 };
