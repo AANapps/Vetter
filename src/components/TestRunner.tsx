@@ -1746,7 +1746,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
           <div className="fixed inset-0 z-[210] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6 space-y-5 shadow-2xl">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-xs">
+                <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center text-white shadow-sm">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
@@ -1784,32 +1784,32 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                 const work = tasks.flatMap((q) => (questionFeedback[q.id] ?? []).slice(0, 2).map((t) => ({ q, t: plain(t) }))).filter((x) => x.t).slice(0, 8);
                 return (
                   <div className="space-y-3">
-                    <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/60">
-                      <div className="text-xs font-bold text-emerald-900 mb-1.5">What went well</div>
+                    <div className="p-3.5 rounded-lg bg-emerald-600 text-white">
+                      <div className="text-xs font-bold mb-1.5">What went well</div>
                       {well.length ? (
-                        <ul className="space-y-1 text-[12px] text-emerald-900 list-disc pl-4">
+                        <ul className="space-y-1 text-[12px] text-white list-disc pl-4 marker:text-emerald-200">
                           {well.map((x, i) => (
                             <li key={i}>
-                              <span className="text-emerald-700">{x.q.title}:</span> {x.t}
+                              <span className="font-semibold">{x.q.title}:</span> {x.t}
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-[12px] text-emerald-900">You finished it: that’s the first step. The points below are the ones to work on.</p>
+                        <p className="text-[12px] text-white">You finished it: that’s the first step. The points below are the ones to work on.</p>
                       )}
                     </div>
-                    <div className="p-3 rounded-lg border border-amber-200 bg-amber-50/60">
-                      <div className="text-xs font-bold text-amber-900 mb-1.5">What to work on</div>
+                    <div className="p-3.5 rounded-lg bg-amber-400 text-amber-950">
+                      <div className="text-xs font-bold mb-1.5">What to work on</div>
                       {work.length ? (
-                        <ul className="space-y-1 text-[12px] text-amber-900 list-disc pl-4">
+                        <ul className="space-y-1 text-[12px] text-amber-950 list-disc pl-4 marker:text-amber-800">
                           {work.map((x, i) => (
                             <li key={i}>
-                              <span className="text-amber-700">{x.q.title}:</span> {x.t}
+                              <span className="font-semibold">{x.q.title}:</span> {x.t}
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-[12px] text-amber-900">Nothing stood out: every task met what was asked.</p>
+                        <p className="text-[12px] text-amber-950">Nothing stood out: every task met what was asked.</p>
                       )}
                     </div>
                   </div>
