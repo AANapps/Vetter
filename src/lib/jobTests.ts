@@ -20,13 +20,25 @@ export interface JobTestProgress {
 
 const invitationOf = (job: JobPosting, candidateId: string) => job.invitations.find((i) => i.candidateId === candidateId);
 
+// Starts of the job's tests left without submitting. A start counts only when no result of that test came in after
+// it: the "finished" mark on the invitation can fail to save while the result itself did (user, 2026-12-12: a
+// submitted test showed as "not submitted" to the company)
+export function openAttempts(job: JobPosting, candidate: User, testId?: string) {
+  return (invitationOf(job, candidate.id)?.attempts ?? []).filter(
+    (a) =>
+      !a.finishedAt &&
+      job.testIds.includes(a.testId) &&
+      (testId === undefined || a.testId === testId) &&
+      !candidate.testResults.some((r) => r.testId === a.testId && (r.completedTime ?? r.completedAt) >= a.startedAt.slice(0, (r.completedTime ?? r.completedAt).length))
+  );
+}
+
 // Every try at one test, oldest first: each finished result, and each start from the job that was never submitted
 function attemptLog(job: JobPosting, candidate: User, testId: string) {
   const finished = candidate.testResults
     .filter((r) => r.testId === testId)
     .map((r) => ({ at: r.completedTime ?? r.completedAt, result: r as TestResult | undefined }));
-  const unsubmitted = (invitationOf(job, candidate.id)?.attempts ?? [])
-    .filter((a) => a.testId === testId && !a.finishedAt)
+  const unsubmitted = openAttempts(job, candidate, testId)
     .map((a) => ({ at: a.startedAt, result: undefined as TestResult | undefined }));
   return [...finished, ...unsubmitted].sort((a, b) => a.at.localeCompare(b.at));
 }
@@ -103,7 +115,7 @@ export function jobTestProgress(job: JobPosting, candidate: User): JobTestProgre
       return [testId, best.score];
     })
   );
-  const unsubmitted = (invitationOf(job, candidate.id)?.attempts ?? []).filter((a) => !a.finishedAt && job.testIds.includes(a.testId)).length;
+  const unsubmitted = openAttempts(job, candidate).length;
   const taken = Object.values(scores).filter((s): s is number => s !== undefined);
   const done = taken.length;
   const total = job.testIds.length;

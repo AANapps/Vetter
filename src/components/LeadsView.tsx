@@ -156,8 +156,9 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 // everything Corprax knows about them. On a job's page it shows only that job's
 export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUpdateLead, onOpenPerson, onOpenJobLeads }) => {
   const [filters, setFilters] = useState<LeadFilters>(emptyLeadFilters);
-  const [sort, setSort] = useState<LeadSort>('activity');
-  const [view, setView] = useState<'board' | 'table'>('board');
+  const [sort, setSort] = useState<LeadSort>('fit');
+  // A table first, with selection and moving many at once; best fit at the top (user, 2026-12-12)
+  const [view, setView] = useState<'board' | 'table'>('table');
   const [showFilters, setShowFilters] = useState(false);
   const [preset, setPreset] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedView[]>(readSaved);
@@ -367,6 +368,29 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
         >
           <Filter className="w-4 h-4" /> Filters{filterCount ? ` (${filterCount})` : ''}
         </button>
+        {!fixedJob && jobs.length > 1 && (
+          <select
+            value={filters.jobIds.length === 1 ? filters.jobIds[0] : ''}
+            onChange={(e) => set({ jobIds: e.target.value ? [e.target.value] : [] })}
+            aria-label="Job applied for"
+            className="h-9 px-2 rounded-lg border border-slate-200 text-sm text-slate-700 bg-white max-w-[12rem]"
+            data-ref="leads-job"
+          >
+            <option value="">All jobs</option>
+            {jobs.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.title}
+              </option>
+            ))}
+          </select>
+        )}
+        <select value={filters.minFit} onChange={(e) => set({ minFit: Number(e.target.value) })} aria-label="Fit at least" className="h-9 px-2 rounded-lg border border-slate-200 text-sm text-slate-700 bg-white" data-ref="leads-min-fit">
+          {[0, 50, 60, 70, 80, 90].map((n) => (
+            <option key={n} value={n}>
+              {n ? `Fit ${n}%+` : 'Any fit'}
+            </option>
+          ))}
+        </select>
         <select value={sort} onChange={(e) => setSort(e.target.value as LeadSort)} aria-label="Sort" className="h-9 px-2 rounded-lg border border-slate-200 text-sm text-slate-700 bg-white">
           {(Object.keys(SORT_LABELS) as LeadSort[]).map((s) => (
             <option key={s} value={s}>
