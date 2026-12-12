@@ -7,6 +7,11 @@ import { WORK_CRM_OPEN, WORK_OPEN } from './features';
  *
  * Only asks to DO something there are caught (create, build, set up, open…); questions about the other side ("how
  * many agents do we have?") still go to the chat, which knows the whole company.
+ *
+ * Every chat also shows the way to everything else (user, 2026-12-12: "even editing profile"): your profile, company
+ * info, plan and billing, inviting colleagues, deleting your account, the guides, and any page by name ("open my
+ * jobs", "where are the candidates?"). Asks the chat does itself (creating a job, a test) still go to the AI.
+ * A destination is an app tab, or "action:<name>" for a pop-up App.tsx opens (profile, company, plans, delete…).
  */
 
 export type Product = 'hire' | 'work';
@@ -42,14 +47,67 @@ const HIRE_RULES: Rule[] = [
 ];
 
 const first = (rules: Rule[], text: string) => rules.find((r) => r.test.test(text));
-// Talking about a person or a role, so it's about hiring
-const ROLE = /\b(someone|somebody|person|people|role|roles|job|jobs|engineers?|developers?|analysts?|specialists?|admins?|administrators?|consultants?|executives?|reps?|staff|employees?|freelancers?)\b/i;
 
-// Where a message belongs, when that's the other product; null when it belongs here (or it's just a question)
+// Going somewhere or changing a setting, rather than asking the chat to make something
+const NAV = /\b(open|go to|goto|take me|show me|bring up|navigate|see|view|where('s| is| are| do i| can i| to)?|find|edit|change|update|manage|upload|set|cancel|delete|remove|close|get|invite|add|how (do|can|to) i|how to|i want to|can i)\b/i;
+
+// Settings and pop-ups, the same on either side
+const SETTINGS: Rule[] = [
+  { test: /\bdelete (my |our )?(account|profile|data)\b|\bclose (my|our) (account|company)\b|\b(erase|remove) (all )?my data\b/i, tab: 'action:delete', what: 'Deleting your account', button: 'Delete account' },
+  { test: /\binvite (a |my |our )?(colleagues?|co-?workers?|teammates?)\b|\binvite link\b|\b(colleague|co-?worker)s? (to|join)\b/i, tab: 'action:profile', what: 'Inviting colleagues', button: 'Get your invite link' },
+  { test: /\bcompany (profile|info|information|details|page|logo|name|description|website|size|industry)\b|\bour (logo|website|company description)\b/i, tab: 'action:company', what: 'Your company info', button: 'Edit company info' },
+  { test: /\bmy profile\b|\b(edit|change|update) (the |my )?profile\b|\bprofile (photo|picture|pic)\b|\bmy (name|photo|picture|avatar|job title)\b/i, tab: 'action:profile', what: 'Your profile', button: 'Edit your profile' },
+  { test: /\b(my|our|the|a) (paid |current )?plan\b(?! (for|to|of))|\bplans and pricing\b|\b(billing|subscription|upgrade|downgrade|pricing|invoices?|receipts?|payment (method|details|card)|card details)\b|\bai credits?\b|\bcredits? (left|balance)\b|\btop ?up\b/i, tab: 'action:plans', what: 'Your plan, billing and AI credit', button: 'Plan and billing' },
+  { test: /\bhow-?to guides?\b|\bguides?\b|\bhelp (page|docs|centre|center)\b|\btutorials?\b|\bdocumentation\b/i, tab: 'guides', what: 'The how-to guides', button: 'Open the guides' },
+  { test: /\b(sign|log) ?out\b/i, tab: 'action:signout', what: 'Signing out', button: 'Sign out' },
+];
+
+// Pages by name, for "open…", "where is…", "take me to…"
+const PAGES: (Rule & { product: Product })[] = [
+  { product: 'hire', test: /\b(my |our |the )?jobs?( page| list)?\b/i, tab: 'business-jobs', what: 'Your jobs', button: 'Open Jobs' },
+  { product: 'hire', test: /\b(my |our |the )?(candidates?|applicants?)( page| list)?\b/i, tab: 'business-candidates', what: 'Your candidates', button: 'Open Candidates' },
+  { product: 'hire', test: /\b(my |our |the )?(tests?|job sim(ulation)?s?|assessments?)( page| list| library)?\b/i, tab: 'business-tests', what: 'Your tests and job simulations', button: 'Open Tests' },
+  { product: 'hire', test: /\b(my |our |the )?team( page| members?)?\b/i, tab: 'business-team', what: 'Your team', button: 'Open Team' },
+  { product: 'hire', test: /\b(the )?training( page)?\b|\bbootcamps?\b|\bcourses?\b/i, tab: 'business-training', what: 'Training', button: 'Open Training' },
+  { product: 'hire', test: /\b(hire )?home\b|\bhiring chat\b/i, tab: 'business-home', what: 'Hire’s home', button: 'Open Hire' },
+  { product: 'work', test: /\bcrm\b|\bdeals?\b|\bcontacts?\b|\bleads? board\b/i, tab: 'business-projects', what: 'The CRM', button: 'Open the CRM' },
+  { product: 'work', test: /\b(ai )?agents?\b/i, tab: 'business-agents', what: 'AI agents', button: 'Open Agents', soon: true },
+  { product: 'work', test: /\bcompany map\b|\bautomations?\b|\bworkflows?\b/i, tab: 'business-map', what: 'The Company Map', button: 'Open the Company Map', soon: true },
+  { product: 'work', test: /\bproject (manager|boards?)\b|\bboards?\b/i, tab: 'business-projects', what: 'The Project manager', button: 'Open the Project manager', soon: true },
+];
+
 // The Corprax team sees all of Work, open; App.tsx sets this once it knows who's signed in
 let admin = false;
 export const setRouteAdmin = (v: boolean) => (admin = v);
 
+// Anything to show the way to: settings first, then the other product, then a page by name
+export function routeFor(text: string, here: Product, opts: { admin?: boolean } = { admin }): CrossRoute | null {
+  const t = text.trim();
+  if (!t) return null;
+  if (NAV.test(t) || DO.test(t)) {
+    const setting = first(SETTINGS, t);
+    // "my profile" about a candidate's is not their own ("show me Sam's profile", "candidate profiles")
+    if (setting && !(setting.tab === 'action:profile' && /\b(candidate|applicant|their|his|her|[a-z]+'s) profile/i.test(t)))
+      return { product: here, tab: setting.tab, label: setting.button, text: `${setting.what}: you'll find it under your name in the menu, or use this button:` };
+  }
+  const cross = crossRoute(t, here, opts);
+  if (cross) return cross;
+  // A page by name, only when they ask to go there (making things stays with the chat)
+  if (!/\b(open|go to|goto|take me|show me|bring up|navigate|where('s| is| are)|view|see (my|our|the|all))\b/i.test(t)) return null;
+  const page = PAGES.find((p) => p.test.test(t));
+  if (!page) return null;
+  const open = opts.admin || WORK_OPEN || page.product === 'hire' || (page.tab === 'business-projects' && WORK_CRM_OPEN && !page.soon);
+  return {
+    product: page.product,
+    tab: page.tab,
+    label: page.button,
+    text: page.product === here ? `${page.what}: here you go.` : open ? `${page.what} ${page.product === 'work' ? 'live in Corprax Work' : 'are in Corprax Hire'}. Here you go:` : `${page.what} will live in Corprax Work, which is coming soon. Have a look:`,
+  };
+}
+// Talking about a person or a role, so it's about hiring
+const ROLE = /\b(someone|somebody|person|people|role|roles|job|jobs|engineers?|developers?|analysts?|specialists?|admins?|administrators?|consultants?|executives?|reps?|staff|employees?|freelancers?)\b/i;
+
+// Where a message belongs, when that's the other product; null when it belongs here (or it's just a question)
 export function crossRoute(text: string, here: Product, opts: { admin?: boolean } = { admin }): CrossRoute | null {
   const t = text.trim();
   if (!t || !DO.test(t)) return null;

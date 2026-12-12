@@ -1215,11 +1215,24 @@ export default function App() {
     const path = TAB_PATHS[tab];
     navigateTo(tab === 'home' ? '/' + window.location.search : path, replace);
     setCurrentTab(tab);
-  };  // Chats deep in a page open another part of Corprax with openTab (src/lib/crossRoute.ts)
-  const goToTabRef = useRef(goToTab);
-  goToTabRef.current = goToTab;
+  };
+  // Chats deep in a page open another part of Corprax with openTab (src/lib/crossRoute.ts): a tab, or "action:…" for a
+  // pop-up (the setters are read when it fires, after this render has set them all up)
+  const goToTabRef = useRef<(to: string) => void>(() => {});
+  goToTabRef.current = (to: string) => {
+    if (!to.startsWith('action:')) return goToTab(to as AppTab);
+    const action = to.slice(7);
+    if (action === 'plans') return setPlansOpen(true);
+    if (action === 'delete') return account && account.role !== 'admin' ? setDeleteAccountOpen(true) : undefined;
+    if (action === 'signout') {
+      signOut();
+      return goToTab('home');
+    }
+    if (action === 'company' && recruiterBusiness && company?.ownerUid === account?.uid) return setCompanyInfoOpen(true);
+    setStaffProfileOpen(true);
+  };
   useEffect(() => {
-    const go = (e: Event) => goToTabRef.current((e as CustomEvent<AppTab>).detail);
+    const go = (e: Event) => goToTabRef.current((e as CustomEvent<string>).detail);
     window.addEventListener(GO_EVENT, go);
     return () => window.removeEventListener(GO_EVENT, go);
   }, []);

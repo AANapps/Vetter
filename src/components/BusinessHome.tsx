@@ -18,7 +18,7 @@ import { DraftPreview } from './DraftPreview';
 import { kindLabel } from './KindChoice';
 import { CreditMeter, NotCharged } from './CreditMeter';
 import { CreditsDialog } from './CreditsDialog';
-import { crossRoute, openTab } from '../lib/crossRoute';
+import { openTab, routeFor } from '../lib/crossRoute';
 import { TypeOut, typingMs, useFreshMessages } from './TypeOut';
 
 interface BusinessHomeProps {
@@ -276,7 +276,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
       return;
     }
     // Asking to make something that lives in Work (an agent, an automation, the map, the CRM): shown the way there
-    const route = crossRoute(t, 'hire');
+    const route = routeFor(t, 'hire');
     if (route) {
       onTurns((prev) => [...prev, { role: 'user', text: t }, { role: 'assistant', text: route.text, go: { tab: route.tab, label: route.label } }]);
       return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crossRoute } from './crossRoute';
+import { crossRoute, routeFor } from './crossRoute';
 
 const tab = (text: string, here: 'hire' | 'work') => crossRoute(text, here, { admin: true })?.tab ?? null;
 
@@ -29,5 +29,32 @@ describe('crossRoute', () => {
   });
   it('tells people when Work is coming soon', () => {
     expect(crossRoute('create an agent', 'hire', { admin: false })?.text).toMatch(/coming soon/);
+  });
+});
+
+const to = (text: string, here: 'hire' | 'work') => routeFor(text, here, { admin: false })?.tab ?? null;
+
+describe('routeFor', () => {
+  it('shows the way to settings from any chat', () => {
+    expect(to('how do I edit my profile?', 'hire')).toBe('action:profile');
+    expect(to('change my photo', 'work')).toBe('action:profile');
+    expect(to('update our company logo', 'hire')).toBe('action:company');
+    expect(to('I want to upgrade', 'hire')).toBe('action:plans');
+    expect(to('where are my invoices', 'work')).toBe('action:plans');
+    expect(to('invite a colleague', 'hire')).toBe('action:profile');
+    expect(to('delete my account', 'hire')).toBe('action:delete');
+    expect(to('where are the guides', 'hire')).toBe('guides');
+  });
+  it('opens pages by name', () => {
+    expect(to('open my jobs', 'hire')).toBe('business-jobs');
+    expect(to('take me to the candidates page', 'hire')).toBe('business-candidates');
+    expect(to('open the CRM', 'hire')).toBe('business-projects');
+    expect(to('go to candidates', 'work')).toBe('business-home');
+  });
+  it('leaves the chat its own work', () => {
+    expect(to('create a job for a data analyst', 'hire')).toBeNull();
+    expect(to('find candidates whose profile mentions SQL', 'hire')).toBeNull();
+    expect(to('make a test plan for a support role', 'hire')).toBeNull();
+    expect(to('show me Sam\'s profile', 'hire')).toBeNull();
   });
 });

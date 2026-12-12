@@ -3,7 +3,7 @@
 // in" adds them to Accounts; "the website copy is done" completes that task. Each change shows the record it made or
 // edited, on its board, with the board's headers, and can be undone. Deleting still asks first.
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
-import { crossRoute, openTab } from '../lib/crossRoute';
+import { openTab, routeFor } from '../lib/crossRoute';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
 import { Business, Project, ProjectColumn, ProjectTask } from '../types';
@@ -242,7 +242,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     setInput('');
     setShown(true);
     // Asking to hire, make a test or train the team: shown the way to Hire, without asking the AI
-    const route = crossRoute(q, 'work');
+    const route = routeFor(q, 'work');
     if (route) {
       setTurns([...next, { role: 'assistant', text: route.text, go: { tab: route.tab, label: route.label } }]);
       scrollEnd();

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { crossRoute, openTab } from '../lib/crossRoute';
+import { openTab, routeFor } from '../lib/crossRoute';
 import {
   BarChart3,
   CalendarDays,
@@ -1055,7 +1055,7 @@ const AskAi: React.FC<{
     const next = [...messages, { role: 'user' as const, text: q.trim() }];
     setInput('');
     // Asking to hire, make a test or train the team: shown the way to Hire, without asking the AI
-    const route = crossRoute(q, 'work');
+    const route = routeFor(q, 'work');
     if (route) {
       setMessages([...next, { role: 'assistant', text: route.text, go: { tab: route.tab, label: route.label } }]);
       return;
