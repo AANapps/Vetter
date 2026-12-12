@@ -58,3 +58,10 @@ describe('routeFor', () => {
     expect(to('show me Sam\'s profile', 'hire')).toBeNull();
   });
 });
+
+describe('account settings', () => {
+  it('opens settings for password and email', () => {
+    expect(routeFor('how do I change my password', 'hire', { admin: false })?.tab).toBe('action:settings');
+    expect(routeFor('update my email', 'work', { admin: false })?.tab).toBe('action:settings');
+  });
+});

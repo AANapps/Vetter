@@ -54,6 +54,7 @@ const NAV = /\b(open|go to|goto|take me|show me|bring up|navigate|see|view|where
 // Settings and pop-ups, the same on either side
 const SETTINGS: Rule[] = [
   { test: /\bdelete (my |our )?(account|profile|data)\b|\bclose (my|our) (account|company)\b|\b(erase|remove) (all )?my data\b/i, tab: 'action:delete', what: 'Deleting your account', button: 'Delete account' },
+  { test: /\b(change|reset|update|forgot|new) (my |the )?(password|email|e-mail)\b|\b(my )?password\b|\baccount settings\b|\bsettings\b/i, tab: 'action:settings', what: 'Your account settings (name, photo, email, password)', button: 'Account settings' },
   { test: /\binvite (a |my |our )?(colleagues?|co-?workers?|teammates?)\b|\binvite link\b|\b(colleague|co-?worker)s? (to|join)\b/i, tab: 'action:profile', what: 'Inviting colleagues', button: 'Get your invite link' },
   { test: /\bcompany (profile|info|information|details|page|logo|name|description|website|size|industry)\b|\bour (logo|website|company description)\b/i, tab: 'action:company', what: 'Your company info', button: 'Edit company info' },
   { test: /\bmy profile\b|\b(edit|change|update) (the |my )?profile\b|\bprofile (photo|picture|pic)\b|\bmy (name|photo|picture|avatar|job title)\b/i, tab: 'action:profile', what: 'Your profile', button: 'Edit your profile' },

@@ -350,6 +350,8 @@ export const renameAccount = (uid: string, name: string) => updateDoc(userRef(ui
 
 // Your own name, on your account (the rules let anyone change only their name)
 export const updateAccountName = (uid: string, name: string) => updateDoc(userRef(uid), { name: name.trim() });
+// Their sign-in's email changed (Account settings → the link sent to the new address): the account follows it
+export const syncAccountEmail = (uid: string, email: string) => updateDoc(userRef(uid), { email });
 // Your own photo (src/lib/imageUpload.ts), or null to take it off
 export const updateAccountPhoto = (uid: string, photo: string | null) => updateDoc(userRef(uid), { photo: photo ?? deleteField() });
 

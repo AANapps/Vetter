@@ -55,7 +55,7 @@ import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { companyHub } from './lib/companyHub';
 import { loadProfile, saveProfile } from './lib/profiles';
-import { Account, Company, accountError, setHiddenTests, signOut, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
+import { Account, Company, accountError, setHiddenTests, signOut, syncAccountEmail, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
@@ -96,6 +96,7 @@ import { SendToCandidatesDialog } from './components/SendToCandidatesDialog';
 import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
+import { AccountSettings } from './components/AccountSettings';
 import { PlansDialog } from './components/PlansDialog';
 import { PaidCelebration } from './components/PaidCelebration';
 import { Locked, PlanScope, useCompanyPlan, usePlanPreview, useTiers, type PlanId } from './lib/plan';
@@ -981,6 +982,12 @@ export default function App() {
     };
   }, [candidateAccountUid]);
 
+  // A changed email (confirmed from the link Account settings sent) is copied onto their account
+  useEffect(() => {
+    if (!user?.email || !user.emailVerified || !account || account.email === user.email) return;
+    syncAccountEmail(account.uid, user.email).catch((err) => console.error("Couldn't update the account's email", err));
+  }, [user?.email, account?.email]);
+
   // Their name follows the account
   useEffect(() => {
     if (!account || candidate.id !== account.uid || candidate.name === account.name) return;
@@ -1241,6 +1248,7 @@ export default function App() {
     const action = to.slice(7);
     if (action === 'plans') return setPlansOpen(true);
     if (action === 'delete') return account && account.role !== 'admin' ? setDeleteAccountOpen(true) : undefined;
+    if (action === 'settings') return setAccountSettingsOpen(true);
     if (action === 'signout') {
       signOut();
       return goToTab('home');
@@ -1514,6 +1522,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const [staffProfileOpen, setStaffProfileOpen] = useState(false);
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
   // Company staff (and the Corprax team) set their own photo from the account menu; it's kept on their account
   const setStaffPhoto = (photo: string | null) => {
     if (!firebaseEnabled || !account) return;
@@ -2325,6 +2334,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             : undefined
         }
         userAvatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
+        onAccountSettings={isVisitor ? undefined : () => setAccountSettingsOpen(true)}
         {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true) })}
         {...(AFFILIATES_OPEN && isAffiliate ? { affiliatePortal: `${mainOrigin()}/affiliates` } : {})}
         userName={activeRole === 'candidate' ? candidate.name : staffUser.name}
@@ -3593,6 +3603,31 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           } : undefined}
           inviteLink={company && company.ownerUid === account.uid && company.status === 'active' ? inviteLink(company.id) : undefined}
           onClose={() => setStaffProfileOpen(false)}
+        />
+      )}
+      {accountSettingsOpen && (
+        <AccountSettings
+          name={activeRole === 'candidate' ? candidate.name : staffUser.name}
+          email={user?.email ?? account?.email ?? candidate.email ?? ''}
+          avatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
+          onRename={(name) =>
+            activeRole === 'candidate'
+              ? renameMe(name)
+              : account &&
+                updateAccountName(account.uid, name)
+                  .then(() => showToast('Name saved.'))
+                  .catch(reportCloudError)
+          }
+          onPhoto={activeRole === 'candidate' ? setMyPhoto : setStaffPhoto}
+          onDelete={
+            user && account && account.role !== 'admin'
+              ? () => {
+                  setAccountSettingsOpen(false);
+                  setDeleteAccountOpen(true);
+                }
+              : undefined
+          }
+          onClose={() => setAccountSettingsOpen(false)}
         />
       )}
       {deleteAccountOpen && user && account && (

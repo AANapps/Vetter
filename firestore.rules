@@ -76,6 +76,8 @@ service cloud.firestore {
         isAdmin()
         // Your own name
         || (uid() == userId && changed().hasOnly(['name']))
+        // Your own email, once your sign-in has switched to it (Account settings sends a link to the new address)
+        || (uid() == userId && changed().hasOnly(['email']) && verified() && request.resource.data.email == request.auth.token.email)
         // Your own photo: a small uploaded image (src/lib/imageUpload.ts), or taken off
         || (uid() == userId && changed().hasOnly(['photo'])
           && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() < 400000 && request.resource.data.photo.matches('data:image/.*'))))

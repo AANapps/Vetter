@@ -5,7 +5,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Repeat, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -96,6 +96,8 @@ interface NavigationProps {
   onRoleChange: (role: UserRole) => void;
   // A company's plan, billing and cancelling (the plans dialog); absent for everyone else
   onPlans?: () => void;
+  // Account settings: name, photo, email, password, deleting the account (user, 2026-12-12)
+  onAccountSettings?: () => void;
   // With accounts: sign in and out, and the view switcher only for the Corprax team. Without, the demo's view switcher
   accounts?: {
     signedIn: boolean;
@@ -148,6 +150,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   pending,
   onRoleChange,
   onPlans,
+  onAccountSettings,
   accounts,
   userAvatar,
   onPhoto,
@@ -331,6 +334,20 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <span>Plan and billing</span>
                   </button>
                 )}
+                {onAccountSettings && (
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMeOpen(false);
+                      onAccountSettings();
+                    }}
+                    className="w-full flex items-center justify-center gap-2 py-1.5 text-xs font-semibold text-slate-700 bg-white rounded-full"
+                    data-ref="account-settings"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Account settings</span>
+                  </button>
+                )}
                 <ThemeToggle />
                 {accounts?.email && <div className="text-[11px] text-slate-500 truncate -mt-1">{accounts.email}</div>}
                 {/* The Corprax team's admin page */}
@@ -378,18 +395,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                     <span>Sign out</span>
                   </button>
                 )}
-                {accounts?.onDeleteAccount && (
-                  <button
-                    role="menuitem"
-                    onClick={() => {
-                      setIsMeOpen(false);
-                      accounts.onDeleteAccount!();
-                    }}
-                    className="w-full text-center text-[11px] text-slate-400 hover:text-rose-700 -mt-1"
-                  >
-                    Delete account
-                  </button>
-                )}
+
     </>
   );
 
