@@ -286,7 +286,8 @@ export function startIntegrityMonitor(currentQuestion: () => string | undefined,
   // Full screen: the test runs full screen, and every time they leave it is recorded at once and timed until they go
   // back; no free goes (user, 2026-12-12). A task's own app opened full screen inside it still counts as full screen
   let outSince: number | null = null;
-  let fullscreenChangedAt = 0;
+  // Counted from the start: the test opens by going full screen, and that resize isn't the candidate's doing
+  let fullscreenChangedAt = Date.now();
   const recordExit = (at: number) => {
     outSince = at;
     report.fullscreenExits = (report.fullscreenExits ?? 0) + 1;

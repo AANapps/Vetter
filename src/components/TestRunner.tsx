@@ -473,9 +473,12 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
       setOutOfFullscreen(!document.fullscreenElement);
       if (document.fullscreenElement) lockEscape();
     };
-    onChange();
+    // Going full screen takes the browser a moment after Begin: checked once it's had time, so the "left full screen"
+    // cover never flashes up as the test opens. Nothing is recorded for it either way (only real exits are)
+    const settle = setTimeout(onChange, 1500);
     document.addEventListener('fullscreenchange', onChange);
     return () => {
+      clearTimeout(settle);
       document.removeEventListener('fullscreenchange', onChange);
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     };
