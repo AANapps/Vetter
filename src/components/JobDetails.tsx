@@ -1,4 +1,5 @@
 import { CANDIDATE_SCORES } from '../lib/features';
+import { LinkSteps, SubmittedCard } from './LinkSteps';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pic } from './Pic';
 import { BackButton } from './BackButton';
@@ -497,6 +498,13 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
   // Every test submitted: the application has gone with them, so step 3 is done (green) at once (user, 2026-12-12)
   const sent = isApplied || (allTaken && (job.testsRequired || job.invitations.some((i) => i.candidateId === candidate.id)));
   const at = visitor ? 1 : jobTests.length && !allTaken ? 2 : sent ? 4 : 3;
+  // From a link: signed out, the three steps; signed in and every test submitted, just a Submitted card (user, 2026-12-12)
+  if (visitor && jobTests.length) return <LinkSteps company={job.companyName} tests={jobTests.length} minutes={minutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />;
+  const sentNow = isApplied || (allTaken && (job.testsRequired || job.invitations.some((i) => i.candidateId === candidate.id)));
+  if (!visitor && allTaken && sentNow) {
+    const last = jobTests.map((t) => candidate.testResults.filter((r) => r.testId === t.test.id).map((r) => r.completedTime ?? r.completedAt).sort().at(-1) ?? '').sort().at(-1);
+    return <SubmittedCard company={job.companyName} when={last || undefined} what={jobTests.length > 1 ? 'Your tests' : 'Your test'} />;
+  }
   const steps = [
     { n: 1, title: visitor ? 'Create your free account' : 'Signed in', body: visitor ? 'Takes a minute. You come straight back here.' : `As ${candidate.name}` },
     {

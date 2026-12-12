@@ -1,4 +1,5 @@
 import { CANDIDATE_SCORES } from '../lib/features';
+import { LinkSteps, SubmittedCard } from './LinkSteps';
 import React from 'react';
 import { BackButton } from './BackButton';
 import { Eye, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, Sparkles, UsersRound } from 'lucide-react';
@@ -16,6 +17,10 @@ import { demandFor, jobsUsing } from '../lib/demand';
 
 interface TestPageProps {
   test: AssessmentTest;
+  // Signed out (from a shared link): the three steps, sign in, take it, submit (user, 2026-12-12)
+  visitor?: { onJoin: () => void; onSignIn: () => void };
+  // Signed in and a company sent it: when they submitted it, shown as a Submitted card in place of the rest
+  submittedAt?: string;
   // The Corprax team: any test can be started at once, with no retake gap (an admin run, nothing saved)
   adminRun?: boolean;
   // Every test, to find this one's other levels
@@ -56,6 +61,8 @@ interface TestPageProps {
 
 export const TestPage: React.FC<TestPageProps> = ({
   test,
+  visitor,
+  submittedAt,
   tests,
   candidates,
   jobs,
@@ -107,7 +114,10 @@ export const TestPage: React.FC<TestPageProps> = ({
     <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
       <BackButton onClick={onBack}>Back</BackButton>
 
-      {referredByCompany && (
+      {visitor && <LinkSteps company={test.type === 'custom' ? test.companyName : undefined} tests={1} minutes={test.estimatedMinutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />}
+      {!visitor && submittedAt && referredByCompany && <SubmittedCard company={referredByCompany.name} when={submittedAt} />}
+
+      {referredByCompany && !submittedAt && (
         <p className="px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-900">
           <span className="font-semibold">{referredByCompany.name}</span> sent you this test. Your result will be shared with them.
         </p>

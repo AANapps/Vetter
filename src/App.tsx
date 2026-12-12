@@ -2529,6 +2529,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {testPageTest && (
             <TestPage
               test={testPageTest}
+              {...(isVisitor && { visitor: { onJoin: () => setAuthDialog({ mode: 'sign-up' }), onSignIn: () => setAuthDialog({ mode: 'sign-in' }) } })}
+              submittedAt={
+                activeRole === 'candidate' && !isVisitor
+                  ? candidate.testResults
+                      .filter((r) => r.testId === testPageTest.id)
+                      .map((r) => r.completedTime ?? r.completedAt)
+                      .sort()
+                      .at(-1)
+                  : undefined
+              }
               tests={tests}
               candidates={allCandidates}
               jobs={jobs}
