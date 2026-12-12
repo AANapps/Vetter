@@ -564,10 +564,12 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   // A candidate opened from this job pops up with why they fit it; without that, their full page opens
   const onOpenPerson = (personId: string) => (onOpenPersonForJob ? onOpenPersonForJob(personId, job.id) : openFullPage(personId));
   const [sharing, setSharing] = useState(false);
+  // The hiring steps (tests, link, who applied) in a pop-up from Share tests
+  const [showSteps, setShowSteps] = useState(false);
   // Just posted, or sent here to share: the sharing opens straight away
   useEffect(() => {
     if (shareJobId && shareJobId === job.id) {
-      setSharing(true);
+      setShowSteps(true);
       onShareOpened?.();
     }
   }, [shareJobId, job.id]);
@@ -622,13 +624,11 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
             >
               See it as a candidate
             </button>
-            {jobTests.length > 0 && (
-              <ShareButton
-                onClick={() => setSharing(true)}
-                label="Share tests"
-                className="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs"
-              />
-            )}
+            <ShareButton
+              onClick={() => setShowSteps(true)}
+              label="Share tests"
+              className="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs"
+            />
           </div>
         </div>
         <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -671,8 +671,6 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
         <FullJobDescription job={job} />
       </div>
 
-      {/* Hiring in three steps: tests on the job, the link out to candidates, then who's applied */}
-      <HireSteps job={job} testCount={jobTests.length} onAddTests={() => onEditTests(job.id)} onShare={() => setSharing(true)} />
 
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
@@ -751,6 +749,22 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
 
       {reviewFor && (
         <ResultsReview businessId={job.businessId ?? ""} candidateId={reviewFor.id} candidateName={reviewFor.name} testIds={job.testIds} tests={tests} onClose={() => setReviewFor(null)} />
+      )}
+      {/* Hiring in three steps: tests on the job, the link out to candidates, then who's applied */}
+      {showSteps && (
+        <HireStepsDialog
+          job={job}
+          testCount={jobTests.length}
+          onAddTests={() => {
+            setShowSteps(false);
+            onEditTests(job.id);
+          }}
+          onShare={() => {
+            setShowSteps(false);
+            setSharing(true);
+          }}
+          onClose={() => setShowSteps(false)}
+        />
       )}
       {sharing && <ShareDialog job={job} candidates={candidates} onEmail={onEmail} onInvite={onInvite} onClose={() => setSharing(false)} />}
 
@@ -1184,6 +1198,45 @@ const HireSteps: React.FC<{ job: JobPosting; testCount: number; onAddTests: () =
         </div>
       )}
     </section>
+  );
+};
+
+// Share tests pop-up: the three hiring steps and the link
+const HireStepsDialog: React.FC<{ job: JobPosting; testCount: number; onAddTests: () => void; onShare: () => void; onClose: () => void }> = ({
+  job,
+  testCount,
+  onAddTests,
+  onShare,
+  onClose,
+}) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Share tests for ${job.title}`}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white sm:rounded-2xl rounded-t-2xl max-w-3xl w-full max-h-[calc(100vh-2rem)] overflow-y-auto shadow-2xl"
+      >
+        <div className="px-6 pt-5 pb-4 border-b border-slate-200 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-slate-900">Share tests</h2>
+            <p className="text-xs text-slate-500 truncate">{job.title}</p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-700">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-4 sm:p-5">
+          <HireSteps job={job} testCount={testCount} onAddTests={onAddTests} onShare={onShare} />
+        </div>
+      </div>
+    </div>
   );
 };
 
