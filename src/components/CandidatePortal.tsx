@@ -479,7 +479,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
 
                     {/* The job's tests: each to do, or your result */}
                     <div className="mt-4 pt-4 border-t border-slate-200/80">
-                      <JobTests items={getJobTests(job, candidate, tests)} />
+                      <JobTests items={getJobTests(job, candidate, tests)} onStart={visitor ? undefined : (test) => (onStartJobTest ? onStartJobTest(test, job.id) : onStartTest(test))} />
                     </div>
                   </div>
 

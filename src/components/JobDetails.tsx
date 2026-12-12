@@ -87,7 +87,7 @@ export const getJobTests = (job: JobPosting, candidate: User, tests: AssessmentT
 
 // A job's tests on the job board, one block each: what it's for, then to do or your result.
 // More than three slide sideways, three to a view
-export const JobTests: React.FC<{ items: JobTest[] }> = ({ items }) => {
+export const JobTests: React.FC<{ items: JobTest[]; onStart?: (test: AssessmentTest) => void }> = ({ items, onStart }) => {
   const trackRef = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ atStart: true, atEnd: false });
   const slides = items.length > 3;
@@ -153,49 +153,22 @@ export const JobTests: React.FC<{ items: JobTest[] }> = ({ items }) => {
         }
       >
         {items.map((t) => (
-          <TestBlock key={t.key} item={t} />
+          <TestBlock key={t.key} item={t} onStart={onStart && (() => onStart(t.test))} />
         ))}
       </ul>
     </div>
   );
 };
 
-const TestBlock: React.FC<{ item: JobTest }> = ({ item: t }) => {
-  const taken = t.score !== undefined;
-  const status = !taken ? { text: 'To do', tone: 'bg-indigo-50 text-indigo-700' } : { text: 'Done', tone: 'bg-emerald-50 text-emerald-700' };
-
-  return (
-    <li className="flex flex-col gap-3 p-4 bg-white border border-slate-200 rounded-xl">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] font-medium text-slate-500">{t.label}</span>
-        <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${status.tone}`}>
-          {taken && <CheckCircle2 className="w-3 h-3" />}
-          {status.text}
-        </span>
-      </div>
-
-      <div className="text-sm font-semibold text-slate-900 leading-snug">{t.name}</div>
-
-      <div className="mt-auto space-y-1.5">
-        <div className="flex items-baseline justify-between text-xs">
-          {taken && !CANDIDATE_SCORES ? (
-            <span className="font-semibold text-emerald-700">Done</span>
-          ) : taken ? (
-            <span className="font-mono font-bold tabular-nums text-slate-900">
-              {t.score}
-              <span className="text-slate-400 font-medium">/100</span>
-            </span>
-          ) : (
-            <span className="text-slate-500">Not taken</span>
-          )}
-        </div>
-        <div className="relative h-1.5 rounded-full bg-slate-100">
-          {taken && <div className="absolute inset-y-0 left-0 rounded-full bg-indigo-500" style={{ width: `${CANDIDATE_SCORES ? Math.min(t.score!, 100) : 100}%` }} />}
-        </div>
-      </div>
-    </li>
-  );
-};
+const TestBlock: React.FC<{ item: JobTest; onStart?: () => void }> = ({ item: t, onStart }) => (
+  <li className="flex flex-col gap-3 p-4 bg-white border border-slate-200 rounded-xl">
+    <span className="text-[11px] font-medium text-slate-500">{t.label}</span>
+    <div className="text-sm font-semibold text-slate-900 leading-snug">{t.name}</div>
+    <div className="mt-auto">
+      <StartOrDone done={t.score !== undefined} attemptsLeft={t.attemptsLeft} onStart={onStart} />
+    </div>
+  </li>
+);
 
 interface JobDetailsProps {
   job: JobPosting;
@@ -351,6 +324,29 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
 };
 
 // One test on the job, on one line: what it's for, then your score or a button to take it
+// Each of a job's tests: Start, or Completed once it's done (user, 2026-12-12)
+const StartOrDone: React.FC<{ done: boolean; attemptsLeft?: number; onStart?: () => void }> = ({ done, attemptsLeft, onStart }) =>
+  done ? (
+    <span className="inline-flex items-center gap-1 px-2.5 h-7 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-semibold" data-ref="job-test-completed">
+      <CheckCircle2 className="w-3.5 h-3.5" />
+      Completed
+    </span>
+  ) : attemptsLeft === 0 ? (
+    <span className="text-[11px] font-medium text-slate-500">No attempts left</span>
+  ) : onStart ? (
+    <button
+      onClick={onStart}
+      title={attemptsLeft !== undefined ? `${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left` : undefined}
+      className="inline-flex items-center gap-1 px-3 h-7 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold"
+      data-ref="job-test-start"
+    >
+      <Play className="w-3 h-3 fill-current" />
+      Start
+    </button>
+  ) : (
+    <span className="text-[11px] font-medium text-slate-500">To do</span>
+  );
+
 const TestRow: React.FC<{
   label: string;
   labelTone: 'required' | 'muted';
@@ -370,26 +366,7 @@ const TestRow: React.FC<{
       </div>
 
       <div className="flex items-center gap-2.5 shrink-0 ml-auto">
-        {score === undefined ? (
-          <span className="text-[11px] font-medium text-amber-700">Not taken</span>
-        ) : (
-          <span className="font-mono font-bold tabular-nums text-slate-900">{CANDIDATE_SCORES ? `${score}/100` : 'Done'}</span>
-        )}
-        {attemptsLeft === 0 ? (
-          <span className="text-[11px] font-medium text-slate-500">No attempts left</span>
-        ) : (
-          <button
-            onClick={onStart}
-            title={attemptsLeft !== undefined ? `${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left` : undefined}
-            className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-colors flex items-center gap-1 ${
-              score === undefined ? 'text-white bg-indigo-600 hover:bg-indigo-700' : 'text-slate-700 bg-white'
-            }`}
-          >
-            {score === undefined && <Play className="w-3 h-3 fill-current" />}
-            <span>{score === undefined ? 'Take test' : 'Retake'}</span>
-            {attemptsLeft !== undefined && <span className="font-normal opacity-75">&middot; {attemptsLeft} left</span>}
-          </button>
-        )}
+        <StartOrDone done={score !== undefined} attemptsLeft={attemptsLeft} onStart={onStart} />
       </div>
     </li>
   );
