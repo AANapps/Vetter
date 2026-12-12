@@ -562,9 +562,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
               style={{ zIndex: 10 + stack.indexOf(app), ...(at && { left: at.x, top: at.y, width: 'calc(100% - 160px)', height: 'calc(100% - 66px)' }) }}
               // Each app keeps its own light look in dark mode, like the real tools it stands in for: their fixed colours
               // (an Excel ribbon, an Outlook pane) never mix with dark mode's flipped ones (user, 2026-12-08)
-              className={`theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : 'inset-0'} ${
+              // Windows open by growing into place and minimise by shrinking down to the taskbar (user, 2026-12-12)
+              className={`desk-win theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : 'inset-0'} ${
                 focused ? 'border-slate-400/70' : 'border-slate-300'
-              } ${minimised.includes(app) ? 'hidden' : ''}`}
+              } ${minimised.includes(app) ? 'desk-win-min' : ''}`}
             >
               <header
                 onPointerDown={(e) => drag(app, e)}

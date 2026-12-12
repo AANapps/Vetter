@@ -1356,3 +1356,23 @@ html.dark .tool-name { color: var(--tool-dark); }
 @media (prefers-reduced-motion: reduce) {
   .open-first { animation: none; }
 }
+
+/* Desktop windows grow open and shrink down to the taskbar when minimised (user, 2026-12-12) */
+.desk-win {
+  transform-origin: 50% 100%;
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, visibility 0s;
+  animation: desk-win-open 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.desk-win-min {
+  transform: translateY(40%) scale(0.2);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.24s ease-in, opacity 0.22s ease-in, visibility 0s 0.24s;
+}
+@keyframes desk-win-open {
+  from { transform: translateY(8%) scale(0.88); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-win, .desk-win-min { animation: none; transition: none; }
+}

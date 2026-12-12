@@ -236,6 +236,20 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // On the desktop the brief shows only the current question; the task and how it's marked open from its i button
   // (user, 2026-12-12)
   const [briefInfo, setBriefInfo] = useState(false);
+  // The brief can be dragged anywhere by its header (user, 2026-12-12)
+  const [briefAt, setBriefAt] = useState({ x: 0, y: 0 });
+  const dragBrief = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    const start = { x: e.clientX - briefAt.x, y: e.clientY - briefAt.y };
+    const move = (m: PointerEvent) => setBriefAt({ x: m.clientX - start.x, y: Math.max(-48, m.clientY - start.y) });
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   // A job simulation's timed parts, from its desktop (shown in the floating controls), and which part's brief is shown
   const [deskPhases, setDeskPhases] = useState<DeskPhaseState | null>(null);
   const [phaseView, setPhaseView] = useState(0);
@@ -1084,9 +1098,11 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                   {briefView !== 'min' && (
                     <aside
                       aria-label="Your brief"
-                      className={`absolute right-3 top-[60px] bottom-14 z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
+                      // Only as tall as what's in it, up to the space there is (user, 2026-12-12)
+                      style={{ transform: `translate(${briefAt.x}px, ${briefAt.y}px)` }}
+                      className={`absolute right-3 top-[60px] max-h-[calc(100%-116px)] z-[75] flex flex-col bg-white/95 backdrop-blur-md rounded-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${briefView === 'wide' ? 'w-[min(720px,calc(100%-1.5rem))]' : 'w-[min(380px,calc(100%-1.5rem))]'}`}
                     >
-                      <div className="h-10 shrink-0 flex items-center gap-1 pl-4 pr-1.5 border-b border-slate-200">
+                      <div onPointerDown={dragBrief} onDoubleClick={() => setBriefAt({ x: 0, y: 0 })} title="Drag to move" className="h-10 shrink-0 flex items-center gap-1 pl-4 pr-1.5 border-b border-slate-200 cursor-move select-none touch-none">
                         <span className="text-xs font-semibold text-slate-700 flex-1 truncate">{briefInfo ? 'The task and how it’s marked' : 'Brief'}</span>
                         <button
                           onClick={() => setBriefInfo((v) => !v)}
@@ -1105,7 +1121,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                           <Minus className="w-4 h-4" />
                         </button>
                       </div>
-                      <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
+                      <div className="min-h-0 overflow-y-auto p-5 space-y-5">
                         {deskPhases && !briefInfo && (() => {
                           const p = deskPhases.phases[Math.min(phaseView, deskPhases.at)] ?? deskPhases.phases[deskPhases.at];
                           const i = deskPhases.phases.indexOf(p);
