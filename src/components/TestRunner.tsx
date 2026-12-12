@@ -191,7 +191,7 @@ export const TestRunner: React.FC<TestRunnerProps> = (props) => {
   return <TestRunnerInner {...props} test={own} />;
 };
 
-const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, unwatched, brand, runLabel, guest, wallpaper }) => {
+const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, unwatched, brand, runLabel, guest, wallpaper }) => {
   // Each hands-on task is shown with the questions about it; every other question on its own
   const groups = useMemo(() => groupQuestions(test.questions), [test.questions]);
   const ordered = useMemo(() => groups.flatMap((g) => g.questions), [groups]);
@@ -262,6 +262,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose, onComplete,
   // Leaving the tab covers the test too, as for a candidate
   const watchAway = (!preview || !!instant) && !training && !unwatched;
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
+  // Leaving the test always leaves full screen too, straight from the click (user, 2026-12-12): the page goes back to the
+  // normal browser window, whatever opened the test
+  const onClose = () => {
+    (navigator as Navigator & { keyboard?: { unlock?: () => void } }).keyboard?.unlock?.();
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    closeRunner();
+  };
   // The Corprax team's run went full screen as it opened: back out when it closes
   useEffect(() => {
     if (!instant) return;
