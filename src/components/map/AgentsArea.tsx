@@ -166,9 +166,9 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
   const waiting = (id: string) => allMsgs.filter((m) => m.agentId === id).reduce((n, m) => n + (m.asks?.filter((a) => a.state === 'waiting').length ?? 0), 0);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 min-h-0 flex flex-col bg-white">
       {demo && (
-        <p className="text-[12px] text-amber-800">
+        <p className="shrink-0 px-4 py-1.5 text-[12px] text-amber-800 bg-amber-50">
           This is the demo company, which can’t be changed.{' '}
           <button className="underline underline-offset-2" onClick={onLeaveDemo}>
             Switch to your company
@@ -176,11 +176,11 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
         </p>
       )}
       {note && (
-        <p className="inline-flex self-start items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12.5px] text-emerald-900">
+        <p className="shrink-0 flex items-center gap-1.5 px-4 py-1.5 text-[12.5px] text-emerald-900 bg-emerald-50">
           <Check className="w-4 h-4" /> {note}
         </p>
       )}
-      <div className="grid grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] rounded-2xl border border-slate-200 bg-white overflow-hidden h-[calc(100dvh-12rem)] min-h-[32rem]">
+      <div className="grid grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] flex-1 min-h-0 overflow-hidden">
         {/* Your agents, like chat threads */}
         <nav aria-label="Your agents" className="border-r border-slate-200 bg-slate-50/60 flex flex-col min-h-0 min-w-0">
           <div className="px-3 pt-3 pb-2 flex items-center justify-between">
@@ -193,7 +193,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
             {canApply && (
               <button
                 onClick={() => (setSelected('new'), setStartText(undefined))}
-                className={`shrink-0 flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-[13px] font-medium ${selected === 'new' ? 'bg-white shadow-sm ring-1 ring-slate-200 text-slate-900' : 'text-slate-600 hover:bg-white'}`}
+                className={`shrink-0 flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-[13px] font-medium ${selected === 'new' ? 'bg-slate-200/60 text-slate-900' : 'text-slate-600 hover:bg-slate-200/40'}`}
               >
                 <span className="w-7 h-7 rounded-full grid place-items-center border border-dashed border-slate-300 text-slate-500">
                   <Plus className="w-3.5 h-3.5" />
@@ -203,7 +203,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
             )}
             <button
               onClick={() => setSelected('everything')}
-              className={`shrink-0 flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-[13px] font-medium ${selected === 'everything' ? 'bg-white shadow-sm ring-1 ring-slate-200 text-slate-900' : 'text-slate-600 hover:bg-white'}`}
+              className={`shrink-0 flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-[13px] font-medium ${selected === 'everything' ? 'bg-slate-200/60 text-slate-900' : 'text-slate-600 hover:bg-slate-200/40'}`}
             >
               <span className="w-7 h-7 rounded-full grid place-items-center bg-slate-100 text-slate-600">
                 <Inbox className="w-3.5 h-3.5" />
@@ -222,7 +222,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
                     <button
                       key={a.id}
                       onClick={() => (setSelected(a.id), setTab('chat'))}
-                      className={`shrink-0 flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left ${on ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-white'}`}
+                      className={`shrink-0 flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left ${on ? 'bg-slate-200/60' : 'hover:bg-slate-200/40'}`}
                     >
                       {avatar('w-7 h-7')}
                       <span className="min-w-0 flex-1">
@@ -230,7 +230,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
                           <span className={`truncate text-[13px] ${on ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>{a.name}</span>
                           {missing.length > 0 && <NotWorking names={missing} size={13} />}
                         </span>
-                        <span className="block truncate text-[11px] text-slate-500">{STATUS[a.agent?.approval?.state ?? 'draft'].label}</span>
+                        {a.agent?.approval?.state && a.agent.approval.state !== 'draft' && <span className="block truncate text-[11px] text-slate-500">{STATUS[a.agent.approval.state].label}</span>}
                       </span>
                       {n > 0 && <span className="shrink-0 min-w-[1.25rem] h-5 px-1 rounded-full bg-amber-500 text-white text-[10.5px] font-bold grid place-items-center">{n}</span>}
                     </button>
@@ -391,16 +391,16 @@ function Everything({ agents, msgs, tasks, onOpen }: { agents: CompanyNode[]; ms
   const when = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return (
     <>
-      <header className="px-5 py-4 border-b border-slate-200">
-        <h2 className="text-[15px] font-semibold text-slate-900">Everything</h2>
-        <p className="text-[12px] text-slate-500">What all your agents have been doing, newest first.</p>
+      <header className="shrink-0 h-14 px-4 flex items-center">
+        <h2 className="text-[14px] font-semibold text-slate-900">Everything</h2>
       </header>
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
+        <div className="max-w-3xl mx-auto space-y-6">
         {waiting.length > 0 && (
           <section className="space-y-1.5">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Needs you ({waiting.length})</h3>
             {waiting.slice(0, 20).map(({ a, m }) => (
-              <button key={a.id} onClick={() => onOpen(m.agentId!, m.taskId)} className="w-full flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-left hover:bg-amber-50">
+              <button key={a.id} onClick={() => onOpen(m.agentId!, m.taskId)} className="w-full flex items-center gap-2.5 rounded-xl bg-amber-50 px-3 py-2.5 text-left hover:bg-amber-100/70">
                 {avatar('w-6 h-6')}
                 <span className="min-w-0 flex-1 truncate text-[12.5px] text-slate-800">
                   <span className="font-semibold">{name(m.agentId)}</span> wants to change {a.system}: {a.detail}
@@ -411,12 +411,12 @@ function Everything({ agents, msgs, tasks, onOpen }: { agents: CompanyNode[]; ms
           </section>
         )}
         {feed.length ? (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-slate-100">
             {feed.map((m) => {
               const task = tasks.find((t) => t.id === m.taskId);
               return (
                 <li key={m.id}>
-                  <button onClick={() => onOpen(m.agentId!, m.taskId)} className="w-full flex gap-3 rounded-xl border border-slate-200 px-3.5 py-3 text-left hover:bg-slate-50">
+                  <button onClick={() => onOpen(m.agentId!, m.taskId)} className="w-full flex gap-3 px-2 -mx-2 py-3.5 rounded-lg text-left hover:bg-slate-50">
                     {avatar('w-8 h-8')}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-[12px] text-slate-500">
@@ -436,6 +436,7 @@ function Everything({ agents, msgs, tasks, onOpen }: { agents: CompanyNode[]; ms
         ) : (
           <p className="pt-10 text-center text-[13px] text-slate-500">Nothing yet. Give an agent a job and its work shows here.</p>
         )}
+        </div>
       </div>
     </>
   );
@@ -548,16 +549,31 @@ function AgentPage(props: {
 
   return (
     <>
-      <header className="px-5 pt-4 border-b border-slate-200">
-        <div className="flex items-center gap-3">
-          {avatar()}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h2 className="truncate text-[15px] font-semibold text-slate-900">{agent.name}</h2>
-              <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${status.cls}`}>{status.label}</span>
-            </div>
-            <p className="truncate text-[12px] text-slate-500">{agent.agent?.purpose || agent.description}</p>
+      <header className="shrink-0 h-14 px-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <div className="min-w-0 flex items-center gap-2.5">
+          {avatar('w-7 h-7')}
+          <div className="min-w-0">
+            <h2 className="truncate text-[14px] font-semibold text-slate-900" title={agent.agent?.purpose || agent.description}>
+              {agent.name}
+            </h2>
           </div>
+          {status.label !== 'Draft' && <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${status.cls}`}>{status.label}</span>}
+        </div>
+        <div role="tablist" className="inline-flex p-0.5 rounded-full bg-slate-100">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`inline-flex items-center gap-1.5 h-8 px-4 rounded-full text-[13px] font-medium ${tab === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+            >
+              {t.label}
+              {t.id === 'tasks' && open > 0 && <span className="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold grid place-items-center">{open}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="flex justify-end">
           <button
             aria-label="Apps and settings"
             title="Apps and settings"
@@ -567,26 +583,11 @@ function AgentPage(props: {
             <Settings className="w-[18px] h-[18px]" />
           </button>
         </div>
-        <div role="tablist" className="mt-3 flex gap-1 overflow-x-auto -mb-px">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3 border-b-2 text-[13px] font-medium ${tab === t.id ? 'border-indigo-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-            >
-              <t.icon className="w-4 h-4" />
-              {t.label}
-              {t.id === 'tasks' && open > 0 && <span className="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold grid place-items-center">{open}</span>}
-            </button>
-          ))}
-        </div>
       </header>
       <div className="flex-1 min-h-0 flex flex-col">
         {tab === 'chat' && <Chat {...props} msgs={msgs} save={save} decide={decide} task={task} tasks={tasks} saveTasks={saveTasks} openTask={openTask} />}
         {tab === 'tasks' && (
-          <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto [&>*]:max-w-3xl [&>*]:mx-auto">
             {asks.some((a) => a.state === 'waiting') && (
               <section className="px-5 pt-4 space-y-2">
                 <h3 className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Needs you ({asks.filter((a) => a.state === 'waiting').length})</h3>
@@ -600,7 +601,7 @@ function AgentPage(props: {
         )}
         {tab === 'make' && <Made agent={agent} msgs={msgs} tasks={tasks} onOpen={openTask} />}
         {tab === 'settings' && (
-          <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto [&>*]:max-w-3xl [&>*]:mx-auto">
             <Apps {...props} />
             <AgentSettings {...props} onClearChat={() => (clearAll(), setTaskId(undefined))} />
           </div>
@@ -692,7 +693,8 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
           )}
         </div>
       )}
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-6">
+        <div className="max-w-3xl mx-auto space-y-6">
         {task && !msgs.length && <p className="text-center pt-10 text-[13px] text-slate-500">Chat with {agent.name} about this task.</p>}
         {!task && !msgs.length && (
           <div className="max-w-md mx-auto text-center pt-10">
@@ -706,13 +708,13 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
         {msgs.map((m) =>
           m.from === 'you' ? (
             <div key={m.id} className="flex justify-end">
-              <div className="max-w-[80%] rounded-2xl rounded-br-md bg-indigo-600 text-white px-3.5 py-2 text-[13.5px] whitespace-pre-wrap">{m.text}</div>
+              <div className="max-w-[80%] rounded-2xl bg-slate-100 text-slate-900 px-4 py-2.5 text-[14px] whitespace-pre-wrap">{m.text}</div>
             </div>
           ) : (
-            <div key={m.id} className="flex gap-2.5">
-              {avatar('w-7 h-7')}
-              <div className="min-w-0 flex-1 max-w-[85%] space-y-2">
-                <div className="w-fit max-w-full overflow-hidden rounded-2xl rounded-tl-md bg-slate-100 px-3.5 py-2 text-[13.5px] text-slate-900 [&>p:first-child]:mt-0">
+            <div key={m.id} className="flex gap-3">
+              <BrandSparkle className="w-5 h-5 mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div className="max-w-full text-[14.5px] leading-relaxed text-slate-900 [&>p:first-child]:mt-0">
                   <Markdown text={m.text} exportTables />
                 </div>
                 {!!m.steps?.length && (
@@ -739,15 +741,16 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
           )
         )}
         {busy && (
-          <div className="flex gap-2.5 items-center text-[12.5px] text-slate-500">
-            {avatar('w-7 h-7')}
+          <div className="flex gap-3 items-center text-[13px] text-slate-500">
+            <BrandSparkle className="w-5 h-5 shrink-0" busy />
             <Loader2 className="w-4 h-4 animate-spin" /> Working on it…
           </div>
         )}
+        </div>
         <div ref={end} />
       </div>
-      <div className="px-5 pb-4 pt-2">
-        <form className="rounded-2xl border border-slate-300 bg-white focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 flex items-end gap-2 p-1.5" onSubmit={(e) => (e.preventDefault(), void send())}>
+      <div className="px-5 pb-4 pt-2 max-w-3xl w-full mx-auto">
+        <form className="rounded-3xl border border-slate-200 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] focus-within:border-slate-300 flex items-end gap-2 p-2" onSubmit={(e) => (e.preventDefault(), void send())}>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -762,8 +765,8 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
             <ArrowUp className="w-4 h-4" />
           </button>
         </form>
-        <p className="mt-1.5 text-[11px] text-slate-400">
-          It can search the web. Connected apps are live, the rest are practice (sample data). Every change waits for your OK.{' '}
+        <p className="mt-1.5 text-center text-[11px] text-slate-400">
+          Searches the web and works in its apps. Every change waits for your OK.{' '}
           <button className="underline underline-offset-2" onClick={() => setTab('settings')}>
             Its apps
           </button>
@@ -804,7 +807,7 @@ function ResultLine({ text, failed }: { text: string; failed?: boolean }) {
 
 function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state']) => void }) {
   return (
-    <div className={`rounded-xl border px-3 py-2.5 text-[12.5px] ${ask.state === 'waiting' ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-white'}`}>
+    <div className={`rounded-2xl px-3.5 py-3 text-[12.5px] ${ask.state === 'waiting' ? 'bg-amber-50 ring-1 ring-amber-200/70' : 'bg-slate-50'}`}>
       <div className="font-semibold text-slate-800">
         Change {ask.system} {ask.call ? <span className="ml-1 rounded bg-emerald-100 px-1 py-px text-[10px] font-bold uppercase text-emerald-800">Live</span> : <span className="ml-1 rounded bg-slate-100 px-1 py-px text-[10px] font-bold uppercase text-slate-500">Practice</span>}
       </div>
@@ -898,7 +901,7 @@ function Made({ agent, msgs, tasks, onOpen }: { agent: CompanyNode; msgs: Msg[];
   const when = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   if (!sheet && !tables.length) return <Empty text="Nothing made yet. Sheets it keeps and tables it writes appear here." />;
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-2">
+    <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-2 [&>*]:max-w-3xl [&>*]:mx-auto">
       {sheet && (
         <a href={sheet} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 px-3.5 py-3 hover:bg-slate-50">
           <span className="w-9 h-9 shrink-0 rounded-lg grid place-items-center bg-emerald-50 text-emerald-700 text-[11px] font-bold">GS</span>

@@ -16,7 +16,8 @@ export type ChatTurn = { role: 'user' | 'assistant'; text: string };
 
 const inline = (text: string, key = ''): React.ReactNode[] => {
   const out: React.ReactNode[] = [];
-  const re = /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+  // Links first ([text](https://…) and bare https addresses), so an underscore inside an address isn't read as italics
+  const re = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s)|]+|`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -24,7 +25,14 @@ const inline = (text: string, key = ''): React.ReactNode[] => {
     if (m.index > last) out.push(text.slice(last, m.index));
     const t = m[0];
     const k = `${key}-${i++}`;
-    if (t.startsWith('`')) out.push(<code key={k} className="px-1 py-0.5 rounded bg-slate-100 text-[0.9em] font-mono text-slate-800">{t.slice(1, -1)}</code>);
+    const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(t);
+    if (link || /^https?:\/\//.test(t))
+      out.push(
+        <a key={k} href={link ? link[2] : t} target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900 break-words">
+          {link ? link[1] : t.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60)}
+        </a>
+      );
+    else if (t.startsWith('`')) out.push(<code key={k} className="px-1 py-0.5 rounded bg-slate-100 text-[0.9em] font-mono text-slate-800">{t.slice(1, -1)}</code>);
     else if (t.startsWith('**') || t.startsWith('__')) out.push(<strong key={k} className="font-semibold text-slate-900">{inline(t.slice(2, -2), k)}</strong>);
     else out.push(<em key={k}>{inline(t.slice(1, -1), k)}</em>);
     last = m.index + t.length;

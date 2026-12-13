@@ -424,6 +424,27 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
               </div>
             )}
           </div>
+        ) : area === 'agents' ? (
+          // AI agents fill the whole area, like Claude Duet: no page title or padded column around them
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+                <AgentsArea
+                  model={model}
+                  store={store}
+                  canEdit={canEdit}
+                  canApprove={isAdmin}
+                  demo={showDemo}
+                  companyName={companyName}
+                  commit={commit}
+                  showOnMap={showOnMap}
+                  onStudio={(id) => setStudio({ id })}
+                  onMade={(id) => setStudio({ id, justMade: true })}
+                  broken={broken}
+                  onTest={(id) => (setSimAgent(id), setArea('simulations'))}
+                  onLeaveDemo={() => setShowDemo(false)}
+                  preset={agentPreset}
+                  crm={showDemo ? undefined : crm}
+                />
+          </div>
         ) : (
           <div className="flex-1 min-w-0 overflow-y-auto">
             <div className="max-w-6xl px-6 py-6">
@@ -467,25 +488,6 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                     setPreset({ text: `How can we automate or improve "${name}"?`, nonce: Date.now() });
                     setArea('map');
                   }}
-                />
-              )}
-              {area === 'agents' && (
-                <AgentsArea
-                  model={model}
-                  store={store}
-                  canEdit={canEdit}
-                  canApprove={isAdmin}
-                  demo={showDemo}
-                  companyName={companyName}
-                  commit={commit}
-                  showOnMap={showOnMap}
-                  onStudio={(id) => setStudio({ id })}
-                  onMade={(id) => setStudio({ id, justMade: true })}
-                  broken={broken}
-                  onTest={(id) => (setSimAgent(id), setArea('simulations'))}
-                  onLeaveDemo={() => setShowDemo(false)}
-                  preset={agentPreset}
-                  crm={showDemo ? undefined : crm}
                 />
               )}
               {area === 'integrations' && (
