@@ -37,6 +37,8 @@ export interface TestSuite {
   createdBy?: string;
 }
 
+export type LiveLink = { kind: 'nango'; provider: string; connectionId: string; label: string } | { kind: 'mcp' | 'rest'; url: string; sealed?: string; authHeader?: string; label: string };
+
 export interface AgentSimRequest {
   agent: {
     id: string;
@@ -48,13 +50,16 @@ export interface AgentSimRequest {
     adapter: string;
     version: string;
     escalatesTo?: string;
-    scopes: { system: string; systemId: string; access: 'read' | 'write'; detail: string }[];
+    // live: the company's real app behind it, in the Agents chat (src/lib/agentLive.ts)
+    scopes: { system: string; systemId: string; access: 'read' | 'write'; detail: string; live?: LiveLink }[];
     connectionId?: string;
   };
   task: string;
   // The Agents chat: may answer in words and search the web
   chat?: boolean;
   taskTitle?: string;
+  // Custom connectors (MCP servers) on the agent itself
+  connectors?: { system: string; access: 'read' | 'write'; live: LiveLink }[];
   context: string[];
   sandboxData: Record<string, string>;
 }

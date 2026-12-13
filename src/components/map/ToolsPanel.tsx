@@ -31,7 +31,7 @@ export async function connectAndSave(store: MapStore, provider: string, companyN
   if ('error' in r) return r.error;
   const at = new Date().toISOString();
   const c: ToolConnection = { id: `${provider}-${r.connectionId}`.slice(0, 120), provider, connectionId: r.connectionId, label: tool.label, status: 'connected', access: 'read-only', connectedAt: at, connectedBy: store.actor.name, lastUsed: at, log: [] };
-  await store.putDoc('mapTools', withLog(c, store.actor.name, 'Connected (read-only)'));
+  await store.putDoc('mapTools', withLog(c, store.actor.name, 'Connected'));
   return null;
 }
 

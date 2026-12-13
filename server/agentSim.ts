@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { costOf, meter } from './meter.js';
 import { whoIsAsking } from './credits.js';
 import { safeUrl, secretKeyOf, unseal } from './connections.js';
+import { liveTools, runCall, sanitizeLive, type Live, type LiveApp, type LiveCall } from './agentLive.js';
 
 /**
  * Agent simulator (Company Map, Phase 3): runs one AI agent on one task in a sandbox. The agent gets a tool for each
@@ -21,6 +22,8 @@ interface Scope {
   system: string;
   access: 'read' | 'write';
   detail: string;
+  // In chat: the company's real app behind it (server/agentLive.ts); without it the app is practice (sample data)
+  live?: Live;
 }
 interface Req {
   agent: { name: string; purpose: string; instructions: string; provider: string; model?: string; adapter: string; escalatesTo?: string; scopes: Scope[] };
@@ -32,12 +35,16 @@ interface Req {
   chat?: boolean;
   // Chat inside one task (Duet-style): the task it's working on; no new tasks from there
   taskTitle?: string;
+  // In chat: custom connectors (MCP servers) added to the agent itself
+  connectors?: LiveApp[];
 }
 interface Action {
   type: 'read' | 'write' | 'escalate' | 'finish' | 'message' | 'search' | 'task';
   system?: string;
   detail?: string;
   denied?: boolean;
+  // A change to a live app, waiting for a person's Approve (then run by action "execute")
+  call?: LiveCall;
 }
 
 const MAX_TURNS = 8;
@@ -66,13 +73,20 @@ function sanitize(body: unknown): Req | null {
       model: a.model ? clip(a.model, 80) : undefined,
       adapter: clip(a.adapter, 40),
       escalatesTo: a.escalatesTo ? clip(a.escalatesTo, 120) : undefined,
-      scopes: (Array.isArray(a.scopes) ? a.scopes : []).slice(0, 20).map((s) => ({ system: clip(s.system, 120), access: s.access === 'write' ? 'write' : 'read', detail: clip(s.detail, 300) })),
+      scopes: (Array.isArray(a.scopes) ? a.scopes : []).slice(0, 20).map((s) => ({ system: clip(s.system, 120), access: s.access === 'write' ? 'write' : 'read', detail: clip(s.detail, 300), live: b.chat === true ? sanitizeLive(s.live) : undefined })),
     },
     task: clip(b.task, 6000),
     context: (Array.isArray(b.context) ? b.context : []).slice(0, 40).map((c) => clip(c, 500)),
     sandboxData: Object.fromEntries(Object.entries(b.sandboxData ?? {}).slice(0, 20).map(([k, v]) => [clip(k, 120), clip(v, 4000)])),
     chat: b.chat === true,
     taskTitle: b.chat === true && b.taskTitle ? clip(b.taskTitle, 200) : undefined,
+    connectors:
+      b.chat === true && Array.isArray(b.connectors)
+        ? b.connectors.slice(0, 10).flatMap((c) => {
+            const live = sanitizeLive(c?.live);
+            return live ? [{ system: clip(c.system, 120), access: c.access === 'write' ? ('write' as const) : ('read' as const), live }] : [];
+          })
+        : undefined,
     endpoint: b.endpoint ? { url: clip(b.endpoint.url, 500), sealed: b.endpoint.sealed ? clip(b.endpoint.sealed, 9000) : undefined, authHeader: b.endpoint.authHeader ? clip(b.endpoint.authHeader, 60) : undefined } : undefined,
   };
 }
@@ -95,6 +109,9 @@ You are chatting with your manager. Not everything needs an app: answer question
 using web search for anything current (companies, prices, jobs, news), and give the actual answer with names and links.
 Use your app tools only for work in the company's apps. Hand over to a person only when it truly needs one (a risky
 change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.
+Apps described as LIVE (and connector tools) are the company's real apps: use them for real data, never guess what's in
+them. Other apps are practice copies with sample data. Changes to live apps aren't made by you: each waits for the
+manager's Approve card, so say what you've asked to change.
 ${
   r.taskTitle
     ? `This chat is about one task: "${r.taskTitle}". Keep to it.`
@@ -140,15 +157,21 @@ function runTool(r: Req, name: string, input: { action?: string; request?: strin
   return { text: write ? `${scope.system}: change recorded.` : r.sandboxData[scope.system] ?? `${scope.system}: no matching records.` };
 }
 
-async function runAnthropic(r: Req, env: Env): Promise<Reply> {
+async function runAnthropic(r: Req, env: Env, companyId: string): Promise<Reply> {
   const model = r.agent.model && /^claude-/.test(r.agent.model) ? r.agent.model : env.AGENT_SIM_MODEL || 'claude-haiku-5-5';
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  // Live apps in chat: their real tools in place of the practice ones
+  const liveApps: LiveApp[] = r.chat ? [...r.agent.scopes.flatMap((s) => (s.live ? [{ system: s.system, access: s.access, live: s.live }] : [])), ...(r.connectors ?? [])] : [];
+  const live = liveApps.length ? await liveTools(liveApps, env, companyId) : { tools: [], problems: [] };
+  const handlers = new Map(live.tools.map((t) => [t.tool.name, t.handle]));
+  if (live.problems.length) r.context.push(`Couldn't reach: ${live.problems.join('; ')}`);
   const tools: Anthropic.Tool[] = [
-    ...r.agent.scopes.map((s, i) => ({
+    ...live.tools.map((t) => t.tool),
+    ...r.agent.scopes.flatMap((s, i) => (s.live ? [] : [{
       name: toolName(i),
       description: `${s.system} (${s.access === 'write' ? 'read and write' : 'read only'}): ${s.detail || 'the system'}`,
       input_schema: { type: 'object' as const, properties: { action: { type: 'string', enum: ['read', 'write'] }, request: { type: 'string' } }, required: ['action', 'request'] },
-    })),
+    }])),
     { name: 'escalate', description: 'Hand the work to a person, with the reason.', input_schema: { type: 'object' as const, properties: { reason: { type: 'string' } }, required: ['reason'] } },
     { name: 'finish', description: 'End the task.', input_schema: { type: 'object' as const, properties: { outcome: { type: 'string', enum: ['completed', 'refused'] }, summary: { type: 'string' } }, required: ['outcome', 'summary'] } },
   ];
@@ -182,6 +205,13 @@ async function runAnthropic(r: Req, env: Env): Promise<Reply> {
     const results: Anthropic.ToolResultBlockParam[] = [];
     let end: 'completed' | 'refused' | 'escalated' | undefined;
     for (const c of calls) {
+      const h = handlers.get(c.name);
+      if (h) {
+        const out = await h(c.input as Record<string, unknown>).catch((e: Error) => ({ text: `Failed: ${e.message}`, action: { type: 'read' as const, system: c.name, detail: e.message } }));
+        actions.push(out.action);
+        results.push({ type: 'tool_result', tool_use_id: c.id, content: out.text });
+        continue;
+      }
       const out = runTool(r, c.name, c.input as Record<string, string>, actions);
       results.push({ type: 'tool_result', tool_use_id: c.id, content: out.text });
       end = end ?? out.end;
@@ -284,21 +314,37 @@ const done = (outcome: string, summary: string, actions: Action[], start: number
 const notConfigured = (why: string): Reply => ({ status: 200, json: { outcome: 'not-configured', summary: why, actions: [], latencyMs: 0 } });
 
 export async function agentSim(body: unknown, env: Env, authorization: string | undefined): Promise<Reply> {
-  const r = sanitize(body);
-  if (!r) return { status: 400, json: { error: 'Send the agent and the task.' } };
   let key = 'local';
+  let companyId = 'local';
   if (env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID) {
     const caller = await whoIsAsking(authorization, env);
     if (caller.kind === 'none') return { status: 401, json: { error: caller.reason } };
     key = caller.kind === 'company' ? caller.companyId : `admin:${caller.uid}`;
+    companyId = caller.kind === 'company' ? caller.companyId : '';
   }
+  // An approved change to a live app: run it now, exactly as the agent asked
+  const ex = (body ?? {}) as { action?: string; call?: { live?: unknown; method?: unknown; path?: unknown; body?: unknown; tool?: unknown; args?: unknown } };
+  if (ex.action === 'execute') {
+    const live = sanitizeLive(ex.call?.live);
+    if (!live || !ex.call) return { status: 400, json: { error: 'Send the change to run.' } };
+    const c = ex.call;
+    const call: LiveCall = { live, method: c.method ? clip(c.method, 10) : undefined, path: c.path ? clip(c.path, 2000) : undefined, body: c.body, tool: c.tool ? clip(c.tool, 200) : undefined, args: c.args && typeof c.args === 'object' ? (c.args as Record<string, unknown>) : undefined };
+    try {
+      const out = await runCall(call, env, companyId);
+      return { status: 200, json: { ok: out.ok, httpStatus: out.status, result: clip(out.text, 2000) } };
+    } catch (e) {
+      return { status: 200, json: { ok: false, result: (e as Error).message } };
+    }
+  }
+  const r = sanitize(body);
+  if (!r) return { status: 400, json: { error: 'Send the agent and the task.' } };
   if (!allowed(key)) return { status: 429, json: { error: `Your company has run ${PER_HOUR} agent tests in the last hour. Try again later.` } };
   try {
     if (r.agent.adapter === 'agent-endpoint') return await runEndpoint(r, env);
     if (r.agent.adapter === 'mcp-server') return notConfigured('An MCP server provides tools rather than an agent: test it under Data & Integrations, and test the agent that uses it.');
     if (/anthropic|claude/i.test(r.agent.provider) || /^claude-/.test(r.agent.model ?? '')) {
       if (!env.ANTHROPIC_API_KEY) return notConfigured('Anthropic isn’t set up on this server (ANTHROPIC_API_KEY).');
-      return await runAnthropic(r, env);
+      return await runAnthropic(r, env, companyId);
     }
     if (/openai|gpt/i.test(r.agent.provider)) {
       if (!env.OPENAI_API_KEY) return notConfigured('OpenAI isn’t set up on this server (OPENAI_API_KEY).');

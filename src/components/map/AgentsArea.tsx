@@ -17,6 +17,11 @@ import { SYSTEM_KINDS } from '../../lib/fitToMap';
 import { NotWorking } from './Popup';
 import { Markdown } from '../AiChat';
 import { ExamplesDialog, addAgentExample, addFlowExample } from './ExamplesDialog';
+import { useCollection } from './SimulationsArea';
+import { ConnectButton } from './ToolsPanel';
+import { TOOLS, type ToolConnection } from '../../lib/connectors';
+import { sealSecret, testConnection, logged, type Connection } from '../../lib/integrations';
+import { connectorsOf, liveFor, runApproved } from '../../lib/agentLive';
 
 type ShowOnMap = (i: { view?: MapView; workflowId?: string; focusId?: string }) => void;
 
@@ -38,8 +43,9 @@ interface Props {
 }
 
 type Tab = 'chat' | 'tasks' | 'approvals' | 'apps' | 'settings';
-type Step = { type: string; system?: string; detail?: string; denied?: boolean };
-type Ask = { id: string; system: string; detail: string; state: 'waiting' | 'approved' | 'declined' };
+type Step = { type: string; system?: string; detail?: string; denied?: boolean; call?: unknown };
+// call: a change to a live app, run only when approved; result: what the app said
+type Ask = { id: string; system: string; detail: string; state: 'waiting' | 'approved' | 'declined'; call?: unknown; result?: string; failed?: boolean; running?: boolean };
 // Messages without a taskId are the agent's normal chat; a task has its own thread (Duet-style, user 2026-12-13: tasks
 // only when asked for, chat inside a task works like normal chat)
 type Msg = { id: string; at: string; from: 'you' | 'agent'; text: string; steps?: Step[]; outcome?: string; asks?: Ask[]; taskId?: string };
@@ -364,7 +370,17 @@ function AgentPage(props: {
   const openTask = (id?: string) => (setTaskId(id), setTab('chat'));
   const asks = msgs.flatMap((m) => (m.asks ?? []).map((a) => ({ ...a, msg: m })));
   const open = asks.filter((a) => a.state === 'waiting').length;
-  const decide = (id: string, state: Ask['state']) => save(msgs.map((m) => (m.asks?.some((a) => a.id === id) ? { ...m, asks: m.asks.map((a) => (a.id === id ? { ...a, state } : a)) } : m)));
+  const latest = useRef(msgs);
+  latest.current = msgs;
+  const patchAsk = (id: string, patch: Partial<Ask>) => save(latest.current.map((m) => (m.asks?.some((a) => a.id === id) ? { ...m, asks: m.asks.map((a) => (a.id === id ? { ...a, ...patch } : a)) } : m)));
+  // Approving a change to a live app runs it for real, exactly as asked
+  const decide = async (id: string, state: Ask['state']) => {
+    const ask = asks.find((a) => a.id === id);
+    if (state !== 'approved' || !ask?.call) return patchAsk(id, { state });
+    patchAsk(id, { state, running: true });
+    const r = await runApproved(ask.call);
+    patchAsk(id, { running: false, result: r.result.slice(0, 1500), failed: !r.ok });
+  };
   const status = STATUS[agent.agent?.approval?.state ?? 'draft'];
 
   return (
@@ -408,13 +424,15 @@ function AgentPage(props: {
 }
 
 // ---- Chat: give it work in plain words ----
-function Chat({ agent, model, canEdit, msgs: all, save, decide, setTab, task, tasks, saveTasks, openTask }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void; task?: Task; tasks: Task[]; saveTasks: (t: Task[]) => void; openTask: (id?: string) => void }) {
+function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, task, tasks, saveTasks, openTask }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; store: MapStore; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void; task?: Task; tasks: Task[]; saveTasks: (t: Task[]) => void; openTask: (id?: string) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   // This thread only: the normal chat, or one task's chat
   const msgs = all.filter((m) => m.taskId === task?.id);
   const taskOf = task;
+  const tools = useCollection<ToolConnection>(store, 'mapTools');
+  const conns = useCollection<Connection>(store, 'mapConnections');
   useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [msgs.length, busy, task?.id]);
   const apps = agent.agent?.scopes.length ?? 0;
 
@@ -428,8 +446,10 @@ function Chat({ agent, model, canEdit, msgs: all, save, decide, setTab, task, ta
     setText('');
     setBusy(true);
     // The last few turns, so it can carry on from what was said
-    const context = msgs.slice(-6).map((m) => `${m.from === 'you' ? 'Manager' : agent.name}: ${m.text}`);
-    const r = await runAgentSim({ ...agentRequest(model, agent, task, context, {}), chat: true, taskTitle: thread?.title });
+    const context = msgs.slice(-6).map((m) => `${m.from === 'you' ? 'Manager' : agent.name}: ${m.text}${(m.asks ?? []).map((a) => ` [Change to ${a.system} (${a.detail}): ${a.state}${a.result ? `, ${a.failed ? 'failed' : 'done'}: ${a.result.slice(0, 300)}` : ''}]`).join('')}`);
+    const req = agentRequest(model, agent, task, context, {});
+    req.agent.scopes = req.agent.scopes.map((s) => ({ ...s, live: liveFor(s.systemId, s.system, tools, conns) }));
+    const r = await runAgentSim({ ...req, chat: true, taskTitle: thread?.title, connectors: connectorsOf(agent, conns) });
     setBusy(false);
     const steps = r.actions.filter((a) => a.type === 'read' || a.type === 'write' || a.type === 'escalate' || a.type === 'search' || a.type === 'task');
     // Tasks only when asked for one (it calls create_task then)
@@ -439,7 +459,7 @@ function Chat({ agent, model, canEdit, msgs: all, save, decide, setTab, task, ta
     const said = r.actions.filter((a) => a.type === 'message').map((a) => a.detail).filter(Boolean).pop() ?? r.actions.filter((a) => a.type === 'finish').map((a) => a.detail).filter(Boolean).pop();
     const reply =
       r.error === 'no-credit' ? 'Your company is out of AI credit, so I can’t work on this yet.' : r.error ? 'Something went wrong and I couldn’t start. Try again in a moment.' : said || r.summary || 'Done.';
-    const asks: Ask[] = steps.filter((s) => s.type === 'write' && !s.denied).map((s) => ({ id: uid(), system: s.system ?? 'an app', detail: s.detail ?? '', state: 'waiting' }));
+    const asks: Ask[] = steps.filter((s) => s.type === 'write' && !s.denied).map((s) => ({ id: uid(), system: s.system ?? 'an app', detail: s.detail ?? '', state: 'waiting', ...((s as Step).call ? { call: (s as Step).call } : {}) }));
     save([...before, { id: uid(), at: new Date().toISOString(), from: 'agent', text: reply, steps, outcome: r.outcome, asks, taskId: thread?.id }]);
   };
 
@@ -530,7 +550,7 @@ function Chat({ agent, model, canEdit, msgs: all, save, decide, setTab, task, ta
           </button>
         </form>
         <p className="mt-1.5 text-[11px] text-slate-400">
-          It can search the web. In your apps it’s in practice mode: sample data, and every change waits for your OK.{' '}
+          It can search the web. Connected apps are live, the rest are practice (sample data). Every change waits for your OK.{' '}
           <button className="underline underline-offset-2" onClick={() => setTab('apps')}>
             Its apps
           </button>
@@ -543,7 +563,9 @@ function Chat({ agent, model, canEdit, msgs: all, save, decide, setTab, task, ta
 function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state']) => void }) {
   return (
     <div className={`rounded-xl border px-3 py-2.5 text-[12.5px] ${ask.state === 'waiting' ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-white'}`}>
-      <div className="font-semibold text-slate-800">Change {ask.system}</div>
+      <div className="font-semibold text-slate-800">
+        Change {ask.system} {ask.call ? <span className="ml-1 rounded bg-emerald-100 px-1 py-px text-[10px] font-bold uppercase text-emerald-800">Live</span> : <span className="ml-1 rounded bg-slate-100 px-1 py-px text-[10px] font-bold uppercase text-slate-500">Practice</span>}
+      </div>
       {ask.detail && <div className="mt-0.5 text-slate-600 whitespace-pre-wrap">{ask.detail}</div>}
       {ask.state === 'waiting' ? (
         <div className="mt-2 flex gap-1.5">
@@ -555,10 +577,13 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
           </button>
         </div>
       ) : (
-        <div className={`mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold ${ask.state === 'approved' ? 'text-emerald-700' : 'text-slate-500'}`}>
-          {ask.state === 'approved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
-          {ask.state === 'approved' ? 'Approved' : 'Declined'}
-        </div>
+        <>
+          <div className={`mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold ${ask.state === 'approved' ? (ask.failed ? 'text-rose-700' : 'text-emerald-700') : 'text-slate-500'}`}>
+            {ask.running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : ask.state === 'approved' && !ask.failed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+            {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? 'Approved, but it failed' : ask.call ? 'Approved and done' : 'Approved (practice: nothing changed)'}
+          </div>
+          {ask.result && <div className="mt-1 max-h-24 overflow-y-auto text-[11.5px] text-slate-500 whitespace-pre-wrap break-words">{ask.result}</div>}
+        </>
       )}
     </div>
   );
@@ -644,8 +669,12 @@ function Approvals({ asks, decide }: { asks: (Ask & { msg: Msg })[]; decide: (id
 }
 
 // ---- Apps: what it may see or change ----
-function Apps({ agent, model, store, canEdit, commit }: { agent: CompanyNode; model: CompanyModel; store: MapStore; canEdit: boolean; commit: Props['commit'] }) {
+function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: CompanyNode; model: CompanyModel; store: MapStore; canEdit: boolean; commit: Props['commit']; companyName: string }) {
   const d = agentFromModel(model, agent.id);
+  const tools = useCollection<ToolConnection>(store, 'mapTools');
+  const conns = useCollection<Connection>(store, 'mapConnections');
+  // The one-click app that fits an app's name, for its Connect button
+  const toolFor = (name: string) => TOOLS.find((t) => !t.held && [t.label, t.id].some((x) => x.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '') === name.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '')));
   const [adding, setAdding] = useState('');
   const [busy, setBusy] = useState(false);
   if (!d) return null;
@@ -661,12 +690,22 @@ function Apps({ agent, model, store, canEdit, commit }: { agent: CompanyNode; mo
   const access = (a: AgentApp) => (a.app && a.actions ? (a.actions.length ? a.access : 'read') : a.access);
   return (
     <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
-      <p className="text-[12.5px] text-slate-500">It can only use these apps. “Can change” still asks you before every change.</p>
+      <p className="text-[12.5px] text-slate-500">It can only use these apps. Connected apps are live (your real data); the rest are practice with sample data. “Can change” still asks you before every change.</p>
       {d.apps.length ? (
         <ul className="rounded-xl border border-slate-200 divide-y divide-slate-100">
           {d.apps.map((a) => (
             <li key={a.key} className="flex items-center gap-3 px-3.5 py-2.5">
-              <span className="flex-1 min-w-0 truncate text-[13.5px] font-medium text-slate-900">{a.name}</span>
+              <span className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
+                <span className="truncate text-[13.5px] font-medium text-slate-900">{a.name}</span>
+                {liveFor(a.key, a.name, tools, conns) ? (
+                  <span className="rounded bg-emerald-100 px-1.5 py-px text-[10.5px] font-bold uppercase text-emerald-800">Live</span>
+                ) : (
+                  <>
+                    <span className="rounded bg-slate-100 px-1.5 py-px text-[10.5px] font-bold uppercase text-slate-500">Practice</span>
+                    {canEdit && toolFor(a.name) && <ConnectButton store={store} provider={toolFor(a.name)!.id} companyName={companyName} connected={false} />}
+                  </>
+                )}
+              </span>
               <div className="inline-flex rounded-lg border border-slate-200 p-0.5 text-[12px]">
                 {(['read', 'write'] as const).map((v) => (
                   <button
@@ -720,10 +759,94 @@ function Apps({ agent, model, store, canEdit, commit }: { agent: CompanyNode; mo
           </button>
         </form>
       )}
+      <Connectors agent={agent} store={store} canEdit={canEdit} conns={conns} />
     </div>
   );
 }
 
+// Custom connectors, like Claude's: any MCP server by its address (and a token if it needs one), tested before use
+function Connectors({ agent, store, canEdit, conns }: { agent: CompanyNode; store: MapStore; canEdit: boolean; conns: Connection[] }) {
+  const mine = conns.filter((c) => c.nodeId === agent.id && c.kind === 'mcp-server');
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [url, setUrl] = useState('');
+  const [token, setToken] = useState('');
+  const [canChange, setCanChange] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const add = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      let sealed: string | undefined;
+      let hint: string | undefined;
+      if (token.trim()) {
+        const r = await sealSecret(token.trim());
+        if (r.error) return setError(r.error);
+        sealed = r.sealed;
+        hint = r.hint;
+      }
+      const at = new Date().toISOString();
+      const base: Connection = { id: `mcp-${uid()}`, name: name.trim() || new URL(url.trim()).hostname, kind: 'mcp-server', url: url.trim(), nodeId: agent.id, sealed, secretHint: hint, access: canChange ? 'read-write' : 'read-only', scopes: [], status: 'pending', statusDetail: '', schema: [], log: [], createdAt: at, createdBy: store.actor.name };
+      const tested = { ...base, ...(await testConnection(base)) };
+      await store.putDoc('mapConnections', logged(tested, store.actor.name, `Added for ${agent.name}: ${tested.status}`));
+      if (tested.status !== 'connected') return setError(`Saved, but it didn’t connect: ${tested.statusDetail}`);
+      setOpen(false);
+      setName('');
+      setUrl('');
+      setToken('');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="pt-3 space-y-2">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Custom connectors</h3>
+      {mine.map((c) => (
+        <div key={c.id} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13.5px] font-medium text-slate-900">{c.name}</span>
+            <span className="block truncate text-[11.5px] text-slate-500">
+              {c.status === 'connected' ? `${c.schema.length} tools` : c.statusDetail || c.status} · {c.access === 'read-write' ? 'can change (asks first)' : 'can see'}
+            </span>
+          </span>
+          <span className={`rounded px-1.5 py-px text-[10.5px] font-bold uppercase ${c.status === 'connected' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-50 text-rose-700'}`}>{c.status === 'connected' ? 'Live' : 'Not working'}</span>
+          {canEdit && (
+            <button aria-label={`Remove ${c.name}`} onClick={() => void store.removeDoc('mapConnections', c.id)} className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      ))}
+      {canEdit &&
+        (open ? (
+          <form className="rounded-xl border border-slate-200 p-3 space-y-2" onSubmit={(e) => (e.preventDefault(), void add())}>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Stripe" className="w-full h-9 px-3 rounded-lg border border-slate-200 text-[13px] outline-none focus:border-indigo-400" />
+            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="MCP server URL (https://…)" className="w-full h-9 px-3 rounded-lg border border-slate-200 text-[13px] outline-none focus:border-indigo-400" />
+            <input value={token} onChange={(e) => setToken(e.target.value)} type="password" placeholder="Access token or API key (if it needs one)" className="w-full h-9 px-3 rounded-lg border border-slate-200 text-[13px] outline-none focus:border-indigo-400" />
+            <label className="flex items-center gap-2 text-[12.5px] text-slate-600">
+              <input type="checkbox" checked={canChange} onChange={(e) => setCanChange(e.target.checked)} /> Can change things (asks you first every time)
+            </label>
+            {error && <p className="text-[12px] text-rose-700">{error}</p>}
+            <div className="flex gap-2">
+              <button disabled={busy || !/^https:\/\//.test(url.trim())} className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-semibold disabled:opacity-40 inline-flex items-center gap-1">
+                {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Connect
+              </button>
+              <button type="button" onClick={() => setOpen(false)} className="h-8 px-3 rounded-lg border border-slate-300 text-[12.5px] text-slate-700">
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button onClick={() => setOpen(true)} className="h-8 px-3 rounded-lg border border-slate-300 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1">
+            <Plus className="w-4 h-4" /> Add custom connector
+          </button>
+        ))}
+    </section>
+  );
+}
 // ---- Settings: name, its brief, who it hands over to, approval ----
 function AgentSettings({ agent, model, store, canEdit, canApprove, commit, showOnMap, onDeleted, onClearChat }: { agent: CompanyNode; model: CompanyModel; store: MapStore; canEdit: boolean; canApprove: boolean; commit: Props['commit']; showOnMap: ShowOnMap; onDeleted: (name: string) => void; onClearChat: () => void }) {
   const d = agentFromModel(model, agent.id);

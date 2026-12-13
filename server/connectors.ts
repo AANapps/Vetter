@@ -6,8 +6,9 @@ import { whoIsAsking } from './credits.js';
  * password or a token: the browser opens Nango's Connect window with a short-lived session made here, and from then on
  * the server asks Nango to call the tool for the company.
  *
- * Read-only: the only calls made are the fixed read recipes below (a few recent records, for replaying real cases
- * through a workflow). Nothing is written to any tool. A company can disconnect here (the token is deleted at Nango), or
+ * Here: the fixed read recipes below (a few recent records, for replaying real cases through a workflow). Live agents
+ * (server/agentLive.ts) also call a connected tool's API through the same proxy: reads at once, changes only after a
+ * person approves each one. A company can disconnect here (the token is deleted at Nango), or
  * revoke Corprax's access in the tool's own settings at any time.
  *
  * Needs NANGO_SECRET_KEY (and each tool set up as an integration in Nango with the ids in RECIPES). Without it, the
@@ -82,14 +83,14 @@ const ALL = [...Object.keys(RECIPES), ...CONNECT_ONLY];
 
 const headers = (env: Env, extra: Record<string, string> = {}) => ({ Authorization: `Bearer ${env.NANGO_SECRET_KEY}`, 'Content-Type': 'application/json', ...extra });
 
-async function nango(env: Env, path: string, init: RequestInit = {}) {
+export async function nango(env: Env, path: string, init: RequestInit = {}) {
   const res = await fetch(`${NANGO}${path}`, { ...init, headers: { ...headers(env), ...(init.headers as Record<string, string>) }, signal: AbortSignal.timeout(20000) });
   const json = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, json: json as any };
 }
 
 // A connection is the company's only if Nango has it under the company (the end user given when the session was made)
-async function ownConnection(env: Env, companyId: string, connectionId: string, provider: string): Promise<boolean> {
+export async function ownConnection(env: Env, companyId: string, connectionId: string, provider: string): Promise<boolean> {
   const r = await nango(env, `/connection/${encodeURIComponent(connectionId)}?provider_config_key=${encodeURIComponent(provider)}`);
   if (!r.ok) return false;
   const owner = r.json?.end_user?.id ?? r.json?.tags?.end_user_id ?? r.json?.tags?.organization_id;
@@ -172,3 +173,6 @@ export async function connectors(body: unknown, env: Env, authorization: string 
 }
 
 export const _test = { redact, RECIPES };
+
+// Live agent calls (server/agentLive.ts)
+export const nangoCall = nango;
