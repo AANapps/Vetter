@@ -17,6 +17,7 @@ import { SYSTEM_KINDS } from '../../lib/fitToMap';
 import { NotWorking } from './Popup';
 import { Markdown } from '../AiChat';
 import { BrandSparkle } from '../Brand';
+import { appById } from '../../lib/appCatalog';
 import { ExamplesDialog, addAgentExample, addFlowExample } from './ExamplesDialog';
 import { useCollection } from './SimulationsArea';
 import { ConnectButton } from './ToolsPanel';
@@ -775,6 +776,11 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
       setBusy(false);
     }
   };
+  // Access follows the app's allowed actions: Can change allows all of them, Can see only its searches
+  const setAccess = (x: AgentApp, v: 'read' | 'write'): AgentApp => {
+    const mods = appById(x.app)?.modules.filter((m) => m.kind !== 'trigger');
+    return mods ? { ...x, access: v, actions: mods.filter((m) => v === 'write' || m.kind === 'search').map((m) => m.id) } : { ...x, access: v, actions: undefined };
+  };
   const access = (a: AgentApp) => (a.app && a.actions ? (a.actions.length ? a.access : 'read') : a.access);
   return (
     <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
@@ -799,7 +805,7 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
                   <button
                     key={v}
                     disabled={!canEdit || busy}
-                    onClick={() => access(a) !== v && void write(d.apps.map((x) => (x.key === a.key ? { ...x, access: v, actions: undefined } : x)), `${agent.name}: ${v === 'write' ? 'can change' : 'can only see'} ${a.name}`)}
+                    onClick={() => access(a) !== v && void write(d.apps.map((x) => (x.key === a.key ? setAccess(x, v) : x)), `${agent.name}: ${v === 'write' ? 'can change' : 'can only see'} ${a.name}`)}
                     className={`h-7 px-2.5 rounded-md font-medium ${access(a) === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
                   >
                     {v === 'read' ? 'Can see' : 'Can change'}

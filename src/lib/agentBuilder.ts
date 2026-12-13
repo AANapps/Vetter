@@ -112,7 +112,8 @@ export function agentToOps(model: CompanyModel, d: AgentDraft, actor: Actor): { 
         sys = createNode({ kind: 'application', name: a.name.trim(), description: `${a.name.trim()} (added with the "${name}" agent)` }, actor);
         push([addNodeOp(sys)]);
       }
-      return { sys, access: accessOf(a), detail: mayText(a) };
+      // Nothing ticked is said outright, so an earlier list isn't kept in its place
+      return { sys, access: accessOf(a), detail: a.actions ? mayText(a) || 'May: none' : mayText(a) };
     });
   const scopes = systems.map(({ sys, access, detail }) => ({ systemId: sys.id, access, detail }));
   const trigger = triggerText(d).trim();
