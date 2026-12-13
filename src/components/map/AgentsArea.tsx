@@ -5,7 +5,7 @@
 // Agents run in practice mode (server/agentSim.ts): they read sample data and every change waits here, nothing reaches a
 // live app. Chats, tasks and approvals are kept in this browser until agents run live.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Bot, Check, CheckCircle2, ClipboardList, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, ShieldCheck, Trash2, Wrench, X, XCircle } from 'lucide-react';
+import { ArrowUp, Check, CheckCircle2, ClipboardList, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, ShieldCheck, Trash2, Wrench, X, XCircle } from 'lucide-react';
 import { nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, deleteNodeOps, updateNodeOp, type ChangeOp } from '../../lib/modelChanges';
@@ -16,6 +16,7 @@ import { runAgentSim } from '../../lib/agentClient';
 import { SYSTEM_KINDS } from '../../lib/fitToMap';
 import { NotWorking } from './Popup';
 import { Markdown } from '../AiChat';
+import { BrandSparkle } from '../Brand';
 import { ExamplesDialog, addAgentExample, addFlowExample } from './ExamplesDialog';
 import { useCollection } from './SimulationsArea';
 import { ConnectButton } from './ToolsPanel';
@@ -112,8 +113,8 @@ const loadTasks = (k: string): Task[] => {
 };
 
 const avatar = (size = 'w-9 h-9') => (
-  <span className={`${size} shrink-0 rounded-full grid place-items-center bg-gradient-to-br from-indigo-500 to-violet-600 text-white`}>
-    <Bot className="w-[55%] h-[55%]" />
+  <span className={`${size} shrink-0 rounded-full grid place-items-center bg-white border border-slate-200`}>
+    <BrandSparkle className="w-[58%] h-[58%]" />
   </span>
 );
 
