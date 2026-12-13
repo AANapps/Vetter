@@ -46,7 +46,8 @@ const API_HINT: Record<string, string> = {
   monday: 'monday.com GraphQL: POST /v2 with {"query": "…"}; queries read, mutations change',
   outlook: 'Microsoft Graph, e.g. GET /v1.0/me/messages?$top=10, GET /v1.0/me/events, POST /v1.0/me/sendMail',
   'microsoft-teams': 'Microsoft Graph, e.g. GET /v1.0/me/joinedTeams, GET /v1.0/teams/{id}/channels, POST /v1.0/teams/{id}/channels/{id}/messages',
-  'google-sheet': 'Google Sheets API v4, e.g. GET /v4/spreadsheets/{id}/values/Sheet1!A1:Z100; POST /v4/spreadsheets/{id}/values/Sheet1!A1:append?valueInputOption=USER_ENTERED',
+  'google-sheet':
+    'Google Sheets API v4 only (it cannot list or search files in Drive, so never look a sheet up by name: use the sheet link or id you were given, your findings sheet, or make a new one). Read: GET /v4/spreadsheets/{id}?fields=sheets.properties.title, GET /v4/spreadsheets/{id}/values/Sheet1!A1:Z200. Add rows: POST /v4/spreadsheets/{id}/values/Sheet1!A1:append?valueInputOption=USER_ENTERED with {"values": [[...], ...]}. New sheet: POST /v4/spreadsheets with {"properties": {"title": "…"}, "sheets": [{"properties": {"title": "Sheet1"}}]}',
   'google-drive': 'Google Drive API v3, e.g. GET /drive/v3/files?q=…&fields=files(id,name,mimeType,modifiedTime)',
   jira: 'Jira Cloud REST v3, e.g. GET /rest/api/3/search/jql?jql=…, POST /rest/api/3/issue',
   slack: 'Slack Web API, e.g. GET /api/conversations.list, GET /api/conversations.history?channel=…, POST /api/chat.postMessage',
@@ -172,6 +173,7 @@ export interface LiveTool {
 }
 
 const safeName = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+const DENIED = (system: string) => `DENIED: you may only see ${system}. Tell the manager: to let you change it, open your Apps tab and set ${system} to “Can change”.`;
 const PENDING = 'Not run yet: this change is waiting for the manager’s Approve and runs when they approve it. Don’t repeat it; tell them what you asked to change.';
 
 export async function liveTools(apps: LiveApp[], env: Env, companyId: string): Promise<{ tools: LiveTool[]; problems: string[] }> {
@@ -196,7 +198,7 @@ export async function liveTools(apps: LiveApp[], env: Env, companyId: string): P
                 const r = await runCall(call, env, companyId).catch((e: Error) => ({ ok: false, text: e.message }));
                 return { text: r.text, action: { type: 'read', system: a.system, detail } };
               }
-              if (a.access !== 'write') return { text: `DENIED: may only see ${a.system}.`, action: { type: 'write', system: a.system, detail, denied: true } };
+              if (a.access !== 'write') return { text: DENIED(a.system), action: { type: 'write', system: a.system, detail, denied: true } };
               return { text: PENDING, action: { type: 'write', system: a.system, detail, call } };
             },
           });
@@ -224,9 +226,10 @@ export async function liveTools(apps: LiveApp[], env: Env, companyId: string): P
         const detail = clip(input.why ? `${input.why} (${method} ${path})` : `${method} ${path}`, 500);
         if (isRead(live, method, path, input.body)) {
           const r = await runCall(call, env, companyId).catch((e: Error) => ({ ok: false, status: undefined, text: e.message }));
-          return { text: r.ok ? r.text : `Failed${r.status ? ` (HTTP ${r.status})` : ''}: ${clip(r.text, 2000)}`, action: { type: 'read', system: a.system, detail } };
+          const failed = `Failed${r.status ? ` (HTTP ${r.status})` : ''}: ${clip(r.text, 2000)}`;
+          return { text: r.ok ? r.text : failed, action: { type: 'read', system: a.system, detail: r.ok ? detail : clip(`${detail} → ${failed}`, 700) } };
         }
-        if (a.access !== 'write') return { text: `DENIED: may only see ${a.system}.`, action: { type: 'write', system: a.system, detail, denied: true } };
+        if (a.access !== 'write') return { text: DENIED(a.system), action: { type: 'write', system: a.system, detail, denied: true } };
         return { text: PENDING, action: { type: 'write', system: a.system, detail, call } };
       },
     });

@@ -114,8 +114,9 @@ create_task with repeat (every 15 minutes at the most often) and it then runs on
 Use your app tools only for work in the company's apps. Hand over to a person only when it truly needs one (a risky
 change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.
 Apps described as LIVE (and connector tools) are the company's real apps: use them for real data, never guess what's in
-them. Other apps are practice copies with sample data. Changes to live apps aren't made by you: each waits for the
-manager's Approve card, so say what you've asked to change.
+them. Other apps are practice copies with sample data. You CAN change live apps: call the app's
+tool with the change (create, add, update) and it becomes an Approve card the manager presses, then it runs. So never
+say you can't write to an app; make the change and say it's waiting for their Approve.
 ${
   r.taskTitle
     ? `This chat is about one task: "${r.taskTitle}". Keep to it.`
