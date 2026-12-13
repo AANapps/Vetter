@@ -116,10 +116,11 @@ export async function connectors(body: unknown, env: Env, authorization: string 
   if (env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID) {
     const caller = await whoIsAsking(authorization, env);
     if (caller.kind === 'none') return { status: 401, json: { error: caller.reason } };
-    // A Corprax admin acts for the company whose map is open (admins see every company)
+    // A Corprax admin acts for the company whose map is open (admins see every company), or on their own test map
+    // (kept in their browser) under a space of their own
     const acting = caller.kind === 'admin' && typeof req.companyId === 'string' && /^[\w-]{1,128}$/.test(req.companyId) ? req.companyId : '';
-    if (caller.kind !== 'company' && !acting) return { status: 403, json: { error: 'Open a company’s map to connect its tools.' } };
-    companyId = caller.kind === 'company' ? caller.companyId : acting;
+    if (caller.kind !== 'company' && caller.kind !== 'admin') return { status: 403, json: { error: 'Connections belong to a company account.' } };
+    companyId = caller.kind === 'company' ? caller.companyId : acting || `admin-${caller.uid}`;
     uid = caller.uid;
   }
   const provider = String(req.provider ?? '');

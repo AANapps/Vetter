@@ -322,7 +322,7 @@ export async function agentSim(body: unknown, env: Env, authorization: string | 
     key = caller.kind === 'company' ? caller.companyId : `admin:${caller.uid}`;
     const asked = (body as { companyId?: unknown })?.companyId;
     // A Corprax admin acts for the company whose map is open
-    companyId = caller.kind === 'company' ? caller.companyId : typeof asked === 'string' && /^[\w-]{1,128}$/.test(asked) ? asked : '';
+    companyId = caller.kind === 'company' ? caller.companyId : typeof asked === 'string' && /^[\w-]{1,128}$/.test(asked) ? asked : `admin-${caller.uid}`;
   }
   // An approved change to a live app: run it now, exactly as the agent asked
   const ex = (body ?? {}) as { action?: string; call?: { live?: unknown; method?: unknown; path?: unknown; body?: unknown; tool?: unknown; args?: unknown } };
