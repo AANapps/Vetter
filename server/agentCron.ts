@@ -1,6 +1,7 @@
 import { runScheduled } from './agentSim.js';
 import { runCall, type Live, type LiveCall } from './agentLive.js';
-import { dueIn, getDoc, listDocs, serverLogin, setDoc } from './firestoreRest.js';
+import { dueIn, getDoc, listDocs, serverLogin, setDoc, whereEq } from './firestoreRest.js';
+import type { CrmBoardView } from './agentLive.js';
 
 /**
  * Repeating agent tasks (user, 2026-12-13: "every 15 min at most"). Called every few minutes by a scheduler with
@@ -39,11 +40,58 @@ const sameApp = (a: string, b: string) => {
 };
 // As src/lib/agentLive.ts liveFor
 function liveFor(systemId: string, name: string, tools: any[], conns: any[]): Live | undefined {
+  if (/^corprax\b/i.test(name.trim())) return { kind: 'corprax', label: 'Corprax CRM' };
   const c = conns.find((c) => c.nodeId === systemId && c.status === 'connected' && (c.kind === 'mcp-server' || c.kind === 'rest-api'));
   if (c) return { kind: c.kind === 'mcp-server' ? 'mcp' : 'rest', url: c.url, sealed: c.sealed, authHeader: c.authHeader, label: c.name };
   const t = tools.find((t) => t.status === 'connected' && (t.nodeId === systemId || sameApp(t.label ?? '', name) || sameApp(t.provider ?? '', name)));
   if (t) return { kind: 'nango', provider: t.provider, connectionId: t.connectionId, label: t.label };
   return undefined;
+}
+
+// ---- The Corprax CRM on a scheduled run (as src/lib/agentLive.ts crmView, and add_item from src/lib/crmActions.ts) ----
+const STATUS: Record<string, string> = { todo: 'Not started', working: 'Working on it', stuck: 'Stuck', done: 'Done' };
+const STATUS_ID: Record<string, string> = { 'not started': 'todo', 'working on it': 'working', stuck: 'stuck', done: 'done' };
+function crmViewOf(boards: any[], tasks: any[]): CrmBoardView[] {
+  return boards.slice(0, 20).map((b) => {
+    const cols: any[] = b.columns ?? [];
+    const label = (colId: string, v: unknown) => cols.find((c) => c.id === colId)?.options?.find((o: any) => o.id === v)?.label ?? (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
+    return {
+      name: b.name,
+      kind: b.kind ?? 'project',
+      groups: (b.groups ?? []).map((g: any) => g.name),
+      columns: cols.map((c) => ({ title: c.title, type: c.type, ...(c.options && { options: c.options.map((o: any) => o.label) }) })),
+      items: tasks
+        .filter((t) => t.projectId === b.id)
+        .slice(-150)
+        .map((t) => ({ title: t.title, group: (b.groups ?? []).find((g: any) => g.id === t.groupId)?.name ?? '', status: STATUS[t.status] ?? t.status, values: Object.fromEntries(Object.entries(t.values ?? {}).map(([k, v]) => [cols.find((c) => c.id === k)?.title ?? k, String(label(k, v)).slice(0, 200)])) })),
+    };
+  });
+}
+// A new item, made on the server: new items are the one CRM change a scheduled run makes without asking
+async function addCrmItem(env: Env, companyId: string, boards: any[], tasks: any[], a: any, by: string): Promise<string> {
+  const lc = (x: unknown) => String(x ?? '').trim().toLowerCase();
+  const b = boards.find((x) => lc(x.name) === lc(a.board));
+  if (!b) return `No board called "${a.board}".`;
+  const title = String(a.title ?? '').trim().slice(0, 300);
+  if (!title) return 'No title.';
+  if (tasks.some((t) => t.projectId === b.id && lc(t.title) === lc(title))) return `"${title}" is already on ${b.name}.`;
+  const cols: any[] = b.columns ?? [];
+  const values: Record<string, string> = {};
+  for (const auto of b.automations ?? []) if (auto.when === 'created' && auto.then === 'setLabel' && auto.toColumnId && auto.toOptionId) values[auto.toColumnId] = auto.toOptionId;
+  for (const v of Array.isArray(a.values) ? a.values : []) {
+    const c = cols.find((x) => lc(x.title) === lc(v.column));
+    if (!c) continue;
+    if (c.options) {
+      const o = c.options.find((x: any) => lc(x.label) === lc(v.value));
+      if (o) values[c.id] = o.id;
+    } else values[c.id] = String(v.value ?? '').slice(0, 1000);
+  }
+  const group = (b.groups ?? []).find((g: any) => lc(g.name) === lc(a.group)) ?? (b.groups ?? [])[0];
+  const now = new Date().toISOString();
+  const task = { id: `task-${Date.now().toString(36)}-${uid()}`, businessId: companyId, projectId: b.id, groupId: group?.id ?? '', title, status: STATUS_ID[lc(a.status)] ?? 'todo', ownerUids: [], values, log: [{ at: now, by, text: 'Added by an agent on a scheduled run' }], createdAt: now };
+  await setDoc(env, `projectTasks/${task.id}`, task);
+  tasks.push(task);
+  return `Added "${title}" to ${b.name}.`;
 }
 
 const sheetIdOf = (url?: string) => url?.match(/\/spreadsheets\/d\/([\w-]{20,})/)?.[1];
@@ -68,6 +116,8 @@ async function runTask(env: Env, companyId: string, task: Task): Promise<string>
   const connectors = conns
     .filter((c) => c.nodeId === task.agentId && c.kind === 'mcp-server' && c.status === 'connected')
     .map((c) => ({ system: c.name, access: c.access === 'read-write' ? 'write' : 'read', live: { kind: 'mcp', url: c.url, sealed: c.sealed, authHeader: c.authHeader, label: c.name } }));
+  const usesCrm = scopes.some((s: any) => s.live?.kind === 'corprax');
+  const [crmBoards, crmTasks] = usesCrm ? await Promise.all([whereEq<any>(env, 'projects', 'businessId', companyId), whereEq<any>(env, 'projectTasks', 'businessId', companyId)]) : [[], []];
   const sheet: string | undefined = agent.metadata?.FindingsSheet;
   const sheetId = sheetIdOf(sheet);
   const thread = msgs.filter((m) => m.agentId === task.agentId && m.taskId === task.id).sort((a, b) => String(a.at).localeCompare(String(b.at)));
@@ -85,6 +135,7 @@ async function runTask(env: Env, companyId: string, task: Task): Promise<string>
       chat: true,
       taskTitle: task.title,
       connectors,
+      ...(usesCrm && { crm: crmViewOf(crmBoards, crmTasks) }),
     },
     env,
     companyId
@@ -95,6 +146,19 @@ async function runTask(env: Env, companyId: string, task: Task): Promise<string>
     const call = s.call as LiveCall | undefined;
     const isAppend =
       !!call && !!sheetId && call.live.kind === 'nango' && call.live.provider === 'google-sheet' && call.method === 'POST' && (call.path ?? '').includes(`/v4/spreadsheets/${sheetId}/values/`) && (call.path ?? '').includes(':append');
+    if (call?.live.kind === 'corprax') {
+      // New items go straight in; anything else on the boards waits for Approve
+      const actions = ((call.body as { actions?: any[] })?.actions ?? []) as any[];
+      const adds = actions.filter((x) => x.op === 'add_item');
+      const rest = actions.filter((x) => x.op !== 'add_item');
+      if (adds.length) {
+        const out: string[] = [];
+        for (const x of adds) out.push(await addCrmItem(env, companyId, crmBoards, crmTasks, x, agent.name).catch((e: Error) => `Failed: ${e.message}`));
+        asks.push({ id: uid(), system: s.system ?? 'Corprax CRM', detail: adds.map((x) => `add “${x.title}” to ${x.board}`).join('; ').slice(0, 500), state: 'approved', auto: true, result: out.join(' ').slice(0, 1500), failed: out.every((x) => x.startsWith('Failed')) });
+      }
+      if (rest.length) asks.push({ id: uid(), system: s.system ?? 'Corprax CRM', detail: rest.map((x) => `${x.op} ${x.board}`).join('; ').slice(0, 500), state: 'waiting', call: JSON.stringify({ live: call.live, body: { actions: rest } }) });
+      continue;
+    }
     if (isAppend) {
       const r = await runCall(call!, env, companyId).catch((e: Error) => ({ ok: false, text: e.message }));
       asks.push({ id: uid(), system: s.system ?? 'an app', detail: s.detail ?? '', state: 'approved', auto: true, call: JSON.stringify(call), result: r.text.slice(0, 1500), failed: !r.ok });

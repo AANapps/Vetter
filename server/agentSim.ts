@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { costOf, meter } from './meter.js';
 import { whoIsAsking } from './credits.js';
 import { safeUrl, secretKeyOf, unseal } from './connections.js';
-import { liveTools, runCall, sanitizeLive, type Live, type LiveApp, type LiveCall } from './agentLive.js';
+import { liveTools, runCall, sanitizeCrm, sanitizeLive, type CrmBoardView, type Live, type LiveApp, type LiveCall } from './agentLive.js';
 
 /**
  * Agent simulator (Company Map, Phase 3): runs one AI agent on one task in a sandbox. The agent gets a tool for each
@@ -37,6 +37,8 @@ interface Req {
   taskTitle?: string;
   // In chat: custom connectors (MCP servers) added to the agent itself
   connectors?: LiveApp[];
+  // The company's Corprax CRM boards, for the Corprax CRM app
+  crm?: CrmBoardView[];
 }
 interface Action {
   type: 'read' | 'write' | 'escalate' | 'finish' | 'message' | 'search' | 'task';
@@ -82,6 +84,7 @@ function sanitize(body: unknown): Req | null {
     sandboxData: Object.fromEntries(Object.entries(b.sandboxData ?? {}).slice(0, 20).map(([k, v]) => [clip(k, 120), clip(v, 4000)])),
     chat: b.chat === true,
     taskTitle: b.chat === true && b.taskTitle ? clip(b.taskTitle, 200) : undefined,
+    crm: b.chat === true && Array.isArray(b.crm) ? sanitizeCrm(b.crm) : undefined,
     connectors:
       b.chat === true && Array.isArray(b.connectors)
         ? b.connectors.slice(0, 10).flatMap((c) => {
@@ -171,7 +174,7 @@ async function runAnthropic(r: Req, env: Env, companyId: string): Promise<Reply>
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   // Live apps in chat: their real tools in place of the practice ones
   const liveApps: LiveApp[] = r.chat ? [...r.agent.scopes.flatMap((s) => (s.live ? [{ system: s.system, access: s.access, live: s.live }] : [])), ...(r.connectors ?? [])] : [];
-  const live = liveApps.length ? await liveTools(liveApps, env, companyId) : { tools: [], problems: [] };
+  const live = liveApps.length ? await liveTools(liveApps, env, companyId, r.crm) : { tools: [], problems: [] };
   const handlers = new Map(live.tools.map((t) => [t.tool.name, t.handle]));
   if (live.problems.length) r.context.push(`Couldn't reach: ${live.problems.join('; ')}`);
   const tools: Anthropic.Tool[] = [
@@ -199,7 +202,7 @@ async function runAnthropic(r: Req, env: Env, companyId: string): Promise<Reply>
     const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
     if (text) actions.push({ type: 'message', detail: clip(text, r.chat ? 16000 : 1500) });
     for (const b of msg.content) {
-      if (b.type === 'server_tool_use' && b.name === 'web_search') actions.push({ type: 'search', detail: clip((b.input as { query?: string })?.query, 300) });
+      if (b.type === 'server_tool_use' && b.name === 'web_search' && (b.input as { query?: string })?.query) actions.push({ type: 'search', detail: clip((b.input as { query?: string }).query, 300) });
       if (b.type === 'server_tool_use' && b.name === 'web_fetch') actions.push({ type: 'search', detail: `Opened ${clip((b.input as { url?: string })?.url, 300)}` });
     }
     // A long web search pauses the turn: sent back as it is, it carries on

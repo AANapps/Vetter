@@ -16,7 +16,38 @@ type Env = Record<string, string | undefined>;
 
 export type Live =
   | { kind: 'nango'; provider: string; connectionId: string; label: string }
-  | { kind: 'mcp' | 'rest'; url: string; sealed?: string; authHeader?: string; label: string };
+  | { kind: 'mcp' | 'rest'; url: string; sealed?: string; authHeader?: string; label: string }
+  // Corprax's own CRM and project boards: changes are made by the browser on Approve (or by the scheduler)
+  | { kind: 'corprax'; label: string };
+
+// The boards as sent by the browser, kept to a sane size
+export function sanitizeCrm(raw: unknown[]): CrmBoardView[] {
+  const str = (v: unknown, n: number) => String(v ?? '').slice(0, n);
+  return raw.slice(0, 20).map((x) => {
+    const b = (x ?? {}) as Record<string, any>;
+    return {
+      name: str(b.name, 120),
+      kind: str(b.kind, 20),
+      groups: (Array.isArray(b.groups) ? b.groups : []).slice(0, 30).map((g: unknown) => str(g, 80)),
+      columns: (Array.isArray(b.columns) ? b.columns : []).slice(0, 40).map((c: any) => ({ title: str(c?.title, 80), type: str(c?.type, 20), ...(Array.isArray(c?.options) && { options: c.options.slice(0, 30).map((o: unknown) => str(o, 60)) }) })),
+      items: (Array.isArray(b.items) ? b.items : []).slice(-150).map((it: any) => ({
+        title: str(it?.title, 200),
+        group: str(it?.group, 80),
+        status: str(it?.status, 30),
+        values: Object.fromEntries(Object.entries(it?.values ?? {}).slice(0, 40).map(([k, v]) => [str(k, 80), str(v, 200)])),
+      })),
+    };
+  });
+}
+
+// The boards as the agent sees them (src/lib/agentLive.ts crmView)
+export interface CrmBoardView {
+  name: string;
+  kind: string;
+  groups: string[];
+  columns: { title: string; type: string; options?: string[] }[];
+  items: { title: string; group: string; status: string; values: Record<string, string> }[];
+}
 
 // One call to a live app: what a pending change carries until it is approved
 export interface LiveCall {
@@ -33,6 +64,7 @@ const RESULT_MAX = 15000;
 
 export function sanitizeLive(raw: unknown): Live | undefined {
   const l = (raw ?? {}) as Record<string, unknown>;
+  if (l.kind === 'corprax') return { kind: 'corprax', label: 'Corprax CRM' };
   if (l.kind === 'nango' && l.provider && l.connectionId) return { kind: 'nango', provider: clip(l.provider, 60), connectionId: clip(l.connectionId, 200), label: clip(l.label, 80) };
   if ((l.kind === 'mcp' || l.kind === 'rest') && l.url)
     return { kind: l.kind, url: clip(l.url, 500), sealed: l.sealed ? clip(l.sealed, 9000) : undefined, authHeader: l.authHeader ? clip(l.authHeader, 60) : undefined, label: clip(l.label, 80) };
@@ -71,7 +103,7 @@ function isRead(live: Live, method: string, path: string, body: unknown): boolea
 }
 
 function authHeaders(live: Live, env: Env): Record<string, string> {
-  if (live.kind === 'nango' || !live.sealed) return {};
+  if (live.kind === 'nango' || live.kind === 'corprax' || !live.sealed) return {};
   const key = secretKeyOf(env);
   if (!key) throw new Error('Stored credentials can’t be used: CONNECTION_SECRET_KEY isn’t set on the server.');
   const secret = unseal(live.sealed, key);
@@ -134,6 +166,7 @@ const mcpText = (result: any) =>
 // ---- Running one call ----
 export async function runCall(c: LiveCall, env: Env, companyId: string): Promise<{ ok: boolean; status?: number; text: string }> {
   const live = c.live;
+  if (live.kind === 'corprax') return { ok: false, text: 'Corprax CRM changes are made in the browser when approved.' };
   if (live.kind === 'nango') {
     if (!env.NANGO_SECRET_KEY) return { ok: false, text: 'One-click connections aren’t set up on this server (NANGO_SECRET_KEY).' };
     if (!(await ownConnection(env, companyId, live.connectionId, live.provider))) return { ok: false, text: 'That connection isn’t this company’s, or it was removed. Reconnect it.' };
@@ -176,11 +209,51 @@ const safeName = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
 const DENIED = (system: string) => `DENIED: you may only see ${system}. Tell the manager: to let you change it, open your Apps tab and set ${system} to “Can change”.`;
 const PENDING = 'Not run yet: this change is waiting for the manager’s Approve and runs when they approve it. Don’t repeat it; tell them what you asked to change.';
 
-export async function liveTools(apps: LiveApp[], env: Env, companyId: string): Promise<{ tools: LiveTool[]; problems: string[] }> {
+const CRM_ACTION = {
+  type: 'object',
+  properties: {
+    op: { type: 'string', enum: ['add_item', 'update_item', 'delete_item', 'add_column', 'add_group', 'add_label'] },
+    board: { type: 'string', description: 'Board name, e.g. Leads, Contacts, Accounts, Deals' },
+    item: { type: 'string', description: 'The existing item’s title (update_item, delete_item)' },
+    title: { type: 'string', description: 'New item’s title (add_item), new name, or new column/group/label' },
+    group: { type: 'string' },
+    column: { type: 'string' },
+    values: { type: 'array', items: { type: 'object', properties: { column: { type: 'string' }, value: { type: 'string' } }, required: ['column', 'value'] } },
+    status: { type: 'string', description: 'Not started, Working on it, Stuck or Done' },
+    why: { type: 'string' },
+  },
+  required: ['op', 'board', 'why'],
+};
+
+export async function liveTools(apps: LiveApp[], env: Env, companyId: string, crm?: CrmBoardView[]): Promise<{ tools: LiveTool[]; problems: string[] }> {
   const tools: LiveTool[] = [];
   const problems: string[] = [];
   for (const [i, a] of apps.entries()) {
     const live = a.live;
+    if (live.kind === 'corprax') {
+      tools.push({
+        tool: {
+          name: `app${i + 1}`,
+          description: `${a.system}: the company's own CRM and project boards in Corprax (Leads, Contacts, Accounts, Deals and any project boards), LIVE. To read, give "read" with a board name (or "boards" for the list). To change, give "actions" (add, update or delete items, add columns, groups or labels), named exactly as on the boards; ${a.access === 'write' ? 'they wait for the manager’s approval' : 'refused: read only'}. Don't add an item that's already on the board.`,
+          input_schema: { type: 'object' as const, properties: { read: { type: 'string' }, actions: { type: 'array', items: CRM_ACTION } } },
+        },
+        handle: async (input) => {
+          const actions = Array.isArray(input.actions) ? (input.actions as Record<string, unknown>[]).slice(0, 50) : [];
+          if (!actions.length) {
+            const want = clip(input.read, 120).toLowerCase();
+            const boards = crm ?? [];
+            if (!boards.length) return { text: 'This company has no CRM or project boards yet (they appear once someone opens Work → CRM).', action: { type: 'read', system: a.system, detail: 'Looked for boards' } };
+            const b = boards.find((x) => x.name.toLowerCase() === want) ?? boards.find((x) => want && x.name.toLowerCase().includes(want));
+            const text = b ? JSON.stringify(b) : `Boards: ${JSON.stringify(boards.map((x) => ({ name: x.name, kind: x.kind, groups: x.groups, columns: x.columns, items: x.items.length })))}`;
+            return { text: clip(text, RESULT_MAX), action: { type: 'read', system: a.system, detail: b ? `Read the ${b.name} board` : 'Listed the boards' } };
+          }
+          const detail = clip(actions.map((x) => `${x.op} ${x.board}${x.title ? ` “${x.title}”` : x.item ? ` “${x.item}”` : ''}`).join('; '), 500);
+          if (a.access !== 'write') return { text: DENIED(a.system), action: { type: 'write', system: a.system, detail, denied: true } };
+          return { text: PENDING, action: { type: 'write', system: a.system, detail, call: { live, body: { actions } } } };
+        },
+      });
+      continue;
+    }
     if (live.kind === 'mcp') {
       try {
         const rpc = await mcpSession(live as Live & { kind: 'mcp' }, env);

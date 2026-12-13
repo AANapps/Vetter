@@ -2955,6 +2955,19 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   members={mapMembers}
                   boardOwners={mapBoardOwners}
                   onBoardsOffMap={(ids) => setProjects((prev) => prev.map((pr) => (ids.includes(pr.id) ? { ...pr, onMap: false } : pr)))}
+                  crm={
+                    recruiterBusiness
+                      ? {
+                          boards: projects.filter((pr) => pr.businessId === recruiterBusiness.id),
+                          tasks: projectTasks.filter((t) => t.businessId === recruiterBusiness.id),
+                          people: boardPeople(),
+                          by: staffUser.name,
+                          saveProject: saveBoard,
+                          saveTask: saveBoardTask,
+                          deleteTask: deleteBoardTask,
+                        }
+                      : undefined
+                  }
                 />
               </React.Suspense>
             </div>

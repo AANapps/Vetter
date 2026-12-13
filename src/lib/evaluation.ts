@@ -37,7 +37,15 @@ export interface TestSuite {
   createdBy?: string;
 }
 
-export type LiveLink = { kind: 'nango'; provider: string; connectionId: string; label: string } | { kind: 'mcp' | 'rest'; url: string; sealed?: string; authHeader?: string; label: string };
+export interface CrmBoardView {
+  name: string;
+  kind: string;
+  groups: string[];
+  columns: { title: string; type: string; options?: string[] }[];
+  items: { title: string; group: string; status: string; values: Record<string, string> }[];
+}
+
+export type LiveLink = { kind: 'nango'; provider: string; connectionId: string; label: string } | { kind: 'mcp' | 'rest'; url: string; sealed?: string; authHeader?: string; label: string } | { kind: 'corprax'; label: string };
 
 export interface AgentSimRequest {
   agent: {
@@ -60,6 +68,8 @@ export interface AgentSimRequest {
   taskTitle?: string;
   // Custom connectors (MCP servers) on the agent itself
   connectors?: { system: string; access: 'read' | 'write'; live: LiveLink }[];
+  // The company's Corprax CRM and project boards, for an agent with the Corprax CRM app (src/lib/agentLive.ts)
+  crm?: CrmBoardView[];
   context: string[];
   sandboxData: Record<string, string>;
 }

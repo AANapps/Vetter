@@ -4,6 +4,7 @@
 // See docs/company-model.md.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { setActingCompany } from '../../lib/connectors';
+import type { AgentCrm } from '../../lib/agentLive';
 import {
   Bot,
   ChartColumn,
@@ -136,9 +137,11 @@ interface Props {
   members?: Member[];
   boardOwners?: Record<string, string[]>;
   onBoardsOffMap?: (boardIds: string[]) => void;
+  // The company's Corprax CRM and project boards, for agents with the Corprax CRM app
+  crm?: AgentCrm;
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', onRequestDone, ask, request, boards, members, boardOwners, onBoardsOffMap }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', onRequestDone, ask, request, boards, members, boardOwners, onBoardsOffMap, crm }) => {
   // An account with no company of its own (the Corprax team) opens on the demo, and its own side is a test map kept
   // in this browser, so the Your company | Demo company switch is always there
   const teamOnly = given.kind === 'demo';
@@ -482,6 +485,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   onTest={(id) => (setSimAgent(id), setArea('simulations'))}
                   onLeaveDemo={() => setShowDemo(false)}
                   preset={agentPreset}
+                  crm={showDemo ? undefined : crm}
                 />
               )}
               {area === 'integrations' && (

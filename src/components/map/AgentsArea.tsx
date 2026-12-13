@@ -23,7 +23,7 @@ import { useCollection } from './SimulationsArea';
 import { ConnectButton } from './ToolsPanel';
 import { TOOLS, sheetIdOf, type ToolConnection } from '../../lib/connectors';
 import { sealSecret, testConnection, logged, type Connection } from '../../lib/integrations';
-import { connectorsOf, liveFor, runApproved } from '../../lib/agentLive';
+import { CORPRAX_CRM, applyToCrm, connectorsOf, crmView, liveFor, runApproved, type AgentCrm } from '../../lib/agentLive';
 
 type ShowOnMap = (i: { view?: MapView; workflowId?: string; focusId?: string }) => void;
 
@@ -42,6 +42,8 @@ interface Props {
   onMade: (id: string) => void;
   broken: Map<string, string[]>;
   preset?: { text: string; nonce: number; send?: boolean };
+  // The company's Corprax CRM and project boards (the Corprax CRM app)
+  crm?: AgentCrm;
 }
 
 type Tab = 'chat' | 'tasks' | 'approvals' | 'apps' | 'settings';
@@ -119,7 +121,7 @@ const avatar = (size = 'w-9 h-9') => (
   </span>
 );
 
-export function AgentsArea({ model, store, canEdit, canApprove, demo, companyName, commit, showOnMap, onLeaveDemo, broken, preset }: Props) {
+export function AgentsArea({ model, store, canEdit, canApprove, demo, companyName, commit, showOnMap, onLeaveDemo, broken, preset, crm }: Props) {
   const agents = useMemo(() => model.nodes.filter((n) => n.kind === 'agent'), [model]);
   const canApply = canEdit && !demo;
   const [selected, setSelected] = useState<string | 'new' | null>(null);
@@ -236,6 +238,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
               showOnMap={showOnMap}
               onChanged={() => bump((x) => x + 1)}
               onDeleted={(name) => (setSelected(null), setNote(`Deleted “${name}”.`))}
+              crm={crm}
             />
           ) : (
             <div className="flex-1 grid place-items-center p-8 text-center">
@@ -368,6 +371,7 @@ function AgentPage(props: {
   showOnMap: ShowOnMap;
   onChanged: () => void;
   onDeleted: (name: string) => void;
+  crm?: AgentCrm;
 }) {
   const { agent, model, tab, setTab, companyName } = props;
   const k = keyOf(companyName, agent.id);
@@ -420,7 +424,13 @@ function AgentPage(props: {
     const ask = asks.find((a) => a.id === id);
     if (state !== 'approved' || !ask?.call) return patchAsk(id, { state });
     patchAsk(id, { state, running: true });
-    const r = await runApproved(parseCall(ask.call));
+    const call = parseCall(ask.call) as { live?: { kind?: string }; body?: { actions?: unknown[] } } | undefined;
+    const r =
+      call?.live?.kind === 'corprax'
+        ? props.crm
+          ? applyToCrm(props.crm, (call.body?.actions ?? []) as Parameters<typeof applyToCrm>[1])
+          : { ok: false, result: 'The Corprax CRM isn’t open for this map: switch to your company’s view and approve it again.' }
+        : await runApproved(call);
     patchAsk(id, { running: false, result: r.result.slice(0, 1500), failed: !r.ok });
     // A new Google Sheet it made becomes its findings sheet: it keeps adding to that one from now on
     const c = (parseCall(ask.call) ?? {}) as { method?: string; path?: string; live?: { provider?: string } };
@@ -482,7 +492,7 @@ function AgentPage(props: {
 }
 
 // ---- Chat: give it work in plain words ----
-function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, task, tasks, saveTasks, openTask }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; store: MapStore; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void; task?: Task; tasks: Task[]; saveTasks: (t: Task[]) => void; openTask: (id?: string) => void }) {
+function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setTab, task, tasks, saveTasks, openTask }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; crm?: AgentCrm; store: MapStore; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void; task?: Task; tasks: Task[]; saveTasks: (t: Task[]) => void; openTask: (id?: string) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -516,7 +526,8 @@ function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, t
     ];
     const req = agentRequest(model, agent, task, context, {});
     req.agent.scopes = req.agent.scopes.map((s) => ({ ...s, live: liveFor(s.systemId, s.system, tools, conns) }));
-    const r = await runAgentSim({ ...req, chat: true, taskTitle: thread?.title, connectors: connectorsOf(agent, conns) });
+    const usesCrm = req.agent.scopes.some((s) => s.live?.kind === 'corprax');
+    const r = await runAgentSim({ ...req, chat: true, taskTitle: thread?.title, connectors: connectorsOf(agent, conns), ...(usesCrm && crm && { crm: crmView(crm) }) });
     setBusy(false);
     const steps = r.actions.filter((a) => a.type === 'read' || a.type === 'write' || a.type === 'escalate' || a.type === 'search' || a.type === 'task');
     // Tasks only when asked for one (it calls create_task then)
@@ -863,6 +874,11 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
         <div>
           <p className="text-[11.5px] text-slate-400 mb-1.5">One-click apps (add, then Connect to make it live)</p>
           <div className="flex flex-wrap gap-1.5">
+            {!d.apps.some((a) => liveFor(a.key, a.name, [], [])?.kind === 'corprax') && (
+              <button disabled={busy} onClick={() => void write([...d.apps, { key: appKey(), name: CORPRAX_CRM, access: 'read' }], `${agent.name}: added ${CORPRAX_CRM}`)} className="h-7 px-2.5 rounded-full border border-indigo-200 bg-indigo-50 text-[12px] text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
+                <Plus className="w-3 h-3" /> {CORPRAX_CRM}
+              </button>
+            )}
             {TOOLS.filter((t) => !t.held && !d.apps.some((a) => toolFor(a.name)?.id === t.id)).map((t) => (
               <button key={t.id} disabled={busy} onClick={() => void write([...d.apps, { key: appKey(), name: t.label, access: 'read' }], `${agent.name}: added ${t.label}`)} className="h-7 px-2.5 rounded-full border border-slate-200 text-[12px] text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1">
                 <Plus className="w-3 h-3" /> {t.label}
