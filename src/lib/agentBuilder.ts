@@ -4,7 +4,7 @@
  * Read off the Company Map and written back as ordinary map changes, so the agent stays on the map with its links.
  */
 import { nodeById, type CompanyModel } from './companyModel';
-import { addEdgeOp, addNodeOp, applyOps, createEdge, createNode, deleteEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
+import { addEdgeOp, addNodeOp, applyOps, createEdge, createNode, deleteEdgeOp, updateEdgeOp, updateNodeOp, type Actor, type ChangeOp } from './modelChanges';
 import { SYSTEM_KINDS } from './fitToMap';
 import { BLANK_AGENT } from './workflowLanes';
 import { appById, appForTool, moduleOf } from './appCatalog';
@@ -147,7 +147,9 @@ export function agentToOps(model: CompanyModel, d: AgentDraft, actor: Actor): { 
   const want = new Map(systems.map(({ sys, access }) => [sys.id, access]));
   for (const e of m.edges.filter((e) => e.kind === 'access' && e.source === id)) {
     const acc = want.get(e.target);
-    if (!acc || (acc === 'read') !== (e.access === 'read')) push([deleteEdgeOp(m, e.id)]);
+    if (!acc) push([deleteEdgeOp(m, e.id)]);
+    // Changed in place: a link's id is fixed by its ends, so deleting and adding it again reads as a duplicate
+    else if ((acc === 'read') !== (e.access === 'read')) push([updateEdgeOp(m, e.id, { access: acc, label: acc === 'write' ? 'writes' : 'reads' })]);
   }
   for (const [sysId, access] of want) {
     if (!m.edges.some((e) => e.kind === 'access' && e.source === id && e.target === sysId)) push([addEdgeOp(createEdge({ source: id, target: sysId, kind: 'access', access, label: access === 'write' ? 'writes' : 'reads' }, actor))]);
