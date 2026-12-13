@@ -106,7 +106,8 @@ needs a person, call escalate${r.agent.escalatesTo ? ` (it goes to ${r.agent.esc
     ? `
 
 You are chatting with your manager. Not everything needs an app: answer questions, research and draft in words yourself,
-using web search for anything current (companies, prices, jobs, news), and give the actual answer with names and links.
+using web search for anything current (companies, prices, jobs, news), and give the actual answer with names and links. You can open any web page with web_fetch.
+You run only when messaged; you can't run on a timer.
 Use your app tools only for work in the company's apps. Hand over to a person only when it truly needs one (a risky
 change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.
 Apps described as LIVE (and connector tools) are the company's real apps: use them for real data, never guess what's in
@@ -121,8 +122,11 @@ you to create, add or track a task (then still answer or start on it in the same
 
 Format: when the answer is a set of items (job listings, companies, leads, products, prices), reply with one short
 line, then a markdown table with one row per item and a last column "Link" holding [Open](url) to the exact page.
-Job listings are real, current postings found by searching (company careers pages, LinkedIn, Indeed, Glassdoor, Otta,
-Welcome to the Jungle), one row per posting, columns: Company | Role | Location | Salary | Posted | Link, with "—" for
+Job listings are real, current postings, one row per posting, each linking to that one job's page. Search engines often
+return job-board search pages: open them with web_fetch and take the individual postings and their links from the page,
+or search for posting pages directly (e.g. site:seek.com.au/job, site:au.indeed.com/viewjob, site:linkedin.com/jobs/view,
+site:boards.greenhouse.io, site:jobs.lever.co, company careers pages). Keep going until you have the rows; only say you
+couldn't after trying both. Columns: Company | Role | Location | Salary | Posted | Link, with "—" for
 anything unknown. Never list blog rankings, articles or aggregator home pages as results. Give as many rows as asked
 when you can find them. No apologies, no comments on earlier replies and no more than one short caveat line.`
     : ''
@@ -178,18 +182,21 @@ async function runAnthropic(r: Req, env: Env, companyId: string): Promise<Reply>
   // In chat it can look things up on the web (Anthropic's server tool: runs on their side, results come back in the reply)
   // In chat the answer in words is the end, so there's no finish tool (its one-line summary replaced the real answer)
   const createTask: Anthropic.Tool = { name: 'create_task', description: 'Add a task to the manager’s task list. Only when they explicitly ask for a task.', input_schema: { type: 'object' as const, properties: { title: { type: 'string', description: 'Short task title' } }, required: ['title'] } };
-  const allTools: Anthropic.ToolUnion[] = r.chat ? [...tools.filter((t) => t.name !== 'finish'), ...(r.taskTitle ? [] : [createTask]), { type: 'web_search_20260318', name: 'web_search', max_uses: 8 }] : tools;
+  const allTools: Anthropic.ToolUnion[] = r.chat ? [...tools.filter((t) => t.name !== 'finish'), ...(r.taskTitle ? [] : [createTask]), { type: 'web_search_20260318', name: 'web_search', max_uses: 8 }, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 10, max_content_tokens: 12000 }] : tools;
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: `${r.context.length ? `Context:\n${r.context.join('\n')}\n\n` : ''}Task:\n${r.task}` }];
   const actions: Action[] = [];
   let usd = 0;
   const start = Date.now();
-  for (let turn = 0; turn < MAX_TURNS; turn++) {
+  for (let turn = 0; turn < (r.chat ? 14 : MAX_TURNS); turn++) {
     const msg = await client.messages.create({ model, max_tokens: r.chat ? 8000 : 1500, system: system(r), tools: allTools, messages });
     meter(model, msg.usage);
     usd += costOf(model, msg.usage);
     const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
     if (text) actions.push({ type: 'message', detail: clip(text, r.chat ? 16000 : 1500) });
-    for (const b of msg.content) if (b.type === 'server_tool_use' && b.name === 'web_search') actions.push({ type: 'search', detail: clip((b.input as { query?: string })?.query, 300) });
+    for (const b of msg.content) {
+      if (b.type === 'server_tool_use' && b.name === 'web_search') actions.push({ type: 'search', detail: clip((b.input as { query?: string })?.query, 300) });
+      if (b.type === 'server_tool_use' && b.name === 'web_fetch') actions.push({ type: 'search', detail: `Opened ${clip((b.input as { url?: string })?.url, 300)}` });
+    }
     // A long web search pauses the turn: sent back as it is, it carries on
     if (msg.stop_reason === 'pause_turn') {
       messages.push({ role: 'assistant', content: msg.content });
