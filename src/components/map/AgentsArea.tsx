@@ -767,11 +767,17 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
   const [adding, setAdding] = useState('');
   const [busy, setBusy] = useState(false);
   if (!d) return null;
+  const [saveError, setSaveError] = useState('');
   const write = async (apps: AgentApp[], summary: string) => {
     setBusy(true);
+    setSaveError('');
     try {
+      if (store.readOnly) throw new Error('This map can only be viewed here, so its agents can’t be changed.');
       const { ops } = agentToOps(model, { ...d, apps }, store.actor);
       if (ops.length) await commit(ops, summary);
+    } catch (e) {
+      // Said, not swallowed: a refused save used to look like a button that does nothing
+      setSaveError(`Couldn’t save: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -784,6 +790,8 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
   const access = (a: AgentApp) => (a.app && a.actions ? (a.actions.length ? a.access : 'read') : a.access);
   return (
     <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+      {saveError && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800">{saveError}</p>}
+      {!canEdit && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900">You can view this agent but not change it on this map.</p>}
       <p className="text-[12.5px] text-slate-500">It can only use these apps. Connected apps are live (your real data); the rest are practice with sample data. “Can change” still asks you before every change.</p>
       {d.apps.length ? (
         <ul className="rounded-xl border border-slate-200 divide-y divide-slate-100">
