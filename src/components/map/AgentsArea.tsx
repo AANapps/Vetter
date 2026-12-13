@@ -19,7 +19,7 @@ import { Markdown } from '../AiChat';
 import { ExamplesDialog, addAgentExample, addFlowExample } from './ExamplesDialog';
 import { useCollection } from './SimulationsArea';
 import { ConnectButton } from './ToolsPanel';
-import { TOOLS, type ToolConnection } from '../../lib/connectors';
+import { TOOLS, sheetIdOf, type ToolConnection } from '../../lib/connectors';
 import { sealSecret, testConnection, logged, type Connection } from '../../lib/integrations';
 import { connectorsOf, liveFor, runApproved } from '../../lib/agentLive';
 
@@ -153,7 +153,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
           <Check className="w-4 h-4" /> {note}
         </p>
       )}
-      <div className="grid lg:grid-cols-[15rem_1fr] rounded-2xl border border-slate-200 bg-white overflow-hidden h-[calc(100dvh-12rem)] min-h-[32rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] rounded-2xl border border-slate-200 bg-white overflow-hidden h-[calc(100dvh-12rem)] min-h-[32rem]">
         {/* Your agents, like chat threads */}
         <nav aria-label="Your agents" className="border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/60 flex flex-col min-h-0">
           <div className="px-3 pt-3 pb-2 flex items-center justify-between">
@@ -200,7 +200,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
         </nav>
 
         {/* The open agent */}
-        <section className="min-h-0 flex flex-col">
+        <section className="min-h-0 min-w-0 flex flex-col">
           {selected === 'new' ? (
             <NewAgent
               key={startText?.nonce ?? 'new'}
@@ -362,7 +362,9 @@ function AgentPage(props: {
   const { agent, model, tab, setTab, companyName } = props;
   const k = keyOf(companyName, agent.id);
   const [msgs, setMsgs] = useState<Msg[]>(() => load(k));
-  const save = (next: Msg[]) => (setMsgs(next), keep(k, next), props.onChanged());
+  const latest = useRef(msgs);
+  latest.current = msgs;
+  const save = (next: Msg[]) => ((latest.current = next), setMsgs(next), keep(k, next), props.onChanged());
   const [tasks, setTasks] = useState<Task[]>(() => loadTasks(k));
   const saveTasks = (next: Task[]) => (setTasks(next), keepTasks(k, next));
   const [taskId, setTaskId] = useState<string | undefined>();
@@ -370,8 +372,6 @@ function AgentPage(props: {
   const openTask = (id?: string) => (setTaskId(id), setTab('chat'));
   const asks = msgs.flatMap((m) => (m.asks ?? []).map((a) => ({ ...a, msg: m })));
   const open = asks.filter((a) => a.state === 'waiting').length;
-  const latest = useRef(msgs);
-  latest.current = msgs;
   const patchAsk = (id: string, patch: Partial<Ask>) => save(latest.current.map((m) => (m.asks?.some((a) => a.id === id) ? { ...m, asks: m.asks.map((a) => (a.id === id ? { ...a, ...patch } : a)) } : m)));
   // Approving a change to a live app runs it for real, exactly as asked
   const decide = async (id: string, state: Ask['state']) => {
@@ -380,6 +380,22 @@ function AgentPage(props: {
     patchAsk(id, { state, running: true });
     const r = await runApproved(ask.call);
     patchAsk(id, { running: false, result: r.result.slice(0, 1500), failed: !r.ok });
+    // A new Google Sheet it made becomes its findings sheet: it keeps adding to that one from now on
+    const c = ask.call as { method?: string; path?: string; live?: { provider?: string } };
+    const sheetId = r.ok && c.live?.provider === 'google-sheet' && c.method === 'POST' && /^\/?v4\/spreadsheets\/?(\?|$)/.test(c.path ?? '') ? r.result.match(/"spreadsheetId"\s*:\s*"([\w-]{20,})"/)?.[1] : undefined;
+    if (sheetId) {
+      const url = `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
+      await setFindingsSheet(url);
+      const from = latest.current.find((m) => m.asks?.some((a) => a.id === id));
+      save([...latest.current, { id: uid(), at: new Date().toISOString(), from: 'agent', text: `Made your findings sheet: [Open it](${url}). I’ll keep adding to this one.`, taskId: from?.taskId }]);
+    }
+  };
+  // The one Google Sheet it keeps its findings in (kept on the agent, so the whole team's chats use it)
+  const setFindingsSheet = async (url: string) => {
+    const meta = { ...agent.metadata };
+    if (url) meta.FindingsSheet = url;
+    else delete meta.FindingsSheet;
+    if (props.canEdit) await props.commit([updateNodeOp(model, agent.id, { metadata: meta })], url ? `${agent.name}: findings sheet set` : `${agent.name}: findings sheet removed`).catch(() => {});
   };
   const status = STATUS[agent.agent?.approval?.state ?? 'draft'];
 
@@ -446,7 +462,16 @@ function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, t
     setText('');
     setBusy(true);
     // The last few turns, so it can carry on from what was said
-    const context = msgs.slice(-6).map((m) => `${m.from === 'you' ? 'Manager' : agent.name}: ${m.text}${(m.asks ?? []).map((a) => ` [Change to ${a.system} (${a.detail}): ${a.state}${a.result ? `, ${a.failed ? 'failed' : 'done'}: ${a.result.slice(0, 300)}` : ''}]`).join('')}`);
+    const sheet = agent.metadata.FindingsSheet;
+    const sheetsLive = agent.agent?.scopes.some((sc) => liveFor(sc.systemId, nodeById(model, sc.systemId)?.name ?? '', tools, conns)?.kind === 'nango' && (liveFor(sc.systemId, nodeById(model, sc.systemId)?.name ?? '', tools, conns) as { provider: string }).provider === 'google-sheet');
+    const context = [
+      ...(sheet
+        ? [`Your findings sheet (Google Sheets, id ${sheetIdOf(sheet) ?? ''}): ${sheet}. When findings are to be saved, append them there (read its tabs and header row first); never create another sheet unless the manager asks for a new one.`]
+        : sheetsLive
+          ? ['You have no findings sheet yet. If the manager wants findings kept in a Google Sheet, create one: POST /v4/spreadsheets with a clear title, a first tab and a header row in its data. Once approved it becomes your findings sheet and you add to it from then on.']
+          : []),
+      ...msgs.slice(-6).map((m) => `${m.from === 'you' ? 'Manager' : agent.name}: ${m.text}${(m.asks ?? []).map((a) => ` [Change to ${a.system} (${a.detail}): ${a.state}${a.result ? `, ${a.failed ? 'failed' : 'done'}: ${a.result.slice(0, 300)}` : ''}]`).join('')}`),
+    ];
     const req = agentRequest(model, agent, task, context, {});
     req.agent.scopes = req.agent.scopes.map((s) => ({ ...s, live: liveFor(s.systemId, s.system, tools, conns) }));
     const r = await runAgentSim({ ...req, chat: true, taskTitle: thread?.title, connectors: connectorsOf(agent, conns) });
@@ -498,8 +523,8 @@ function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, t
           ) : (
             <div key={m.id} className="flex gap-2.5">
               {avatar('w-7 h-7')}
-              <div className="min-w-0 max-w-[85%] space-y-2">
-                <div className="rounded-2xl rounded-tl-md bg-slate-100 px-3.5 py-2 text-[13.5px] text-slate-900 [&>p:first-child]:mt-0">
+              <div className="min-w-0 flex-1 max-w-[85%] space-y-2">
+                <div className="w-fit max-w-full overflow-hidden rounded-2xl rounded-tl-md bg-slate-100 px-3.5 py-2 text-[13.5px] text-slate-900 [&>p:first-child]:mt-0">
                   <Markdown text={m.text} exportTables />
                 </div>
                 {!!m.steps?.length && (
@@ -773,8 +798,50 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
           </div>
         </div>
       )}
+      <FindingsSheet agent={agent} model={model} canEdit={canEdit} commit={commit} />
       <Connectors agent={agent} store={store} canEdit={canEdit} conns={conns} />
     </div>
+  );
+}
+
+// The one Google Sheet the agent keeps its findings in: made by the agent (after Approve) or an existing one pasted here
+function FindingsSheet({ agent, model, canEdit, commit }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; commit: Props['commit'] }) {
+  const url = agent.metadata.FindingsSheet;
+  const [link, setLink] = useState('');
+  const set = (v: string) => {
+    const meta = { ...agent.metadata };
+    if (v) meta.FindingsSheet = v;
+    else delete meta.FindingsSheet;
+    void commit([updateNodeOp(model, agent.id, { metadata: meta })], v ? `${agent.name}: findings sheet set` : `${agent.name}: findings sheet removed`);
+  };
+  return (
+    <section className="pt-3 space-y-2">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Findings sheet</h3>
+      {url ? (
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-[13px]">
+          <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-indigo-700 underline underline-offset-2">
+            {url}
+          </a>
+          {canEdit && (
+            <button onClick={() => set('')} className="shrink-0 text-[12px] text-slate-500 hover:text-rose-600">
+              Forget
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="text-[12px] text-slate-500">It keeps adding findings to one Google Sheet. Ask it in Chat to make one, or paste an existing sheet’s link.</p>
+          {canEdit && (
+            <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), sheetIdOf(link) && (set(`https://docs.google.com/spreadsheets/d/${sheetIdOf(link)}/edit`), setLink('')))}>
+              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Google Sheet link" className="flex-1 h-9 px-3 rounded-lg border border-slate-200 text-[13px] outline-none focus:border-indigo-400" />
+              <button disabled={!sheetIdOf(link)} className="h-9 px-3 rounded-lg border border-slate-300 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+                Use it
+              </button>
+            </form>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
