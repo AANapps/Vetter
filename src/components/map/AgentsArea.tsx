@@ -5,7 +5,7 @@
 // Agents run in practice mode (server/agentSim.ts): they read sample data and every change waits here, nothing reaches a
 // live app. Chats, tasks and approvals are kept in this browser until agents run live.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Check, CheckCircle2, ClipboardList, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, ShieldCheck, Trash2, Wrench, X, XCircle } from 'lucide-react';
+import { ArrowUp, Check, CheckCircle2, ClipboardList, Inbox, Sparkles, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
 import { nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, deleteNodeOps, updateNodeOp, type ChangeOp } from '../../lib/modelChanges';
@@ -46,7 +46,9 @@ interface Props {
   crm?: AgentCrm;
 }
 
-type Tab = 'chat' | 'tasks' | 'approvals' | 'apps' | 'settings';
+// Like Claude Duet (user, 2026-12-13): Chat, Tasks (with what's waiting on you) and Make (what it made); apps and
+// settings behind the cog
+type Tab = 'chat' | 'tasks' | 'make' | 'settings';
 type Step = { type: string; system?: string; detail?: string; denied?: boolean; call?: unknown };
 // call: a change to a live app, run only when approved; result: what the app said
 // call: kept as JSON text (Firestore can't hold every API body); auto: added on a scheduled run without asking
@@ -131,7 +133,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
   const current = selected && selected !== 'new' ? agents.find((a) => a.id === selected) : undefined;
   // First agent open by default; "new" when there are none
   useEffect(() => {
-    if (selected === 'new') return;
+    if (selected === 'new' || selected === 'everything') return;
     if (!current) setSelected(agents[0]?.id ?? (canApply ? 'new' : null));
   }, [agents.length, current?.id]);
 
@@ -148,6 +150,19 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
   // Waiting approvals per agent, for the badges down the left
   const [, bump] = useState(0);
   const allMsgs = useCollection<Msg>(store, 'agentMsgs');
+  const allTasks = useCollection<Task>(store, 'agentTasks');
+  const [openAt, setOpenAt] = useState<{ taskId?: string; nonce: number } | undefined>();
+  const openFrom = (agentId: string, taskId?: string) => (setSelected(agentId), setTab('chat'), setOpenAt({ taskId, nonce: Date.now() }));
+  // Agents grouped by their department, like Duet's groups
+  const groupsOf = useMemo(() => {
+    const byDept = new Map<string, CompanyNode[]>();
+    for (const a of agents) {
+      const dept = nodeById(model, a.departmentId)?.name ?? '';
+      byDept.set(dept, [...(byDept.get(dept) ?? []), a]);
+    }
+    return [...byDept.entries()].sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : -1) : 1));
+  }, [agents, model]);
+  const allWaiting = allMsgs.reduce((n, m) => n + (m.asks?.filter((a) => a.state === 'waiting').length ?? 0), 0);
   const waiting = (id: string) => allMsgs.filter((m) => m.agentId === id).reduce((n, m) => n + (m.asks?.filter((a) => a.state === 'waiting').length ?? 0), 0);
 
   return (
@@ -186,34 +201,51 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
                 New agent
               </button>
             )}
-            {agents.map((a) => {
-              const on = a.id === selected;
-              const n = waiting(a.id);
-              const missing = broken.get(a.id) ?? [];
-              return (
-                <button
-                  key={a.id}
-                  onClick={() => (setSelected(a.id), setTab('chat'))}
-                  className={`shrink-0 flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left ${on ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-white'}`}
-                >
-                  {avatar('w-7 h-7')}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1">
-                      <span className={`truncate text-[13px] ${on ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>{a.name}</span>
-                      {missing.length > 0 && <NotWorking names={missing} size={13} />}
-                    </span>
-                    <span className="block truncate text-[11px] text-slate-500">{STATUS[a.agent?.approval?.state ?? 'draft'].label}</span>
-                  </span>
-                  {n > 0 && <span className="shrink-0 min-w-[1.25rem] h-5 px-1 rounded-full bg-amber-500 text-white text-[10.5px] font-bold grid place-items-center">{n}</span>}
-                </button>
-              );
-            })}
+            <button
+              onClick={() => setSelected('everything')}
+              className={`shrink-0 flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-[13px] font-medium ${selected === 'everything' ? 'bg-white shadow-sm ring-1 ring-slate-200 text-slate-900' : 'text-slate-600 hover:bg-white'}`}
+            >
+              <span className="w-7 h-7 rounded-full grid place-items-center bg-slate-100 text-slate-600">
+                <Inbox className="w-3.5 h-3.5" />
+              </span>
+              <span className="flex-1 text-left">Everything</span>
+              {allWaiting > 0 && <span className="shrink-0 min-w-[1.25rem] h-5 px-1 rounded-full bg-amber-500 text-white text-[10.5px] font-bold grid place-items-center">{allWaiting}</span>}
+            </button>
+            {groupsOf.map(([dept, list]) => (
+              <React.Fragment key={dept || 'none'}>
+                {(groupsOf.length > 1 || dept) && <div className="px-2.5 pt-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 truncate">{dept || 'Other'}</div>}
+                {list.map((a) => {
+                  const on = a.id === selected;
+                  const n = waiting(a.id);
+                  const missing = broken.get(a.id) ?? [];
+                  return (
+                    <button
+                      key={a.id}
+                      onClick={() => (setSelected(a.id), setTab('chat'))}
+                      className={`shrink-0 flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left ${on ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-white'}`}
+                    >
+                      {avatar('w-7 h-7')}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1">
+                          <span className={`truncate text-[13px] ${on ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>{a.name}</span>
+                          {missing.length > 0 && <NotWorking names={missing} size={13} />}
+                        </span>
+                        <span className="block truncate text-[11px] text-slate-500">{STATUS[a.agent?.approval?.state ?? 'draft'].label}</span>
+                      </span>
+                      {n > 0 && <span className="shrink-0 min-w-[1.25rem] h-5 px-1 rounded-full bg-amber-500 text-white text-[10.5px] font-bold grid place-items-center">{n}</span>}
+                    </button>
+                  );
+                })}
+              </React.Fragment>
+            ))}
           </div>
         </nav>
 
         {/* The open agent */}
         <section className="min-h-0 min-w-0 flex flex-col">
-          {selected === 'new' ? (
+          {selected === 'everything' ? (
+            <Everything agents={agents} msgs={allMsgs} tasks={allTasks} onOpen={openFrom} />
+          ) : selected === 'new' ? (
             <NewAgent
               key={startText?.nonce ?? 'new'}
               model={model}
@@ -239,6 +271,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
               onChanged={() => bump((x) => x + 1)}
               onDeleted={(name) => (setSelected(null), setNote(`Deleted “${name}”.`))}
               crm={crm}
+              openAt={openAt}
             />
           ) : (
             <div className="flex-1 grid place-items-center p-8 text-center">
@@ -349,13 +382,70 @@ function NewAgent({ model, store, companyName, commit, start, onMade }: { model:
   );
 }
 
+// ======================= Everything: every agent's latest, newest first (Duet's feed) =======================
+function Everything({ agents, msgs, tasks, onOpen }: { agents: CompanyNode[]; msgs: Msg[]; tasks: Task[]; onOpen: (agentId: string, taskId?: string) => void }) {
+  const name = (id?: string) => agents.find((a) => a.id === id)?.name;
+  const feed = msgs.filter((m) => m.from === 'agent' && name(m.agentId)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60);
+  const waiting = msgs.flatMap((m) => (m.asks ?? []).filter((a) => a.state === 'waiting').map((a) => ({ a, m }))).filter(({ m }) => name(m.agentId));
+  const plain = (t: string) => t.split('\n').filter((l) => !l.trim().startsWith('|')).join(' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim();
+  const when = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <>
+      <header className="px-5 py-4 border-b border-slate-200">
+        <h2 className="text-[15px] font-semibold text-slate-900">Everything</h2>
+        <p className="text-[12px] text-slate-500">What all your agents have been doing, newest first.</p>
+      </header>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+        {waiting.length > 0 && (
+          <section className="space-y-1.5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Needs you ({waiting.length})</h3>
+            {waiting.slice(0, 20).map(({ a, m }) => (
+              <button key={a.id} onClick={() => onOpen(m.agentId!, m.taskId)} className="w-full flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-left hover:bg-amber-50">
+                {avatar('w-6 h-6')}
+                <span className="min-w-0 flex-1 truncate text-[12.5px] text-slate-800">
+                  <span className="font-semibold">{name(m.agentId)}</span> wants to change {a.system}: {a.detail}
+                </span>
+                <span className="shrink-0 text-[11.5px] font-semibold text-amber-800">Review</span>
+              </button>
+            ))}
+          </section>
+        )}
+        {feed.length ? (
+          <ul className="space-y-2">
+            {feed.map((m) => {
+              const task = tasks.find((t) => t.id === m.taskId);
+              return (
+                <li key={m.id}>
+                  <button onClick={() => onOpen(m.agentId!, m.taskId)} className="w-full flex gap-3 rounded-xl border border-slate-200 px-3.5 py-3 text-left hover:bg-slate-50">
+                    {avatar('w-8 h-8')}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-[12px] text-slate-500">
+                        <span className="font-semibold text-slate-900">{name(m.agentId)}</span>
+                        {task && <span className="truncate">· {task.title}</span>}
+                        {m.scheduled && <span className="shrink-0 rounded bg-slate-100 px-1 text-[10.5px]">Scheduled</span>}
+                        <span className="ml-auto shrink-0">{when(m.at)}</span>
+                      </span>
+                      <span className="mt-0.5 block text-[13px] text-slate-700 line-clamp-2">{plain(m.text)}</span>
+                      {hasTable(m.text) && <span className="mt-1 inline-block text-[11.5px] text-indigo-700">Has a table</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="pt-10 text-center text-[13px] text-slate-500">Nothing yet. Give an agent a job and its work shows here.</p>
+        )}
+      </div>
+    </>
+  );
+}
+
 // ======================= One agent, on simple tabs =======================
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'chat', label: 'Chat', icon: MessageSquare },
   { id: 'tasks', label: 'Tasks', icon: ClipboardList },
-  { id: 'approvals', label: 'Approvals', icon: ShieldCheck },
-  { id: 'apps', label: 'Apps', icon: Wrench },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'make', label: 'Make', icon: Sparkles },
 ];
 
 function AgentPage(props: {
@@ -372,6 +462,8 @@ function AgentPage(props: {
   onChanged: () => void;
   onDeleted: (name: string) => void;
   crm?: AgentCrm;
+  // From the Everything feed: open this task's chat (or the main chat)
+  openAt?: { taskId?: string; nonce: number };
 }) {
   const { agent, model, tab, setTab, companyName } = props;
   const k = keyOf(companyName, agent.id);
@@ -416,6 +508,9 @@ function AgentPage(props: {
   const [taskId, setTaskId] = useState<string | undefined>();
   const task = tasks.find((t) => t.id === taskId);
   const openTask = (id?: string) => (setTaskId(id), setTab('chat'));
+  useEffect(() => {
+    if (props.openAt) openTask(props.openAt.taskId);
+  }, [props.openAt?.nonce]);
   const asks = msgs.flatMap((m) => (m.asks ?? []).map((a) => ({ ...a, msg: m })));
   const open = asks.filter((a) => a.state === 'waiting').length;
   const patchAsk = (id: string, patch: Partial<Ask>) => save(latest.current.map((m) => (m.asks?.some((a) => a.id === id) ? { ...m, asks: m.asks.map((a) => (a.id === id ? { ...a, ...patch } : a)) } : m)));
@@ -463,6 +558,14 @@ function AgentPage(props: {
             </div>
             <p className="truncate text-[12px] text-slate-500">{agent.agent?.purpose || agent.description}</p>
           </div>
+          <button
+            aria-label="Apps and settings"
+            title="Apps and settings"
+            onClick={() => setTab(tab === 'settings' ? 'chat' : 'settings')}
+            className={`shrink-0 w-9 h-9 rounded-lg grid place-items-center ${tab === 'settings' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
+          >
+            <Settings className="w-[18px] h-[18px]" />
+          </button>
         </div>
         <div role="tablist" className="mt-3 flex gap-1 overflow-x-auto -mb-px">
           {TABS.map((t) => (
@@ -475,17 +578,33 @@ function AgentPage(props: {
             >
               <t.icon className="w-4 h-4" />
               {t.label}
-              {t.id === 'approvals' && open > 0 && <span className="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold grid place-items-center">{open}</span>}
+              {t.id === 'tasks' && open > 0 && <span className="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold grid place-items-center">{open}</span>}
             </button>
           ))}
         </div>
       </header>
       <div className="flex-1 min-h-0 flex flex-col">
         {tab === 'chat' && <Chat {...props} msgs={msgs} save={save} decide={decide} task={task} tasks={tasks} saveTasks={saveTasks} openTask={openTask} />}
-        {tab === 'tasks' && <Tasks msgs={msgs} tasks={tasks} saveTasks={saveTasks} removeTask={removeTask} onOpen={openTask} canEdit={props.canEdit} />}
-        {tab === 'approvals' && <Approvals asks={asks} decide={decide} />}
-        {tab === 'apps' && <Apps {...props} />}
-        {tab === 'settings' && <AgentSettings {...props} onClearChat={() => (clearAll(), setTaskId(undefined))} />}
+        {tab === 'tasks' && (
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {asks.some((a) => a.state === 'waiting') && (
+              <section className="px-5 pt-4 space-y-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Needs you ({asks.filter((a) => a.state === 'waiting').length})</h3>
+                {asks.filter((a) => a.state === 'waiting').map((a) => (
+                  <AskCard key={a.id} ask={a} decide={decide} />
+                ))}
+              </section>
+            )}
+            <Tasks msgs={msgs} tasks={tasks} saveTasks={saveTasks} removeTask={removeTask} onOpen={openTask} canEdit={props.canEdit} />
+          </div>
+        )}
+        {tab === 'make' && <Made agent={agent} msgs={msgs} tasks={tasks} onOpen={openTask} />}
+        {tab === 'settings' && (
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            <Apps {...props} />
+            <AgentSettings {...props} onClearChat={() => (clearAll(), setTaskId(undefined))} />
+          </div>
+        )}
       </div>
     </>
   );
@@ -645,7 +764,7 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
         </form>
         <p className="mt-1.5 text-[11px] text-slate-400">
           It can search the web. Connected apps are live, the rest are practice (sample data). Every change waits for your OK.{' '}
-          <button className="underline underline-offset-2" onClick={() => setTab('apps')}>
+          <button className="underline underline-offset-2" onClick={() => setTab('settings')}>
             Its apps
           </button>
         </p>
@@ -741,25 +860,54 @@ function Tasks({ msgs, tasks, saveTasks, removeTask, onOpen, canEdit }: { msgs: 
   );
 }
 
-// ---- Approvals: changes it wants to make ----
-function Approvals({ asks, decide }: { asks: (Ask & { msg: Msg })[]; decide: (id: string, s: Ask['state']) => void }) {
-  const waiting = asks.filter((a) => a.state === 'waiting');
-  const done = asks.filter((a) => a.state !== 'waiting').reverse();
-  if (!asks.length) return <Empty text="Nothing to approve. When it wants to change something in an app, it asks here first." />;
+// ---- Make: what it made (Duet's Make tab): its findings sheet, sheets it created, and every table it wrote ----
+const hasTable = (text: string) => /\n?\|[^\n]+\|\s*\n\|[\s:|-]+\|/.test(text);
+function Made({ agent, msgs, tasks, onOpen }: { agent: CompanyNode; msgs: Msg[]; tasks: Task[]; onOpen: (id?: string) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const sheet = agent.metadata?.FindingsSheet;
+  const tables = msgs.filter((m) => m.from === 'agent' && hasTable(m.text)).reverse();
+  const when = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (!sheet && !tables.length) return <Empty text="Nothing made yet. Sheets it keeps and tables it writes appear here." />;
   return (
-    <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-      <section className="space-y-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Waiting for you ({waiting.length})</h3>
-        {waiting.length ? waiting.map((a) => <AskCard key={a.id} ask={a} decide={decide} />) : <p className="text-[12.5px] text-slate-500">All caught up.</p>}
-      </section>
-      {done.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Decided</h3>
-          {done.map((a) => (
-            <AskCard key={a.id} ask={a} decide={decide} />
-          ))}
-        </section>
+    <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-2">
+      {sheet && (
+        <a href={sheet} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 px-3.5 py-3 hover:bg-slate-50">
+          <span className="w-9 h-9 shrink-0 rounded-lg grid place-items-center bg-emerald-50 text-emerald-700 text-[11px] font-bold">GS</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13.5px] font-medium text-slate-900">Findings sheet</span>
+            <span className="block truncate text-[11.5px] text-slate-500">Google Sheets · it keeps adding to this one</span>
+          </span>
+        </a>
       )}
+      {tables.map((m) => {
+        const first = m.text.split('\n').find((l) => l.trim() && !l.trim().startsWith('|'))?.replace(/[*_#]/g, '').trim() || 'Table';
+        const rows = m.text.split('\n').filter((l) => l.trim().startsWith('|')).length - 2;
+        const task = tasks.find((t) => t.id === m.taskId);
+        return (
+          <div key={m.id} className="rounded-xl border border-slate-200">
+            <button onClick={() => setOpen(open === m.id ? null : m.id)} className="w-full flex items-center gap-3 px-3.5 py-3 text-left hover:bg-slate-50 rounded-xl">
+              <span className="w-9 h-9 shrink-0 rounded-lg grid place-items-center bg-indigo-50 text-indigo-700">
+                <ClipboardList className="w-4 h-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-medium text-slate-900">{first}</span>
+                <span className="block truncate text-[11.5px] text-slate-500">
+                  {Math.max(rows, 0)} rows · {when(m.at)}
+                  {task ? ` · ${task.title}` : ''}
+                </span>
+              </span>
+            </button>
+            {open === m.id && (
+              <div className="px-3.5 pb-3 text-[13px]">
+                <Markdown text={m.text} exportTables />
+                <button onClick={() => onOpen(m.taskId)} className="mt-1 text-[12px] text-indigo-700 underline underline-offset-2">
+                  Open the chat
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -800,7 +948,7 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
   };
   const access = (a: AgentApp) => (a.app && a.actions ? (a.actions.length ? a.access : 'read') : a.access);
   return (
-    <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+    <div className="px-5 py-4 space-y-3">
       {saveError && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800">{saveError}</p>}
       {!canEdit && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900">You can view this agent but not change it on this map.</p>}
       <p className="text-[12.5px] text-slate-500">It can only use these apps. Connected apps are live (your real data); the rest are practice with sample data. “Can change” still asks you before every change.</p>
@@ -1035,7 +1183,7 @@ function AgentSettings({ agent, model, store, canEdit, canApprove, commit, showO
   };
   const field = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-indigo-400 disabled:bg-slate-50';
   return (
-    <div className="flex-1 overflow-y-auto px-5 py-4">
+    <div className="px-5 py-4 border-t border-slate-200">
       <div className="max-w-xl space-y-4">
         <label className="block">
           <span className="text-[12px] font-semibold text-slate-700">Name</span>
