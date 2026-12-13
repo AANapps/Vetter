@@ -663,7 +663,7 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
       {ask.detail && <div className="mt-0.5 text-slate-600 whitespace-pre-wrap">{ask.detail}</div>}
       {ask.state === 'waiting' ? (
         <div className="mt-2 flex gap-1.5">
-          <button onClick={() => decide(ask.id, 'approved')} className="h-7 px-3 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[12px] font-semibold inline-flex items-center gap-1">
+          <button onClick={() => decide(ask.id, 'approved')} className="h-7 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold inline-flex items-center gap-1">
             <Check className="w-3.5 h-3.5" /> Approve
           </button>
           <button onClick={() => decide(ask.id, 'declined')} className="h-7 px-3 rounded-md border border-slate-300 text-slate-700 text-[12px] font-semibold hover:bg-slate-50 inline-flex items-center gap-1">
@@ -825,7 +825,7 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
                     key={v}
                     disabled={!canEdit || busy}
                     onClick={() => access(a) !== v && void write(d.apps.map((x) => (x.key === a.key ? setAccess(x, v) : x)), `${agent.name}: ${v === 'write' ? 'can change' : 'can only see'} ${a.name}`)}
-                    className={`h-7 px-2.5 rounded-md font-medium ${access(a) === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                    className={`h-7 px-2.5 rounded-md font-medium ${access(a) === v ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
                   >
                     {v === 'read' ? 'Can see' : 'Can change'}
                   </button>
