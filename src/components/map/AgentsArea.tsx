@@ -773,6 +773,35 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
   );
 }
 
+// What the app said, in words: a raw API reply (JSON) is summed up, with the reply itself behind Details
+function ResultLine({ text, failed }: { text: string; failed?: boolean }) {
+  const body = text.replace(/^HTTP \d+\.\s*/, '');
+  const raw = /^[\[{]/.test(body.trim());
+  let summary = body;
+  if (raw) {
+    try {
+      const j = JSON.parse(body);
+      const err = j?.error?.message ?? j?.message ?? (typeof j?.error === 'string' ? j.error : '');
+      const sheet = j?.spreadsheetUrl ?? (j?.spreadsheetId ? `https://docs.google.com/spreadsheets/d/${j.spreadsheetId}/edit` : '');
+      const rows = j?.updates?.updatedRows;
+      summary = failed ? `The app said: ${err || 'it couldn’t do it'}` : rows ? `Added ${rows} row${rows === 1 ? '' : 's'}.` : sheet ? 'Sheet created.' : 'Done.';
+    } catch {
+      summary = failed ? 'The app refused it.' : 'Done.';
+    }
+  }
+  return (
+    <div className="mt-1 text-[11.5px] text-slate-500">
+      <span className="whitespace-pre-wrap break-words">{raw ? summary : body.slice(0, 400)}</span>
+      {raw && (
+        <details className="mt-0.5">
+          <summary className="cursor-pointer select-none">Details</summary>
+          <pre className="mt-1 max-h-32 overflow-auto rounded bg-slate-50 p-2 text-[10.5px] whitespace-pre-wrap break-all">{text}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state']) => void }) {
   return (
     <div className={`rounded-xl border px-3 py-2.5 text-[12.5px] ${ask.state === 'waiting' ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-white'}`}>
@@ -795,7 +824,7 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
             {ask.running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : ask.state === 'approved' && !ask.failed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
             {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? (ask.auto ? 'Tried automatically, but it failed' : 'Approved, but it failed') : ask.auto ? 'Added automatically (scheduled run)' : ask.call ? 'Approved and done' : 'Approved (practice: nothing changed)'}
           </div>
-          {ask.result && <div className="mt-1 max-h-24 overflow-y-auto text-[11.5px] text-slate-500 whitespace-pre-wrap break-words">{ask.result}</div>}
+          {ask.result && <ResultLine text={ask.result} failed={ask.failed} />}
         </>
       )}
     </div>
