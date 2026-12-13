@@ -163,16 +163,16 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
           <Check className="w-4 h-4" /> {note}
         </p>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] rounded-2xl border border-slate-200 bg-white overflow-hidden h-[calc(100dvh-12rem)] min-h-[32rem]">
+      <div className="grid grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] rounded-2xl border border-slate-200 bg-white overflow-hidden h-[calc(100dvh-12rem)] min-h-[32rem]">
         {/* Your agents, like chat threads */}
-        <nav aria-label="Your agents" className="border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/60 flex flex-col min-h-0">
+        <nav aria-label="Your agents" className="border-r border-slate-200 bg-slate-50/60 flex flex-col min-h-0 min-w-0">
           <div className="px-3 pt-3 pb-2 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Agents</span>
             <button onClick={() => setExamples(true)} className="text-[11.5px] font-medium text-slate-500 hover:text-slate-900">
               Templates
             </button>
           </div>
-          <div className="flex lg:flex-col gap-0.5 px-2 pb-2 overflow-x-auto lg:overflow-y-auto">
+          <div className="flex flex-col gap-0.5 px-2 pb-2 min-h-0 overflow-y-auto">
             {canApply && (
               <button
                 onClick={() => (setSelected('new'), setStartText(undefined))}
@@ -434,7 +434,7 @@ function AgentPage(props: {
   };
   // The one Google Sheet it keeps its findings in (kept on the agent, so the whole team's chats use it)
   const setFindingsSheet = async (url: string) => {
-    const meta = { ...agent.metadata };
+    const meta = { ...(agent.metadata ?? {}) };
     if (url) meta.FindingsSheet = url;
     else delete meta.FindingsSheet;
     if (props.canEdit) await props.commit([updateNodeOp(model, agent.id, { metadata: meta })], url ? `${agent.name}: findings sheet set` : `${agent.name}: findings sheet removed`).catch(() => {});
@@ -504,7 +504,7 @@ function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, t
     setText('');
     setBusy(true);
     // The last few turns, so it can carry on from what was said
-    const sheet = agent.metadata.FindingsSheet;
+    const sheet = agent.metadata?.FindingsSheet;
     const sheetsLive = agent.agent?.scopes.some((sc) => liveFor(sc.systemId, nodeById(model, sc.systemId)?.name ?? '', tools, conns)?.kind === 'nango' && (liveFor(sc.systemId, nodeById(model, sc.systemId)?.name ?? '', tools, conns) as { provider: string }).provider === 'google-sheet');
     const context = [
       ...(sheet
@@ -871,10 +871,10 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
 
 // The one Google Sheet the agent keeps its findings in: made by the agent (after Approve) or an existing one pasted here
 function FindingsSheet({ agent, model, canEdit, commit }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; commit: Props['commit'] }) {
-  const url = agent.metadata.FindingsSheet;
+  const url = agent.metadata?.FindingsSheet;
   const [link, setLink] = useState('');
   const set = (v: string) => {
-    const meta = { ...agent.metadata };
+    const meta = { ...(agent.metadata ?? {}) };
     if (v) meta.FindingsSheet = v;
     else delete meta.FindingsSheet;
     void commit([updateNodeOp(model, agent.id, { metadata: meta })], v ? `${agent.name}: findings sheet set` : `${agent.name}: findings sheet removed`);
