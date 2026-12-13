@@ -674,7 +674,11 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
   const tools = useCollection<ToolConnection>(store, 'mapTools');
   const conns = useCollection<Connection>(store, 'mapConnections');
   // The one-click app that fits an app's name, for its Connect button
-  const toolFor = (name: string) => TOOLS.find((t) => !t.held && [t.label, t.id].some((x) => x.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '') === name.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '')));
+  const squash = (x: string) => x.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
+  const toolFor = (name: string) => {
+    const n = squash(name);
+    return n ? TOOLS.find((t) => !t.held && [t.label, t.id].some((x) => squash(x) === n || (n.length > 3 && squash(x).includes(n)) || n.includes(squash(x)))) : undefined;
+  };
   const [adding, setAdding] = useState('');
   const [busy, setBusy] = useState(false);
   if (!d) return null;
@@ -748,16 +752,26 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
             className="flex-1 h-9 px-3 rounded-lg border border-slate-200 text-[13px] outline-none focus:border-indigo-400"
           />
           <datalist id="agent-apps">
-            {model.nodes
-              .filter((n) => SYSTEM_KINDS.has(n.kind))
-              .map((n) => (
-                <option key={n.id} value={n.name} />
-              ))}
+            {[...new Set([...model.nodes.filter((n) => SYSTEM_KINDS.has(n.kind)).map((n) => n.name), ...TOOLS.filter((t) => !t.held).map((t) => t.label)])].map((name) => (
+              <option key={name} value={name} />
+            ))}
           </datalist>
           <button disabled={!adding.trim() || busy} className="h-9 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold disabled:opacity-40 inline-flex items-center gap-1">
             <Plus className="w-4 h-4" /> Add
           </button>
         </form>
+      )}
+      {canEdit && (
+        <div>
+          <p className="text-[11.5px] text-slate-400 mb-1.5">One-click apps (add, then Connect to make it live)</p>
+          <div className="flex flex-wrap gap-1.5">
+            {TOOLS.filter((t) => !t.held && !d.apps.some((a) => toolFor(a.name)?.id === t.id)).map((t) => (
+              <button key={t.id} disabled={busy} onClick={() => void write([...d.apps, { key: appKey(), name: t.label, access: 'read' }], `${agent.name}: added ${t.label}`)} className="h-7 px-2.5 rounded-full border border-slate-200 text-[12px] text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1">
+                <Plus className="w-3 h-3" /> {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       <Connectors agent={agent} store={store} canEdit={canEdit} conns={conns} />
     </div>
