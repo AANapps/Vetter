@@ -40,7 +40,10 @@ interface Props {
 type Tab = 'chat' | 'tasks' | 'approvals' | 'apps' | 'settings';
 type Step = { type: string; system?: string; detail?: string; denied?: boolean };
 type Ask = { id: string; system: string; detail: string; state: 'waiting' | 'approved' | 'declined' };
-type Msg = { id: string; at: string; from: 'you' | 'agent'; text: string; steps?: Step[]; outcome?: string; asks?: Ask[] };
+// Messages without a taskId are the agent's normal chat; a task has its own thread (Duet-style, user 2026-12-13: tasks
+// only when asked for, chat inside a task works like normal chat)
+type Msg = { id: string; at: string; from: 'you' | 'agent'; text: string; steps?: Step[]; outcome?: string; asks?: Ask[]; taskId?: string };
+type Task = { id: string; title: string; at: string; done?: boolean };
 
 const brief = (text: string) =>
   [
@@ -71,6 +74,20 @@ const load = (k: string): Msg[] => {
     return JSON.parse(localStorage.getItem(k) ?? '[]') as Msg[];
   } catch {
     return [];
+  }
+};
+const loadTasks = (k: string): Task[] => {
+  try {
+    return JSON.parse(localStorage.getItem(`${k}.tasks`) ?? '[]') as Task[];
+  } catch {
+    return [];
+  }
+};
+const keepTasks = (k: string, tasks: Task[]) => {
+  try {
+    localStorage.setItem(`${k}.tasks`, JSON.stringify(tasks.slice(-200)));
+  } catch {
+    // Storage full or blocked: tasks just aren't kept
   }
 };
 const keep = (k: string, msgs: Msg[]) => {
@@ -340,6 +357,11 @@ function AgentPage(props: {
   const k = keyOf(companyName, agent.id);
   const [msgs, setMsgs] = useState<Msg[]>(() => load(k));
   const save = (next: Msg[]) => (setMsgs(next), keep(k, next), props.onChanged());
+  const [tasks, setTasks] = useState<Task[]>(() => loadTasks(k));
+  const saveTasks = (next: Task[]) => (setTasks(next), keepTasks(k, next));
+  const [taskId, setTaskId] = useState<string | undefined>();
+  const task = tasks.find((t) => t.id === taskId);
+  const openTask = (id?: string) => (setTaskId(id), setTab('chat'));
   const asks = msgs.flatMap((m) => (m.asks ?? []).map((a) => ({ ...a, msg: m })));
   const open = asks.filter((a) => a.state === 'waiting').length;
   const decide = (id: string, state: Ask['state']) => save(msgs.map((m) => (m.asks?.some((a) => a.id === id) ? { ...m, asks: m.asks.map((a) => (a.id === id ? { ...a, state } : a)) } : m)));
@@ -375,48 +397,71 @@ function AgentPage(props: {
         </div>
       </header>
       <div className="flex-1 min-h-0 flex flex-col">
-        {tab === 'chat' && <Chat {...props} msgs={msgs} save={save} decide={decide} />}
-        {tab === 'tasks' && <Tasks msgs={msgs} onOpen={() => setTab('chat')} />}
+        {tab === 'chat' && <Chat {...props} msgs={msgs} save={save} decide={decide} task={task} tasks={tasks} saveTasks={saveTasks} openTask={openTask} />}
+        {tab === 'tasks' && <Tasks msgs={msgs} tasks={tasks} saveTasks={saveTasks} onOpen={openTask} canEdit={props.canEdit} />}
         {tab === 'approvals' && <Approvals asks={asks} decide={decide} />}
         {tab === 'apps' && <Apps {...props} />}
-        {tab === 'settings' && <AgentSettings {...props} onClearChat={() => save([])} />}
+        {tab === 'settings' && <AgentSettings {...props} onClearChat={() => (save([]), saveTasks([]), setTaskId(undefined))} />}
       </div>
     </>
   );
 }
 
 // ---- Chat: give it work in plain words ----
-function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void }) {
+function Chat({ agent, model, canEdit, msgs: all, save, decide, setTab, task, tasks, saveTasks, openTask }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void; task?: Task; tasks: Task[]; saveTasks: (t: Task[]) => void; openTask: (id?: string) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [msgs.length, busy]);
+  // This thread only: the normal chat, or one task's chat
+  const msgs = all.filter((m) => m.taskId === task?.id);
+  const taskOf = task;
+  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [msgs.length, busy, task?.id]);
   const apps = agent.agent?.scopes.length ?? 0;
 
   const send = async () => {
     const task = text.trim();
+    const thread = taskOf;
     if (!task || busy || !agent.agent) return;
-    const mine: Msg = { id: uid(), at: new Date().toISOString(), from: 'you', text: task };
-    const before = [...msgs, mine];
+    const mine: Msg = { id: uid(), at: new Date().toISOString(), from: 'you', text: task, taskId: thread?.id };
+    const before = [...all, mine];
     save(before);
     setText('');
     setBusy(true);
     // The last few turns, so it can carry on from what was said
     const context = msgs.slice(-6).map((m) => `${m.from === 'you' ? 'Manager' : agent.name}: ${m.text}`);
-    const r = await runAgentSim({ ...agentRequest(model, agent, task, context, {}), chat: true });
+    const r = await runAgentSim({ ...agentRequest(model, agent, task, context, {}), chat: true, taskTitle: thread?.title });
     setBusy(false);
-    const steps = r.actions.filter((a) => a.type === 'read' || a.type === 'write' || a.type === 'escalate' || a.type === 'search');
-    const said = r.actions.filter((a) => a.type === 'message' || a.type === 'finish').map((a) => a.detail).filter(Boolean).pop();
+    const steps = r.actions.filter((a) => a.type === 'read' || a.type === 'write' || a.type === 'escalate' || a.type === 'search' || a.type === 'task');
+    // Tasks only when asked for one (it calls create_task then)
+    const made = r.actions.filter((a) => a.type === 'task' && a.detail).map((a) => ({ id: uid(), title: a.detail!, at: new Date().toISOString() }));
+    if (made.length) saveTasks([...tasks, ...made]);
+    // Its full answer in words, not a finish/escalate summary
+    const said = r.actions.filter((a) => a.type === 'message').map((a) => a.detail).filter(Boolean).pop() ?? r.actions.filter((a) => a.type === 'finish').map((a) => a.detail).filter(Boolean).pop();
     const reply =
       r.error === 'no-credit' ? 'Your company is out of AI credit, so I can’t work on this yet.' : r.error ? 'Something went wrong and I couldn’t start. Try again in a moment.' : said || r.summary || 'Done.';
     const asks: Ask[] = steps.filter((s) => s.type === 'write' && !s.denied).map((s) => ({ id: uid(), system: s.system ?? 'an app', detail: s.detail ?? '', state: 'waiting' }));
-    save([...before, { id: uid(), at: new Date().toISOString(), from: 'agent', text: reply, steps, outcome: r.outcome, asks }]);
+    save([...before, { id: uid(), at: new Date().toISOString(), from: 'agent', text: reply, steps, outcome: r.outcome, asks, taskId: thread?.id }]);
   };
 
   return (
     <>
+      {task && (
+        <div className="px-5 py-2 border-b border-slate-200 flex items-center gap-2 text-[12.5px]">
+          <button onClick={() => openTask(undefined)} className="text-slate-500 hover:text-slate-800">
+            ← Chat
+          </button>
+          <ClipboardList className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{task.title}</span>
+          {canEdit && (
+            <button onClick={() => saveTasks(tasks.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t)))} className="shrink-0 h-7 px-2.5 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1">
+              <Check className="w-3.5 h-3.5" /> {task.done ? 'Reopen' : 'Mark done'}
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
-        {!msgs.length && (
+        {task && !msgs.length && <p className="text-center pt-10 text-[13px] text-slate-500">Chat with {agent.name} about this task.</p>}
+        {!task && !msgs.length && (
           <div className="max-w-md mx-auto text-center pt-10">
             {avatar('w-11 h-11 mx-auto')}
             <p className="mt-3 text-[14px] font-medium text-slate-800">Give {agent.name} a job</p>
@@ -443,9 +488,9 @@ function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: Co
                     <ul className="mt-1.5 space-y-1 pl-1">
                       {m.steps.map((s, i) => (
                         <li key={i} className="flex gap-1.5">
-                          {s.type === 'search' ? <Search className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'read' ? <Eye className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'escalate' ? <ArrowUp className="w-3.5 h-3.5 mt-px shrink-0 text-amber-600" /> : s.denied ? <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" /> : <Pencil className="w-3.5 h-3.5 mt-px shrink-0 text-indigo-600" />}
+                          {s.type === 'task' ? <ClipboardList className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'search' ? <Search className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'read' ? <Eye className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'escalate' ? <ArrowUp className="w-3.5 h-3.5 mt-px shrink-0 text-amber-600" /> : s.denied ? <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" /> : <Pencil className="w-3.5 h-3.5 mt-px shrink-0 text-indigo-600" />}
                           <span>
-                            {s.type === 'search' ? 'Searched the web' : s.type === 'read' ? `Looked in ${s.system}` : s.type === 'escalate' ? 'Handed to a person' : s.denied ? `Wasn’t allowed to change ${s.system}` : `Wants to change ${s.system}`}
+                            {s.type === 'task' ? 'Added a task' : s.type === 'search' ? 'Searched the web' : s.type === 'read' ? `Looked in ${s.system}` : s.type === 'escalate' ? 'Handed to a person' : s.denied ? `Wasn’t allowed to change ${s.system}` : `Wants to change ${s.system}`}
                             {s.detail ? `: ${s.detail}` : ''}
                           </span>
                         </li>
@@ -477,7 +522,7 @@ function Chat({ agent, model, canEdit, msgs, save, decide, setTab }: { agent: Co
             rows={1}
             disabled={!canEdit}
             aria-label={`Message ${agent.name}`}
-            placeholder={canEdit ? `Ask ${agent.name} to do something…` : 'Only owners, admins and editors can give agents work.'}
+            placeholder={canEdit ? (task ? `Message ${agent.name} about this task…` : `Ask ${agent.name} anything…`) : 'Only owners, admins and editors can give agents work.'}
             className="flex-1 resize-none max-h-32 px-2.5 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 outline-none bg-transparent"
           />
           <button disabled={busy || !text.trim() || !canEdit} aria-label="Send" className="w-9 h-9 shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white grid place-items-center disabled:opacity-30">
@@ -519,30 +564,59 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
   );
 }
 
-// ---- Tasks: everything asked, and how it ended ----
-function Tasks({ msgs, onOpen }: { msgs: Msg[]; onOpen: () => void }) {
-  const tasks = msgs.flatMap((m, i) => {
-    if (m.from !== 'you') return [];
-    const reply = msgs.slice(i + 1).find((x) => x.from === 'agent');
-    const waiting = reply?.asks?.some((a) => a.state === 'waiting');
-    const o = waiting ? { label: 'Needs your OK', cls: 'bg-amber-50 text-amber-700' } : reply ? OUTCOME[reply.outcome ?? 'completed'] ?? OUTCOME.completed : { label: 'Working', cls: 'bg-indigo-50 text-indigo-700' };
-    return [{ m, o }];
-  }).reverse();
-  if (!tasks.length) return <Empty text="No tasks yet. Give it a job in Chat." />;
+// ---- Tasks: only what was made a task (asked for in chat, or added here); each opens its own chat ----
+function Tasks({ msgs, tasks, saveTasks, onOpen, canEdit }: { msgs: Msg[]; tasks: Task[]; saveTasks: (t: Task[]) => void; onOpen: (id: string) => void; canEdit: boolean }) {
+  const [title, setTitle] = useState('');
+  const add = () => {
+    const t = title.trim();
+    if (!t) return;
+    const task = { id: uid(), title: t, at: new Date().toISOString() };
+    saveTasks([...tasks, task]);
+    setTitle('');
+    onOpen(task.id);
+  };
+  const statusOf = (t: Task) => {
+    const mine = msgs.filter((m) => m.taskId === t.id);
+    if (mine.some((m) => m.asks?.some((a) => a.state === 'waiting'))) return { label: 'Needs your OK', cls: 'bg-amber-50 text-amber-700' };
+    if (t.done) return OUTCOME.completed;
+    return mine.length ? { label: 'In progress', cls: 'bg-indigo-50 text-indigo-700' } : { label: 'To do', cls: 'bg-slate-100 text-slate-600' };
+  };
   return (
-    <ul className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-slate-100">
-      {tasks.map(({ m, o }) => (
-        <li key={m.id}>
-          <button onClick={onOpen} className="w-full py-3 flex items-start gap-3 text-left hover:bg-slate-50 rounded-lg px-2 -mx-2">
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] text-slate-900 line-clamp-2">{m.text}</span>
-              <span className="block mt-0.5 text-[11.5px] text-slate-400">{new Date(m.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-            </span>
-            <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${o.cls}`}>{o.label}</span>
+    <div className="flex-1 min-h-0 flex flex-col">
+      {canEdit && (
+        <form className="px-5 pt-3 flex gap-2" onSubmit={(e) => (e.preventDefault(), add())}>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New task…" aria-label="New task" className="flex-1 h-9 rounded-lg border border-slate-300 px-3 text-[13px] outline-none focus:border-indigo-400" />
+          <button disabled={!title.trim()} className="h-9 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-semibold inline-flex items-center gap-1 disabled:opacity-30">
+            <Plus className="w-4 h-4" /> Add
           </button>
-        </li>
-      ))}
-    </ul>
+        </form>
+      )}
+      {!tasks.length ? (
+        <Empty text="No tasks yet. Add one here, or ask it in Chat to make a task." />
+      ) : (
+        <ul className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-slate-100">
+          {[...tasks].reverse().map((t) => {
+            const o = statusOf(t);
+            return (
+              <li key={t.id} className="flex items-center gap-2">
+                <button onClick={() => onOpen(t.id)} className="min-w-0 flex-1 py-3 flex items-start gap-3 text-left hover:bg-slate-50 rounded-lg px-2 -mx-2">
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-[13.5px] line-clamp-2 ${t.done ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{t.title}</span>
+                    <span className="block mt-0.5 text-[11.5px] text-slate-400">{new Date(t.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                  </span>
+                  <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${o.cls}`}>{o.label}</span>
+                </button>
+                {canEdit && (
+                  <button aria-label="Delete task" onClick={() => saveTasks(tasks.filter((x) => x.id !== t.id))} className="shrink-0 p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -740,7 +814,7 @@ function AgentSettings({ agent, model, store, canEdit, canApprove, commit, showO
             <MapPin className="w-3.5 h-3.5" /> Show on the map
           </button>
           <button onClick={onClearChat} className="h-8 px-3 rounded-lg border border-slate-300 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50">
-            Clear chat
+            Clear chat and tasks
           </button>
           {canEdit && (
             <button

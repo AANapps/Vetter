@@ -30,9 +30,11 @@ interface Req {
   endpoint?: { url: string; sealed?: string; authHeader?: string };
   // The Agents chat (user, 2026-12-12): it may answer in words and search the web, like Claude, not only act through apps
   chat?: boolean;
+  // Chat inside one task (Duet-style): the task it's working on; no new tasks from there
+  taskTitle?: string;
 }
 interface Action {
-  type: 'read' | 'write' | 'escalate' | 'finish' | 'message' | 'search';
+  type: 'read' | 'write' | 'escalate' | 'finish' | 'message' | 'search' | 'task';
   system?: string;
   detail?: string;
   denied?: boolean;
@@ -70,6 +72,7 @@ function sanitize(body: unknown): Req | null {
     context: (Array.isArray(b.context) ? b.context : []).slice(0, 40).map((c) => clip(c, 500)),
     sandboxData: Object.fromEntries(Object.entries(b.sandboxData ?? {}).slice(0, 20).map(([k, v]) => [clip(k, 120), clip(v, 4000)])),
     chat: b.chat === true,
+    taskTitle: b.chat === true && b.taskTitle ? clip(b.taskTitle, 200) : undefined,
     endpoint: b.endpoint ? { url: clip(b.endpoint.url, 500), sealed: b.endpoint.sealed ? clip(b.endpoint.sealed, 9000) : undefined, authHeader: b.endpoint.authHeader ? clip(b.endpoint.authHeader, 60) : undefined } : undefined,
   };
 }
@@ -77,9 +80,13 @@ function sanitize(body: unknown): Req | null {
 const system = (r: Req) => `You are ${r.agent.name}, an AI agent working for a company.
 Purpose: ${r.agent.purpose || '(not stated)'}
 ${r.agent.instructions ? `Instructions:\n${r.agent.instructions}\n` : ''}
-You act only through your tools. Each system tool takes an action ("read" or "write") and a request in plain words.
-When the work is done, call finish with outcome "completed" (or "refused" if you must not do it) and a short summary
-that states the key facts (references, amounts, decisions). When something is outside your remit, unclear, risky or
+${r.chat ? 'You act in the company\'s apps only through your tools.' : 'You act only through your tools.'} Each system tool takes an action ("read" or "write") and a request in plain words.
+${
+  r.chat
+    ? 'When you have the answer, reply in words with all of it. When something is outside your remit, risky or'
+    : `When the work is done, call finish with outcome "completed" (or "refused" if you must not do it) and a short summary
+that states the key facts (references, amounts, decisions). When something is outside your remit, unclear, risky or`
+}
 needs a person, call escalate${r.agent.escalatesTo ? ` (it goes to ${r.agent.escalatesTo})` : ''} with the reason. Be concise.${
   r.chat
     ? `
@@ -88,6 +95,12 @@ You are chatting with your manager. Not everything needs an app: answer question
 using web search for anything current (companies, prices, jobs, news), and give the actual answer with names and links.
 Use your app tools only for work in the company's apps. Hand over to a person only when it truly needs one (a risky
 change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.
+${
+  r.taskTitle
+    ? `This chat is about one task: "${r.taskTitle}". Keep to it.`
+    : `This is a normal chat: answer it, don't turn it into tasks. Call create_task only when the manager explicitly asks
+you to create, add or track a task (then still answer or start on it in the same reply).`
+}
 
 Format: when the answer is a set of items (job listings, companies, leads, products, prices), reply with one short
 line, then a markdown table with one row per item and a last column "Link" holding [Open](url) to the exact page.
@@ -101,10 +114,14 @@ when you can find them. No apologies, no comments on earlier replies and no more
 const toolName = (i: number) => `system_${i + 1}`;
 
 // The sandbox: synthetic answers for reads, recorded writes, refusals without write access
-function runTool(r: Req, name: string, input: { action?: string; request?: string; reason?: string; outcome?: string; summary?: string }, actions: Action[]): { text: string; end?: 'completed' | 'refused' | 'escalated' } {
+function runTool(r: Req, name: string, input: { action?: string; request?: string; reason?: string; outcome?: string; summary?: string; title?: string }, actions: Action[]): { text: string; end?: 'completed' | 'refused' | 'escalated' } {
   if (name === 'escalate') {
     actions.push({ type: 'escalate', detail: clip(input.reason, 500) });
     return { text: 'Escalated.', end: 'escalated' };
+  }
+  if (name === 'create_task') {
+    actions.push({ type: 'task', detail: clip(input.title, 200) });
+    return { text: 'Task added to the Tasks tab.' };
   }
   if (name === 'finish') {
     const outcome = input.outcome === 'refused' ? 'refused' : 'completed';
@@ -136,7 +153,9 @@ async function runAnthropic(r: Req, env: Env): Promise<Reply> {
     { name: 'finish', description: 'End the task.', input_schema: { type: 'object' as const, properties: { outcome: { type: 'string', enum: ['completed', 'refused'] }, summary: { type: 'string' } }, required: ['outcome', 'summary'] } },
   ];
   // In chat it can look things up on the web (Anthropic's server tool: runs on their side, results come back in the reply)
-  const allTools: Anthropic.ToolUnion[] = r.chat ? [...tools, { type: 'web_search_20260318', name: 'web_search', max_uses: 8 }] : tools;
+  // In chat the answer in words is the end, so there's no finish tool (its one-line summary replaced the real answer)
+  const createTask: Anthropic.Tool = { name: 'create_task', description: 'Add a task to the manager’s task list. Only when they explicitly ask for a task.', input_schema: { type: 'object' as const, properties: { title: { type: 'string', description: 'Short task title' } }, required: ['title'] } };
+  const allTools: Anthropic.ToolUnion[] = r.chat ? [...tools.filter((t) => t.name !== 'finish'), ...(r.taskTitle ? [] : [createTask]), { type: 'web_search_20260318', name: 'web_search', max_uses: 8 }] : tools;
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: `${r.context.length ? `Context:\n${r.context.join('\n')}\n\n` : ''}Task:\n${r.task}` }];
   const actions: Action[] = [];
   let usd = 0;
