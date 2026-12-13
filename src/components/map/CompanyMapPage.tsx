@@ -3,6 +3,7 @@
 // company is there to explore. Later areas say plainly what they will do and which phase brings them.
 // See docs/company-model.md.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { setActingCompany } from '../../lib/connectors';
 import {
   Bot,
   ChartColumn,
@@ -143,6 +144,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   const teamOnly = given.kind === 'demo';
   const source = useMemo<MapSource>(() => (given.kind === 'demo' ? { kind: 'local', userName: 'You' } : given), [given]);
   const own = useMemo(() => storeFor(source), [source]);
+  useEffect(() => (setActingCompany(source.kind === 'company' ? source.companyId : undefined), () => setActingCompany(undefined)), [source]);
   const demo = useMemo(() => storeFor({ kind: 'demo' }), []);
   // Your company or the demo: the last choice is kept (leaving a Work tab and coming back, or refreshing, used to flip
   // the Corprax team back to the demo, which looked like their own work had gone); your own map by default

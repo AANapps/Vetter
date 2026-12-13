@@ -6,7 +6,7 @@
  */
 import { aiFetch } from './aiRequest';
 import type { CompanyNode } from './companyModel';
-import type { ToolConnection } from './connectors';
+import { actingCompany, type ToolConnection } from './connectors';
 import type { LiveLink } from './evaluation';
 import type { Connection } from './integrations';
 
@@ -33,7 +33,7 @@ export const connectorsOf = (agent: CompanyNode, conns: Connection[]) =>
 // Runs a change the manager approved, exactly as the agent asked for it
 export async function runApproved(call: unknown): Promise<{ ok: boolean; result: string }> {
   try {
-    const res = await aiFetch('/api/agent-sim', { action: 'execute', call });
+    const res = await aiFetch('/api/agent-sim', { action: 'execute', call, companyId: actingCompany() });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, result: j.error ?? `HTTP ${res.status}` };
     return { ok: !!j.ok, result: `${j.httpStatus ? `HTTP ${j.httpStatus}. ` : ''}${j.result ?? ''}`.trim() };

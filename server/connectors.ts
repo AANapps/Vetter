@@ -106,7 +106,7 @@ const redact = (v: unknown): string =>
     .slice(0, 1500);
 
 export async function connectors(body: unknown, env: Env, authorization: string | undefined): Promise<Reply> {
-  const req = (body ?? {}) as { action?: string; provider?: string; connectionId?: string; limit?: number; sheetId?: string; companyName?: string };
+  const req = (body ?? {}) as { action?: string; provider?: string; connectionId?: string; limit?: number; sheetId?: string; companyName?: string; companyId?: string };
   const ready = !!env.NANGO_SECRET_KEY;
   if (req.action === 'status') return { status: 200, json: { ready, providers: ALL, recipes: Object.fromEntries(Object.entries(RECIPES).map(([k, r]) => [k, { label: r.label, records: r.records }])) } };
   if (!ready) return { status: 503, json: { error: 'not-configured', detail: 'One-click connections aren’t set up on this server yet (NANGO_SECRET_KEY).' } };
@@ -116,8 +116,10 @@ export async function connectors(body: unknown, env: Env, authorization: string 
   if (env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID) {
     const caller = await whoIsAsking(authorization, env);
     if (caller.kind === 'none') return { status: 401, json: { error: caller.reason } };
-    if (caller.kind !== 'company') return { status: 403, json: { error: 'Connections belong to a company account.' } };
-    companyId = caller.companyId;
+    // A Corprax admin acts for the company whose map is open (admins see every company)
+    const acting = caller.kind === 'admin' && typeof req.companyId === 'string' && /^[\w-]{1,128}$/.test(req.companyId) ? req.companyId : '';
+    if (caller.kind !== 'company' && !acting) return { status: 403, json: { error: 'Open a company’s map to connect its tools.' } };
+    companyId = caller.kind === 'company' ? caller.companyId : acting;
     uid = caller.uid;
   }
   const provider = String(req.provider ?? '');

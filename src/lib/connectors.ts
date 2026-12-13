@@ -64,8 +64,13 @@ export const EXPIRY_DAYS = 90;
 export const isStale = (c: ToolConnection, now = Date.now()) => c.status === 'connected' && now - new Date(c.lastUsed || c.connectedAt).getTime() > EXPIRY_DAYS * 86400_000;
 export const withLog = (c: ToolConnection, by: string, event: string): ToolConnection => ({ ...c, log: [{ at: new Date().toISOString(), by, event }, ...c.log].slice(0, 200) });
 
+// The company whose map is open: a Corprax admin has no company of their own, so the server acts for this one
+let acting: string | undefined;
+export const setActingCompany = (id: string | undefined) => void (acting = id);
+export const actingCompany = () => acting;
+
 async function post(payload: unknown) {
-  const res = await aiFetch('/api/connectors', payload);
+  const res = await aiFetch('/api/connectors', { ...(payload as object), companyId: acting });
   const json = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, json };
 }
