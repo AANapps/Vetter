@@ -231,7 +231,7 @@ export async function adminDeleteAccount(account: Pick<Account, 'uid' | 'email' 
 
 // Every subcollection under a company (the Company Map and its work, roles and join requests)
 // (mapMeta holds two set records, added by name)
-const COMPANY_SUBCOLLECTIONS = ['mapNodes', 'mapEdges', 'mapAudit', 'mapScenarios', 'mapRuns', 'mapSuites', 'mapForecasts', 'mapReports', 'mapConnections', 'mapTools', 'mapRoles', 'members'];
+const COMPANY_SUBCOLLECTIONS = ['mapNodes', 'mapEdges', 'mapAudit', 'mapScenarios', 'mapRuns', 'mapSuites', 'mapForecasts', 'mapReports', 'mapConnections', 'mapTools', 'agentMsgs', 'agentTasks', 'mapRoles', 'members'];
 
 // Closing a company: its subscriptions stop, everything it made or received goes, colleagues are let go (they can set
 // up or join another company), then its owner's account. Returns what to tell the admin

@@ -45,11 +45,32 @@ interface Props {
 type Tab = 'chat' | 'tasks' | 'approvals' | 'apps' | 'settings';
 type Step = { type: string; system?: string; detail?: string; denied?: boolean; call?: unknown };
 // call: a change to a live app, run only when approved; result: what the app said
-type Ask = { id: string; system: string; detail: string; state: 'waiting' | 'approved' | 'declined'; call?: unknown; result?: string; failed?: boolean; running?: boolean };
+// call: kept as JSON text (Firestore can't hold every API body); auto: added on a scheduled run without asking
+type Ask = { id: string; system: string; detail: string; state: 'waiting' | 'approved' | 'declined'; call?: unknown; result?: string; failed?: boolean; running?: boolean; auto?: boolean };
 // Messages without a taskId are the agent's normal chat; a task has its own thread (Duet-style, user 2026-12-13: tasks
 // only when asked for, chat inside a task works like normal chat)
-type Msg = { id: string; at: string; from: 'you' | 'agent'; text: string; steps?: Step[]; outcome?: string; asks?: Ask[]; taskId?: string };
-type Task = { id: string; title: string; at: string; done?: boolean };
+// Saved in the company's account (companies/{id}/agentMsgs and agentTasks); scheduled runs add to them on the server
+type Msg = { id: string; at: string; from: 'you' | 'agent'; text: string; steps?: Step[]; outcome?: string; asks?: Ask[]; taskId?: string; agentId?: string; scheduled?: boolean };
+// repeat: runs on its own every 15m/1h/1d/1w (server/agentCron.ts), next at nextRun
+type Task = { id: string; title: string; at: string; done?: boolean; agentId?: string; repeat?: string; nextRun?: string; lastRun?: string; lastResult?: string };
+const REPEATS: { id: string; label: string }[] = [
+  { id: '', label: 'Doesn’t repeat' },
+  { id: '15m', label: 'Every 15 minutes' },
+  { id: '1h', label: 'Every hour' },
+  { id: '1d', label: 'Every day' },
+  { id: '1w', label: 'Every week' },
+];
+const repeatLabel = (r?: string) => REPEATS.find((x) => x.id === (r ?? ''))?.label ?? '';
+// A changed repeat runs first at the next check (within a few minutes)
+const withRepeat = (t: Task, repeat: string): Task => (repeat ? { ...t, repeat, nextRun: new Date().toISOString() } : { ...t, repeat: undefined, nextRun: undefined });
+const parseCall = (c: unknown) => {
+  if (typeof c !== 'string') return c;
+  try {
+    return JSON.parse(c);
+  } catch {
+    return undefined;
+  }
+};
 
 const brief = (text: string) =>
   [
@@ -89,20 +110,6 @@ const loadTasks = (k: string): Task[] => {
     return [];
   }
 };
-const keepTasks = (k: string, tasks: Task[]) => {
-  try {
-    localStorage.setItem(`${k}.tasks`, JSON.stringify(tasks.slice(-200)));
-  } catch {
-    // Storage full or blocked: tasks just aren't kept
-  }
-};
-const keep = (k: string, msgs: Msg[]) => {
-  try {
-    localStorage.setItem(k, JSON.stringify(msgs.slice(-200)));
-  } catch {
-    // Storage full or blocked: the chat just isn't kept
-  }
-};
 
 const avatar = (size = 'w-9 h-9') => (
   <span className={`${size} shrink-0 rounded-full grid place-items-center bg-gradient-to-br from-indigo-500 to-violet-600 text-white`}>
@@ -136,7 +143,8 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
 
   // Waiting approvals per agent, for the badges down the left
   const [, bump] = useState(0);
-  const waiting = (id: string) => load(keyOf(companyName, id)).reduce((n, m) => n + (m.asks?.filter((a) => a.state === 'waiting').length ?? 0), 0);
+  const allMsgs = useCollection<Msg>(store, 'agentMsgs');
+  const waiting = (id: string) => allMsgs.filter((m) => m.agentId === id).reduce((n, m) => n + (m.asks?.filter((a) => a.state === 'waiting').length ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-3">
@@ -361,12 +369,44 @@ function AgentPage(props: {
 }) {
   const { agent, model, tab, setTab, companyName } = props;
   const k = keyOf(companyName, agent.id);
-  const [msgs, setMsgs] = useState<Msg[]>(() => load(k));
+  const { store } = props;
+  const msgDocs = useCollection<Msg>(store, 'agentMsgs');
+  const taskDocs = useCollection<Task>(store, 'agentTasks');
+  const msgs = useMemo(() => msgDocs.filter((m) => m.agentId === agent.id).sort((a, b) => a.at.localeCompare(b.at)), [msgDocs, agent.id]);
+  const tasks = useMemo(() => taskDocs.filter((t) => t.agentId === agent.id).sort((a, b) => a.at.localeCompare(b.at)), [taskDocs, agent.id]);
   const latest = useRef(msgs);
   latest.current = msgs;
-  const save = (next: Msg[]) => ((latest.current = next), setMsgs(next), keep(k, next), props.onChanged());
-  const [tasks, setTasks] = useState<Task[]>(() => loadTasks(k));
-  const saveTasks = (next: Task[]) => (setTasks(next), keepTasks(k, next));
+  // Saves only what changed (never deletes: scheduled runs may have added messages meanwhile)
+  const upsert = <T extends { id: string }>(c: 'agentMsgs' | 'agentTasks', now: T[], next: T[]) => {
+    const before = new Map(now.map((x) => [x.id, JSON.stringify(x)]));
+    for (const x of next) if (before.get(x.id) !== JSON.stringify(x)) void store.putDoc(c, { ...x, agentId: agent.id }).catch((e) => console.error('[agents]', e));
+  };
+  const save = (next: Msg[]) => {
+    upsert('agentMsgs', latest.current, next);
+    latest.current = next;
+    props.onChanged();
+  };
+  const saveTasks = (next: Task[]) => upsert('agentTasks', tasks, next);
+  const removeTask = (id: string) => void store.removeDoc('agentTasks', id);
+  const clearAll = () => {
+    for (const m of msgs) void store.removeDoc('agentMsgs', m.id);
+    for (const t of tasks) void store.removeDoc('agentTasks', t.id);
+  };
+  // Chats from before they were kept in the account (this browser only): moved in once
+  useEffect(() => {
+    if (store.readOnly) return;
+    const old = load(k);
+    const oldTasks = loadTasks(k);
+    if (!old.length && !oldTasks.length) return;
+    for (const m of old) void store.putDoc('agentMsgs', { ...m, agentId: agent.id, asks: m.asks?.map((a) => ({ ...a, call: a.call && typeof a.call !== 'string' ? JSON.stringify(a.call) : a.call })) });
+    for (const t of oldTasks) void store.putDoc('agentTasks', { ...t, agentId: agent.id });
+    try {
+      localStorage.removeItem(k);
+      localStorage.removeItem(`${k}.tasks`);
+    } catch {
+      // Left behind: moved again next time, same ids, no copies
+    }
+  }, [k]);
   const [taskId, setTaskId] = useState<string | undefined>();
   const task = tasks.find((t) => t.id === taskId);
   const openTask = (id?: string) => (setTaskId(id), setTab('chat'));
@@ -378,10 +418,10 @@ function AgentPage(props: {
     const ask = asks.find((a) => a.id === id);
     if (state !== 'approved' || !ask?.call) return patchAsk(id, { state });
     patchAsk(id, { state, running: true });
-    const r = await runApproved(ask.call);
+    const r = await runApproved(parseCall(ask.call));
     patchAsk(id, { running: false, result: r.result.slice(0, 1500), failed: !r.ok });
     // A new Google Sheet it made becomes its findings sheet: it keeps adding to that one from now on
-    const c = ask.call as { method?: string; path?: string; live?: { provider?: string } };
+    const c = (parseCall(ask.call) ?? {}) as { method?: string; path?: string; live?: { provider?: string } };
     const sheetId = r.ok && c.live?.provider === 'google-sheet' && c.method === 'POST' && /^\/?v4\/spreadsheets\/?(\?|$)/.test(c.path ?? '') ? r.result.match(/"spreadsheetId"\s*:\s*"([\w-]{20,})"/)?.[1] : undefined;
     if (sheetId) {
       const url = `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
@@ -430,10 +470,10 @@ function AgentPage(props: {
       </header>
       <div className="flex-1 min-h-0 flex flex-col">
         {tab === 'chat' && <Chat {...props} msgs={msgs} save={save} decide={decide} task={task} tasks={tasks} saveTasks={saveTasks} openTask={openTask} />}
-        {tab === 'tasks' && <Tasks msgs={msgs} tasks={tasks} saveTasks={saveTasks} onOpen={openTask} canEdit={props.canEdit} />}
+        {tab === 'tasks' && <Tasks msgs={msgs} tasks={tasks} saveTasks={saveTasks} removeTask={removeTask} onOpen={openTask} canEdit={props.canEdit} />}
         {tab === 'approvals' && <Approvals asks={asks} decide={decide} />}
         {tab === 'apps' && <Apps {...props} />}
-        {tab === 'settings' && <AgentSettings {...props} onClearChat={() => (save([]), saveTasks([]), setTaskId(undefined))} />}
+        {tab === 'settings' && <AgentSettings {...props} onClearChat={() => (clearAll(), setTaskId(undefined))} />}
       </div>
     </>
   );
@@ -478,14 +518,14 @@ function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, t
     setBusy(false);
     const steps = r.actions.filter((a) => a.type === 'read' || a.type === 'write' || a.type === 'escalate' || a.type === 'search' || a.type === 'task');
     // Tasks only when asked for one (it calls create_task then)
-    const made = r.actions.filter((a) => a.type === 'task' && a.detail).map((a) => ({ id: uid(), title: a.detail!, at: new Date().toISOString() }));
+    const made = r.actions.filter((a) => a.type === 'task' && a.detail).map((a) => withRepeat({ id: uid(), title: a.detail!, at: new Date().toISOString() }, (a as { repeat?: string }).repeat ?? ''));
     if (made.length) saveTasks([...tasks, ...made]);
     // Its full answer in words, not a finish/escalate summary
     const said = r.actions.filter((a) => a.type === 'message').map((a) => a.detail).filter(Boolean).pop() ?? r.actions.filter((a) => a.type === 'finish').map((a) => a.detail).filter(Boolean).pop();
     const reply =
       r.error === 'no-credit' ? 'Your company is out of AI credit, so I can’t work on this yet.' : r.error ? 'Something went wrong and I couldn’t start. Try again in a moment.' : said || r.summary || 'Done.';
-    const asks: Ask[] = steps.filter((s) => s.type === 'write' && !s.denied).map((s) => ({ id: uid(), system: s.system ?? 'an app', detail: s.detail ?? '', state: 'waiting', ...((s as Step).call ? { call: (s as Step).call } : {}) }));
-    save([...before, { id: uid(), at: new Date().toISOString(), from: 'agent', text: reply, steps, outcome: r.outcome, asks, taskId: thread?.id }]);
+    const asks: Ask[] = steps.filter((s) => s.type === 'write' && !s.denied).map((s) => ({ id: uid(), system: s.system ?? 'an app', detail: s.detail ?? '', state: 'waiting', ...((s as Step).call ? { call: JSON.stringify((s as Step).call) } : {}) }));
+    save([...before, { id: uid(), at: new Date().toISOString(), from: 'agent', text: reply, steps: steps.map((s) => ({ ...s, call: undefined })), outcome: r.outcome, asks, taskId: thread?.id }]);
   };
 
   return (
@@ -497,6 +537,22 @@ function Chat({ agent, model, store, canEdit, msgs: all, save, decide, setTab, t
           </button>
           <ClipboardList className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{task.title}</span>
+          {canEdit ? (
+            <select
+              aria-label="Repeat"
+              value={task.repeat ?? ''}
+              onChange={(e) => saveTasks(tasks.map((t) => (t.id === task.id ? withRepeat(t, e.target.value) : t)))}
+              className="shrink-0 h-7 rounded-md border border-slate-300 bg-white px-1.5 text-[12px] text-slate-700"
+            >
+              {REPEATS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            task.repeat && <span className="shrink-0 text-[12px] text-slate-500">{repeatLabel(task.repeat)}</span>
+          )}
           {canEdit && (
             <button onClick={() => saveTasks(tasks.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t)))} className="shrink-0 h-7 px-2.5 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> {task.done ? 'Reopen' : 'Mark done'}
@@ -605,7 +661,7 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
         <>
           <div className={`mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold ${ask.state === 'approved' ? (ask.failed ? 'text-rose-700' : 'text-emerald-700') : 'text-slate-500'}`}>
             {ask.running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : ask.state === 'approved' && !ask.failed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
-            {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? 'Approved, but it failed' : ask.call ? 'Approved and done' : 'Approved (practice: nothing changed)'}
+            {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? (ask.auto ? 'Tried automatically, but it failed' : 'Approved, but it failed') : ask.auto ? 'Added automatically (scheduled run)' : ask.call ? 'Approved and done' : 'Approved (practice: nothing changed)'}
           </div>
           {ask.result && <div className="mt-1 max-h-24 overflow-y-auto text-[11.5px] text-slate-500 whitespace-pre-wrap break-words">{ask.result}</div>}
         </>
@@ -615,7 +671,7 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
 }
 
 // ---- Tasks: only what was made a task (asked for in chat, or added here); each opens its own chat ----
-function Tasks({ msgs, tasks, saveTasks, onOpen, canEdit }: { msgs: Msg[]; tasks: Task[]; saveTasks: (t: Task[]) => void; onOpen: (id: string) => void; canEdit: boolean }) {
+function Tasks({ msgs, tasks, saveTasks, removeTask, onOpen, canEdit }: { msgs: Msg[]; tasks: Task[]; saveTasks: (t: Task[]) => void; removeTask: (id: string) => void; onOpen: (id: string) => void; canEdit: boolean }) {
   const [title, setTitle] = useState('');
   const add = () => {
     const t = title.trim();
@@ -652,12 +708,14 @@ function Tasks({ msgs, tasks, saveTasks, onOpen, canEdit }: { msgs: Msg[]; tasks
                 <button onClick={() => onOpen(t.id)} className="min-w-0 flex-1 py-3 flex items-start gap-3 text-left hover:bg-slate-50 rounded-lg px-2 -mx-2">
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[13.5px] line-clamp-2 ${t.done ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{t.title}</span>
-                    <span className="block mt-0.5 text-[11.5px] text-slate-400">{new Date(t.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="block mt-0.5 text-[11.5px] text-slate-400">
+                      {t.repeat && !t.done ? `${repeatLabel(t.repeat)}${t.lastRun ? ` · last ran ${new Date(t.lastRun).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ' · first run within a few minutes'}` : new Date(t.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    </span>
                   </span>
                   <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${o.cls}`}>{o.label}</span>
                 </button>
                 {canEdit && (
-                  <button aria-label="Delete task" onClick={() => saveTasks(tasks.filter((x) => x.id !== t.id))} className="shrink-0 p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+                  <button aria-label="Delete task" onClick={() => removeTask(t.id)} className="shrink-0 p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}

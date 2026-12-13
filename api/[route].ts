@@ -14,7 +14,8 @@ const env = { ...process.env, FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_
 export default async function handler(req: Request, res: ServerResponse) {
   const route = API_ROUTES[`/api/${req.query?.route}`];
   if (!route) return send(res, 404, { error: 'Not found' });
-  if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
+  // Schedulers (Vercel Cron) call with GET
+  if (req.method !== 'POST' && !(req.method === 'GET' && req.query?.route === 'agent-cron')) return send(res, 405, { error: 'Use POST' });
   const { status, json } = await route(req.body, env, {
     authorization: req.headers.authorization,
     origin: req.headers.origin,

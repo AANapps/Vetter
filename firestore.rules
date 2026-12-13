@@ -572,6 +572,18 @@ service cloud.firestore {
         // The Corprax team closing the company (account deletion): everything under it goes, the audit log too
         allow delete: if isAdmin();
       }
+      // AI Agents' chats and tasks (src/components/map/AgentsArea.tsx): people who can edit the map, and the server's
+      // own user (an admin) for repeating tasks run on a schedule (server/agentCron.ts)
+      match /agentMsgs/{msgId} {
+        allow read: if isAdmin() || mapEditor();
+        allow create, update: if (isAdmin() || mapEditor()) && request.resource.data.id == msgId;
+        allow delete: if isAdmin() || mapEditor();
+      }
+      match /agentTasks/{taskId} {
+        allow read: if isAdmin() || mapEditor();
+        allow create, update: if (isAdmin() || mapEditor()) && request.resource.data.id == taskId;
+        allow delete: if isAdmin() || mapEditor();
+      }
       match /mapRoles/{memberId} {
         allow read: if isAdmin() || worksAt(companyId);
         allow create, update: if mapAdmin() && memberId != uid()
@@ -595,6 +607,11 @@ service cloud.firestore {
     // Job assessments built from a company's map (src/lib/assessments.ts). The unguessable link is the candidate's
     // temporary identity: they can read that one cleaned copy (no people's names, no live model, no credentials) and
     // hand in answers once, before it expires. Only the company lists, reviews or closes its assessments.
+    // The scheduler finds due agent tasks across companies (server/agentCron.ts, as the server's admin user)
+    match /{path=**}/agentTasks/{taskId} {
+      allow read: if isAdmin();
+    }
+
     match /assessmentSessions/{token} {
       allow get: if true;
       allow list: if signedIn() && (isAdmin() || worksAt(resource.data.companyId));

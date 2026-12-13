@@ -45,6 +45,8 @@ interface Action {
   denied?: boolean;
   // A change to a live app, waiting for a person's Approve (then run by action "execute")
   call?: LiveCall;
+  // create_task: how often it repeats (15m, 1h, 1d, 1w)
+  repeat?: string;
 }
 
 const MAX_TURNS = 8;
@@ -107,7 +109,8 @@ needs a person, call escalate${r.agent.escalatesTo ? ` (it goes to ${r.agent.esc
 
 You are chatting with your manager. Not everything needs an app: answer questions, research and draft in words yourself,
 using web search for anything current (companies, prices, jobs, news), and give the actual answer with names and links. You can open any web page with web_fetch.
-You run only when messaged; you can't run on a timer.
+You run when messaged, or on a repeating task: when asked to do something regularly ("every hour", "daily"), call
+create_task with repeat (every 15 minutes at the most often) and it then runs on its own.
 Use your app tools only for work in the company's apps. Hand over to a person only when it truly needs one (a risky
 change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.
 Apps described as LIVE (and connector tools) are the company's real apps: use them for real data, never guess what's in
@@ -135,13 +138,14 @@ when you can find them. No apologies, no comments on earlier replies and no more
 const toolName = (i: number) => `system_${i + 1}`;
 
 // The sandbox: synthetic answers for reads, recorded writes, refusals without write access
-function runTool(r: Req, name: string, input: { action?: string; request?: string; reason?: string; outcome?: string; summary?: string; title?: string }, actions: Action[]): { text: string; end?: 'completed' | 'refused' | 'escalated' } {
+function runTool(r: Req, name: string, input: { action?: string; request?: string; reason?: string; outcome?: string; summary?: string; title?: string; repeat?: string }, actions: Action[]): { text: string; end?: 'completed' | 'refused' | 'escalated' } {
   if (name === 'escalate') {
     actions.push({ type: 'escalate', detail: clip(input.reason, 500) });
     return { text: 'Escalated.', end: 'escalated' };
   }
   if (name === 'create_task') {
-    actions.push({ type: 'task', detail: clip(input.title, 200) });
+    const repeat = ['15m', '1h', '1d', '1w'].includes(String(input.repeat)) ? String(input.repeat) : undefined;
+    actions.push({ type: 'task', detail: clip(input.title, 200), repeat });
     return { text: 'Task added to the Tasks tab.' };
   }
   if (name === 'finish') {
@@ -181,7 +185,7 @@ async function runAnthropic(r: Req, env: Env, companyId: string): Promise<Reply>
   ];
   // In chat it can look things up on the web (Anthropic's server tool: runs on their side, results come back in the reply)
   // In chat the answer in words is the end, so there's no finish tool (its one-line summary replaced the real answer)
-  const createTask: Anthropic.Tool = { name: 'create_task', description: 'Add a task to the manager’s task list. Only when they explicitly ask for a task.', input_schema: { type: 'object' as const, properties: { title: { type: 'string', description: 'Short task title' } }, required: ['title'] } };
+  const createTask: Anthropic.Tool = { name: 'create_task', description: 'Add a task to the manager’s task list. Only when they explicitly ask for a task.', input_schema: { type: 'object' as const, properties: { title: { type: 'string', description: 'What to do, as an instruction it can be run from on its own' }, repeat: { type: 'string', enum: ['15m', '1h', '1d', '1w'], description: 'Only when asked to do it regularly: run it again every 15 minutes, hour, day or week' } }, required: ['title'] } };
   const allTools: Anthropic.ToolUnion[] = r.chat ? [...tools.filter((t) => t.name !== 'finish'), ...(r.taskTitle ? [] : [createTask]), { type: 'web_search_20260318', name: 'web_search', max_uses: 8 }, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 10, max_content_tokens: 12000 }] : tools;
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: `${r.context.length ? `Context:\n${r.context.join('\n')}\n\n` : ''}Task:\n${r.task}` }];
   const actions: Action[] = [];
@@ -319,6 +323,15 @@ const done = (outcome: string, summary: string, actions: Action[], start: number
   json: { outcome, summary, actions, latencyMs: Date.now() - start, costUsd, modelUsed },
 });
 const notConfigured = (why: string): Reply => ({ status: 200, json: { outcome: 'not-configured', summary: why, actions: [], latencyMs: 0 } });
+
+// A scheduled run (server/agentCron.ts): the same chat run, for a company the server acts for
+export async function runScheduled(body: unknown, env: Env, companyId: string): Promise<{ outcome: string; summary: string; actions: Action[] }> {
+  const r = sanitize(body);
+  if (!r) throw new Error('Nothing to run.');
+  if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY isn’t set.');
+  const out = (await runAnthropic(r, env, companyId)).json as { outcome: string; summary: string; actions: Action[] };
+  return out;
+}
 
 export async function agentSim(body: unknown, env: Env, authorization: string | undefined): Promise<Reply> {
   let key = 'local';

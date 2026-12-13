@@ -27,6 +27,7 @@ import { connections } from './connections.js';
 import { mapIntel } from './mapIntel.js';
 import { fillAction, mapAgent } from './mapAgent.js';
 import { connectors } from './connectors.js';
+import { agentCron } from './agentCron.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
 import { affiliate } from './affiliates.js';
@@ -277,6 +278,8 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/extract-model': logged('extract-model', (body, env, meta) => extractModel(body, env, meta?.authorization, env.MAP_MODEL || 'claude-sonnet-5-5')),
   // Company Map, Phase 3: one AI agent run on one task in a sandbox (synthetic data, writes recorded not made); the
   // company's AI credit, like its other AI work
+  // Repeating agent tasks, called every few minutes by a scheduler with CRON_SECRET (server/agentCron.ts)
+  '/api/agent-cron': logged('agent-cron', (_body, env, meta) => agentCron(env, meta?.authorization)),
   '/api/agent-sim': logged('agent-sim', billed('agent-sim', (body, env, meta) => agentSim(body, env, meta?.authorization))),
   // Company Map, Phase 4: questions about the company from its map, simulations, tests and forecasts; the company's
   // credit. INTEL_MODEL sets another model
