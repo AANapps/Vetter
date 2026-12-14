@@ -16,6 +16,8 @@ Then: build the MCP route, the Connect your AI page in company settings with set
 - [x] Company Map: Team view, person/department filters, green agent links, big + menu, department editor, Give a task (board or agent)
 - [x] Company Map open to every company (WORK_MAP_OPEN); Agents/Automations stay coming soon unless Work beta
 - [x] Job workflows (Work): every job sim → workflow on the map (role, apps, one step per task, inferred) → Agent analysis → Create per agent (pre-written, opens in AI Agents to approve) with Connected / Connect per app
+- [x] Job sims only add to the Company Map; with no map yet, the first job drafts the whole company's (AI) with the job in it
+- [x] + menu: Add with AI (Members / Workflow / Department / Apps starters)
 - [x] Hire job sim page: Fork for a change (copy, opens AI chat) and Agent analysis (opens it in Work)
 - [ ] Try Agent analysis with the real AI on a company's own sim; check the Create → agent → Approve path end to end
 - [ ] Agent analysis is saved in the browser only; move to the map store if companies share it

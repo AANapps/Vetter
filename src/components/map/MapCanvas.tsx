@@ -104,6 +104,8 @@ export interface MapEditing {
   onAction?: (o: { ownerId?: string; editId?: string }) => void;
   // The + menu's AI agent and automation: made in their own areas
   onOpenArea?: (area: 'agents' | 'automations') => void;
+  // The + menu's "Add with AI": asked of the map's AI, which adds it (with Undo)
+  onPrompt?: (text: string) => void;
   // Handing work out from the map (user, 2026-12-14): a person gets a task on a Project manager board, an AI agent a
   // task in its Tasks tab. Absent where there are no boards or agents to give work to (the demo)
   delegate?: {
@@ -746,7 +748,8 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
                 <Plus className={`w-6 h-6 transition-transform ${plusOpen ? 'rotate-45' : ''}`} />
               </button>
               {plusOpen && (
-                <div role="menu" className="mt-2 w-60 rounded-xl border border-slate-200 bg-white shadow-xl p-1.5">
+                <div role="menu" className="mt-2 w-72 rounded-xl border border-slate-200 bg-white shadow-xl p-1.5">
+                  {ed.onPrompt && <AiAdd onSend={(t) => (setPlusOpen(false), ed.onPrompt!(t))} />}
                   {(
                     [
                       ['employee', 'Person', 'Someone on the team, or a role you’re hiring for'],
@@ -1394,3 +1397,39 @@ export const MapCanvas: React.FC<Props> = (props) => (
     </BrokenContext.Provider>
   </ReactFlowProvider>
 );
+
+// The + menu's "Add with AI" (user, 2026-12-14): say who or what to add, Corprax adds it to the map
+const AI_STARTS: [string, string][] = [
+  ['Members', 'Add these people: '],
+  ['Workflow', 'Add a workflow: '],
+  ['Department', 'Add a department: '],
+  ['Apps', 'We also use these apps: '],
+];
+function AiAdd({ onSend }: { onSend: (text: string) => void }) {
+  const [text, setText] = useState('');
+  const send = () => text.trim() && onSend(text.trim());
+  return (
+    <div className="p-1.5 mb-1 border-b border-slate-100">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">Add with AI</div>
+      <div className="mt-1.5 flex flex-wrap gap-1">
+        {AI_STARTS.map(([label, start]) => (
+          <button key={label} type="button" onClick={() => setText(start)} className="h-6 px-2 rounded-full border border-slate-200 text-[11px] text-slate-600 hover:border-indigo-300 hover:text-indigo-700">
+            {label}
+          </button>
+        ))}
+      </div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), send())}
+        rows={3}
+        placeholder="e.g. Add Priya and Tom to Sales; they use HubSpot. Add a workflow for onboarding new clients."
+        className="mt-1.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-[12.5px] outline-none focus:border-indigo-400 resize-none"
+      />
+      <button type="button" onClick={send} disabled={!text.trim()} className="mt-1 w-full h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-semibold disabled:opacity-40">
+        Add to map
+      </button>
+      <div className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">Or add one yourself</div>
+    </div>
+  );
+}

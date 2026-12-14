@@ -295,6 +295,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     commit,
     revert: (change) => store.commit(revertChangeSet(state.model, change, store.actor)),
     onAction: (o) => setAction(o),
+    onPrompt: (text) => setPreset({ text, nonce: Date.now(), send: true }),
     onOpenArea: (a) => (mapOnly ? onGoTo(LOCKED[a]!) : setArea(a)),
     ...(crm && !showDemo && !store.readOnly && {
       delegate: {
@@ -428,6 +429,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
             onSteps={() => setOnboarding('Departments')}
             onUpload={() => setOnboarding('Documents')}
             onDemo={() => setShowDemo(true)}
+            onFromJob={jobSims.length ? () => setArea('jobs') : undefined}
           />
         ) : area === 'map' ? (
           <div className="relative flex-1 min-h-0 flex flex-col">
@@ -526,6 +528,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   sims={showDemo ? [] : jobSims}
                   commit={commit}
                   open={jobOpen}
+                  about={about}
                   onShowWorkflow={(id) => showOnMap({ view: 'process', workflowId: id })}
                   onCreateAgent={(text) => (mapOnly ? onGoTo('business-agents') : (setAgentPreset({ text, nonce: Date.now(), send: true }), setArea('agents')))}
                 />
@@ -648,7 +651,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
 
 // Prompt-first: the company says what it does, its teams, tools and processes in its own words (prefilled from
 // sign-up) and Corprax drafts the map in one go. Step-by-step and documents remain for those who prefer them
-function EmptyMap({ canEdit, companyName, about, onBuild, onSteps, onUpload, onDemo }: { canEdit: boolean; companyName: string; about?: string; onBuild: (text: string) => Promise<string | null>; onSteps: () => void; onUpload: () => void; onDemo: () => void }) {
+function EmptyMap({ canEdit, companyName, about, onBuild, onSteps, onUpload, onDemo, onFromJob }: { canEdit: boolean; companyName: string; about?: string; onBuild: (text: string) => Promise<string | null>; onSteps: () => void; onUpload: () => void; onDemo: () => void; onFromJob?: () => void }) {
   const [text, setText] = useState(about ?? '');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -697,6 +700,11 @@ function EmptyMap({ canEdit, companyName, about, onBuild, onSteps, onUpload, onD
           <button type="button" className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={onUpload}>
             <FileUp className="w-3.5 h-3.5" /> Upload documents
           </button>
+          {onFromJob && (
+            <button type="button" className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={onFromJob}>
+              <Briefcase className="w-3.5 h-3.5" /> Start from a job simulation
+            </button>
+          )}
         </div>
         <div className="mt-3 text-center text-[11.5px] text-slate-500">
           <button type="button" className="hover:text-slate-800 underline-offset-2 hover:underline" onClick={onSteps}>

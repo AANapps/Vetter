@@ -8,7 +8,7 @@ import type { AssessmentTest } from '../../types';
 import { nodeById, type CompanyModel } from '../../lib/companyModel';
 import { applyOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
-import { RECOMMENDATION_LABELS, askMap, type AutomationPlan, type StepPlan } from '../../lib/mapAgent';
+import { RECOMMENDATION_LABELS, askMap, replyToOps, type AutomationPlan, type StepPlan } from '../../lib/mapAgent';
 import { agentCheckPrompt, jobSimOps, jobSimWork, workflowFor } from '../../lib/jobSimToMap';
 import { liveFor } from '../../lib/agentLive';
 import type { Connection } from '../../lib/integrations';
@@ -29,6 +29,8 @@ interface Props {
   onCreateAgent: (text: string) => void;
   // Opened from a job sim's page: that one, analysed straight away
   open?: { testId: string; nonce: number };
+  // What the company said about itself, for drafting its first map when there isn't one
+  about?: string;
 }
 
 interface Analysis {
@@ -73,18 +75,34 @@ const agentText = (name: string, a: StepPlan['agent'], approval: boolean, steps:
 
 const REC_ICON = { 'keep-human': User, automation: Zap, agent: Bot, 'agent-with-approval': Bot, remove: Check } as const;
 
-export function JobWorkflowsArea({ model, store, canEdit, companyName, sims, commit, onShowWorkflow, onCreateAgent, open }: Props) {
+export function JobWorkflowsArea({ model, store, canEdit, companyName, sims, commit, onShowWorkflow, onCreateAgent, open, about }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<Record<string, string>>({});
   const [analyses, setAnalyses] = useState<Record<string, Analysis | undefined>>(() => Object.fromEntries(sims.map((t) => [t.id, readAnalysis(model.id, t.id)])));
   const tools = useCollection<ToolConnection>(store, 'mapTools');
   const conns = useCollection<Connection>(store, 'mapConnections');
 
-  // On the map: added on first use (nothing is added until they ask)
+  // On the map: added on first use (nothing is added until they ask). A job is one part of the company, added to its
+  // Company Map; with no map yet, Corprax first drafts the whole company's (user, 2026-12-14), the job in it
+  const noMap = model.nodes.length === 0;
   const ensure = async (t: AssessmentTest) => {
-    const { ops, workflowId } = jobSimOps(model, t, store.actor);
-    if (ops.length) await commit(ops, `Added the job "${jobSimWork(t).role}" from its job simulation`);
-    return { workflowId, model: ops.length ? applyOps(model, ops) : model };
+    if (workflowFor(model, t.id)) return { workflowId: workflowFor(model, t.id)!.id, model };
+    let draft: ChangeOp[] = [];
+    if (noMap) {
+      const w = jobSimWork(t);
+      const r = await askMap(
+        `${about?.trim() ? `${about.trim()}\n\n` : ''}Draft a rough map of the whole of ${companyName}: its departments, the main roles in each, and the apps they use. One of the roles is "${w.role}" (use exactly that name): ${t.description.slice(0, 600)} It uses ${w.apps.join(', ') || 'the usual office apps'}. Don't add its day-to-day tasks; they are added separately.`,
+        model,
+        companyName,
+      );
+      if ('error' in r) throw new Error(r.error);
+      draft = replyToOps(model, r, store.actor);
+    }
+    const base = draft.length ? applyOps(model, draft) : model;
+    const { ops, workflowId } = jobSimOps(base, t, store.actor);
+    const all = [...draft, ...ops];
+    if (all.length) await commit(all, draft.length ? `Drafted the Company Map, starting from the job "${jobSimWork(t).role}"` : `Added the job "${jobSimWork(t).role}" from its job simulation`);
+    return { workflowId, model: applyOps(base, ops) };
   };
   const show = async (t: AssessmentTest) => {
     setBusy(`show:${t.id}`);
@@ -135,7 +153,12 @@ export function JobWorkflowsArea({ model, store, canEdit, companyName, sims, com
 
   return (
     <div className="space-y-4 max-w-4xl">
-      <p className="text-[13px] text-slate-600">Each job simulation is a job&rsquo;s day of work. Put it on the map as a workflow, then run an agent analysis to see which parts an AI agent could take.</p>
+      <p className="text-[13px] text-slate-600">Each job simulation is one job&rsquo;s day of work. It&rsquo;s added to your Company Map as that job&rsquo;s workflow; then run an agent analysis to see which parts an AI agent could take.</p>
+      {noMap && canEdit && (
+        <p className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-[12.5px] text-indigo-900">
+          You don&rsquo;t have a Company Map yet. The first job you add drafts one for the whole company (departments, roles and apps) with that job in it. Check it and fill in the rest on the Company Map.
+        </p>
+      )}
       {sims.map((t) => {
         const work = jobSimWork(t);
         const wf = workflowFor(model, t.id);
@@ -152,7 +175,7 @@ export function JobWorkflowsArea({ model, store, canEdit, companyName, sims, com
                 </p>
               </div>
               <button onClick={() => void show(t)} disabled={!!busy || (!wf && !canEdit)} className="h-8 px-3 rounded-lg border border-slate-200 text-[12.5px] text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 disabled:opacity-50">
-                {busy === `show:${t.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Network className="w-3.5 h-3.5" />} {wf ? 'Show workflow' : 'Add to map'}
+                {busy === `show:${t.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Network className="w-3.5 h-3.5" />} {wf ? 'Show workflow' : noMap ? 'Draft my map from this' : 'Add to map'}
               </button>
               {canEdit && (
                 <button onClick={() => void analyse(t)} disabled={!!busy} className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50">
@@ -160,6 +183,7 @@ export function JobWorkflowsArea({ model, store, canEdit, companyName, sims, com
                 </button>
               )}
             </div>
+            {busy === `show:${t.id}` && noMap && <p className="mt-3 text-[12.5px] text-slate-500">Drafting your Company Map…</p>}
             {busy === `analyse:${t.id}` && <p className="mt-3 text-[12.5px] text-slate-500">Going through each task of the job…</p>}
             {error[t.id] && <p className="mt-3 text-[12.5px] text-red-700">{error[t.id]}</p>}
             {a && (
