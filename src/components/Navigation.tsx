@@ -76,7 +76,8 @@ export const isWorkTab = (t: AppTab) => WORK_TABS.some((w) => w.id === t);
 // The rest of Work shows too, each opening its coming-soon page with a demo to try (user, 2026-12-12)
 const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
   { id: 'business-projects', label: 'CRM', icon: Handshake },
-  { id: 'business-map', label: 'Company Map', icon: Network, group: 'Coming soon' },
+  // Open to every company since 2026-12-14: drafted from its job descriptions, the way into the rest of Work
+  { id: 'business-map', label: 'Company Map', icon: Network },
   { id: 'business-automations', label: 'Automations', icon: Zap, group: 'Coming soon' },
   { id: 'business-agents', label: 'Agents', icon: Bot, group: 'Coming soon' },
   { id: 'business-agent-tests', label: 'Agent tests', icon: FlaskConical, group: 'Coming soon' },

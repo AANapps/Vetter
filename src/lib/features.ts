@@ -12,6 +12,10 @@ export const WORK_OPEN = false;
 // menu shows only CRM; Home, Agents and the Company Map are still being built (the Corprax team sees everything)
 export const WORK_CRM_OPEN = true;
 
+// ...and its Company Map too (user, 2026-12-14): drafted from the company's job descriptions, the way into Work. Agents
+// and Automations stay coming soon, linked from the map
+export const WORK_MAP_OPEN = true;
+
 // The roles Corprax launches with: shown first to visitors ("pick a role, start now"). The rest of the library stays
 // browsable. Next: Sales and Customer Success
 export const LAUNCH_ROLES = ['Data Analyst', 'Customer Support Agent'] as const;

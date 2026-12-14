@@ -86,7 +86,7 @@ import type { MapSource } from './lib/modelStore';
 const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage').then((m) => ({ default: m.CompanyMapPage })));
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
-import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_OPEN } from './lib/features';
+import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_MAP_OPEN, WORK_OPEN } from './lib/features';
 import { AgentTestsPage } from './components/AgentTestsPage';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
 import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
@@ -304,7 +304,7 @@ export default function App() {
   useEffect(() => {
     if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides') return;
     // Work's coming-soon page isn't somewhere to come back to
-    if (workLockedRef.current && isWorkTab(currentTab) && !(WORK_CRM_OPEN && currentTab === 'business-projects')) return;
+    if (workLockedRef.current && isWorkTab(currentTab) && !(WORK_CRM_OPEN && currentTab === 'business-projects') && !(WORK_MAP_OPEN && currentTab === 'business-map')) return;
     try {
       localStorage.setItem(PRODUCT_KEY, isWorkTab(currentTab) ? 'work' : 'hire');
     } catch {
@@ -1170,7 +1170,7 @@ export default function App() {
   workLockedRef.current = workLocked;
   // ...except its CRM, open to every company
   const workCrmOnly = workLocked && WORK_CRM_OPEN;
-  const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab) && !(workCrmOnly && currentTab === 'business-projects');
+  const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab) && !(workCrmOnly && currentTab === 'business-projects') && !(WORK_MAP_OPEN && currentTab === 'business-map');
   // Home's way to their team: the workspace in a new tab, or (in beta) the team page here
   const openWork = () => (workspacesOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
   // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
@@ -2965,6 +2965,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   members={mapMembers}
                   boardOwners={mapBoardOwners}
                   onBoardsOffMap={(ids) => setProjects((prev) => prev.map((pr) => (ids.includes(pr.id) ? { ...pr, onMap: false } : pr)))}
+                  mapOnly={workLocked}
                   crm={
                     recruiterBusiness
                       ? {

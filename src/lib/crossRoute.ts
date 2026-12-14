@@ -36,7 +36,7 @@ const WORK_RULES: Rule[] = [
   { test: /\b(test|evaluate|benchmark|check|score)\w* (my |our |an? |the )?(ai )?agents?\b|\bagent tests?\b/i, tab: 'business-agent-tests', what: 'Agent tests', button: 'Open Agent tests in Work', soon: true },
   { test: /\b(ai )?agents?\b|\bchat ?bots?\b|\bbots?\b/i, tab: 'business-agents', what: 'AI agents', button: 'Open Agents in Work', soon: true },
   { test: /\bautomations?\b|\bautomate\b|\bworkflows?\b|\bzaps?\b/i, tab: 'business-map', what: 'Automations', button: 'Open Automations in Work', soon: true },
-  { test: /\bcompany map\b|\borg(anisation|anization)? ?chart\b|\bmap (of )?(our|my|the) (company|business|teams?|processes)\b/i, tab: 'business-map', what: 'The Company Map', button: 'Open the Company Map in Work', soon: true },
+  { test: /\bcompany map\b|\borg(anisation|anization)? ?chart\b|\bmap (of )?(our|my|the) (company|business|teams?|processes)\b/i, tab: 'business-map', what: 'The Company Map', button: 'Open the Company Map in Work' },
   { test: /\bcrm\b|\bdeals?\b|\bsales (pipeline|leads?)\b|\bcontacts?\b|\bcustomer accounts?\b/i, tab: 'business-projects', what: 'The CRM', button: 'Open the CRM in Work' },
   { test: /\b(project|kanban|task) ?boards?\b|\bproject manag(er|ement)\b|\bto-?do list\b|\bprojects?\b/i, tab: 'business-projects', what: 'Project boards', button: 'Open the Project manager in Work', soon: true },
 ];

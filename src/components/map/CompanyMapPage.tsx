@@ -139,9 +139,14 @@ interface Props {
   onBoardsOffMap?: (boardIds: string[]) => void;
   // The company's Corprax CRM and project boards, for agents with the Corprax CRM app
   crm?: AgentCrm;
+  // Work is closed to this company but its map is open (user, 2026-12-14: the map is the gateway to Work): Agents and
+  // Automations open their coming-soon pages instead
+  mapOnly?: boolean;
 }
 
-export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', onRequestDone, ask, request, boards, members, boardOwners, onBoardsOffMap, crm }) => {
+const LOCKED: Partial<Record<Area, AppTab>> = { agents: 'business-agents', automations: 'business-automations' };
+
+export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', onRequestDone, ask, request, boards, members, boardOwners, onBoardsOffMap, crm, mapOnly }) => {
   // An account with no company of its own (the Corprax team) opens on the demo, and its own side is a test map kept
   // in this browser, so the Your company | Demo company switch is always there
   const teamOnly = given.kind === 'demo';
@@ -283,7 +288,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     commit,
     revert: (change) => store.commit(revertChangeSet(state.model, change, store.actor)),
     onAction: (o) => setAction(o),
-    onOpenArea: (a) => setArea(a),
+    onOpenArea: (a) => (mapOnly ? onGoTo(LOCKED[a]!) : setArea(a)),
     ...(crm && !showDemo && !store.readOnly && {
       delegate: {
         boards: crm.boards.filter((b) => !b.kind || b.kind === 'project').map((b) => ({ id: b.id, name: b.name })),
@@ -335,7 +340,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
             return (
               <li key={a.id}>
                 <button
-                  onClick={() => setArea(a.id)}
+                  onClick={() => (mapOnly && LOCKED[a.id] ? onGoTo(LOCKED[a.id]!) : setArea(a.id))}
                   aria-current={on ? 'page' : undefined}
                   title={collapsed ? a.label : undefined}
                   className={`w-full flex items-center gap-2.5 h-8 text-[12.5px] ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
@@ -345,6 +350,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                     <>
                       <span className="flex-1 text-left truncate">{a.label}</span>
                       {a.phase > 1 && <span className="text-[9.5px] text-slate-400">P{a.phase}</span>}
+                      {mapOnly && LOCKED[a.id] && <span className="text-[9.5px] text-indigo-600">Soon</span>}
                     </>
                   )}
                 </button>
