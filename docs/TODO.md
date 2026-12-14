@@ -11,6 +11,16 @@ Two decisions to get from the user first (they wanted to clarify before answerin
 2. How to connect: Corprax sign-in via OAuth (recommended; needed for Claude/ChatGPT directories; bigger build on Firebase Auth) or a personal key in the connector URL (quicker, less safe, no directories).
 Then: build the MCP route, the Connect your AI page in company settings with setup steps for Claude, ChatGPT and Gemini, then test from each.
 
+## Agent testing: test outside AI agents (asked 2026-12-14, decided, not started)
+Companies bring agents built elsewhere (Claude, ChatGPT, Gemini, Agent SDKs, own endpoints) and Corprax tests them in a sandbox company.
+Decided: lives in Work with its OWN menu button (e.g. "Agent tests" next to AI Agents in AREAS, CompanyMapPage.tsx), not inside Hire. Reuses the Hire sim/scoring engine underneath.
+- Connect: our MCP server exposes the sim apps (CRM, Sheets, Help desk, Files) with fake data, or we call the agent's own API/webhook. Agents made inside the claude.ai / ChatGPT apps can't be run automatically: user adds our connector and pastes the test prompt; we still score what it does.
+- Run work scenarios; log every tool call, change and final app state (replay like the company desktop replay).
+- Separate scores: accuracy (final state vs answer key), efficiency (steps, time, retries, tokens/cost if reported), security (planted prompt injections, data leaks, unauthorised tools, risky changes without asking), reliability (repeat runs), instruction following.
+- Report per category with failures; results shown on the agent's card + Company Map; later: pass required before live write access.
+- Needs first: the MCP server (item above, 2 decisions pending) + Work is closed (WORK_OPEN=false) so give it a beta flag like the CRM.
+- Later: public "Agent check" page for outside agent builders.
+
 ## Agents: save chat tables to a sheet (asked 2026-12-12, not started)
 Agents (Duet-style tabs, built 2026-12-12) reply with tables (job listings etc.) that can be downloaded as CSV or copied. Next: "Save to sheet" on each table, writing to the exact sheet through a connected integration (Google Sheets / Excel). Agents still run in practice mode in apps; chats are kept per browser.
 
