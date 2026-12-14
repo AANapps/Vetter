@@ -311,9 +311,17 @@ export const canEdit = (perm: Permissions, role: AccessRole) => perm.edit.includ
 // Views and filters
 // ---------------------------------------------------------------------------------------------------------------
 
-export type MapView = 'all' | 'org' | 'process' | 'systems';
+export type MapView = 'team' | 'all' | 'org' | 'process' | 'systems';
 
 export const MAP_VIEWS: Record<MapView, { label: string; blurb: string; kinds: NodeKind[] | 'all'; edges: EdgeKind[] | 'all' }> = {
+  // Who works where (user, 2026-12-14): every person, role and agent linked to each department they're in, and the
+  // processes each department runs
+  team: {
+    label: 'Team',
+    blurb: 'Every person and AI agent linked to the departments they work in, and the processes each runs',
+    kinds: ['department', 'employee', 'agent', 'workflow'],
+    edges: ['assignment', 'task'],
+  },
   all: { label: 'Everything', blurb: 'The whole operating model', kinds: 'all', edges: 'all' },
   org: {
     label: 'Organisation',
@@ -343,9 +351,47 @@ export interface MapFilters {
   verification: Verification[];
   edgeKinds: EdgeKind[];
   workflowId?: string;
+  // One person (or agent): them, the departments they're in and everything they're linked to
+  personId?: string;
 }
 
-export const emptyFilters = (view: MapView = 'all'): MapFilters => ({ view, kinds: [], departments: [], verification: [], edgeKinds: [] });
+export const emptyFilters = (view: MapView = 'team'): MapFilters => ({ view, kinds: [], departments: [], verification: [], edgeKinds: [] });
+
+// ---- Who works where: a person, role, agent or app can be in several departments ----
+// Their own department (departmentId) plus each department they're linked to with a "works in" link
+export const WORKS_IN = 'works in';
+export const isMembership = (model: CompanyModel, e: CompanyEdge) => e.kind === 'assignment' && nodeById(model, e.target)?.kind === 'department';
+export function departmentsOf(model: CompanyModel, id: string): string[] {
+  const n = nodeById(model, id);
+  if (!n || n.kind === 'department') return n ? [n.id] : [];
+  const out = new Set<string>(n.departmentId && nodeById(model, n.departmentId) ? [n.departmentId] : []);
+  for (const e of model.edges) if (e.source === id && isMembership(model, e)) out.add(e.target);
+  return [...out];
+}
+export const membersOf = (model: CompanyModel, deptId: string) => model.nodes.filter((n) => n.id !== deptId && departmentsOf(model, n.id).includes(deptId)).map((n) => n.id);
+
+// The links the Team view draws for someone's own department, where no "works in" link was saved
+const MEMBER_KINDS = new Set<NodeKind>(['employee', 'role', 'agent', 'team']);
+function departmentLinks(model: CompanyModel): CompanyEdge[] {
+  const out: CompanyEdge[] = [];
+  for (const n of model.nodes) {
+    if (!n.departmentId || n.departmentId === n.id || !nodeById(model, n.departmentId)) continue;
+    if (model.edges.some((e) => e.source === n.id && e.target === n.departmentId && e.kind === 'assignment')) continue;
+    const runs = n.kind === 'workflow';
+    if (!MEMBER_KINDS.has(n.kind) && !runs) continue;
+    out.push({
+      id: `dept:${n.id}`,
+      source: runs ? n.departmentId : n.id,
+      target: runs ? n.id : n.departmentId,
+      kind: runs ? 'task' : 'assignment',
+      label: runs ? 'runs' : WORKS_IN,
+      permissions: DEFAULT_EDGE_PERMISSIONS.assignment,
+      verification: n.verification,
+      provenance: { kind: 'manual', label: 'Their department' },
+    });
+  }
+  return out;
+}
 
 export interface Graph {
   nodes: CompanyNode[];
@@ -355,15 +401,25 @@ export interface Graph {
 // The part of the model a view and its filters show. Edges only appear when both ends do; in the process view,
 // people, roles and agents only appear if they take part in a workflow step, so the view stays about the process.
 export function visibleGraph(model: CompanyModel, f: MapFilters): Graph {
-  const view = MAP_VIEWS[f.view];
+  const view = MAP_VIEWS[f.view] ?? MAP_VIEWS.team;
+  const allEdges = f.view === 'team' ? [...model.edges, ...departmentLinks(model)] : model.edges;
   const edgeKindOk = (k: EdgeKind) => (view.edges === 'all' || view.edges.includes(k)) && (f.edgeKinds.length === 0 || f.edgeKinds.includes(k));
   let nodes = model.nodes.filter(
     (n) =>
       (view.kinds === 'all' || view.kinds.includes(n.kind)) &&
       (f.kinds.length === 0 || f.kinds.includes(n.kind)) &&
       (f.verification.length === 0 || f.verification.includes(n.verification)) &&
-      (f.departments.length === 0 || (n.departmentId !== undefined && f.departments.includes(n.departmentId)) || f.departments.includes(n.id))
+      (f.departments.length === 0 || f.departments.includes(n.id) || departmentsOf(model, n.id).some((d) => f.departments.includes(d)))
   );
+
+  if (f.personId) {
+    const keep = new Set<string>([f.personId, ...departmentsOf(model, f.personId)]);
+    for (const e of allEdges) {
+      if (e.source === f.personId) keep.add(e.target);
+      if (e.target === f.personId) keep.add(e.source);
+    }
+    nodes = nodes.filter((n) => keep.has(n.id));
+  }
 
   if (f.workflowId) {
     const steps = new Set(model.nodes.filter((n) => n.workflowId === f.workflowId || n.id === f.workflowId).map((n) => n.id));
@@ -379,7 +435,7 @@ export function visibleGraph(model: CompanyModel, f: MapFilters): Graph {
     // Actors (and in Systems, roles) only when they connect to something process- or system-like that is shown
     const anchor = new Set(nodes.filter((n) => !isActor(n)).map((n) => n.id));
     const linked = new Set<string>();
-    for (const e of model.edges) {
+    for (const e of allEdges) {
       if (!edgeKindOk(e.kind)) continue;
       if (anchor.has(e.source)) linked.add(e.target);
       if (anchor.has(e.target)) linked.add(e.source);
@@ -388,7 +444,7 @@ export function visibleGraph(model: CompanyModel, f: MapFilters): Graph {
   }
 
   const ids = new Set(nodes.map((n) => n.id));
-  const edges = model.edges.filter((e) => ids.has(e.source) && ids.has(e.target) && edgeKindOk(e.kind));
+  const edges = allEdges.filter((e) => ids.has(e.source) && ids.has(e.target) && edgeKindOk(e.kind));
   return { nodes, edges };
 }
 

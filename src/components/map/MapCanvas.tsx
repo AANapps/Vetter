@@ -61,6 +61,7 @@ import {
 } from '../../lib/modelChanges';
 import type { Positions, SavedLayout } from '../../lib/modelStore';
 import { ConfirmDialog, EdgeForm, EntityForm, ghostBtn } from './EntityForms';
+import { DepartmentForm } from './DepartmentForm';
 import { ARRANGEMENTS, TYPE_GROUPS, directionFor, groupKeyOf, layoutGraph, nodeSize, type Arrangement } from '../../lib/companyMapLayout';
 import { BrokenContext, EDGE_TYPES, NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
 const NO_BROKEN = new Map<string, string[]>();
@@ -101,6 +102,8 @@ export interface MapEditing {
   revert: (change: ChangeSet) => Promise<void>;
   // Opens the action builder for a department/team/role/person, or to edit an action
   onAction?: (o: { ownerId?: string; editId?: string }) => void;
+  // The + menu's AI agent and automation: made in their own areas
+  onOpenArea?: (area: 'agents' | 'automations') => void;
 }
 
 interface Props {
@@ -118,6 +121,7 @@ type Form =
   | { type: 'edge'; initial?: CompanyEdge; source: string; target: string }
   | { type: 'delete'; id: string; target: 'node' | 'edge' }
   | { type: 'revert'; change: ChangeSet }
+  | { type: 'department'; initial?: CompanyNode }
   | null;
 
 type FlowNode = Node<EntityNodeData, 'entity'> | Node<GroupNodeData, 'cluster'>;
@@ -126,7 +130,7 @@ const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x)
 
 const ARRANGE_KEY = 'corprax-map:arrange';
 // The views, named simply
-const SIMPLE_VIEWS: Record<MapView, string> = { all: 'Everything', org: 'People', process: 'Automations', systems: 'Apps' };
+const SIMPLE_VIEWS: Record<MapView, string> = { team: 'Team', all: 'Everything', org: 'Org chart', process: 'Automations', systems: 'Apps' };
 
 // What each kind of link means, in plain words
 const PLAIN: Record<EdgeKind, string> = { reporting: 'reports to', task: 'does', control: '', data: 'uses', access: 'uses', assignment: 'is' };
@@ -137,7 +141,8 @@ const btnOn = 'bg-slate-100 text-slate-900 border-slate-200';
 function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   const rf = useReactFlow();
   const dark = useSiteDark();
-  const [filters, setFilters] = useState<MapFilters>(emptyFilters('all'));
+  const [filters, setFilters] = useState<MapFilters>(emptyFilters('team'));
+  const [plusOpen, setPlusOpen] = useState(false);
   // How the map is arranged, kept between visits
   const [arrangement, setArrangementState] = useState<Arrangement>(() => {
     try {
@@ -307,13 +312,15 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
         const condition = e.kind === 'control' && !!e.label && e.label !== 'starts';
         const words = e.label || PLAIN[e.kind];
         const showLabel = condition || (!!words && !!focusSet && touches && e.kind !== 'control');
-        const colour = condition ? 'var(--map-cond)' : 'var(--map-arrow)';
+        // Anything an AI agent does or uses runs in green (user, 2026-12-14), and always moves
+        const agentLink = nodeById(model, e.source)?.kind === 'agent' || nodeById(model, e.target)?.kind === 'agent';
+        const colour = condition ? 'var(--map-cond)' : agentLink ? 'var(--map-agent-flow)' : 'var(--map-arrow)';
         return {
           id: e.id,
           source: e.source,
           target: e.target,
           type: 'flow',
-          data: { flow: animate && FLOWING.has(e.kind), colour: 'var(--map-arrow)' },
+          data: { flow: animate && (FLOWING.has(e.kind) || agentLink), colour: agentLink ? 'var(--map-agent-flow)' : 'var(--map-arrow)' },
           selected: isSel,
           label: showLabel ? (condition && !/^(otherwise|else|yes|no)$/i.test(words) ? `If ${words}` : words) : undefined,
           labelStyle: { fill: condition ? 'var(--map-cond-text)' : 'var(--map-label-text)', fontSize: 11, fontWeight: 500 },
@@ -326,14 +333,14 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
             strokeWidth: isSel ? 3 : 1.75,
             // Nothing selected: work moving (steps, data, reporting lines) stays solid; background links (who uses or owns
             // what) are faint, so the map reads at a glance. Selecting an item brings its links forward
-            opacity: !touches ? 0.12 : focusSet || FLOWING.has(e.kind) || e.kind === 'reporting' || condition ? 1 : 0.3,
+            opacity: !touches ? 0.12 : focusSet || FLOWING.has(e.kind) || e.kind === 'reporting' || condition || agentLink || filters.view === 'team' ? 1 : 0.3,
             transition: 'opacity 150ms',
           },
           interactionWidth: 14,
           zIndex: touches && focusSet ? 1 : 0,
         } satisfies Edge;
       }),
-    [graph.edges, focusSet, selection, animate]
+    [graph.edges, focusSet, selection, animate, model, filters.view]
   );
 
   const onNodesChange = useCallback(
@@ -380,7 +387,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
   // Another area asked to show something
   useEffect(() => {
     if (!intent) return;
-    setFilters({ ...emptyFilters(intent.view ?? 'all'), workflowId: intent.workflowId, departments: intent.departmentId ? [intent.departmentId] : [] });
+    setFilters({ ...emptyFilters(intent.view ?? 'team'), workflowId: intent.workflowId, departments: intent.departmentId ? [intent.departmentId] : [] });
     if (intent.focusId) {
       setSelection({ type: 'node', id: intent.focusId });
       setPendingFocus(intent.focusId);
@@ -454,7 +461,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
     selectedPerm && !ed.readOnly && canEditEntity(ed.role, selectedPerm)
       ? {
           canEdit: true,
-          onEdit: () => setForm(selectedNode ? { type: 'node', initial: selectedNode } : { type: 'edge', initial: selectedEdge, source: selectedEdge!.source, target: selectedEdge!.target }),
+          onEdit: () => setForm(selectedNode?.kind === 'department' ? { type: 'department', initial: selectedNode } : selectedNode ? { type: 'node', initial: selectedNode } : { type: 'edge', initial: selectedEdge, source: selectedEdge!.source, target: selectedEdge!.target }),
           onDelete: () => setForm({ type: 'delete', id: selection!.id, target: selection!.type }),
           onVerify: (v: Verification) =>
             tryTo(() => save(verifyOps(model, [selection!.id], v, ed.actor), `${v === 'confirmed' ? 'Confirmed' : 'Marked outdated'} ${selectedNode ? `"${selectedNode.name}"` : 'a link'}`)),
@@ -471,10 +478,11 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
     [model]
   );
 
-  const activeFilterCount = filters.kinds.length + filters.departments.length + filters.verification.length + filters.edgeKinds.length + (filters.workflowId ? 1 : 0);
+  const activeFilterCount = filters.kinds.length + (filters.personId ? 1 : 0) + filters.departments.length + filters.verification.length + filters.edgeKinds.length + (filters.workflowId ? 1 : 0);
   const counts = verificationCounts(graph.nodes);
   const workflows = model.nodes.filter((n) => n.kind === 'workflow');
-  const departments = model.nodes.filter((n) => n.kind === 'department');
+  const departments = model.nodes.filter((n) => n.kind === 'department').sort((a, b) => a.name.localeCompare(b.name));
+  const people = model.nodes.filter((n) => n.kind === 'employee' || n.kind === 'role' || n.kind === 'agent').sort((a, b) => a.name.localeCompare(b.name));
   const viewKinds = (MAP_VIEWS[filters.view].kinds === 'all' ? (Object.keys(NODE_KINDS) as NodeKind[]) : (MAP_VIEWS[filters.view].kinds as NodeKind[])).filter((k) => model.nodes.some((n) => n.kind === k));
   const viewEdges = MAP_VIEWS[filters.view].edges === 'all' ? (Object.keys(EDGE_KINDS) as EdgeKind[]) : (MAP_VIEWS[filters.view].edges as EdgeKind[]);
 
@@ -506,6 +514,41 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               </button>
             ))}
           </div>
+          <select
+            aria-label="Show one person"
+            value={filters.personId ?? ''}
+            onChange={(ev) => {
+              const id = ev.target.value || undefined;
+              setFilters((f) => ({ ...f, personId: id }));
+              log(id ? `Showing "${nodeById(model, id)?.name}"` : 'Showing everyone');
+            }}
+            className={`ml-1 h-7 w-36 pl-2 text-[12px] ${filters.personId ? 'text-indigo-700 font-medium' : ''}`}
+          >
+            <option value="">Everyone</option>
+            {people.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.kind === 'agent' ? '🤖 ' : ''}
+                {n.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Show one department"
+            value={filters.departments[0] ?? ''}
+            onChange={(ev) => {
+              const id = ev.target.value;
+              setFilters((f) => ({ ...f, departments: id ? [id] : [] }));
+              log(id ? `Showing the ${nodeById(model, id)?.name} department` : 'Showing all departments');
+            }}
+            className={`h-7 w-40 pl-2 text-[12px] ${filters.departments.length ? 'text-indigo-700 font-medium' : ''}`}
+          >
+            <option value="">All departments</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
           {filters.view === 'process' && (
             <select
               aria-label="Workflow"
@@ -643,7 +686,7 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
               edgeTypes={EDGE_TYPES}
               onNodesChange={onNodesChange}
               onNodeClick={(_, n) => !n.id.startsWith('group:') && select({ type: 'node', id: n.id })}
-              onEdgeClick={(_, e) => select({ type: 'edge', id: e.id })}
+              onEdgeClick={(_, e) => !e.id.startsWith('dept:') && select({ type: 'edge', id: e.id })}
               onPaneClick={() => setSelection(null)}
               onNodeDragStop={(_, n) => {
                 if (n.id.startsWith('group:')) return;
@@ -676,6 +719,70 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
                 nodeStrokeColor={() => 'transparent'}
               />
             </ReactFlow>
+          )}
+
+          {/* The big + (user, 2026-12-14): add a person, department, process, app, AI agent or automation */}
+          {canEditAny && (
+            <div className="absolute right-4 top-4 z-20 flex flex-col items-end">
+              <button
+                onClick={() => setPlusOpen((o) => !o)}
+                aria-expanded={plusOpen}
+                aria-label="Add to the map"
+                title="Add to the map"
+                className="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg grid place-items-center"
+              >
+                <Plus className={`w-6 h-6 transition-transform ${plusOpen ? 'rotate-45' : ''}`} />
+              </button>
+              {plusOpen && (
+                <div role="menu" className="mt-2 w-60 rounded-xl border border-slate-200 bg-white shadow-xl p-1.5">
+                  {(
+                    [
+                      ['employee', 'Person', 'Someone on the team, or a role you’re hiring for'],
+                      ['department', 'Department', 'Pick its people, apps and agents'],
+                      ['workflow', 'Process', 'Work that happens step by step'],
+                      ['application', 'App', 'A tool the team uses'],
+                      ['agent', 'AI agent', 'An agent that does work for you'],
+                      ['automation', 'Automation', 'Steps that run on their own'],
+                    ] as [NodeKind | 'automation', string, string][]
+                  ).map(([k, label, blurb]) => {
+                    const Icon = k === 'automation' ? Waves : KIND_ICONS[k];
+                    return (
+                      <button
+                        key={k}
+                        role="menuitem"
+                        onClick={() => {
+                          setPlusOpen(false);
+                          if (k === 'agent' || k === 'automation') return ed.onOpenArea ? ed.onOpenArea(k === 'agent' ? 'agents' : 'automations') : setForm({ type: 'node', kind: 'agent' });
+                          setEditMode(true);
+                          setForm(k === 'department' ? { type: 'department' } : { type: 'node', kind: k, ...(filters.departments[0] && { after: undefined }) });
+                        }}
+                        className="w-full flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-slate-50"
+                      >
+                        <Icon className="w-4 h-4 mt-0.5 shrink-0" style={{ color: k === 'agent' ? 'var(--map-agent-flow)' : k === 'automation' ? CLASS_COLOURS.process : CLASS_COLOURS[NODE_KINDS[k].cls] }} />
+                        <span>
+                          <span className="block text-[13px] font-medium text-slate-900">{label}</span>
+                          <span className="block text-[11.5px] text-slate-500">{blurb}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+          {form?.type === 'department' && (
+            <DepartmentForm
+              model={model}
+              actor={ed.actor}
+              initial={form.initial}
+              onCancel={() => setForm(null)}
+              onSave={async (ops, summary, id) => {
+                await save(ops, summary);
+                setForm(null);
+                setSelection({ type: 'node', id });
+                setPendingFocus(id);
+              }}
+            />
           )}
 
           {/* Demo label, always visible on the canvas */}

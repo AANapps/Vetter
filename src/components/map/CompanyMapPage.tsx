@@ -283,6 +283,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     commit,
     revert: (change) => store.commit(revertChangeSet(state.model, change, store.actor)),
     onAction: (o) => setAction(o),
+    onOpenArea: (a) => setArea(a),
   };
 
   const current = AREAS.find((a) => a.id === area)!;
