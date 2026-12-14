@@ -45,6 +45,8 @@ interface Action {
   system?: string;
   detail?: string;
   denied?: boolean;
+  // In chat: the app isn't connected, so there was nothing real to read or change
+  notConnected?: boolean;
   // A change to a live app, waiting for a person's Approve (then run by action "execute")
   call?: LiveCall;
   // create_task: how often it repeats (15m, 1h, 1d, 1w)
@@ -117,9 +119,12 @@ create_task with repeat (every 15 minutes at the most often) and it then runs on
 Use your app tools only for work in the company's apps. Hand over to a person only when it truly needs one (a risky
 change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.
 Apps described as LIVE (and connector tools) are the company's real apps: use them for real data, never guess what's in
-them. Other apps are practice copies with sample data. You CAN change live apps: call the app's
-tool with the change (create, add, update) and it becomes an Approve card the manager presses, then it runs. So never
-say you can't write to an app; make the change and say it's waiting for their Approve.
+them. Apps described as NOT CONNECTED have no data and save nothing: say plainly that the app isn't connected yet and
+ask the manager to press Connect next to it in your Apps tab (the cog); meanwhile give the result in the chat. You CAN
+change live apps: call the app's tool with the change (create, add, update) and it becomes an Approve card the manager
+presses, then it runs. Only say a change is waiting for their Approve when a tool answered that it is, in this reply.
+Never say something was saved, created, found or is pending unless a tool result in this reply said so; if an earlier
+reply claimed that and the context shows no such change, say it didn't happen and why.
 ${
   r.taskTitle
     ? `This chat is about one task: "${r.taskTitle}". Keep to it.`
@@ -161,6 +166,11 @@ function runTool(r: Req, name: string, input: { action?: string; request?: strin
   const scope = r.agent.scopes[i];
   if (!scope) return { text: 'Unknown tool.' };
   const write = String(input.action).toLowerCase() === 'write';
+  // In chat an app that isn't connected has nothing real in it: said plainly, never a pretend result
+  if (r.chat) {
+    actions.push({ type: write ? 'write' : 'read', system: scope.system, detail: clip(input.request, 500), ...(write && { denied: true }), notConnected: true });
+    return { text: `NOT CONNECTED: ${scope.system} isn't connected yet, so there's nothing real to read or change there and nothing was saved. Tell the manager to press Connect next to ${scope.system} in your Apps tab (the cog), then ask again. Meanwhile give the result in the chat.` };
+  }
   if (write && scope.access !== 'write') {
     actions.push({ type: 'write', system: scope.system, detail: clip(input.request, 500), denied: true });
     return { text: `DENIED: ${r.agent.name} has read-only access to ${scope.system}.` };
@@ -181,7 +191,9 @@ async function runAnthropic(r: Req, env: Env, companyId: string): Promise<Reply>
     ...live.tools.map((t) => t.tool),
     ...r.agent.scopes.flatMap((s, i) => (s.live ? [] : [{
       name: toolName(i),
-      description: `${s.system} (${s.access === 'write' ? 'read and write' : 'read only'}): ${s.detail || 'the system'}`,
+      description: r.chat
+        ? `${s.system}: NOT CONNECTED yet (no data, saves nothing). ${s.detail || ''}`.trim()
+        : `${s.system} (${s.access === 'write' ? 'read and write' : 'read only'}): ${s.detail || 'the system'}`,
       input_schema: { type: 'object' as const, properties: { action: { type: 'string', enum: ['read', 'write'] }, request: { type: 'string' } }, required: ['action', 'request'] },
     }])),
     { name: 'escalate', description: 'Hand the work to a person, with the reason.', input_schema: { type: 'object' as const, properties: { reason: { type: 'string' } }, required: ['reason'] } },

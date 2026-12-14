@@ -80,7 +80,7 @@ const API_HINT: Record<string, string> = {
   'microsoft-teams': 'Microsoft Graph, e.g. GET /v1.0/me/joinedTeams, GET /v1.0/teams/{id}/channels, POST /v1.0/teams/{id}/channels/{id}/messages',
   'google-sheet':
     'Google Sheets API v4 only (it cannot list or search files in Drive, so never look a sheet up by name: use the sheet link or id you were given, your findings sheet, or make a new one). Read: GET /v4/spreadsheets/{id}?fields=sheets.properties.title, GET /v4/spreadsheets/{id}/values/Sheet1!A1:Z200. Add rows: POST /v4/spreadsheets/{id}/values/Sheet1!A1:append?valueInputOption=USER_ENTERED with {"values": [[...], ...]}. New sheet: POST /v4/spreadsheets with {"properties": {"title": "…"}, "sheets": [{"properties": {"title": "Sheet1"}}]}',
-  'google-drive': 'Google Drive API v3, e.g. GET /drive/v3/files?q=…&fields=files(id,name,mimeType,modifiedTime)',
+  'google-drive': 'Google Drive API v3, e.g. GET /drive/v3/files?q=…&fields=files(id,name,mimeType,modifiedTime). It can find and list files but can’t upload file contents (no CSV uploads): to save a table, make a Google Sheet with the Sheets app; any table in the chat can also be downloaded as CSV',
   jira: 'Jira Cloud REST v3, e.g. GET /rest/api/3/search/jql?jql=…, POST /rest/api/3/issue',
   slack: 'Slack Web API, e.g. GET /api/conversations.list, GET /api/conversations.history?channel=…, POST /api/chat.postMessage',
   salesforce: 'Salesforce REST, e.g. GET /services/data/v61.0/query?q=SELECT+Id,Name+FROM+Account+LIMIT+20',

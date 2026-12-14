@@ -50,7 +50,7 @@ interface Props {
 // Like Claude Duet (user, 2026-12-13): Chat, Tasks (with what's waiting on you) and Make (what it made); apps and
 // settings behind the cog
 type Tab = 'chat' | 'tasks' | 'make' | 'settings';
-type Step = { type: string; system?: string; detail?: string; denied?: boolean; call?: unknown };
+type Step = { type: string; system?: string; detail?: string; denied?: boolean; notConnected?: boolean; call?: unknown };
 // call: a change to a live app, run only when approved; result: what the app said
 // call: kept as JSON text (Firestore can't hold every API body); auto: added on a scheduled run without asking
 type Ask = { id: string; system: string; detail: string; state: 'waiting' | 'approved' | 'declined'; call?: unknown; result?: string; failed?: boolean; running?: boolean; auto?: boolean };
@@ -743,7 +743,7 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
                         <li key={i} className="flex gap-1.5">
                           {s.type === 'task' ? <ClipboardList className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'search' ? <Search className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'read' ? <Eye className="w-3.5 h-3.5 mt-px shrink-0" /> : s.type === 'escalate' ? <ArrowUp className="w-3.5 h-3.5 mt-px shrink-0 text-amber-600" /> : s.denied ? <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" /> : <Pencil className="w-3.5 h-3.5 mt-px shrink-0 text-indigo-600" />}
                           <span>
-                            {s.type === 'task' ? 'Added a task' : s.type === 'search' ? 'Searched the web' : s.type === 'read' ? `Looked in ${s.system}` : s.type === 'escalate' ? 'Handed to a person' : s.denied ? `Wasn’t allowed to change ${s.system}` : `Wants to change ${s.system}`}
+                            {s.type === 'task' ? 'Added a task' : s.type === 'search' ? 'Searched the web' : s.notConnected ? `${s.system} isn’t connected` : s.type === 'read' ? `Looked in ${s.system}` : s.type === 'escalate' ? 'Handed to a person' : s.denied ? `Wasn’t allowed to change ${s.system}` : `Wants to change ${s.system}`}
                             {s.detail ? `: ${s.detail}` : ''}
                           </span>
                         </li>
@@ -843,7 +843,7 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
         <>
           <div className={`mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold ${ask.state === 'approved' ? (ask.failed ? 'text-rose-700' : 'text-emerald-700') : 'text-slate-500'}`}>
             {ask.running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : ask.state === 'approved' && !ask.failed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
-            {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? (ask.auto ? 'Tried automatically, but it failed' : 'Approved, but it failed') : ask.auto ? 'Added automatically (scheduled run)' : ask.call ? 'Approved and done' : 'Approved (practice: nothing changed)'}
+            {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? (ask.auto ? 'Tried automatically, but it failed' : 'Approved, but it failed') : ask.auto ? 'Added automatically (scheduled run)' : ask.call ? 'Approved and done' : `Nothing was saved: ${ask.system} isn’t connected (practice). Connect it under the cog ⚙ to make real changes`}
           </div>
           {ask.result && <ResultLine text={ask.result} failed={ask.failed} />}
         </>
