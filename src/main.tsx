@@ -1,5 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import {AdminPage} from './components/AdminPage.tsx';
 import {AssessmentPage} from './components/AssessmentPage.tsx';
 import './index.css';
@@ -39,7 +40,7 @@ const checking = leaving
 
 checking.then((away) => {
   if (away) return;
-  createRoot(document.getElementById('root')!).render(assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : isAffiliatePath ? <AffiliatePage /> : <App />);
+  createRoot(document.getElementById('root')!).render(<ErrorBoundary>{assessToken ? <AssessmentPage token={assessToken} /> : isAdminPath ? <AdminPage /> : isAffiliatePath ? <AffiliatePage /> : <App />}</ErrorBoundary>);
   hideBoot();
 });
 

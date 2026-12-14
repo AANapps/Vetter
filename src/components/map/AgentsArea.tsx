@@ -16,6 +16,7 @@ import { runAgentSim } from '../../lib/agentClient';
 import { SYSTEM_KINDS } from '../../lib/fitToMap';
 import { NotWorking } from './Popup';
 import { Markdown } from '../AiChat';
+import { ErrorBoundary } from '../ErrorBoundary';
 import { BrandSparkle } from '../Brand';
 import { appById } from '../../lib/appCatalog';
 import { ExamplesDialog, addAgentExample, addFlowExample } from './ExamplesDialog';
@@ -256,6 +257,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
               onMade={(id, name) => (setSelected(id), setTab('chat'), setNote(`Made “${name}”. Give it its first job.`))}
             />
           ) : current ? (
+            <ErrorBoundary key={current.id} where="agent" onBack={() => setTab('chat')}>
             <AgentPage
               key={current.id}
               agent={current}
@@ -273,6 +275,7 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
               crm={crm}
               openAt={openAt}
             />
+            </ErrorBoundary>
           ) : (
             <div className="flex-1 grid place-items-center p-8 text-center">
               <div>
