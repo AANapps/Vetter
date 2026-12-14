@@ -545,7 +545,8 @@ function AgentPage(props: {
     else delete meta.FindingsSheet;
     if (props.canEdit) await props.commit([updateNodeOp(model, agent.id, { metadata: meta })], url ? `${agent.name}: findings sheet set` : `${agent.name}: findings sheet removed`).catch(() => {});
   };
-  const status = STATUS[agent.agent?.approval?.state ?? 'draft'];
+  const status = STATUS[agent.agent?.approval?.state ?? 'draft'] ?? STATUS.draft;
+  const [about, setAbout] = useState(false);
 
   return (
     <>
@@ -553,9 +554,9 @@ function AgentPage(props: {
         <div className="min-w-0 flex items-center gap-2.5">
           {avatar('w-7 h-7')}
           <div className="min-w-0">
-            <h2 className="truncate text-[14px] font-semibold text-slate-900" title={agent.agent?.purpose || agent.description}>
-              {agent.name}
-            </h2>
+            <button onClick={() => setAbout((x) => !x)} title="What this agent does" className="block max-w-full truncate text-left text-[14px] font-semibold text-slate-900 hover:underline underline-offset-2">
+              {agent.name} <span className="font-normal text-[12px] text-slate-400">{about ? 'Hide' : 'About'}</span>
+            </button>
           </div>
           {status.label !== 'Draft' && <span className={`shrink-0 rounded px-1.5 py-px text-[11px] font-medium ${status.cls}`}>{status.label}</span>}
         </div>
@@ -584,7 +585,15 @@ function AgentPage(props: {
           </button>
         </div>
       </header>
+      {about && (
+        <div className="shrink-0 px-4 pb-3">
+          <div className="max-w-3xl mx-auto">
+            <AgentSummary agent={agent} model={model} />
+          </div>
+        </div>
+      )}
       <div className="flex-1 min-h-0 flex flex-col">
+        <TabBoundary key={tab} onBack={() => setTab('chat')}>
         {tab === 'chat' && <Chat {...props} msgs={msgs} save={save} decide={decide} task={task} tasks={tasks} saveTasks={saveTasks} openTask={openTask} />}
         {tab === 'tasks' && (
           <div className="flex-1 min-h-0 overflow-y-auto [&>*]:max-w-3xl [&>*]:mx-auto">
@@ -606,6 +615,7 @@ function AgentPage(props: {
             <AgentSettings {...props} onClearChat={() => (clearAll(), setTaskId(undefined))} />
           </div>
         )}
+        </TabBoundary>
       </div>
     </>
   );
@@ -700,7 +710,10 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
           <div className="max-w-md mx-auto text-center pt-10">
             {avatar('w-11 h-11 mx-auto')}
             <p className="mt-3 text-[14px] font-medium text-slate-800">Give {agent.name} a job</p>
-            <p className="mt-1 text-[12.5px] text-slate-500">
+            <div className="mt-4">
+              <AgentSummary agent={agent} model={model} />
+            </div>
+            <p className="mt-3 text-[12.5px] text-slate-500">
               {apps ? `Ask it anything. It can search the web and works in ${apps} app${apps === 1 ? '' : 's'}, asking you before it changes anything.` : 'Ask it anything: it can answer and search the web. Add apps in Apps for work in your tools.'}
             </p>
           </div>
@@ -957,8 +970,8 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
   };
   const [adding, setAdding] = useState('');
   const [busy, setBusy] = useState(false);
-  if (!d) return null;
   const [saveError, setSaveError] = useState('');
+  if (!d) return null;
   const write = async (apps: AgentApp[], summary: string) => {
     setBusy(true);
     setSaveError('');
@@ -1304,6 +1317,70 @@ function AgentSettings({ agent, model, store, canEdit, canApprove, commit, showO
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+// A tab that breaks shows what went wrong here instead of blanking the whole app (user, 2026-12-14: Tasks and Make
+// turned the screen white)
+class TabBoundary extends React.Component<{ children: React.ReactNode; onBack: () => void }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error) {
+    console.error('[agents tab]', error);
+  }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="flex-1 grid place-items-center p-8 text-center">
+        <div className="max-w-md">
+          <p className="text-[14px] font-medium text-slate-800">This part couldn’t be shown.</p>
+          <p className="mt-1 text-[12px] text-slate-500 break-words">{this.state.error.message}</p>
+          <button onClick={this.props.onBack} className="mt-3 h-8 px-3 rounded-lg border border-slate-300 text-[12.5px] font-medium text-slate-700 hover:bg-slate-50">
+            Back to Chat
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+
+// What the agent is: its job, when it works, its apps and who it hands over to (user, 2026-12-14: a new agent showed
+// only its name)
+function AgentSummary({ agent, model }: { agent: CompanyNode; model: CompanyModel }) {
+  const d = agentFromModel(model, agent.id);
+  const does = d?.does || agent.agent?.purpose || agent.description || '';
+  const handover = d?.handover ? nodeById(model, d.handover)?.name : undefined;
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 text-left text-[13px]">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">What it does</div>
+      <p className="mt-1 text-slate-800 whitespace-pre-wrap">{does || 'No job written yet. Add one under the cog.'}</p>
+      {d?.trigger && (
+        <>
+          <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">When it works</div>
+          <p className="mt-1 text-slate-700">{d.trigger}</p>
+        </>
+      )}
+      <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Apps</div>
+      {d?.apps.length ? (
+        <ul className="mt-1 flex flex-wrap gap-1.5">
+          {d.apps.map((a) => (
+            <li key={a.key} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[12px] text-slate-700">
+              {a.name} <span className="text-slate-400">· {a.access === 'write' ? 'can change' : 'can see'}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-slate-500">None yet. It can still answer and search the web.</p>
+      )}
+      {handover && (
+        <>
+          <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Hands over to</div>
+          <p className="mt-1 text-slate-700">{handover}</p>
+        </>
+      )}
     </div>
   );
 }
