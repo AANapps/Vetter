@@ -165,4 +165,4 @@ export interface PlanPreview {
 // Paywalls off for testing (user, 2026-12-12: "remove paywall for companies for now, just for testing"): every company
 // gets every feature with no job limit, and the AI is never refused or charged (Corprax's own AI account pays). Set back
 // to false to bring plans, limits and AI credit back
-export const PAYWALLS_OFF = true;
+export const PAYWALLS_OFF = false;
