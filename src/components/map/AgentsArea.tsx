@@ -314,6 +314,71 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
 }
 
 // ======================= A new agent: one sentence, then it's made =======================
+// An agent straight from what was asked: a short name, the words as its job, and the apps they mention
+// The one-click app that fits an app's name, for its Connect button
+const squash = (x: string) => x.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
+const toolFor = (name: string) => {
+  const n = squash(name);
+  return n ? TOOLS.find((t) => !t.held && [t.label, t.id].some((x) => squash(x) === n || (n.length > 3 && squash(x).includes(n)) || n.includes(squash(x)))) : undefined;
+};
+
+// Connect buttons for apps that aren't connected yet, right in the chat (user, 2026-12-14)
+function ConnectRow({ names, store, companyName, label }: { names: string[]; store: MapStore; companyName: string; label: string }) {
+  const tools = [...new Map(names.flatMap((n) => (toolFor(n) ? [[toolFor(n)!.id, toolFor(n)!]] : []))).values()];
+  if (!tools.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-500">
+      <span>{label}</span>
+      {tools.map((t) => (
+        <ConnectButton key={t.id} store={store} provider={t.id} companyName={companyName} connected={false} />
+      ))}
+    </div>
+  );
+}
+
+// Every agent starts as a draft: until it's approved, this bar is on every tab with the button that activates it
+function ApproveBar({ agent, model, store, canEdit, canApprove, commit }: { agent: CompanyNode; model: CompanyModel; store: MapStore; canEdit: boolean; canApprove: boolean; commit: Props['commit'] }) {
+  const [busy, setBusy] = useState(false);
+  const state = agent.agent?.approval?.state ?? 'draft';
+  if (state === 'approved' || !agent.agent) return null;
+  const set = async (s: 'pending' | 'approved') => {
+    setBusy(true);
+    try {
+      const p = agent.agent!;
+      await commit([updateNodeOp(model, agent.id, { agent: { ...p, approval: { state: s, by: store.actor.name, at: new Date().toISOString(), version: p.version } } })], s === 'approved' ? `Approved "${agent.name}"` : `Asked for approval of "${agent.name}"`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="shrink-0 mx-4 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 flex flex-wrap items-center gap-2 text-[12.5px] text-amber-900">
+      <span className="flex-1 min-w-[12rem]">
+        {state === 'pending' ? 'Waiting for approval. It isn’t active yet: repeating tasks won’t run until it’s approved.' : state === 'rejected' ? 'Rejected. Change it, then approve it to activate it.' : 'Draft: not active yet. Try it in Chat, then approve it to activate it.'}
+      </span>
+      {canApprove ? (
+        <button disabled={busy} onClick={() => void set('approved')} className="h-8 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold disabled:opacity-50">
+          Approve and activate
+        </button>
+      ) : (
+        canEdit &&
+        state !== 'pending' && (
+          <button disabled={busy} onClick={() => void set('pending')} className="h-8 px-3.5 rounded-lg border border-amber-300 bg-white text-[12.5px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+            Ask for approval
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
+function agentFromWords(text: string, name?: string): AgentDraft {
+  const words = text.trim().replace(/^(please\s+)?(create|make|build|set up|add)\s+(me\s+)?(an?\s+)?(ai\s+)?agent\s*(that|to|which|who|for)?\s*/i, '');
+  const short = (name?.trim() || words.split(/[.,;:\n]/)[0].split(/\s+/).slice(0, 5).join(' ') || 'New agent').slice(0, 60);
+  const lower = text.toLowerCase();
+  const apps: AgentApp[] = [...TOOLS.filter((t) => !t.held && lower.includes(t.label.toLowerCase().replace(/\.com$/, ''))).map((t) => t.label), ...(/\bcrm\b/i.test(text) ? [CORPRAX_CRM] : [])].map((n) => ({ key: appKey(), name: n, access: 'read' as const }));
+  return { name: short.charAt(0).toUpperCase() + short.slice(1), does: text.trim().slice(0, 1000), trigger: '', apps };
+}
+
 function NewAgent({ model, store, companyName, commit, start, onMade }: { model: CompanyModel; store: MapStore; companyName: string; commit: Props['commit']; start?: { text: string; send?: boolean }; onMade: (id: string, name: string) => void }) {
   const [text, setText] = useState(start?.text ?? '');
   const [busy, setBusy] = useState(false);
@@ -325,14 +390,16 @@ function NewAgent({ model, store, companyName, commit, start, onMade }: { model:
     try {
       const r = await askMap(brief(what), model, companyName);
       if ('error' in r) return setError(r.error);
-      if (r.question) return setError(r.question);
       const ops = replyToOps(model, r, store.actor);
       const preview = applyOps(model, ops);
       const added = new Set(ops.filter((o) => !o.before && o.after).map((o) => o.id));
       const made = preview.nodes.find((n) => n.kind === 'agent' && added.has(n.id));
       const d = made && agentFromModel(preview, made.id);
-      if (!d) return setError(r.reply || 'Corprax couldn’t make an agent from that. Say what it should do and which apps it uses.');
-      const draft: AgentDraft = { ...d, id: undefined, handover: d.handover && nodeById(model, d.handover) ? d.handover : undefined };
+      // The AI only talked (asked, or said back what it would do): the agent is still made from the words, so asking
+      // for one always ends with one (user, 2026-12-14); anything missing is changed after, in Settings and Connectors
+      const draft: AgentDraft = d
+        ? { ...d, id: undefined, handover: d.handover && nodeById(model, d.handover) ? d.handover : undefined }
+        : agentFromWords(what, r.entities?.find((e) => e.kind === 'agent')?.name);
       const { ops: save, agentId } = agentToOps(model, draft, store.actor);
       await commit(save, `Added the agent "${draft.name}"`);
       onMade(agentId, draft.name);
@@ -583,6 +650,7 @@ function AgentPage(props: {
         </div>
         <div />
       </header>
+      <ApproveBar agent={agent} model={model} store={store} canEdit={props.canEdit} canApprove={props.canApprove} commit={props.commit} />
       {about && (
         <div className="shrink-0 px-4 pb-3">
           <div className="max-w-3xl mx-auto">
@@ -627,7 +695,7 @@ function AgentPage(props: {
 }
 
 // ---- Chat: give it work in plain words ----
-function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setTab, task, tasks, saveTasks, openTask }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; crm?: AgentCrm; store: MapStore; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void; task?: Task; tasks: Task[]; saveTasks: (t: Task[]) => void; openTask: (id?: string) => void }) {
+function Chat({ crm, agent, model, store, canEdit, companyName, msgs: all, save, decide, setTab, task, tasks, saveTasks, openTask }: { agent: CompanyNode; model: CompanyModel; canEdit: boolean; companyName: string; crm?: AgentCrm; store: MapStore; msgs: Msg[]; save: (m: Msg[]) => void; decide: (id: string, s: Ask['state']) => void; setTab: (t: Tab) => void; task?: Task; tasks: Task[]; saveTasks: (t: Task[]) => void; openTask: (id?: string) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -640,6 +708,7 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
     void end.current?.scrollIntoView({ block: 'end' });
   }, [msgs.length, busy, task?.id]);
   const apps = agent.agent?.scopes.length ?? 0;
+  const notLive = (agentFromModel(model, agent.id)?.apps ?? []).filter((a) => !liveFor(a.key, a.name, tools, conns)).map((a) => a.name);
 
   const send = async () => {
     const task = text.trim();
@@ -737,6 +806,9 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
                 <div className="max-w-full text-[14.5px] leading-relaxed text-slate-900 [&>p:first-child]:mt-0">
                   <Markdown text={m.text} exportTables />
                 </div>
+                {canEdit && m.steps?.some((s) => s.notConnected) && (
+                  <ConnectRow names={m.steps.filter((s) => s.notConnected && s.system && notLive.includes(s.system)).map((s) => s.system!)} store={store} companyName={companyName} label="Connect to make it real:" />
+                )}
                 {!!m.steps?.length && (
                   <details className="text-[12px] text-slate-500">
                     <summary className="cursor-pointer select-none">What it did ({m.steps.length})</summary>
@@ -770,6 +842,11 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
         <div ref={end} />
       </div>
       <div className="px-5 pb-4 pt-2 max-w-3xl w-full mx-auto">
+        {canEdit && notLive.length > 0 && (
+          <div className="mb-2">
+            <ConnectRow names={notLive} store={store} companyName={companyName} label="Not connected yet:" />
+          </div>
+        )}
         <form className="rounded-3xl border border-slate-200 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] focus-within:border-slate-300 flex items-end gap-2 p-2" onSubmit={(e) => (e.preventDefault(), void send())}>
           <textarea
             value={text}
@@ -970,11 +1047,6 @@ function Apps({ agent, model, store, canEdit, commit, companyName }: { agent: Co
   const tools = useCollection<ToolConnection>(store, 'mapTools');
   const conns = useCollection<Connection>(store, 'mapConnections');
   // The one-click app that fits an app's name, for its Connect button
-  const squash = (x: string) => x.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
-  const toolFor = (name: string) => {
-    const n = squash(name);
-    return n ? TOOLS.find((t) => !t.held && [t.label, t.id].some((x) => squash(x) === n || (n.length > 3 && squash(x).includes(n)) || n.includes(squash(x)))) : undefined;
-  };
   const [adding, setAdding] = useState('');
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');

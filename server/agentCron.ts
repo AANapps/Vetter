@@ -104,6 +104,8 @@ async function runTask(env: Env, companyId: string, task: Task): Promise<string>
     return 'agent gone';
   }
   const p = agent.agent;
+  // Only approved agents are active: a draft's repeating tasks wait (checked again next time) until it's approved
+  if (p.approval?.state !== 'approved') return 'Waiting: approve the agent to activate it.';
   if (!/anthropic|claude/i.test(p.provider ?? '') && !/^claude-/.test(p.model ?? '')) return 'not an Anthropic agent';
   const [tools, conns, msgs] = await Promise.all([listDocs<any>(env, `${root}/mapTools`), listDocs<any>(env, `${root}/mapConnections`), listDocs<any>(env, `${root}/agentMsgs`, 1000)]);
   const scopes = await Promise.all(
