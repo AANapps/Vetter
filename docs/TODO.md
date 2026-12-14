@@ -115,7 +115,7 @@ To do, in order:
 - [ ] Legal fixes: profiles (integrity reports, hidden results) are publicly readable; "Suspected cheating" auto-archive must be flag-only or human-reviewed (UK GDPR Art. 22)
 
 **Before charging**
-- [ ] Stripe: finish the test run, decide VAT (Stripe Tax), switch to live keys
+- [ ] Stripe: live since 2026-12-14 (catalogue, Vercel Secret key, portal, paywalls on). Left: one real-card job pass + refund, decide VAT (Stripe Tax)
 - [ ] Enforce plan limits on the server
 - [ ] Set SITE_URL=https://corprax.app on Vercel; Search Console + Bing, submit sitemap
 
@@ -160,7 +160,7 @@ The user confirmed on 2026-11-24 that the Firestore rules are deployed (latest) 
 6. Line up 3–5 companies hiring now, one real role each (Customer Support simplest).
 
 **To do before selling**
-- Payments: finish the live test (cancel on `checkout-test-1`), decide VAT (Stripe Tax), then switch Stripe to `sk_live_`.
+- Payments: live since 2026-12-14. Left: real-card test (job pass, then refund), decide VAT (Stripe Tax).
 - Enforce plan limits (jobs, candidates per job, seats) on the server, not only in the browser.
 - Click through live as a candidate and a company: the five-part job simulations, the new Excel test, Open their desktop, full screen, AI on/off per job, branding.
 - Try the AI builders with the real AI: a skills test with a work-apps task, an AI-made job simulation, guided training.
