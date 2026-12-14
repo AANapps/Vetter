@@ -1,4 +1,5 @@
 import { CANDIDATE_SCORES } from './lib/features';
+import { fullscreenElement, fullscreenEnabled, requestFullscreen } from './lib/fullscreen';
 import { isRealImage } from './lib/imageUpload';
 import { PAYWALLS_OFF, hasFeature } from '../server/plans';
 import { TrainingCatalogue } from './components/TrainingCatalogue';
@@ -1177,7 +1178,7 @@ export default function App() {
   // stays in beta
   // The Corprax team's runs skip the intro, so full screen is asked for on the click that starts them
   const runAsAdmin = (test: AssessmentTest) => {
-    if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    if (fullscreenEnabled() && !fullscreenElement()) requestFullscreen().catch(() => {});
     setAdminRun(test);
   };
   const startTest = (test: AssessmentTest) =>

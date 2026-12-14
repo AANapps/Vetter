@@ -1,3 +1,4 @@
+import { fullscreenElement, onFullscreenChange } from './fullscreen';
 /**
  * Integrity monitoring during a test: what the browser can see the candidate do that might be cheating, and how
  * suspicious it looks overall. The report is saved with the result and shown to the company as a coloured label
@@ -295,7 +296,7 @@ export function startIntegrityMonitor(currentQuestion: () => string | undefined,
   };
   const onFullscreen = () => {
     fullscreenChangedAt = Date.now();
-    if (!document.fullscreenElement) {
+    if (!fullscreenElement()) {
       if (outSince !== null) return;
       recordExit(Date.now());
     } else endOut();
@@ -405,7 +406,7 @@ export function startIntegrityMonitor(currentQuestion: () => string | undefined,
   document.addEventListener('contextmenu', onContextMenu, true);
   window.addEventListener('keyup', onKey, true);
   window.addEventListener('resize', onResize);
-  document.addEventListener('fullscreenchange', onFullscreen);
+  const offFullscreen = onFullscreenChange(onFullscreen);
   INPUTS.forEach((t) => window.addEventListener(t, onInput, { capture: true, passive: true }));
   window.addEventListener('keydown', onTyping, true);
   document.addEventListener('paste', onPasteWatch, true);
@@ -421,7 +422,7 @@ export function startIntegrityMonitor(currentQuestion: () => string | undefined,
     stop: (): IntegrityReport => {
       cameBack();
       endOut();
-      document.removeEventListener('fullscreenchange', onFullscreen);
+      offFullscreen();
       endIdle(false);
       checkAnswer(true);
       clearInterval(idleTimer);

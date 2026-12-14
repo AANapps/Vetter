@@ -1,3 +1,4 @@
+import { exitFullscreen, fullscreenElement, fullscreenEnabled, onFullscreenChange, requestFullscreen } from '../lib/fullscreen';
 import { RichText, TaskPrompt, splitParts } from './RichText';
 import { Desktop, DeskPhaseState, DeskWallpaper } from './Desktop';
 import { SimItem, TestPane } from './SimControls';
@@ -271,7 +272,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // The test runs full screen, where the browser can (not on an iPhone, say); leaving it is recorded and the test is
   // covered until the candidate goes back. Not in a preview or training; the Corprax team's runs are watched like a
   // candidate's (user, 2026-12-12), so they see exactly what candidates get
-  const wantsFullscreen = (!preview || !!practice || !!instant) && !training && !unwatched && typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  const wantsFullscreen = (!preview || !!practice || !!instant) && !training && !unwatched && typeof document !== 'undefined' && fullscreenEnabled();
   // Leaving the tab covers the test too, as for a candidate
   const watchAway = (!preview || !!instant) && !training && !unwatched;
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
@@ -279,18 +280,18 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // normal browser window, whatever opened the test
   const onClose = () => {
     (navigator as Navigator & { keyboard?: { unlock?: () => void } }).keyboard?.unlock?.();
-    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (fullscreenElement()) exitFullscreen().catch(() => {});
     closeRunner();
   };
   // The Corprax team's run went full screen as it opened: back out when it closes
   useEffect(() => {
     if (!instant) return;
     return () => {
-      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      if (fullscreenElement()) exitFullscreen().catch(() => {});
     };
   }, [instant]);
   const enterFullscreen = () => {
-    if (wantsFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen?.().then(lockEscape, () => {});
+    if (wantsFullscreen && !fullscreenElement()) requestFullscreen().then(lockEscape, () => {});
   };
   // In full screen, Chrome and Edge can hold Escape for the page: a tap no longer leaves full screen (holding it still
   // does, as the browser says). Elsewhere a tap leaves and the test is covered until they go back
@@ -500,21 +501,21 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   useEffect(() => {
     if (!hasStarted || !wantsFullscreen) return;
     const onChange = () => {
-      setOutOfFullscreen(!document.fullscreenElement);
-      if (document.fullscreenElement) lockEscape();
+      setOutOfFullscreen(!fullscreenElement());
+      if (fullscreenElement()) lockEscape();
     };
     // Going full screen takes the browser a moment after Begin: checked once it's had time, so the "left full screen"
     // cover never flashes up as the test opens. Nothing is recorded for it either way (only real exits are)
     const settle = setTimeout(onChange, 1500);
-    document.addEventListener('fullscreenchange', onChange);
+    const offChange = onFullscreenChange(onChange);
     return () => {
       clearTimeout(settle);
-      document.removeEventListener('fullscreenchange', onChange);
-      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      offChange();
+      if (fullscreenElement()) exitFullscreen().catch(() => {});
     };
   }, [hasStarted, wantsFullscreen]);
   useEffect(() => {
-    if (showCompletionModal && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (showCompletionModal && fullscreenElement()) exitFullscreen().catch(() => {});
   }, [showCompletionModal]);
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
