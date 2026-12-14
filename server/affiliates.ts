@@ -94,9 +94,9 @@ export type AffiliateStats = {
 // The affiliate's own Stripe customer, for their membership (apart from any company's)
 type MemberCustomer = { id: string };
 async function memberCustomer(env: Env, uid: string, email?: string, create = false): Promise<MemberCustomer | null> {
-  const found = await stripe<{ data: MemberCustomer[] }>(env, 'GET', '/customers/search', { query: `metadata['praxaAffiliate']:'${uid.replace(/'/g, '')}'` });
+  const found = await stripe<{ data: MemberCustomer[] }>(env, 'GET', '/customers/search', { query: `metadata['corpraxAffiliate']:'${uid.replace(/'/g, '')}' OR metadata['praxaAffiliate']:'${uid.replace(/'/g, '')}'` });
   if (found.data[0] || !create) return found.data[0] ?? null;
-  return stripe<MemberCustomer>(env, 'POST', '/customers', { ...(email && { email }), 'metadata[praxaAffiliate]': uid }, `praxa-affiliate-${uid}`);
+  return stripe<MemberCustomer>(env, 'POST', '/customers', { ...(email && { email }), 'metadata[corpraxAffiliate]': uid }, `corprax-affiliate-${uid}`);
 }
 async function membershipPrice(env: Env): Promise<string> {
   const key = `praxa_affiliate_membership_month_${MEMBERSHIP_CURRENCY}`;

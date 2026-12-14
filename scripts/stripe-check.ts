@@ -31,7 +31,7 @@ const fresh = async () => { forget(co); return billingFor(env, co, 'none'); };
     const r = await subscribe(env, co, b, 'starter', 'month', 'http://localhost:3000');
     ok(!!r.url?.includes('checkout.stripe.com'), 'Starter checkout link made');
     // simulate the paid checkout: card on file + subscription on the billing customer
-    const price = (await stripe(env, 'GET', '/prices', { 'lookup_keys[]': 'praxa_starter_month', active: 'true' })).data[0];
+    const price = (await stripe(env, 'GET', '/prices', { 'lookup_keys[]': 'corprax_starter_month', active: 'true' })).data[0];
     ok(price?.unit_amount === 9900, `Starter price £99 (${price?.unit_amount})`);
     const pm = await stripe(env, 'POST', '/payment_methods/pm_card_visa/attach', { customer: b.customer.id });
     await stripe(env, 'POST', `/customers/${b.customer.id}`, { 'invoice_settings[default_payment_method]': pm.id });

@@ -1,5 +1,5 @@
 import { isMember, MEMBERSHIP_PLAN } from './affiliates.js';
-import { Env, allowanceUsed, balanceFor, billingOn, ledger, stripe } from './credits.js';
+import { Env, allowanceUsed, balanceFor, billingOn, catalogProduct, ledger, stripe } from './credits.js';
 import { Interval, PASS_DAYS, PLANS, PlanId, PlanStatus, RANK, SUBSCRIPTIONS, TierSettings, applyTiers, hasFeature, higher, planFromRecord, pricePence } from './plans.js';
 
 /**
@@ -18,15 +18,17 @@ const SITE = (env: Env, origin: string) => (env.SITE_URL || origin || 'https://c
 type Customer = { id: string; metadata?: Record<string, string> };
 
 async function billingCustomer(env: Env, companyId: string, name = companyId): Promise<Customer> {
-  const found = await stripe<{ data: Customer[] }>(env, 'GET', '/customers/search', { query: `metadata['praxaBilling']:'${companyId.replace(/'/g, "\\'")}'` });
+  // Made as corpraxBilling; customers from before the rename (test mode only) carry praxaBilling
+  const q = companyId.replace(/'/g, "\\'");
+  const found = await stripe<{ data: Customer[] }>(env, 'GET', '/customers/search', { query: `metadata['corpraxBilling']:'${q}' OR metadata['praxaBilling']:'${q}'` });
   if (found.data[0]) return found.data[0];
-  return stripe<Customer>(env, 'POST', '/customers', { name, 'metadata[praxaBilling]': companyId, 'metadata[companyId]': companyId }, `praxa-billing-${companyId}`);
+  return stripe<Customer>(env, 'POST', '/customers', { name, 'metadata[corpraxBilling]': companyId, 'metadata[companyId]': companyId }, `corprax-billing-${companyId}`);
 }
 
 // A plan's Stripe price, made the first time it's sold. Found by its lookup key; when the price in plans.ts changes a
 // new one takes the key, and existing subscribers stay on what they signed up at until they change plan
 async function priceFor(env: Env, plan: PlanId, interval: Interval): Promise<string> {
-  const key = `praxa_${plan}_${interval}`;
+  const key = `corprax_${plan}_${interval}`;
   const amount = pricePence(plan, interval);
   const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
   if (found.data[0]?.unit_amount === amount) return found.data[0].id;
@@ -44,7 +46,24 @@ async function priceFor(env: Env, plan: PlanId, interval: Interval): Promise<str
       transfer_lookup_key: 'true',
       'metadata[plan]': plan,
     },
-    `praxa-price-${key}-${amount}`
+    `corprax-price-${key}-${amount}`
+  );
+  return price.id;
+}
+
+// The job pass's one-off price, in Stripe's product catalogue as "Corprax job pass", made the first time it's sold
+async function passPrice(env: Env): Promise<string> {
+  const key = 'corprax_job_pass';
+  const amount = PLANS['per-job'].monthly * 100;
+  const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
+  if (found.data[0]?.unit_amount === amount) return found.data[0].id;
+  const product = await catalogProduct(env, 'corprax_job_pass', `Corprax job pass (${PASS_DAYS} days)`, `One more open job for ${PASS_DAYS} days, unlimited candidates, full reports and AI allowance. No subscription.`);
+  const price = await stripe<{ id: string }>(
+    env,
+    'POST',
+    '/prices',
+    { currency: 'gbp', unit_amount: amount, product, lookup_key: key, transfer_lookup_key: 'true' },
+    `corprax-price-${key}-${amount}`
   );
   return price.id;
 }
@@ -80,7 +99,7 @@ async function passesOf(env: Env, customer: Customer): Promise<{ id: string; end
   const list = await stripe<{ data: Session[] }>(env, 'GET', '/checkout/sessions', { customer: customer.id, status: 'complete', limit: 100 });
   const now = Date.now() / 1000;
   return list.data
-    .filter((s) => s.metadata?.praxaPass === 'true' && s.payment_status === 'paid')
+    .filter((s) => (s.metadata?.corpraxPass === 'true' || s.metadata?.praxaPass === 'true') && s.payment_status === 'paid')
     .map((s) => ({ id: s.id, endsAt: s.created + PASS_DAYS * 86400 }))
     .filter((p) => p.endsAt > now);
 }
@@ -274,10 +293,8 @@ export async function buyPass(env: Env, companyId: string, b: Billing, origin: s
     mode: 'payment',
     customer: b.customer.id,
     'line_items[0][quantity]': 1,
-    'line_items[0][price_data][currency]': 'gbp',
-    'line_items[0][price_data][unit_amount]': PLANS['per-job'].monthly * 100,
-    'line_items[0][price_data][product_data][name]': `Corprax job pass (${PASS_DAYS} days)`,
-    'metadata[praxaPass]': 'true',
+    'line_items[0][price]': await passPrice(env),
+    'metadata[corpraxPass]': 'true',
     'metadata[companyId]': companyId,
     'invoice_creation[enabled]': 'true',
     billing_address_collection: 'required',

@@ -79,6 +79,17 @@ export async function whoIsAsking(authorization: string | undefined, env: Env): 
 
 const form = (data: Record<string, string | number>) => new URLSearchParams(Object.entries(data).map(([k, v]) => [k, String(v)])).toString();
 
+// A product in Stripe's catalogue with a fixed id (job pass, AI credit), made the first time it's sold, so every
+// payment for it is listed under it in the dashboard
+export async function catalogProduct(env: Env, id: string, name: string, description: string): Promise<string> {
+  try {
+    await stripe(env, 'GET', `/products/${id}`);
+  } catch {
+    await stripe(env, 'POST', '/products', { id, name, description }, `corprax-product-${id}`);
+  }
+  return id;
+}
+
 export async function stripe<T = any>(env: Env, method: 'GET' | 'POST' | 'DELETE', path: string, data?: Record<string, string | number>, idempotencyKey?: string): Promise<T> {
   const res = await fetch(`${STRIPE}${path}${method === 'GET' && data ? `?${form(data)}` : ''}`, {
     method,
@@ -102,10 +113,10 @@ export async function customerFor(env: Env, companyId: string): Promise<Customer
   const found = await stripe<{ data: Customer[] }>(env, 'GET', '/customers/search', { query: `metadata['companyId']:'${companyId.replace(/'/g, "\\'")}'` });
   // The company's subscription customer (billing.ts) carries the companyId too: credit must never land on it, or
   // Stripe would spend it on the subscription's next invoice
-  const credit = found.data.find((c) => !c.metadata?.praxaBilling);
+  const credit = found.data.find((c) => !c.metadata?.corpraxBilling && !c.metadata?.praxaBilling);
   if (credit) return credit;
   // The idempotent create hands back the customer as first made, so its balance would read £0 until search catches up
-  const made = await stripe<Customer>(env, 'POST', '/customers', { name: companyId, 'metadata[companyId]': companyId }, `vetter-company-${companyId}`);
+  const made = await stripe<Customer>(env, 'POST', '/customers', { name: companyId, 'metadata[companyId]': companyId }, `corprax-company-${companyId}`);
   return stripe<Customer>(env, 'GET', `/customers/${made.id}`);
 }
 
@@ -133,8 +144,8 @@ type Session = {
 // A paid session's credit added to its company, once
 async function creditSession(env: Env, session: Session): Promise<boolean> {
   const intent = typeof session.payment_intent === 'object' ? session.payment_intent : null;
-  if (session.payment_status !== 'paid' || session.metadata?.vetterCredit !== 'true' || !intent || intent.metadata?.credited === 'true') return false;
-  await stripe(env, 'POST', `/customers/${session.customer}/balance_transactions`, { amount: -session.amount_total, currency: 'gbp', description: 'Corprax AI credit' }, `vetter-topup-${session.id}`);
+  if (session.payment_status !== 'paid' || (session.metadata?.corpraxCredit !== 'true' && session.metadata?.vetterCredit !== 'true') || !intent || intent.metadata?.credited === 'true') return false;
+  await stripe(env, 'POST', `/customers/${session.customer}/balance_transactions`, { amount: -session.amount_total, currency: 'gbp', description: 'Corprax AI credit' }, `corprax-topup-${session.id}`);
   await stripe(env, 'POST', `/payment_intents/${intent.id}`, { 'metadata[credited]': 'true' });
   return true;
 }
@@ -286,8 +297,8 @@ export async function startTopUp(env: Env, companyId: string, pence: number, ori
     'line_items[0][quantity]': 1,
     'line_items[0][price_data][currency]': 'gbp',
     'line_items[0][price_data][unit_amount]': pence,
-    'line_items[0][price_data][product_data][name]': `Corprax AI credit (£${(pence / 100).toFixed(2)})`,
-    'metadata[vetterCredit]': 'true',
+    'line_items[0][price_data][product]': await catalogProduct(env, 'corprax_ai_credit', 'Corprax AI credit', 'Prepaid AI credit for building tests and job simulations. Never expires.'),
+    'metadata[corpraxCredit]': 'true',
     'metadata[companyId]': companyId,
     'payment_intent_data[metadata][companyId]': companyId,
     success_url: `${back}/?credits=paid&session_id={CHECKOUT_SESSION_ID}`,
