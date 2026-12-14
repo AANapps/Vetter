@@ -161,7 +161,7 @@ export const PlanTiersAdmin: React.FC = () => {
   );
 };
 
-type CompanyRow = { id: string; name: string; plan?: PlanId; status?: string };
+type CompanyRow = { id: string; name: string; plan?: PlanId; status?: string; workBeta?: boolean };
 type Status = PlanStatus & { error?: string };
 
 async function admin(payload: Record<string, unknown>): Promise<Status> {
@@ -254,6 +254,21 @@ const CompanyBilling: React.FC<{ company: CompanyRow; onPlanSaved: (plan?: PlanI
     }
   };
 
+  const [workBeta, setWorkBeta] = useState(!!company.workBeta);
+  const toggleWork = async (on: boolean) => {
+    setBusy('work');
+    setMessage('');
+    try {
+      await updateDoc(doc(db(), 'companies', company.id), { workBeta: on || deleteField() });
+      setWorkBeta(on);
+      setMessage(on ? `${company.name} now has Work (Agents, Automations, Company Map). Its people see it straight away.` : `Work closed again for ${company.name}.`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Couldn’t save.');
+    } finally {
+      setBusy('');
+    }
+  };
+
   const ai = status?.ai;
   return (
     <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
@@ -278,6 +293,12 @@ const CompanyBilling: React.FC<{ company: CompanyRow; onPlanSaved: (plan?: PlanI
           ))}
         </select>
         <span className="text-slate-500">Counts on top of any subscription: the higher wins.</span>
+      </label>
+
+      <label className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold text-slate-700 w-28">Open Work (beta)</span>
+        <input type="checkbox" checked={workBeta} disabled={!!busy} onChange={(e) => toggleWork(e.target.checked)} />
+        <span className="text-slate-500">Agents, Automations and the Company Map, while Work is closed to everyone else. Not tied to a plan.</span>
       </label>
 
       <div className="flex flex-wrap items-center gap-2">

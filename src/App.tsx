@@ -1160,11 +1160,13 @@ export default function App() {
     ) : null;
   // The Corprax team tries any test straight away: no intro, retake gap, attempt or saving (TestRunner's instant run)
   const isPraxaAdmin = account?.role === 'admin' || (!firebaseEnabled && activeRole === 'admin');
-  setRouteAdmin(isPraxaAdmin);
+  // Chats link straight into Work for the Corprax team and companies it's opened for
+  setRouteAdmin(isPraxaAdmin || !!company?.workBeta);
   // Workspaces are in beta: only the Corprax team sees them
   const workspacesOn = WORKSPACES_OPEN || isPraxaAdmin;
   // Work is closed to everyone but the Corprax team: they see the coming-soon page there
-  const workLocked = !WORK_OPEN && !isPraxaAdmin;
+  // (and to companies the Corprax team opened it for, workBeta)
+  const workLocked = !WORK_OPEN && !isPraxaAdmin && !company?.workBeta;
   workLockedRef.current = workLocked;
   // ...except its CRM, open to every company
   const workCrmOnly = workLocked && WORK_CRM_OPEN;

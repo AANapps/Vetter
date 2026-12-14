@@ -76,6 +76,9 @@ export interface Company {
   sector?: SectorId;
   // The plan it pays for, set by the Corprax team
   plan?: 'free' | 'per-job' | 'starter' | 'growth' | 'scale' | 'enterprise';
+  // Work (Agents, Automations, Company Map) opened for this company while it's closed to the rest (user, 2026-12-14),
+  // set by the Corprax team
+  workBeta?: boolean;
 }
 
 export interface MemberRequest {
