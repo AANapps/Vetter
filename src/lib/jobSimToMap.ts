@@ -28,7 +28,7 @@ const SKIP = new Set(['files', 'ai', 'agents']);
 
 const desk = (t: AssessmentTest) => t.questions.find((q) => q.type === 'desktop' && q.desktop?.phases?.length)?.desktop;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
-const firstSentence = (s: string) => s.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s/)[0] ?? s;
+const firstSentence = (s: string) => s.replace(/\s+/g, ' ').trim().replace(/([.!?])\s[\s\S]*$/, '$1');
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export const roleOf = (t: AssessmentTest) => t.scenario?.role?.trim() || t.title.replace(/\s*[-–:(].*$/, '').replace(/\b(job )?simulation\b/i, '').trim() || t.title;

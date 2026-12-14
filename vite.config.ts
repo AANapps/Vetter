@@ -50,6 +50,11 @@ export default defineConfig(({mode}) => {
         },
       },
     ],
+    // Older browsers too (Safari 14+ / iOS 14+): newer syntax is rewritten so the page still loads there.
+    // Regex lookbehind (?<=…) can't be rewritten: never use it, it stops Safari before 16.4 loading the site at all.
+    build: {
+      target: ['es2020', 'safari14', 'chrome90', 'firefox90', 'edge90'],
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

@@ -101,7 +101,7 @@ export function agentToOps(model: CompanyModel, d: AgentDraft, actor: Actor): { 
     m = applyOps(m, more);
   };
   const name = d.name.trim() || 'AI agent';
-  const purpose = d.does.trim().split(/(?<=[.!?])\s/)[0] || name;
+  const purpose = d.does.trim().replace(/([.!?])\s[\s\S]*$/, '$1') || name;
 
   // The apps, reused by name or added
   const systems = d.apps

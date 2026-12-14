@@ -1007,7 +1007,7 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
           const name = day ? `Part ${number}` : number ? `Question ${number}` : 'Case study';
           const brief = String(item.brief ?? '').trim();
           // The first line of the prompt, shown under the title
-          const firstLine = brief.split(/(?<=[.!?])\s+|\n/)[0] ?? '';
+          const firstLine = (brief.split('\n')[0] ?? '').replace(/([.!?])\s[\s\S]*$/, '$1');
           const toggle = () => setOpen((o) => (isOpen ? o.filter((r) => r !== item.ref) : [...o, item.ref]));
           return (
             <li key={item.ref} className={`py-2 text-sm ${item.taskRef ? 'ml-5 pl-3 border-l-2 border-slate-100' : ''}`}>
