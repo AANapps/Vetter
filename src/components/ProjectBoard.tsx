@@ -1489,8 +1489,11 @@ export const ProjectBoard: React.FC<{
   const chosen = tasks.filter((t) => sel.has(t.id));
 
   // ---- The table
-  const gridCols = ['6px', '32px', 'minmax(240px,2.6fr)', ...builtIns.map((b) => b.width), ...columns.map((c) => TYPE_WIDTH[c.type]), '44px'].join(' ');
-  const minWidth = 6 + 32 + 260 + builtIns.reduce((n, b) => n + parseInt(b.width), 0) + columns.reduce((n, c) => n + parseInt(TYPE_WIDTH[c.type]), 0) + 44;
+  // The table runs on to the page's right edge (no card round it) and fades out there: the last column is room for that
+  // fade, with Add a column sitting on it (user, 2026-12-14)
+  const FADE = 96;
+  const gridCols = ['6px', '32px', 'minmax(240px,2.6fr)', ...builtIns.map((b) => b.width), ...columns.map((c) => TYPE_WIDTH[c.type]), '44px', `minmax(${FADE}px,1fr)`].join(' ');
+  const minWidth = 6 + 32 + 260 + builtIns.reduce((n, b) => n + parseInt(b.width), 0) + columns.reduce((n, c) => n + parseInt(TYPE_WIDTH[c.type]), 0) + 44 + FADE;
   const summary = (list: ProjectTask[]) => (
     <div className="flex h-2 w-24 rounded-full overflow-hidden bg-slate-100" title={STATUS_ORDER.map((k) => `${STATUS_LABEL[k]} ${list.filter((t) => t.status === k).length}`).join(' · ')}>
       {list.length > 0 &&
@@ -1604,9 +1607,11 @@ export const ProjectBoard: React.FC<{
           </span>
         </div>
         {!shut && (
-          <div className="rounded-xl border border-slate-200 overflow-x-auto">
+          // Out to the page's right edge (--board-bleed is the page's padding there), fading into it
+          <div className="relative mr-[calc(var(--board-bleed,0px)*-1)]">
+          <div className="overflow-x-auto">
             <div style={{ minWidth }}>
-              <div className="grid text-[11px] font-semibold text-slate-500 border-b border-slate-200 bg-white" style={{ gridTemplateColumns: gridCols }}>
+              <div className="grid h-9 text-[11px] font-semibold text-slate-500 border-y border-slate-200 bg-white" style={{ gridTemplateColumns: gridCols }}>
                 <span />
                 <label className="flex items-center justify-center">
                   <input
@@ -1645,11 +1650,7 @@ export const ProjectBoard: React.FC<{
                     </button>
                   </span>
                 ))}
-                <span className="flex items-center justify-center">
-                  <button onClick={() => setAddingCol(true)} title="Add a column" aria-label="Add a column" className="p-1 rounded-md text-slate-400 hover:text-indigo-700 hover:bg-indigo-50">
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </span>
+                <span />
               </div>
               {list.map((t) => (
                 <div key={t.id} className={`group grid items-stretch border-b border-slate-100 ${sel.has(t.id) ? 'bg-indigo-50/60' : 'bg-white hover:bg-slate-50/80'}`} style={{ gridTemplateColumns: gridCols }}>
@@ -1713,6 +1714,16 @@ export const ProjectBoard: React.FC<{
                 <span />
               </div>
             </div>
+          </div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 bg-gradient-to-l from-white via-white/80 to-transparent" style={{ width: FADE }} />
+            <button
+              onClick={() => setAddingCol(true)}
+              title="Add a column"
+              aria-label="Add a column"
+              className="absolute top-0 right-6 h-9 w-9 flex items-center justify-center rounded-md text-slate-400 hover:text-indigo-700 hover:bg-indigo-50"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
         )}
       </section>

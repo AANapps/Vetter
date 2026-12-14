@@ -17,7 +17,7 @@ import { buildSampleCandidates } from './data/sampleCandidates';
 import { RETAKE_DAYS, addTestResult, nextAttemptAt, removeTestResults } from './lib/results';
 import { getLeaderboard } from './lib/leaderboard';
 import { simulateAttempt, simulateJobTestStep } from './lib/liveActivity';
-import { Navigation, AppTab, isWorkTab } from './components/Navigation';
+import { Navigation, AppTab, isWorkTab, PRODUCT_KEY, SHARED_TABS } from './components/Navigation';
 import { WorkHome } from './components/WorkHome';
 import { GO_EVENT, setRouteAdmin } from './lib/crossRoute';
 import { CandidatePortal, CandidateSection } from './components/CandidatePortal';
@@ -237,7 +237,6 @@ const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 // Companies open the product they used last: Work (the primary product since 2026-12-02) unless they were last in Hire
-const PRODUCT_KEY = 'corprax-product';
 const staffHome = (): AppTab => {
   try {
     const last = localStorage.getItem(PRODUCT_KEY);
@@ -303,7 +302,8 @@ export default function App() {
   const workLockedRef = useRef(!WORK_OPEN);
   // Remember which product a company was in (Hire or Work), to open it next time
   useEffect(() => {
-    if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides') return;
+    // Team and Training sit in both products, so they leave the last product as it was
+    if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides' || SHARED_TABS.includes(currentTab)) return;
     // Work's coming-soon page isn't somewhere to come back to
     if (workLockedRef.current && isWorkTab(currentTab) && !(WORK_CRM_OPEN && currentTab === 'business-projects') && !(WORK_MAP_OPEN && currentTab === 'business-map')) return;
     try {
@@ -3030,8 +3030,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           )}
 
           {!detailPage && !workClosedHere && activeRole !== 'candidate' && currentTab === 'business-projects' && (
-            // The workspace uses the whole screen, as a CRM does
-            <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+            // The workspace uses the whole screen, as a CRM does; boards' tables run on into the right padding (--board-bleed)
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-6 [--board-bleed:1rem] sm:[--board-bleed:1.5rem] lg:[--board-bleed:2rem]">
               {recruiterBusiness ? (
                 <ProjectsPage
                   crmOnly={workCrmOnly}

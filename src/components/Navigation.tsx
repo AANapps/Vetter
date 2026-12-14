@@ -60,6 +60,7 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
     { id: 'business-training', label: 'Training', icon: GraduationCap, group: 'Your team' },
   ],
 };
+const YOUR_TEAM_TABS = NAV_TABS.recruiter.filter((t) => t.group === 'Your team');
 
 // Corprax Work: running the company. Its own chat home, the Project manager (projects and CRM), AI agents and the map
 export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
@@ -70,14 +71,29 @@ export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: stri
   // Testing AI agents built elsewhere has its own button (user, 2026-12-14)
   { id: 'business-agent-tests', label: 'Agent tests', icon: FlaskConical },
   { id: 'business-map', label: 'Company Map', icon: Network },
+  ...YOUR_TEAM_TABS,
 ];
-export const isWorkTab = (t: AppTab) => WORK_TABS.some((w) => w.id === t);
+// Team and Training are in both products (user, 2026-12-14): they don't switch the menu, it stays on the product you came from
+export const SHARED_TABS: AppTab[] = YOUR_TEAM_TABS.map((t) => t.id);
+export const isWorkTab = (t: AppTab) => !SHARED_TABS.includes(t) && WORK_TABS.some((w) => w.id === t);
+// Which product's menu to show: a shared page keeps the product last used (App remembers it under this key)
+export const PRODUCT_KEY = 'corprax-product';
+const inWorkMenu = (t: AppTab) => {
+  if (!SHARED_TABS.includes(t)) return isWorkTab(t);
+  try {
+    return localStorage.getItem(PRODUCT_KEY) === 'work';
+  } catch {
+    return false;
+  }
+};
 // While the rest of Work is being built, companies get only its CRM (the Project manager page in CRM-only mode)
 // The rest of Work shows too, each opening its coming-soon page with a demo to try (user, 2026-12-12)
 const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
-  { id: 'business-projects', label: 'CRM', icon: Handshake },
+  // Called Project manager, as in the full Work menu (user, 2026-12-14); it holds the CRM
+  { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
   // Open to every company since 2026-12-14: drafted from its job descriptions, the way into the rest of Work
   { id: 'business-map', label: 'Company Map', icon: Network },
+  ...YOUR_TEAM_TABS,
   { id: 'business-automations', label: 'Automations', icon: Zap, group: 'Coming soon' },
   { id: 'business-agents', label: 'Agents', icon: Bot, group: 'Coming soon' },
   { id: 'business-agent-tests', label: 'Agent tests', icon: FlaskConical, group: 'Coming soon' },
@@ -418,8 +434,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   if (!pending && !visitor && activeRole !== 'candidate')
     return (
       <StaffNav
-        tabs={isWorkTab(currentTab) ? (workCrmOnly ? WORK_CRM_TABS : WORK_TABS) : tabs}
-        work={isWorkTab(currentTab)}
+        tabs={inWorkMenu(currentTab) ? (workCrmOnly ? WORK_CRM_TABS : WORK_TABS) : tabs}
+        work={inWorkMenu(currentTab)}
         crmOnly={workCrmOnly}
         currentTab={currentTab}
         onTabChange={onTabChange}

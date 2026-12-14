@@ -192,7 +192,7 @@ export const ProjectsPage: React.FC<{
       {/* The workspace: CRM boards, then projects */}
       <aside className="lg:sticky lg:top-6 space-y-4">
         <div>
-          <h1 className="text-lg font-bold text-slate-900 tracking-tight">{crmOnly ? 'CRM' : 'Workspace'}</h1>
+          <h1 className="text-lg font-bold text-slate-900 tracking-tight">{crmOnly ? 'Project manager' : 'Workspace'}</h1>
           {header ?? <p className="text-xs text-slate-500">{business.name}</p>}
         </div>
         {!noBoards && <div className="relative">
