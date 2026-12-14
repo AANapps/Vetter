@@ -284,6 +284,33 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     revert: (change) => store.commit(revertChangeSet(state.model, change, store.actor)),
     onAction: (o) => setAction(o),
     onOpenArea: (a) => setArea(a),
+    ...(crm && !showDemo && !store.readOnly && {
+      delegate: {
+        boards: crm.boards.filter((b) => !b.kind || b.kind === 'project').map((b) => ({ id: b.id, name: b.name })),
+        toPerson: async (person, title, boardId, due) => {
+          const b = crm.boards.find((x) => x.id === boardId);
+          if (!b) throw new Error('That board has gone. Pick another.');
+          const at = new Date().toISOString();
+          const uid = person.metadata.AccountUid;
+          crm.saveTask({
+            id: `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+            businessId: b.businessId,
+            projectId: b.id,
+            groupId: b.groups[0]?.id ?? '',
+            title: uid ? title : `${title} (for ${person.name})`,
+            status: 'todo',
+            ownerUids: uid ? [uid] : [],
+            ...(due && { dueDate: due }),
+            log: [{ at, by: crm.by, text: `Given to ${person.name} from the Company Map` }],
+            createdAt: at,
+          });
+        },
+        toAgent: async (agent, title) => {
+          await store.putDoc('agentTasks', { id: Math.random().toString(36).slice(2, 10), title, at: new Date().toISOString(), agentId: agent.id });
+        },
+      },
+    }),
+    ...(onGoTo && { onInvite: () => onGoTo('business-team') }),
   };
 
   const current = AREAS.find((a) => a.id === area)!;

@@ -36,6 +36,10 @@ export interface InspectorActions {
   // "Add action" on a department, team, role or person; "Edit action" on an action (src/lib/actions.ts)
   onAction?: () => void;
   actionLabel?: string;
+  // A person or AI agent: give them a task (a board task or the agent's Tasks)
+  onDelegate?: () => void;
+  // Someone on the map without a Corprax account yet
+  onInvite?: () => void;
 }
 
 interface Props {
@@ -407,8 +411,23 @@ export const Inspector: React.FC<Props> = ({ model, selection, onSelect, onClose
           </div>
           <h2 className="text-[14px] font-semibold text-slate-900 leading-snug break-words">{title}</h2>
           {model.demo && <div className="mt-1 text-[10.5px] text-amber-700">Demo data · fictional</div>}
+          {node?.kind === 'employee' && !node.metadata.AccountUid && (
+            <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-amber-700">
+              Not on Corprax yet
+              {actions?.onInvite && (
+                <button onClick={actions.onInvite} className="underline underline-offset-2 hover:text-amber-900">
+                  Invite
+                </button>
+              )}
+            </div>
+          )}
           {actions?.canEdit && (
             <div className="mt-2 flex flex-wrap gap-1.5">
+              {actions.onDelegate && (
+                <button onClick={actions.onDelegate} className="inline-flex items-center gap-1 h-6 px-2 rounded bg-emerald-600 text-[11px] text-white hover:bg-emerald-700">
+                  <Plus className="w-3 h-3" /> Give a task
+                </button>
+              )}
               {actions.onAction && (
                 <button onClick={actions.onAction} className="inline-flex items-center gap-1 h-6 px-2 rounded bg-indigo-600 text-[11px] text-white hover:bg-indigo-700">
                   <Plus className="w-3 h-3" /> {actions.actionLabel}

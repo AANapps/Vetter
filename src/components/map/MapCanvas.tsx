@@ -61,7 +61,7 @@ import {
 } from '../../lib/modelChanges';
 import type { Positions, SavedLayout } from '../../lib/modelStore';
 import { ConfirmDialog, EdgeForm, EntityForm, ghostBtn } from './EntityForms';
-import { DepartmentForm } from './DepartmentForm';
+import { DepartmentForm, DelegateForm } from './DepartmentForm';
 import { ARRANGEMENTS, TYPE_GROUPS, directionFor, groupKeyOf, layoutGraph, nodeSize, type Arrangement } from '../../lib/companyMapLayout';
 import { BrokenContext, EDGE_TYPES, NODE_TYPES, type EntityNodeData, type GroupNodeData } from './MapNodes';
 const NO_BROKEN = new Map<string, string[]>();
@@ -104,6 +104,15 @@ export interface MapEditing {
   onAction?: (o: { ownerId?: string; editId?: string }) => void;
   // The + menu's AI agent and automation: made in their own areas
   onOpenArea?: (area: 'agents' | 'automations') => void;
+  // Handing work out from the map (user, 2026-12-14): a person gets a task on a Project manager board, an AI agent a
+  // task in its Tasks tab. Absent where there are no boards or agents to give work to (the demo)
+  delegate?: {
+    boards: { id: string; name: string }[];
+    toPerson: (person: CompanyNode, title: string, boardId: string, due?: string) => Promise<void>;
+    toAgent: (agent: CompanyNode, title: string) => Promise<void>;
+  };
+  // Inviting someone on the map who has no account yet
+  onInvite?: () => void;
 }
 
 interface Props {
@@ -122,6 +131,7 @@ type Form =
   | { type: 'delete'; id: string; target: 'node' | 'edge' }
   | { type: 'revert'; change: ChangeSet }
   | { type: 'department'; initial?: CompanyNode }
+  | { type: 'delegate'; node: CompanyNode }
   | null;
 
 type FlowNode = Node<EntityNodeData, 'entity'> | Node<GroupNodeData, 'cluster'>;
@@ -463,6 +473,8 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
           canEdit: true,
           onEdit: () => setForm(selectedNode?.kind === 'department' ? { type: 'department', initial: selectedNode } : selectedNode ? { type: 'node', initial: selectedNode } : { type: 'edge', initial: selectedEdge, source: selectedEdge!.source, target: selectedEdge!.target }),
           onDelete: () => setForm({ type: 'delete', id: selection!.id, target: selection!.type }),
+          ...(ed.delegate && selectedNode && (selectedNode.kind === 'employee' || selectedNode.kind === 'agent') && { onDelegate: () => setForm({ type: 'delegate', node: selectedNode }) }),
+          ...(ed.onInvite && { onInvite: ed.onInvite }),
           onVerify: (v: Verification) =>
             tryTo(() => save(verifyOps(model, [selection!.id], v, ed.actor), `${v === 'confirmed' ? 'Confirmed' : 'Marked outdated'} ${selectedNode ? `"${selectedNode.name}"` : 'a link'}`)),
           ...(ed.onAction && selectedNode && ['department', 'team', 'role', 'employee'].includes(selectedNode.kind)
@@ -769,6 +781,20 @@ function Canvas({ model, intent, log, activity, editing: ed }: Props) {
                 </div>
               )}
             </div>
+          )}
+          {form?.type === 'delegate' && ed.delegate && (
+            <DelegateForm
+              node={form.node}
+              boards={ed.delegate.boards}
+              onCancel={() => setForm(null)}
+              onSave={async (title, boardId, due) => {
+                if (form.node.kind === 'agent') await ed.delegate!.toAgent(form.node, title);
+                else await ed.delegate!.toPerson(form.node, title, boardId, due);
+                log(`Gave "${form.node.name}" a task: ${title}`);
+                setNotice({ text: form.node.kind === 'agent' ? `Added to ${form.node.name}'s Tasks. Open the agent to run it.` : `Task added to the board for ${form.node.name}.` });
+                setForm(null);
+              }}
+            />
           )}
           {form?.type === 'department' && (
             <DepartmentForm

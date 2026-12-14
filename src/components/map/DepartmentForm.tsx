@@ -145,3 +145,73 @@ export function DepartmentForm({ model, actor, initial, onCancel, onSave }: { mo
     </Modal>
   );
 }
+
+// Giving a person or an AI agent a task from the map
+export function DelegateForm({ node, boards, onCancel, onSave }: { node: CompanyNode; boards: { id: string; name: string }[]; onCancel: () => void; onSave: (title: string, boardId: string, due?: string) => Promise<void> }) {
+  const agent = node.kind === 'agent';
+  const [title, setTitle] = useState('');
+  const [boardId, setBoardId] = useState(boards[0]?.id ?? '');
+  const [due, setDue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const noAccount = !agent && !node.metadata.AccountUid;
+  const save = async () => {
+    if (!title.trim()) return setError('Say what the task is.');
+    if (!agent && !boardId) return setError('Make a board in Project manager first, then give tasks from here.');
+    setBusy(true);
+    try {
+      await onSave(title.trim(), boardId, due || undefined);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      title={`Give ${node.name} a task`}
+      onClose={onCancel}
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          {error && <span className="mr-auto text-[12px] text-red-700">{error}</span>}
+          <button onClick={onCancel} className="h-8 px-3 rounded-md border border-slate-200 text-[12.5px] text-slate-700 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button onClick={() => void save()} disabled={busy} className="h-8 px-4 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold disabled:opacity-50">
+            {busy ? 'Adding…' : 'Give task'}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        <label className="block">
+          <span className="text-[12px] font-medium text-slate-700">Task</span>
+          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} placeholder={agent ? 'e.g. Find 10 analyst jobs in Sydney and add them to the sheet' : 'e.g. Call back the three new leads'} className="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 text-[13px]" />
+        </label>
+        {agent ? (
+          <p className="text-[12px] text-slate-500">It goes on {node.name}&rsquo;s Tasks tab. Open the agent to run it; repeating tasks run on their own once the agent is approved.</p>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="text-[12px] font-medium text-slate-700">Board</span>
+                <select value={boardId} onChange={(e) => setBoardId(e.target.value)} className="mt-1 w-full h-9 rounded-md border border-slate-200 px-2 text-[13px]">
+                  {boards.length === 0 && <option value="">No boards yet</option>}
+                  {boards.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-[12px] font-medium text-slate-700">Due</span>
+                <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="mt-1 w-full h-9 rounded-md border border-slate-200 px-2 text-[13px]" />
+              </label>
+            </div>
+            {noAccount && <p className="text-[12px] text-amber-700">{node.name} isn&rsquo;t on Corprax yet, so the task is added without an owner. Invite them to assign it.</p>}
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
