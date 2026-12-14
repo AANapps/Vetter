@@ -933,7 +933,8 @@ export default function App() {
       : account.role === 'admin'
       ? // The Corprax team have a candidate profile too: a candidate-only page (Work mode opened in a new tab, their
         // profile) opens in the candidate view, not the business one
-        window.location.pathname !== '/' && !SIDE_TABS.staff.includes(tabFromUrl('candidate')) && SIDE_TABS.candidate.includes(tabFromUrl('candidate'))
+        // (a landing page isn't one: signing in there opens their company home, user 2026-12-14)
+        window.location.pathname !== '/' && !isBusinessLandingUrl() && !isSeekersLandingUrl() && !SIDE_TABS.staff.includes(tabFromUrl('candidate')) && SIDE_TABS.candidate.includes(tabFromUrl('candidate'))
         ? 'candidate'
         : 'admin'
       : 'candidate';
@@ -1090,12 +1091,15 @@ export default function App() {
     if (window.location.pathname === '/' && !window.location.search && !window.location.hash) !onHireHost && navigateTo(BUSINESS_LANDING, true);
   }, [user, accountLoading, hiringHome, currentTab]);
 
-  // A candidate who signed up or in from a landing page (the companies' one on corprax.app, or the job seekers') goes
-  // straight to their home feed, not a page selling to companies (user, 2026-12-12)
+  // Anyone who signed up or in from a landing page (the companies' one on corprax.app, or the job seekers') goes
+  // straight to their own home, not a page selling Corprax (user, 2026-12-12; companies and the Corprax team too,
+  // 2026-12-14): candidates their feed, companies their company home
   useEffect(() => {
-    if (!firebaseEnabled || accountLoading || !user || account?.role !== 'candidate') return;
-    if (hiringHome || isSeekersLandingUrl()) navigateTo('/', true);
-  }, [user?.uid, account?.role, accountLoading, hiringHome, href]);
+    if (!firebaseEnabled || accountLoading || !user || !account || roleSettledFor !== user.uid) return;
+    if (!hiringHome && !isSeekersLandingUrl()) return;
+    if (activeRole === 'candidate') navigateTo('/', true);
+    else goToTab(sideHome(activeRole), true);
+  }, [user?.uid, account?.role, accountLoading, hiringHome, href, activeRole, roleSettledFor]);
 
   // Candidate pages live on hire.corprax.app and company pages on the main site: each address goes to its own site
   useEffect(() => {
