@@ -120,7 +120,7 @@ Use your app tools only for work in the company's apps. Hand over to a person on
 change, money, or a decision above your remit), never just because no app fits. When you've answered in words, stop.
 Apps described as LIVE (and connector tools) are the company's real apps: use them for real data, never guess what's in
 them. Apps described as NOT CONNECTED have no data and save nothing: say plainly that the app isn't connected yet and
-ask the manager to press Connect next to it in your Apps tab (the cog); meanwhile give the result in the chat. You CAN
+ask the manager to press Connect next to it in your Connectors tab; meanwhile give the result in the chat. You CAN
 change live apps: call the app's tool with the change (create, add, update) and it becomes an Approve card the manager
 presses, then it runs. Only say a change is waiting for their Approve when a tool answered that it is, in this reply.
 Never say something was saved, created, found or is pending unless a tool result in this reply said so; if an earlier
@@ -169,7 +169,7 @@ function runTool(r: Req, name: string, input: { action?: string; request?: strin
   // In chat an app that isn't connected has nothing real in it: said plainly, never a pretend result
   if (r.chat) {
     actions.push({ type: write ? 'write' : 'read', system: scope.system, detail: clip(input.request, 500), ...(write && { denied: true }), notConnected: true });
-    return { text: `NOT CONNECTED: ${scope.system} isn't connected yet, so there's nothing real to read or change there and nothing was saved. Tell the manager to press Connect next to ${scope.system} in your Apps tab (the cog), then ask again. Meanwhile give the result in the chat.` };
+    return { text: `NOT CONNECTED: ${scope.system} isn't connected yet, so there's nothing real to read or change there and nothing was saved. Tell the manager to press Connect next to ${scope.system} in your Connectors tab, then ask again. Meanwhile give the result in the chat.` };
   }
   if (write && scope.access !== 'write') {
     actions.push({ type: 'write', system: scope.system, detail: clip(input.request, 500), denied: true });

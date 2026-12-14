@@ -6,7 +6,7 @@ import { safeUrl, secretKeyOf, unseal } from './connections.js';
  * Agents working live in a company's real apps, like Claude with connectors (user, 2026-12-13: "run exactly how other
  * agents run, e.g. connectors/integrations"). Three ways in:
  *  - nango: a one-click connection (server/connectors.ts); the agent calls the app's own API through Nango's proxy
- *  - mcp:   an MCP server the company added (Data & Integrations or the agent's Apps tab), its tools offered as they are
+ *  - mcp:   an MCP server the company added (Data & Integrations or the agent's Connectors tab), its tools offered as they are
  *  - rest:  a REST API the company added, called at its address
  * Reads run straight away. Anything that could change the app is never run by the agent: it becomes a pending call that
  * waits for a person's Approve, and only then runs (execute below). Apps the agent may only see refuse changes.
@@ -206,7 +206,7 @@ export interface LiveTool {
 }
 
 const safeName = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
-const DENIED = (system: string) => `DENIED: you may only see ${system}. Tell the manager: to let you change it, open your Apps tab and set ${system} to “Can change”.`;
+const DENIED = (system: string) => `DENIED: you may only see ${system}. Tell the manager: to let you change it, open your Connectors tab and set ${system} to “Can change”.`;
 const PENDING = 'Not run yet: this change is waiting for the manager’s Approve and runs when they approve it. Don’t repeat it; tell them what you asked to change.';
 
 const CRM_ACTION = {

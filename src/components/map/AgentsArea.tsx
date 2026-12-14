@@ -5,7 +5,7 @@
 // Agents run in practice mode (server/agentSim.ts): they read sample data and every change waits here, nothing reaches a
 // live app. Chats, tasks and approvals are kept in this browser until agents run live.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Check, CheckCircle2, ClipboardList, Inbox, Sparkles, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
+import { ArrowUp, Plug, Check, CheckCircle2, ClipboardList, Inbox, Sparkles, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
 import { nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, deleteNodeOps, updateNodeOp, type ChangeOp } from '../../lib/modelChanges';
@@ -49,7 +49,7 @@ interface Props {
 
 // Like Claude Duet (user, 2026-12-13): Chat, Tasks (with what's waiting on you) and Make (what it made); apps and
 // settings behind the cog
-type Tab = 'chat' | 'tasks' | 'make' | 'settings';
+type Tab = 'chat' | 'tasks' | 'make' | 'connectors' | 'settings';
 type Step = { type: string; system?: string; detail?: string; denied?: boolean; notConnected?: boolean; call?: unknown };
 // call: a change to a live app, run only when approved; result: what the app said
 // call: kept as JSON text (Firestore can't hold every API body); auto: added on a scheduled run without asking
@@ -450,6 +450,9 @@ const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: st
   { id: 'chat', label: 'Chat', icon: MessageSquare },
   { id: 'tasks', label: 'Tasks', icon: ClipboardList },
   { id: 'make', label: 'Make', icon: Sparkles },
+  // Its apps on a tab of their own, and the cog with the other tabs (user, 2026-12-14)
+  { id: 'connectors', label: 'Connectors', icon: Plug },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 function AgentPage(props: {
@@ -569,24 +572,16 @@ function AgentPage(props: {
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
+              title={t.label}
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 h-8 px-4 rounded-full text-[13px] font-medium ${tab === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              className={`inline-flex items-center gap-1.5 h-8 ${t.id === 'settings' ? 'px-2.5' : 'px-4'} rounded-full text-[13px] font-medium ${tab === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
             >
-              {t.label}
+              {t.id === 'settings' ? <Settings className="w-4 h-4" aria-label="Settings" /> : t.label}
               {t.id === 'tasks' && open > 0 && <span className="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold grid place-items-center">{open}</span>}
             </button>
           ))}
         </div>
-        <div className="flex justify-end">
-          <button
-            aria-label="Apps and settings"
-            title="Apps and settings"
-            onClick={() => setTab(tab === 'settings' ? 'chat' : 'settings')}
-            className={`shrink-0 w-9 h-9 rounded-lg grid place-items-center ${tab === 'settings' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
-          >
-            <Settings className="w-[18px] h-[18px]" />
-          </button>
-        </div>
+        <div />
       </header>
       {about && (
         <div className="shrink-0 px-4 pb-3">
@@ -612,9 +607,16 @@ function AgentPage(props: {
           </div>
         )}
         {tab === 'make' && <Made agent={agent} msgs={msgs} tasks={tasks} onOpen={openTask} />}
-        {tab === 'settings' && (
+        {tab === 'connectors' && (
           <div className="flex-1 min-h-0 overflow-y-auto [&>*]:max-w-3xl [&>*]:mx-auto">
             <Apps {...props} />
+          </div>
+        )}
+        {tab === 'settings' && (
+          <div className="flex-1 min-h-0 overflow-y-auto [&>*]:max-w-3xl [&>*]:mx-auto">
+            <div className="px-5 pt-4">
+              <AgentSummary agent={agent} model={model} />
+            </div>
             <AgentSettings {...props} onClearChat={() => (clearAll(), setTaskId(undefined))} />
           </div>
         )}
@@ -719,7 +721,7 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
               <AgentSummary agent={agent} model={model} />
             </div>
             <p className="mt-3 text-[12.5px] text-slate-500">
-              {apps ? `Ask it anything. It can search the web and works in ${apps} app${apps === 1 ? '' : 's'}, asking you before it changes anything.` : 'Ask it anything: it can answer and search the web. Add apps in Apps for work in your tools.'}
+              {apps ? `Ask it anything. It can search the web and works in ${apps} app${apps === 1 ? '' : 's'}, asking you before it changes anything.` : 'Ask it anything: it can answer and search the web. Add apps in Connectors for work in your tools.'}
             </p>
           </div>
         )}
@@ -785,8 +787,8 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
         </form>
         <p className="mt-1.5 text-center text-[11px] text-slate-400">
           Searches the web and works in its apps. Every change waits for your OK.{' '}
-          <button className="underline underline-offset-2" onClick={() => setTab('settings')}>
-            Its apps
+          <button className="underline underline-offset-2" onClick={() => setTab('connectors')}>
+            Its connectors
           </button>
         </p>
       </div>
@@ -843,7 +845,7 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
         <>
           <div className={`mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold ${ask.state === 'approved' ? (ask.failed ? 'text-rose-700' : 'text-emerald-700') : 'text-slate-500'}`}>
             {ask.running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : ask.state === 'approved' && !ask.failed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
-            {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? (ask.auto ? 'Tried automatically, but it failed' : 'Approved, but it failed') : ask.auto ? 'Added automatically (scheduled run)' : ask.call ? 'Approved and done' : `Nothing was saved: ${ask.system} isn’t connected (practice). Connect it under the cog ⚙ to make real changes`}
+            {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? (ask.auto ? 'Tried automatically, but it failed' : 'Approved, but it failed') : ask.auto ? 'Added automatically (scheduled run)' : ask.call ? 'Approved and done' : `Nothing was saved: ${ask.system} isn’t connected (practice). Connect it in the Connectors tab to make real changes`}
           </div>
           {ask.result && <ResultLine text={ask.result} failed={ask.failed} />}
         </>
@@ -1361,7 +1363,7 @@ function AgentSummary({ agent, model }: { agent: CompanyNode; model: CompanyMode
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 text-left text-[13px]">
       <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">What it does</div>
-      <p className="mt-1 text-slate-800 whitespace-pre-wrap">{does || 'No job written yet. Add one under the cog.'}</p>
+      <p className="mt-1 text-slate-800 whitespace-pre-wrap">{does || 'No job written yet. Add one in Settings.'}</p>
       {d?.trigger && (
         <>
           <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">When it works</div>
