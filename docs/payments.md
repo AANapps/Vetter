@@ -94,3 +94,6 @@ Sources: [G2 – TestGorilla pricing](https://www.g2.com/products/testgorilla/pr
 **Left to do:** cancel in the portal for `checkout-test-1` (didn't register on the first try; get a fresh link with
 `status`, as portal links expire in minutes); ~~confirm the Vercel variables~~ (done: live site https://vetter-three.vercel.app has the key); the same flow on the live site with a non-admin
 company account; then `sk_live_`.
+
+## Live Stripe catalogue (2026-12-14)
+The test-mode sandbox has every plan; the live account starts empty. The site makes each price on its first sale, but to fill the live catalogue ahead of launch run `scripts/stripe-catalog.ts` with the live key (instructions at the top of the file). It is safe to re-run: it reuses prices whose amount still matches. Then put the sk_live key in Vercel as STRIPE_SECRET_KEY and set up the live billing portal.

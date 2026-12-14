@@ -27,7 +27,7 @@ async function billingCustomer(env: Env, companyId: string, name = companyId): P
 
 // A plan's Stripe price, made the first time it's sold. Found by its lookup key; when the price in plans.ts changes a
 // new one takes the key, and existing subscribers stay on what they signed up at until they change plan
-async function priceFor(env: Env, plan: PlanId, interval: Interval): Promise<string> {
+export async function priceFor(env: Env, plan: PlanId, interval: Interval): Promise<string> {
   const key = `corprax_${plan}_${interval}`;
   const amount = pricePence(plan, interval);
   const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
@@ -52,7 +52,7 @@ async function priceFor(env: Env, plan: PlanId, interval: Interval): Promise<str
 }
 
 // The job pass's one-off price, in Stripe's product catalogue as "Corprax job pass", made the first time it's sold
-async function passPrice(env: Env): Promise<string> {
+export async function passPrice(env: Env): Promise<string> {
   const key = 'corprax_job_pass';
   const amount = PLANS['per-job'].monthly * 100;
   const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
