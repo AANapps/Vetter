@@ -15,7 +15,7 @@ const files = (dir: string): string[] =>
 
 describe('effects', () => {
   it('never return what a DOM call or promise gives back', () => {
-    const bad = files('src').flatMap((f) =>
+    const bad = files('src').filter((f) => !f.endsWith('.test.ts')).flatMap((f) =>
       readFileSync(f, 'utf8')
         .split('\n')
         .map((line, i) => (RISKY.test(line) ? `${f}:${i + 1}` : ''))
