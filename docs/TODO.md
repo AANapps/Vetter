@@ -11,6 +11,16 @@ Two decisions to get from the user first (they wanted to clarify before answerin
 2. How to connect: Corprax sign-in via OAuth (recommended; needed for Claude/ChatGPT directories; bigger build on Firebase Auth) or a personal key in the connector URL (quicker, less safe, no directories).
 Then: build the MCP route, the Connect your AI page in company settings with setup steps for Claude, ChatGPT and Gemini, then test from each.
 
+## Job workflows + agent analysis (asked 2026-12-14, built)
+
+- [x] Company Map: Team view, person/department filters, green agent links, big + menu, department editor, Give a task (board or agent)
+- [x] Company Map open to every company (WORK_MAP_OPEN); Agents/Automations stay coming soon unless Work beta
+- [x] Job workflows (Work): every job sim → workflow on the map (role, apps, one step per task, inferred) → Agent analysis → Create per agent (pre-written, opens in AI Agents to approve) with Connected / Connect per app
+- [x] Hire job sim page: Fork for a change (copy, opens AI chat) and Agent analysis (opens it in Work)
+- [ ] Try Agent analysis with the real AI on a company's own sim; check the Create → agent → Approve path end to end
+- [ ] Agent analysis is saved in the browser only; move to the map store if companies share it
+- [ ] Closed-Work companies: Create goes to the Agents coming-soon page (decide whether agents open with the map)
+
 ## Agent testing: test outside AI agents (asked 2026-12-14, decided, not started)
 Companies bring agents built elsewhere (Claude, ChatGPT, Gemini, Agent SDKs, own endpoints) and Corprax tests them in a sandbox company.
 Decided: lives in Work with its OWN menu button (e.g. "Agent tests" next to AI Agents in AREAS, CompanyMapPage.tsx), not inside Hire. Reuses the Hire sim/scoring engine underneath.

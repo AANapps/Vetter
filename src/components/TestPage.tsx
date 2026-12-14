@@ -2,7 +2,7 @@ import { CANDIDATE_SCORES } from '../lib/features';
 import { LinkSteps, SubmittedCard } from './LinkSteps';
 import React from 'react';
 import { BackButton } from './BackButton';
-import { Eye, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, Sparkles, UsersRound } from 'lucide-react';
+import { Bot, Eye, GitFork, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, Sparkles, UsersRound } from 'lucide-react';
 import { hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
@@ -39,6 +39,9 @@ interface TestPageProps {
   onSend?: () => void;
   // Companies: send it to their own staff (the team), inviting any who aren't on Corprax yet
   onSendToStaff?: () => void;
+  // A job sim: copy it to change for a new process or software, and its workflow's agent analysis in Work
+  onFork?: () => void;
+  onAgentAnalysis?: () => void;
   // Companies: send it to candidates on Corprax, picked from a list
   onSendToCandidates?: () => void;
   // The send button's words: "Send to candidates" on the company's own test
@@ -73,6 +76,8 @@ export const TestPage: React.FC<TestPageProps> = ({
   referredByCompany,
   onSend,
   onSendToStaff,
+  onFork,
+  onAgentAnalysis,
   onSendToCandidates,
   sendLabel,
   onCustomize,
@@ -198,6 +203,26 @@ export const TestPage: React.FC<TestPageProps> = ({
             </button>
           )}
 
+          {onFork && (
+            <button
+              onClick={onFork}
+              title="Copy this job simulation and change it for a new process or software. The original stays as it is."
+              className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:border-indigo-400 rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start"
+            >
+              <GitFork className="w-3.5 h-3.5" />
+              <span>Fork for a change</span>
+            </button>
+          )}
+          {onAgentAnalysis && (
+            <button
+              onClick={onAgentAnalysis}
+              title="Open this job as a workflow in Work and see which parts AI agents could take"
+              className="px-4 py-2.5 text-xs font-semibold text-emerald-700 bg-white border border-emerald-300 hover:border-emerald-500 rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>Agent analysis</span>
+            </button>
+          )}
           {onEditWithAI && (
             <button
               onClick={onEditWithAI}

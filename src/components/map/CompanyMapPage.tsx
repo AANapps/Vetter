@@ -26,6 +26,7 @@ import {
   Sparkles,
   ChevronDown,
   ChevronRight,
+  Briefcase,
 } from 'lucide-react';
 import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
 import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
@@ -49,17 +50,19 @@ import { PromptBar } from './PromptBar';
 import { AutomationsArea } from './AutomationsArea';
 import { AgentsArea } from './AgentsArea';
 import { takenOffMap, workSyncOps, type Member } from '../../lib/boardsOnMap';
-import type { Project } from '../../types';
+import type { AssessmentTest, Project } from '../../types';
 import { ActionBuilder } from './ActionBuilder';
 import { ToolsPanel } from './ToolsPanel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
+import { JobWorkflowsArea } from './JobWorkflowsArea';
 
-export type Area = 'map' | 'automations' | 'departments' | 'workflows' | 'agents' | 'simulations' | 'assessments' | 'integrations' | 'intelligence' | 'forecasting' | 'reports' | 'settings';
+export type Area = 'jobs' | 'map' | 'automations' | 'departments' | 'workflows' | 'agents' | 'simulations' | 'assessments' | 'integrations' | 'intelligence' | 'forecasting' | 'reports' | 'settings';
 
 // Kept short (user, 2026-12-01 and 2026-12-05: the map was too complicated; make it as simple as make.com): the map, its workflows and agents, connections and
 // settings; everything else sits under "More tools"
 const AREAS: { id: Area; label: string; icon: React.ComponentType<{ className?: string }>; phase: number; more?: boolean }[] = [
   { id: 'map', label: 'Company Map', icon: Network, phase: 1 },
+  { id: 'jobs', label: 'Job workflows', icon: Briefcase, phase: 1 },
   { id: 'automations', label: 'Automations', icon: Zap, phase: 1 },
   { id: 'workflows', label: 'Workflows', icon: Workflow, phase: 1, more: true },
   { id: 'agents', label: 'AI Agents', icon: Bot, phase: 1 },
@@ -142,11 +145,13 @@ interface Props {
   // Work is closed to this company but its map is open (user, 2026-12-14: the map is the gateway to Work): Agents and
   // Automations open their coming-soon pages instead
   mapOnly?: boolean;
+  // The company's job simulations: each one a workflow with an agent analysis (Job workflows)
+  jobSims?: AssessmentTest[];
 }
 
 const LOCKED: Partial<Record<Area, AppTab>> = { agents: 'business-agents', automations: 'business-automations' };
 
-export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', onRequestDone, ask, request, boards, members, boardOwners, onBoardsOffMap, crm, mapOnly }) => {
+export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onGoTo, about, initialArea = 'map', onRequestDone, ask, request, boards, members, boardOwners, onBoardsOffMap, crm, mapOnly, jobSims = [] }) => {
   // An account with no company of its own (the Corprax team) opens on the demo, and its own side is a test map kept
   // in this browser, so the Your company | Demo company switch is always there
   const teamOnly = given.kind === 'demo';
@@ -214,6 +219,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   const [autoPreset, setAutoPreset] = useState<{ text: string; nonce: number } | undefined>();
   const [agentPreset, setAgentPreset] = useState<{ text: string; nonce: number; send?: boolean } | undefined>();
   const handled = React.useRef<number | undefined>(undefined);
+  const [jobOpen, setJobOpen] = useState<{ testId: string; nonce: number } | undefined>();
   useEffect(() => {
     if (!request || handled.current === request.nonce || state.loading) return;
     handled.current = request.nonce;
@@ -221,6 +227,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
     setArea(request.area);
     if (request.area === 'automations' && request.text) setAutoPreset({ text: request.text, nonce: request.nonce });
     if (request.area === 'agents' && request.text) setAgentPreset({ text: request.text, nonce: request.nonce, send: true });
+    if (request.area === 'jobs' && request.text) setJobOpen({ testId: request.text, nonce: request.nonce });
     if (request.area === 'map' && request.text) setPreset({ text: request.text, nonce: Date.now(), send: true });
     onRequestDone?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -508,6 +515,19 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                   isAdmin={isAdmin}
                   onTestAgent={(id) => (setSimAgent(id), setArea('simulations'))}
                   onAgentText={(text) => (setAgentPreset({ text, nonce: Date.now() }), setArea('agents'))}
+                />
+              )}
+              {area === 'jobs' && (
+                <JobWorkflowsArea
+                  model={model}
+                  store={store}
+                  canEdit={canEdit && !showDemo}
+                  companyName={companyName}
+                  sims={showDemo ? [] : jobSims}
+                  commit={commit}
+                  open={jobOpen}
+                  onShowWorkflow={(id) => showOnMap({ view: 'process', workflowId: id })}
+                  onCreateAgent={(text) => (mapOnly ? onGoTo('business-agents') : (setAgentPreset({ text, nonce: Date.now(), send: true }), setArea('agents')))}
                 />
               )}
               {area === 'workflows' && (

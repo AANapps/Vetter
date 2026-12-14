@@ -292,7 +292,7 @@ type GeneratorOpen = {
 export default function App() {
   const [activeRole, setActiveRole] = useState<UserRole>('candidate');
   // A solution picked in Work's home chat, for the Company Map to open (an area, and what to build there)
-  const [mapRequest, setMapRequest] = useState<{ area: 'map' | 'automations' | 'agents' | 'integrations'; text?: string; nonce: number } | undefined>();
+  const [mapRequest, setMapRequest] = useState<{ area: 'jobs' | 'map' | 'automations' | 'agents' | 'integrations'; text?: string; nonce: number } | undefined>();
   const [currentTab, setCurrentTab] = useState<AppTab>(initialTab);
   // Read when the address changes, which happens outside React
   const roleRef = useRef(activeRole);
@@ -2096,6 +2096,27 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const handleCreateTest = (newTest: AssessmentTest) => {
     setTests((prev) => [newTest, ...prev]);
   };
+  // A copy of a job sim, the company's own, opened in the AI chat to change what's new in the job
+  const forkJobSim = (test: AssessmentTest) => {
+    if (!recruiterBusiness) return;
+    if (!aiAllowed) return setPlansOpen(true);
+    const copy: AssessmentTest = {
+      ...test,
+      id: `fork-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'custom',
+      businessId: recruiterBusiness.id,
+      companyName: recruiterBusiness.name,
+      title: `${test.title} (updated)`,
+      forkedFrom: test.id,
+      familyId: undefined,
+      publicStatus: undefined,
+      publicAskedAt: undefined,
+      publicNote: undefined,
+    };
+    handleCreateTest(copy);
+    openGenerator({ editTestId: copy.id, seed: 'The job has changed. The new process or software is: ' });
+    showToast(`Made a copy: "${copy.title}". Tell Corprax what changed; the original stays as it is.`);
+  };
 
   // A test's content changed: its place in the public library stays with it, except that a company's change to an
   // approved test sends it back for the Corprax team to approve again (firestore.rules insists on it)
@@ -2581,6 +2602,17 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               }
               onSendToCandidates={activeRole === 'recruiter' && recruiterBusiness ? () => (isJobSim(testPageTest) ? sendTest(testPageTest.id) : setCandidatesTestId(testPageTest.id)) : undefined}
               onSendToStaff={activeRole !== 'candidate' && recruiterBusiness ? () => setStaffTestId(testPageTest.id) : undefined}
+              {...(activeRole === 'recruiter' && recruiterBusiness && isJobSim(testPageTest) && {
+                // Jobs change (user, 2026-12-14): a copy of the sim to change for a new process or software, and the job's
+                // workflow in Work with its agent analysis
+                onFork: () => forkJobSim(testPageTest),
+                ...(testPageTest.businessId === recruiterBusiness.id && {
+                  onAgentAnalysis: () => {
+                    setMapRequest({ area: 'jobs', text: testPageTest.id, nonce: Date.now() });
+                    goToTab('business-map');
+                  },
+                }),
+              })}
               onCustomize={
                 // Any test in the library, Corprax's or another company's approved one, can start a test of their own
                 activeRole === 'recruiter' &&
@@ -2966,6 +2998,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   boardOwners={mapBoardOwners}
                   onBoardsOffMap={(ids) => setProjects((prev) => prev.map((pr) => (ids.includes(pr.id) ? { ...pr, onMap: false } : pr)))}
                   mapOnly={workLocked}
+                  jobSims={tests.filter((t) => isJobSim(t) && (isPraxaAdmin || activeRole === 'admin' || (!!recruiterBusiness && t.businessId === recruiterBusiness.id)))}
                   crm={
                     recruiterBusiness
                       ? {

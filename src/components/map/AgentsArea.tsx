@@ -317,13 +317,13 @@ export function AgentsArea({ model, store, canEdit, canApprove, demo, companyNam
 // An agent straight from what was asked: a short name, the words as its job, and the apps they mention
 // The one-click app that fits an app's name, for its Connect button
 const squash = (x: string) => x.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
-const toolFor = (name: string) => {
+export const toolFor = (name: string) => {
   const n = squash(name);
   return n ? TOOLS.find((t) => !t.held && [t.label, t.id].some((x) => squash(x) === n || (n.length > 3 && squash(x).includes(n)) || n.includes(squash(x)))) : undefined;
 };
 
 // Connect buttons for apps that aren't connected yet, right in the chat (user, 2026-12-14)
-function ConnectRow({ names, store, companyName, label }: { names: string[]; store: MapStore; companyName: string; label: string }) {
+export function ConnectRow({ names, store, companyName, label }: { names: string[]; store: MapStore; companyName: string; label: string }) {
   const tools = [...new Map(names.flatMap((n) => (toolFor(n) ? [[toolFor(n)!.id, toolFor(n)!]] : []))).values()];
   if (!tools.length) return null;
   return (

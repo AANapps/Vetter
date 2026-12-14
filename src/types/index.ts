@@ -487,6 +487,8 @@ export interface AssessmentTest {
   // A job simulation Corprax's AI wrote (src/lib/jobSimBuild.ts): its own copy of the day, kept so a change asked for in
   // the chat rewrites the day from it
   jobSimSource?: string;
+  // A copy made when the job changed (a new process or software): the job sim it came from
+  forkedFrom?: string;
   // A company's test offered to everyone: the company asks (pending), the Corprax team approves it or turns it down
   // (with why). Approved, it's in every company's library and on the candidates' Tests page. Changing it sends it back
   // for approval
