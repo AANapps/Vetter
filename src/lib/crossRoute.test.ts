@@ -9,6 +9,7 @@ describe('crossRoute', () => {
     expect(tab('build an AI agent that answers support emails', 'hire')).toBe('business-agents');
     expect(tab('set up an automation for new invoices', 'hire')).toBe('business-map');
     expect(tab('open my CRM', 'hire')).toBe('business-projects');
+    expect(tab('I want to test my AI agent built on Claude', 'hire')).toBe('business-agent-tests');
     expect(tab('add a deal for Acme', 'hire')).toBe('business-projects');
   });
   it('keeps hiring asks in Hire', () => {

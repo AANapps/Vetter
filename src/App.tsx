@@ -87,6 +87,7 @@ const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage'
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_OPEN } from './lib/features';
+import { AgentTestsPage } from './components/AgentTestsPage';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
 import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
@@ -204,6 +205,7 @@ const TAB_PATHS: Record<AppTab, string> = {
   'business-map': '/business/map/',
   'business-agents': '/business/agents/',
   'business-automations': '/business/automations/',
+  'business-agent-tests': '/business/agent-tests/',
   'business-work': '/business/work/',
   'business-jobs': '/business/jobs/',
   'business-tests': '/business/tests/',
@@ -230,7 +232,7 @@ const businessCandidateIdFromPath = () => {
 // The pages each side has; companies is on both
 const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   candidate: ['home', 'tests', 'jobs', 'work', 'ranked', 'learn', 'upskill', 'profile', 'companies', 'guides'],
-  staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-automations', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
+  staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-agent-tests', 'business-automations', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 // Companies open the product they used last: Work (the primary product since 2026-12-02) unless they were last in Hire
@@ -2936,6 +2938,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               }}
             />
           )}
+
+          {!detailPage && !workClosedHere && activeRole !== 'candidate' && currentTab === 'business-agent-tests' && <AgentTestsPage />}
 
           {/* Company Map and Agents are the same operating environment, opened at a different area */}
           {!detailPage && !workClosedHere && (currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-automations') && canViewCompanyMap(activeRole) && (

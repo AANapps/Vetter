@@ -2,12 +2,13 @@
 // landing page on each Work page (Home, Project manager, Agents, Company Map) showing what's coming there, with the
 // same made-up demos as the public page, links to the other Work pages and a way to Hire, which is ready now.
 import React from 'react';
-import { ArrowRight, Bot, CheckCircle2, FolderKanban, House, Network, Zap } from 'lucide-react';
+import { ArrowRight, Bot, CheckCircle2, FlaskConical, FolderKanban, House, Network, Zap } from 'lucide-react';
+import { SampleAgentReport } from './AgentTestsPage';
 import type { AppTab } from './Navigation';
 import { TryAgent, TryAutomation, TryWorkChat } from './WorkTryDemos';
 import { WorkflowExplorer } from './WorkflowExplorer';
 
-export type WorkPage = 'business-work' | 'business-projects' | 'business-agents' | 'business-map' | 'business-automations';
+export type WorkPage = 'business-work' | 'business-projects' | 'business-agents' | 'business-agent-tests' | 'business-map' | 'business-automations';
 
 type Page = {
   icon: React.ComponentType<{ className?: string }>;
@@ -63,6 +64,16 @@ const PAGES: Record<WorkPage, Page> = {
     how: [['Give it a job', '“Answer order questions and refund small amounts.”'], ['Set its access', 'Tick what it may do in each app.'], ['Test, then go live', 'Try it on examples in a sandbox first.']],
     why: [['Safe by default', 'It can’t do what you didn’t allow.'], ['People stay in charge', 'Approvals for anything risky.'], ['Always accountable', 'Every action is logged.']],
   },
+  'business-agent-tests': {
+    icon: FlaskConical,
+    label: 'Agent tests',
+    title: 'Test any AI agent before it does real work',
+    lead: 'Built on Claude, ChatGPT, Gemini or your own stack? Connect it to a sandbox company and see how accurate, fast and safe it really is.',
+    points: ['Real work scenarios in CRM, help desk, sheets and email', 'Planted traps check it can’t be tricked into leaking data', 'Separate scores for accuracy, efficiency, security and reliability'],
+    demo: <SampleAgentReport />,
+    how: [['Connect your agent', 'Add the Corprax connector or give us its API.'], ['It does the work', 'Real tasks in a sandbox with fake data.'], ['Get the report', 'Scores, failures and a replay of every action.']],
+    why: [['Know before you trust it', 'Find the mistakes in a sandbox, not with customers.'], ['Any AI', 'Claude, ChatGPT, Gemini or your own.'], ['Compare versions', 'See if a change made it better or worse.']],
+  },
   'business-map': {
     icon: Network,
     label: 'Company Map',
@@ -76,7 +87,7 @@ const PAGES: Record<WorkPage, Page> = {
   },
 };
 
-const ORDER: WorkPage[] = ['business-map', 'business-automations', 'business-agents', 'business-work'];
+const ORDER: WorkPage[] = ['business-map', 'business-automations', 'business-agents', 'business-agent-tests', 'business-work'];
 
 export function WorkComingSoon({ page, onGoTo, onHire }: { page: WorkPage; onGoTo: (tab: AppTab) => void; onHire: () => void }) {
   const p = PAGES[page];

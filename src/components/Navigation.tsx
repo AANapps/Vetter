@@ -5,7 +5,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -21,6 +21,7 @@ export type AppTab =
   | 'business-work'
   | 'business-agents'
   | 'business-automations'
+  | 'business-agent-tests'
   | 'business-jobs'
   | 'business-tests'
   | 'business-candidates'
@@ -66,6 +67,8 @@ export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: stri
   { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
   { id: 'business-automations', label: 'Automations', icon: Zap },
   { id: 'business-agents', label: 'Agents', icon: Bot },
+  // Testing AI agents built elsewhere has its own button (user, 2026-12-14)
+  { id: 'business-agent-tests', label: 'Agent tests', icon: FlaskConical },
   { id: 'business-map', label: 'Company Map', icon: Network },
 ];
 export const isWorkTab = (t: AppTab) => WORK_TABS.some((w) => w.id === t);
@@ -76,6 +79,7 @@ const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string 
   { id: 'business-map', label: 'Company Map', icon: Network, group: 'Coming soon' },
   { id: 'business-automations', label: 'Automations', icon: Zap, group: 'Coming soon' },
   { id: 'business-agents', label: 'Agents', icon: Bot, group: 'Coming soon' },
+  { id: 'business-agent-tests', label: 'Agent tests', icon: FlaskConical, group: 'Coming soon' },
   { id: 'business-work', label: 'Work chat', icon: House, group: 'Coming soon' },
 ];
 

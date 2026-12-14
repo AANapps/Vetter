@@ -20,6 +20,7 @@ Decided: lives in Work with its OWN menu button (e.g. "Agent tests" next to AI A
 - Report per category with failures; results shown on the agent's card + Company Map; later: pass required before live write access.
 - Needs first: the MCP server (item above, 2 decisions pending) + Work is closed (WORK_OPEN=false) so give it a beta flag like the CRM.
 - Later: public "Agent check" page for outside agent builders.
+- [x] 2026-12-14: "Agent tests" button in Work (business-agent-tests, src/components/AgentTestsPage.tsx): add agents (kept per browser), scenarios, scores, sample report; coming-soon page for companies; chat routes "test my agent" there. Runs not built.
 
 ## Agents: save chat tables to a sheet (asked 2026-12-12, not started)
 Agents (Duet-style tabs, built 2026-12-12) reply with tables (job listings etc.) that can be downloaded as CSV or copied. Next: "Save to sheet" on each table, writing to the exact sheet through a connected integration (Google Sheets / Excel). Agents still run in practice mode in apps; chats are kept per browser.

@@ -32,6 +32,8 @@ type Rule = { test: RegExp; tab: string; what: string; button: string; soon?: bo
 
 // Work's things, as people say them
 const WORK_RULES: Rule[] = [
+  // Testing an agent built elsewhere comes before making one (user, 2026-12-14)
+  { test: /\b(test|evaluate|benchmark|check|score)\w* (my |our |an? |the )?(ai )?agents?\b|\bagent tests?\b/i, tab: 'business-agent-tests', what: 'Agent tests', button: 'Open Agent tests in Work', soon: true },
   { test: /\b(ai )?agents?\b|\bchat ?bots?\b|\bbots?\b/i, tab: 'business-agents', what: 'AI agents', button: 'Open Agents in Work', soon: true },
   { test: /\bautomations?\b|\bautomate\b|\bworkflows?\b|\bzaps?\b/i, tab: 'business-map', what: 'Automations', button: 'Open Automations in Work', soon: true },
   { test: /\bcompany map\b|\borg(anisation|anization)? ?chart\b|\bmap (of )?(our|my|the) (company|business|teams?|processes)\b/i, tab: 'business-map', what: 'The Company Map', button: 'Open the Company Map in Work', soon: true },
@@ -72,6 +74,7 @@ const PAGES: (Rule & { product: Product })[] = [
   { product: 'hire', test: /\b(the )?training( page)?\b|\bbootcamps?\b|\bcourses?\b/i, tab: 'business-training', what: 'Training', button: 'Open Training' },
   { product: 'hire', test: /\b(hire )?home\b|\bhiring chat\b/i, tab: 'business-home', what: 'Hire’s home', button: 'Open Hire' },
   { product: 'work', test: /\bcrm\b|\bdeals?\b|\bcontacts?\b|\bleads? board\b/i, tab: 'business-projects', what: 'The CRM', button: 'Open the CRM' },
+  { product: 'work', test: /\b(test|evaluate|benchmark|check|score)\w* (my |our |an? |the )?(ai )?agents?\b|\bagent tests?\b/i, tab: 'business-agent-tests', what: 'Agent tests', button: 'Open Agent tests', soon: true },
   { product: 'work', test: /\b(ai )?agents?\b/i, tab: 'business-agents', what: 'AI agents', button: 'Open Agents', soon: true },
   { product: 'work', test: /\bcompany map\b|\bautomations?\b|\bworkflows?\b/i, tab: 'business-map', what: 'The Company Map', button: 'Open the Company Map', soon: true },
   { product: 'work', test: /\bproject (manager|boards?)\b|\bboards?\b/i, tab: 'business-projects', what: 'The Project manager', button: 'Open the Project manager', soon: true },
