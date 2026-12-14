@@ -437,6 +437,9 @@ export default function App() {
   const otherCandidates = cloud ? [...cloud.profiles.filter((p) => p.id !== candidate.id), ...samples] : localOthers;
   const othersRef = useRef(otherCandidates);
   othersRef.current = otherCandidates;
+  // With accounts on, standings are worked out from everyone's real results; visitors and companies aren't candidates.
+  // Defined here, early: the team's board people (boardPeople) read it during render once a teammate has joined
+  const allCandidates = firebaseEnabled ? (isCandidateAccount ? [candidate, ...otherCandidates] : otherCandidates) : [candidate, ...otherCandidates];
 
   useEffect(() => {
     if (firebaseEnabled) return;
@@ -2206,8 +2209,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     if (job) showToast(`Added ${testIds.length} ${testIds.length === 1 ? 'test' : 'tests'} to ${job.title}.`);
   };
 
-  // With accounts on, standings are worked out from everyone's real results; visitors and companies aren't candidates
-  const allCandidates = firebaseEnabled ? (isCandidateAccount ? [candidate, ...otherCandidates] : otherCandidates) : [candidate, ...otherCandidates];
   const testPageTest = testPageId ? findTestById(tests, testPageId) : undefined;
   // The middle of a test's desktop: a company's own test shows the company's logo (or its name without one); Corprax's
   // library tests and job simulations show Corprax's (user, 2026-12-10)
