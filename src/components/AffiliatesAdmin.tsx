@@ -23,7 +23,9 @@ export const AffiliatesAdmin: React.FC = () => {
       })
       .catch((err) => setState(err instanceof Error ? err.message : 'Couldn’t load affiliates.'));
   };
-  useEffect(() => load(), []);
+  useEffect(() => {
+    void load();
+  }, []);
 
   const pay = async (a: AffiliateRow) => {
     const owed = a.stats?.owed ?? 0;

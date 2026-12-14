@@ -19,7 +19,9 @@ export const ChatApp: React.FC<{ ctx: DeskCtx; cfg: ChatConfig }> = ({ ctx, cfg 
   const [picking, setPicking] = useState(false);
   const [typing, setTyping] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [ch?.all.length, at]);
+  useEffect(() => {
+    void end.current?.scrollIntoView({ block: 'end' });
+  }, [ch?.all.length, at]);
   // Unread: messages since the channel was last opened
   const seen = work.read ?? [];
   const unread = (c: (typeof channels)[number]) => c.all.filter((m) => !m.mine && !seen.includes(m.id)).length;

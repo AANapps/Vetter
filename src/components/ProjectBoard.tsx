@@ -1040,7 +1040,9 @@ const AskAi: React.FC<{
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages, busy]);
+  useEffect(() => {
+    void end.current?.scrollIntoView({ block: 'end' });
+  }, [messages, busy]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;

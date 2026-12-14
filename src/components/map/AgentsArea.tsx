@@ -634,7 +634,9 @@ function Chat({ crm, agent, model, store, canEdit, msgs: all, save, decide, setT
   const taskOf = task;
   const tools = useCollection<ToolConnection>(store, 'mapTools');
   const conns = useCollection<Connection>(store, 'mapConnections');
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [msgs.length, busy, task?.id]);
+  useEffect(() => {
+    void end.current?.scrollIntoView({ block: 'end' });
+  }, [msgs.length, busy, task?.id]);
   const apps = agent.agent?.scopes.length ?? 0;
 
   const send = async () => {

@@ -16,7 +16,9 @@ export function EditChat({ title, placeholder, onSend, onUndo, canUndo, onClose 
   const [busy, setBusy] = useState(false);
   const [turn, setTurn] = useState<EditTurn | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => box.current?.focus(), []);
+  useEffect(() => {
+    void box.current?.focus();
+  }, []);
   const send = async () => {
     const text = input.trim();
     if (!text || busy) return;

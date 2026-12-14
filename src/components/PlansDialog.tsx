@@ -27,7 +27,9 @@ export const PlansDialog: React.FC<{ reason: string; access: PlanAccess; onClose
     if (note || error || blockedUrl) box.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, [note, error, blockedUrl]);
   // Read the plan again on opening, so a failed first read can recover (and its reason shows below)
-  useEffect(() => access.refresh(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    void access.refresh();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

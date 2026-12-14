@@ -87,7 +87,9 @@ const nameOf = (raw: string) => {
 // A read-only mail client: the list on the left, the open email on the right
 export const InboxPanel: React.FC<{ items: InboxItem[]; read: Set<number>; onRead: (i: number) => void }> = ({ items, read, onRead }) => {
   const [open, setOpen] = useState(0);
-  useEffect(() => onRead(open), [open]);
+  useEffect(() => {
+    void onRead(open);
+  }, [open]);
   const m = items[open]?.message;
   return (
     <div className="h-full flex bg-white">

@@ -125,7 +125,9 @@ export function useCompanyPlan(company: string | null, onUpgrade: (reason?: stri
     },
     [company]
   );
-  useEffect(() => refresh(), [refresh]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
   // Back from paying in another tab
   useEffect(() => {
     const back = () => document.visibilityState === 'visible' && refresh(true);
