@@ -6,6 +6,7 @@ import { TestHistory } from './TestHistory';
 import { Award, Briefcase, Check, ChevronDown, GraduationCap, MapPin, X } from 'lucide-react';
 import { CertificationList, EducationList, ExperienceList, ProfileLinks } from './ExperienceList';
 import { sortExperience } from '../lib/experience';
+import { Locked } from '../lib/plan';
 
 interface PersonProfileModalProps {
   person: User;
@@ -180,6 +181,18 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
           </div>
         </header>
 
+        {/* Only the public part (src/lib/profiles.ts): the full CV is for companies on a paid plan */}
+        {person.cvLocked ? (
+          companyResultsFor && companyResultsFor !== 'all' ? (
+            <Locked feature="full-reports" title="Full CV and test record">
+              Work history, education, certifications and every test they've taken, with integrity reports.
+            </Locked>
+          ) : (
+            <p className="text-sm text-slate-500 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
+              Profiles show the skills people have proven in Corprax tests. Their full CV is shared only with companies hiring on Corprax.
+            </p>
+          )
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 items-start">
           <div className="space-y-6 min-w-0">
             <Section icon={Briefcase} title="Work experience" aside={person.yearsExperience > 0 ? <span className="text-xs text-slate-500">{person.yearsExperience} yrs in total</span> : undefined}>
@@ -232,6 +245,7 @@ export const PersonProfileModal: React.FC<PersonProfileModalProps> = ({
             )}
           </aside>
         </div>
+        )}
       </div>
     </div>
   );

@@ -103,10 +103,11 @@ export async function dueIn(env: Env, group: string, field: string, upTo: string
 }
 
 // Every document in a top-level collection with a field equal to a value (e.g. a company's boards)
-export async function whereEq<T = Record<string, unknown>>(env: Env, coll: string, field: string, value: string, limit = 2000): Promise<T[]> {
+// (or, with group, in every collection of that name, e.g. each job's invitations)
+export async function whereEq<T = Record<string, unknown>>(env: Env, coll: string, field: string, value: string, limit = 2000, group = false): Promise<T[]> {
   const r = await call(env, `${base(env)}:runQuery`, {
     method: 'POST',
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: value } } }, limit } }),
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll, ...(group && { allDescendants: true }) }], where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: value } } }, limit } }),
   });
   if (!r.ok) throw new Error(`Couldn’t read ${coll}: ${r.json?.[0]?.error?.message ?? r.json?.error?.message ?? r.status}`);
   return (Array.isArray(r.json) ? r.json : []).filter((x: any) => x.document).map((x: any) => fromFields(x.document.fields ?? {}) as T);

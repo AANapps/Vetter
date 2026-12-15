@@ -55,7 +55,7 @@ import { Award, CheckCircle2, GraduationCap, Settings, Users } from 'lucide-reac
 import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { companyHub } from './lib/companyHub';
-import { loadProfile, saveProfile } from './lib/profiles';
+import { loadProfile, publicView, saveProfile } from './lib/profiles';
 import { Account, Company, accountError, setHiddenTests, signOut, syncAccountEmail, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
@@ -434,7 +434,8 @@ export default function App() {
   const isCandidateAccount = firebaseEnabled && !!viewer && viewer.role === 'candidate' && candidate.id === viewer.uid;
   // On the live site, five sample candidates join the real ones (src/data/sampleCandidates.ts)
   const samples = useMemo(() => buildSampleCandidates(STANDARD_ASSESSMENTS), []);
-  const otherCandidates = cloud ? [...cloud.profiles.filter((p) => p.id !== candidate.id), ...samples] : localOthers;
+  // Without full access (src/lib/profiles.ts) the samples show only their public part too, like everyone else
+  const otherCandidates = cloud ? [...cloud.profiles.filter((p) => p.id !== candidate.id), ...(cloud.fullProfiles ? samples : samples.map(publicView))] : localOthers;
   const othersRef = useRef(otherCandidates);
   othersRef.current = otherCandidates;
   // With accounts on, standings are worked out from everyone's real results; visitors and companies aren't candidates.

@@ -109,6 +109,7 @@ async function personalRecords(uid: string, email: string, companyId?: string, b
     ...codes,
     ...trials,
     doc(d, 'profiles', uid),
+    doc(d, 'profileDetails', uid),
     doc(d, 'follows', uid),
     doc(d, 'affiliates', uid),
     doc(d, 'affiliatePrivate', uid),

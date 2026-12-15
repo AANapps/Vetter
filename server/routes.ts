@@ -28,6 +28,7 @@ import { mapIntel } from './mapIntel.js';
 import { fillAction, mapAgent } from './mapAgent.js';
 import { connectors } from './connectors.js';
 import { agentCron } from './agentCron.js';
+import { candidateDetails } from './candidateDetails.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
 import { affiliate } from './affiliates.js';
@@ -225,6 +226,8 @@ async function adminBilling(
 export const API_ROUTES: Record<string, Handler> = {
   '/api/credits': logged('credits', credits),
   '/api/billing': logged('billing', billing),
+  // Candidates' full profiles for companies on a paid plan; a free company gets its own applicants' results
+  '/api/candidate-details': logged('candidate-details', (_body, env, meta) => candidateDetails(env, meta?.authorization)),
   '/api/affiliate': logged('affiliate', (body, env, meta) => affiliate(body, env, meta?.authorization, meta?.origin)),
   '/api/generate-test': logged('generate-test', billed('generate-test', (body, env) => generateTest(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   '/api/test-chat': logged('test-chat', billed('test-chat', (body, env) => testChat(body, env.ANTHROPIC_API_KEY, testModel(env)))),

@@ -21,6 +21,7 @@ import { compactDraft, compactTest, hydrateTest, loadAppCodes, onAppCodes } from
 import { fromFirestore, toFirestore } from './firestoreSafe';
 import { Company } from './accounts';
 import { initialsAvatar } from '../data/seedCandidates';
+import { blankProfile, fetchCandidateDetails, migrateProfiles, publicView } from './profiles';
 
 /**
  * Everything people create on Corprax, kept in Firestore once accounts are on: jobs (with who they were sent to),
@@ -60,6 +61,9 @@ export interface CloudData {
   // Tests made in the app; also edits the Corprax team made to library tests
   tests: AssessmentTest[];
   profiles: User[];
+  // Whether the viewer sees candidates' full profiles (the Corprax team, companies on a paid plan); others get each
+  // profile's public part, marked cvLocked (src/lib/profiles.ts)
+  fullProfiles: boolean;
   businesses: Business[];
   social: SocialState;
   notifications: AppNotification[];
@@ -98,14 +102,14 @@ export const businessOf = (c: Company & Partial<Business>): Business => ({
   ...(c.hiddenTests?.length && { hiddenTests: c.hiddenTests }),
 });
 
-// Candidates' profiles are public, without their email or where they applied
+// A profile as saved (profileDetails/{uid}, src/lib/profiles.ts): never their email or where they applied
 export const publicProfile = (p: User) => {
-  const { avatarUrl: _a, email: _e, appliedJobIds: _j, applicationProfiles: _p, ...rest } = p;
+  const { avatarUrl: _a, email: _e, appliedJobIds: _j, applicationProfiles: _p, cvLocked: _l, ...rest } = p;
   return rest;
 };
 
 const profileFrom = (id: string, { updatedAt: _, ...data }: Partial<User> & { updatedAt?: unknown }): User =>
-  ({ verifiedSkills: [], testResults: [], ...data, id, email: '', appliedJobIds: [], avatarUrl: data.photo || initialsAvatar(data.name ?? '') }) as User;
+  ({ ...blankProfile(id), ...data, id, email: '', appliedJobIds: [], avatarUrl: data.photo || initialsAvatar(data.name ?? '') }) as User;
 
 // A draft with its test's library apps filled in (src/lib/appRefs.ts), the same object while nothing changes
 const drafts = new WeakMap<TestDraft, TestDraft>();
@@ -125,6 +129,8 @@ function hydrateDraft(d: TestDraft): TestDraft {
 export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (err: unknown, what?: string) => void): CloudData | null {
   const [parts, setParts] = useState<Record<string, unknown[]>>({});
   const [following, setFollowing] = useState<string[]>([]);
+  // Candidates' details beyond their public profile, for a company: what its plan allows, from the server
+  const [details, setDetails] = useState<{ full: boolean; byId: Record<string, Partial<User>> } | null>(null);
   // Library apps' code arriving for tests stored by reference (src/lib/appRefs.ts): shown once it's here
   const [, setCodes] = useState(0);
   useEffect(() => onAppCodes(() => setCodes((n) => n + 1)), []);
@@ -138,6 +144,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
     if (!enabled) return;
     setParts({});
     setFollowing([]);
+    setDetails(null);
     const stops: (() => void)[] = [];
     const watch = (name: string, source: Query<DocumentData>, ...constraints: QueryConstraint[]) =>
       stops.push(
@@ -184,6 +191,15 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
         watch('testDrafts', collection(d, 'testDrafts'), ...mine('businessId'));
         watch('trials', collection(d, 'trials'), ...mine('businessId'));
       }
+      // The Corprax team read every candidate's details directly. Quietly left out until the rules allow it
+      if (viewer.role === 'admin')
+        stops.push(
+          onSnapshot(
+            collection(d, 'profileDetails'),
+            (snap) => setParts((p) => ({ ...p, profileDetails: snap.docs.map((x) => ({ ...x.data(), id: x.id })) })),
+            (err) => console.error('Loading profileDetails failed', err)
+          )
+        );
       stops.push(
         onSnapshot(
           doc(d, 'follows', viewer.uid),
@@ -194,6 +210,38 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
     }
     return () => stops.forEach((s) => s());
   }, [enabled, key]);
+
+  // A company's view of candidates' details, asked again a moment after any profile changes
+  const isCompany = viewer?.role === 'recruiter' && !!viewer.companyId;
+  useEffect(() => {
+    if (!enabled || !isCompany || !parts.profiles) return;
+    let stale = false;
+    const timer = setTimeout(
+      () =>
+        fetchCandidateDetails()
+          .then((r) => !stale && setDetails({ full: r.full, byId: Object.fromEntries(r.details.map((x) => [x.id!, x])) }))
+          .catch((err) => console.error('Loading candidate details failed', err)),
+      details ? 3000 : 0
+    );
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [enabled, key, parts.profiles]);
+
+  // Profiles saved before the split still hold everything in public: the Corprax team's browser moves them over, once
+  // the server can read them back for companies (its login is set up), so no company loses what it sees
+  const [serverReady, setServerReady] = useState(false);
+  useEffect(() => {
+    if (!enabled || viewer?.role !== 'admin') return;
+    fetchCandidateDetails()
+      .then((r) => setServerReady(!r.notSetUp))
+      .catch(() => setServerReady(false));
+  }, [enabled, key]);
+  useEffect(() => {
+    if (serverReady && viewer?.role === 'admin' && parts.profiles && parts.profileDetails)
+      migrateProfiles(parts.profiles as Record<string, unknown>[], parts.profileDetails as { id: string }[]);
+  }, [serverReady, viewer?.role, parts.profiles, parts.profileDetails]);
 
   const needed = ['jobs', 'tests', 'profiles', 'companies', 'posts', 'comments', 'kudos', ...(viewer ? ['applications', 'invitations', 'emailInvites', 'notifications'] : []), ...(viewer && viewer.role !== 'candidate' ? ['leads', 'testDrafts', 'trials'] : []), ...(viewer ? ['teamByUid', 'assignments', 'projectTasks'] : []), ...(viewer && viewer.role !== 'candidate' ? ['projects'] : []), ...(viewer?.role === 'candidate' ? ['teamByEmail'] : [])];
   if (!enabled || needed.some((n) => !parts[n])) return null;
@@ -210,10 +258,17 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
   }));
 
   // Where each candidate applied, as far as the viewer can see
+  // Everyone's public part, with the details the viewer may see on top
+  const fullProfiles = viewer?.role === 'admin' || !!details?.full;
+  const detailsById = viewer?.role === 'admin' ? Object.fromEntries(((parts.profileDetails ?? []) as (Partial<User> & { id: string })[]).map((x) => [x.id, x])) : details?.byId ?? {};
   const profiles = (parts.profiles as (Partial<User> & { id: string })[]).map((p) => {
     const theirs = applications.filter((a) => a.candidateId === p.id);
+    const extra = detailsById[p.id];
+    const merged = profileFrom(p.id, extra ? { ...p, ...extra } : p);
+    // Without full access: the public part, plus what the server sent for the company's own applicants (their results)
+    const shown = fullProfiles ? merged : { ...publicView(merged), ...(extra && { ...extra, id: p.id }), cvLocked: true };
     return {
-      ...profileFrom(p.id, p),
+      ...shown,
       appliedJobIds: theirs.map((a) => a.jobId),
       applicationProfiles: Object.fromEntries(theirs.filter((a) => a.profileId).map((a) => [a.jobId, a.profileId!])),
     };
@@ -232,6 +287,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
     jobs,
     tests: (parts.tests as AssessmentTest[]).map((t) => hydrateTest(fromFirestore(t))),
     profiles,
+    fullProfiles,
     businesses: (parts.companies as (Company & Partial<Business>)[]).map(businessOf),
     social: {
       posts: (parts.posts as FeedPost[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),

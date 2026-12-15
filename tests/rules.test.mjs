@@ -33,6 +33,8 @@ await check('saves her progress once verified', () => P.saveProfile(caraProfile)
 await check('loads it back on any device', async () => { if ((await P.loadProfile(cara))?.testResults[0]?.score !== 88) throw new Error('not saved'); }, true);
 await check('cannot pass herself off as a company', () => P.saveProfile({ ...caraProfile, role: 'recruiter' }), false);
 await check('cannot put her email on her public profile', () => setDoc(doc(db, 'profiles', cara), { ...caraProfile }), false);
+await check('her CV and integrity stay out of her public profile', async () => { const p = (await getDoc(doc(db, 'profiles', cara))).data(); if ('bio' in p || 'title' in p || p.testResults[0].score !== 88) throw new Error(JSON.stringify(p)); }, true);
+await check('cannot put her CV on her public profile', () => setDoc(doc(db, 'profiles', cara), { id: cara, role: 'candidate', name: 'Cara B', bio: 'x' }), false);
 await A.signOut();
 
 console.log('Company owner (alice@acme.io)');
@@ -69,6 +71,7 @@ await check('cannot read Acme\'s members', () => getDoc(doc(db, 'companies', 'ac
 await check('cannot read Alice\'s account', () => getDoc(doc(db, 'users', alice)), false);
 await check('can see Cara\'s public profile and results', () => P.loadProfile(cara), true);
 await check('cannot write Cara\'s progress', () => setDoc(doc(db, 'profiles', cara), { ...caraProfile, testResults: [] }), false);
+await check('cannot read Cara\'s full profile directly', () => getDoc(doc(db, 'profileDetails', cara)), false);
 await A.signOut();
 
 console.log('Jobs, tests and applications');
@@ -430,7 +433,7 @@ console.log('Deleting accounts');
   await check('a candidate deletes her own account', async () => { await D.confirmItsYou('password123'); await D.deleteMyAccount(await account(dee)); }, true);
   await check('and can no longer sign in', () => A.signIn('dee@gmail.com', 'password123'), false);
   await check('her profile, answers and account are gone', async () => {
-    for (const p of [`profiles/${dee}`, 'submissions/sub-dee', `users/${dee}`]) if (await exists(p)) throw new Error(p);
+    for (const p of [`profiles/${dee}`, `profileDetails/${dee}`, 'submissions/sub-dee', `users/${dee}`]) if (await exists(p)) throw new Error(p);
   }, true);
 
   await A.signIn('alice@acme.io', 'password123');

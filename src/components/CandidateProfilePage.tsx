@@ -352,6 +352,13 @@ export const CandidateProfilePage: React.FC<CandidateProfilePageProps> = ({
         </div>
 
         <aside className="space-y-6 min-w-0">
+          {/* The CV is for companies on a paid plan (src/lib/profiles.ts) */}
+          {person.cvLocked ? (
+            <Locked feature="full-reports" title="Full CV">
+              Work history, education, certifications and links, as they wrote them.
+            </Locked>
+          ) : (
+          <>
           {/* Their work history as a timeline: the latest few, expandable to all of it */}
           <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div className="flex items-baseline justify-between gap-2 mb-4">
@@ -398,6 +405,8 @@ export const CandidateProfilePage: React.FC<CandidateProfilePageProps> = ({
               </h2>
               <CertificationList items={person.certifications} />
             </section>
+          )}
+          </>
           )}
         </aside>
       </div>

@@ -2,7 +2,7 @@
 
 Kept up to date as work is asked for and finished. Newest items at the bottom of each section.
 
-> **Before launch:** paywalls are switched off for testing (`PAYWALLS_OFF = true` in server/plans.ts, 2026-12-12). Set it to false to bring back plans, job limits and AI credit.
+> Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
 ## Connectors (MCP) for Claude, ChatGPT and Google Gemini (asked 2026-12-11, NEXT, not started)
 User asked: "need to create mcp for claude and chatgpt and google". Plan already in docs/ai-agents.md (remote MCP at /mcp as a Vercel API route, Connect your AI page, registries, directories).
@@ -112,7 +112,9 @@ To do, in order:
 - [ ] Live run-through, two browsers: company posts a job on corprax.app → candidate signs up on hire.corprax.app, takes the job sim (full screen, paste, agents, back/forth, feedback-only result) → company sees score, answers, desktop replay. Check the "loads forever after sign-in" report
 - [~] 5 sample candidates: user keeps them on the live site for launch (2026-12-11)
 - [ ] Legal: ICO registration + number, registered address (LEGAL_DETAILS), lawyer review
-- [ ] Legal fixes: profiles (integrity reports, hidden results) are publicly readable; "Suspected cheating" auto-archive must be flag-only or human-reviewed (UK GDPR Art. 22)
+- [x] Profiles split (2026-12-15): public profiles/{uid} = name, photo, target job, proven skills, leaderboard scores (hidden and company-link results left out); everything else in profileDetails/{uid}, read only by the candidate and admins. Companies on a paid plan ('full-reports') get full profiles through /api/candidate-details (server/candidateDetails.ts); free companies get their own applicants' results without integrity. Privacy policy + terms updated. Admin's browser moves old profiles over once the server login works
+- [ ] Profiles split, user steps IN THIS ORDER: (1) create the server Firebase user and put VETTER_SERVER_EMAIL / VETTER_SERVER_PASSWORD in Vercel (users/{uid}.role = "admin"), redeploy; (2) deploy firestore.rules; (3) open the site as admin once (moves old profiles); (4) check as a free company (CV locked, applicants' scores shown) and a paid one (full CV)
+- [ ] Legal fix: "Suspected cheating" auto-archive must be flag-only or human-reviewed (UK GDPR Art. 22)
 
 **Before charging**
 - [ ] Stripe: live since 2026-12-14 (catalogue, Vercel Secret key, portal, paywalls on). Left: one real-card job pass + refund, decide VAT (Stripe Tax)
