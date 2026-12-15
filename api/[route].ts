@@ -9,7 +9,12 @@ type Request = IncomingMessage & { body?: unknown; query?: Record<string, string
 
 // The Firebase project id the site is built with (.env.production) only reaches the browser bundle, not this
 // function, so sign-ins couldn't be checked here. It isn't secret; a FIREBASE_PROJECT_ID set in Vercel still wins
-const env = { ...process.env, FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'vetter-7b06f' };
+// The same goes for the web API key (public, in .env.production): the server's own login needs it (server/firestoreRest.ts)
+const env = {
+  ...process.env,
+  FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'vetter-7b06f',
+  VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY || 'AIzaSyByK-3EOUne814-fKW9n5rqVOcNFXqXlLE',
+};
 
 export default async function handler(req: Request, res: ServerResponse) {
   const route = API_ROUTES[`/api/${req.query?.route}`];
