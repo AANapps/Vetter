@@ -119,7 +119,7 @@ To do, in order:
 **Before charging**
 - [ ] Stripe: live since 2026-12-14 (catalogue, Vercel Secret key, portal, paywalls on). Left: one real-card job pass + refund, decide VAT (Stripe Tax)
 - [ ] Enforce plan limits on the server
-- [ ] Set SITE_URL=https://corprax.app on Vercel; Search Console + Bing, submit sitemap
+- [x] SITE_URL=https://corprax.app set on Vercel; corprax.app verified in Google Search Console (Domain, DNS TXT) and imported to Bing (2026-12-15). Left: submit sitemap.xml in both, request indexing of the home page
 
 **Affiliates (built 2026-12-07, docs/affiliates.md)**
 - [ ] Deploy rules; check one real referred payment shows on /affiliates and /admin#affiliates
