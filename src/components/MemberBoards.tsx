@@ -19,7 +19,9 @@ export const MemberBoards: React.FC<{
   // them), named from their public profiles
   personOf: (uid: string) => BoardPerson | undefined;
   // The demo's boards and how it saves them (unused with accounts)
-  local: { projects: Project[]; tasks: ProjectTask[]; team: TeamMember[]; saveProject: (p: Project) => void; saveTask: (t: ProjectTask) => void; deleteTask: (t: ProjectTask) => void };
+  local: { projects: Project[]; tasks: ProjectTask[]; team: TeamMember[]; saveProject: (p: Project) => void; deleteProject: (p: Project) => void; saveTask: (t: ProjectTask) => void; deleteTask: (t: ProjectTask) => void };
+  // The company sees only its CRM boards while the rest of Work is closed: its team sees the same
+  crmOnly?: boolean;
   // The training and tests the company sent them, shown in My work under their board items
   myWork?: { extra?: React.ReactNode; extraCount?: number };
   extraNav?: React.ComponentProps<typeof ProjectsPage>['extraNav'];
@@ -27,7 +29,7 @@ export const MemberBoards: React.FC<{
   // Under the company's team on its Team page: their own teams and invitations
   teamExtra?: React.ReactNode;
   teamAlert?: boolean;
-}> = ({ business, me, personOf, local, myWork, extraNav, header, teamExtra, teamAlert }) => {
+}> = ({ business, me, personOf, local, myWork, extraNav, header, teamExtra, teamAlert, crmOnly }) => {
   const live = useMemberBoards(firebaseEnabled ? business.id : null);
   const src = firebaseEnabled
     ? live
@@ -37,6 +39,7 @@ export const MemberBoards: React.FC<{
         team: local.team.filter((m) => m.businessId === business.id && m.status === 'active'),
         error: null,
         saveProject: local.saveProject,
+        deleteProject: local.deleteProject,
         saveTask: local.saveTask,
         deleteTask: local.deleteTask,
       };
@@ -59,7 +62,8 @@ export const MemberBoards: React.FC<{
         projects={src.projects}
         projectTasks={src.tasks}
         onSaveProject={src.saveProject}
-        onDeleteProject={() => {}}
+        onDeleteProject={src.deleteProject}
+        crmOnly={crmOnly}
         onSaveTask={src.saveTask}
         onDeleteTask={src.deleteTask}
         member

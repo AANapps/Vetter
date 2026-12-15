@@ -54,5 +54,8 @@ export function useMemberBoards(businessId: string | null) {
     saveProject: (p: Project) => write('projects', p),
     saveTask: (t: ProjectTask) => write('projectTasks', t),
     deleteTask: (t: ProjectTask) => deleteDoc(doc(db(), 'projectTasks', t.id)).catch((e) => setError(e.message)),
+    // A board and its items, as the company deletes them (a team member has the company's own rights on its boards)
+    deleteProject: (p: Project) =>
+      Promise.all([...tasks.filter((t) => t.projectId === p.id).map((t) => deleteDoc(doc(db(), 'projectTasks', t.id))), deleteDoc(doc(db(), 'projects', p.id))]).catch((e) => setError(e.message)),
   };
 }

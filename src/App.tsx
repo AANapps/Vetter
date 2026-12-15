@@ -1176,7 +1176,7 @@ export default function App() {
   const workCrmOnly = workLocked && WORK_CRM_OPEN;
   const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab) && !(workCrmOnly && currentTab === 'business-projects') && !(WORK_MAP_OPEN && currentTab === 'business-map');
   // Home's way to their team: the workspace in a new tab, or (in beta) the team page here
-  const openWork = () => (workspacesOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
+  const openWork = () => (memberWorkOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
   // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
   // stays in beta
   // The Corprax team's runs skip the intro, so full screen is asked for on the click that starts them
@@ -1960,6 +1960,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const myEmail = (account?.email ?? candidate.email ?? '').toLowerCase();
   const myTeamInvites = activeRole === 'candidate' && !isVisitor ? team.filter((m) => m.status === 'invited' && (m.uid === candidate.id || (!!myEmail && m.email === myEmail))) : [];
   const myTeams = activeRole === 'candidate' && !isVisitor ? team.filter((m) => m.status === 'active' && m.uid === candidate.id) : [];
+  // Someone who's joined a company's team gets Work (from the Me menu, in a new tab) with the company's Project manager:
+  // the same boards, read and write, the company has (user, 2026-12-15), even while workspaces are in beta
+  const memberWorkOn = workspacesOn || (WORK_CRM_OPEN && myTeams.length > 0);
   const myAssignments = activeRole === 'candidate' && !isVisitor ? assignments.filter((a) => a.uid === candidate.id && myTeams.some((m) => m.id === a.memberId)) : [];
   const respondToTeam = (member: TeamMember, accept: boolean) => {
     setTeam((prev) =>
@@ -2351,7 +2354,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         activeRole={activeRole}
         pending={navPending}
         onNewChat={newHomeChat}
-        workspaces={workspacesOn}
+        workspaces={activeRole === 'candidate' ? memberWorkOn : workspacesOn}
         workCrmOnly={workCrmOnly}
         work={
           activeRole === 'candidate' && !isVisitor
@@ -2490,7 +2493,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 { id: 'settings', label: 'Settings', icon: Settings, render: () => <WorkPage {...workProps} only="settings" /> },
               ];
               // Workspaces in beta: their team's invitations, work, training and certificates, without the boards
-              if (!workspacesOn) return <WorkPage {...workProps} />;
+              if (!memberWorkOn) return <WorkPage {...workProps} />;
               // Not on a team yet (an invitation at most): the same workspace, without boards until they join one
               if (!myTeams.length)
                 return (
@@ -2525,6 +2528,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                         <MemberBoards
                           key={businessId}
                           business={biz}
+                          // The company's own view of its boards: just the CRM while the rest of Work is closed to it
+                          crmOnly={WORK_CRM_OPEN && !WORK_OPEN && !isPraxaAdmin}
                           myWork={myWork}
                           header={
                             pick.companies.length > 1 ? (
@@ -2550,6 +2555,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                             tasks: projectTasks,
                             team,
                             saveProject: (pr) => setProjects((prev) => (prev.some((x) => x.id === pr.id) ? prev.map((x) => (x.id === pr.id ? pr : x)) : [...prev, pr])),
+                            deleteProject: (pr) => {
+                              setProjectTasks((prev) => prev.filter((t) => t.projectId !== pr.id));
+                              setProjects((prev) => prev.filter((x) => x.id !== pr.id));
+                            },
                             saveTask: (t) => setProjectTasks((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t])),
                             deleteTask: (t) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id)),
                           }}

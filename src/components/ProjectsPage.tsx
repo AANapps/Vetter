@@ -57,8 +57,8 @@ export const ProjectsPage: React.FC<{
   onSaveTask: (task: ProjectTask) => void;
   onDeleteTask: (task: ProjectTask) => void;
   onInviteTeam?: () => void;
-  // Someone on the company's team (Work mode): the same workspace as the company's, but deleting a board stays with the
-  // company
+  // Someone on the company's team (Work mode): the same workspace as the company's, with the same rights (user,
+  // 2026-12-15); only the first-run set-up pop-up is the company's
   member?: boolean;
   // A "My work" view at the top of the workspace, as on monday: every item on the company's boards that's theirs, and
   // anything else given to them (extra: the training and tests the company sent). Open first when given
@@ -338,7 +338,7 @@ export const ProjectsPage: React.FC<{
               setOpenTask((o) => ({ projectId, taskId, n: (o?.n ?? 0) + 1 }));
             }}
             onSaveProject={onSaveProject}
-            onDeleteProject={member ? undefined : () => onDeleteProject(open)}
+            onDeleteProject={noBoards ? undefined : () => onDeleteProject(open)}
             onSaveTask={onSaveTask}
             onDeleteTask={onDeleteTask}
           />
