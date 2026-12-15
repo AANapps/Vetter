@@ -572,7 +572,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             then stock, deliveries, orders or whatever you track. Then tell the chat what happened and it updates them.
           </p>
           <ul className="mt-6 space-y-3 text-sm text-slate-700">
-            {['“New client came in” adds them to Clients', '“The website copy is done” ticks off the task', 'Overdue and coming-up tasks on one dashboard', 'Boards, kanban, automations and a CRM when you need one'].map((t) => (
+            {['“New client came in” adds them to Clients', '“The website copy is done” ticks off the task', 'Overdue and coming-up tasks on one dashboard', 'Boards, kanban, automations and a sales pipeline in one Project manager'].map((t) => (
               <li key={t} className="flex gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
               </li>

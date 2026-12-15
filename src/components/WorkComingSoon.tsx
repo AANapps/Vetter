@@ -39,7 +39,7 @@ const PAGES: Record<WorkPage, Page> = {
     label: 'Project manager',
     title: 'Workspaces from one sentence',
     lead: 'Say what your business does and Corprax sets up the boards you need, with the right columns and stages.',
-    points: ['Boards, kanban and a simple CRM', 'Tasks, owners and due dates for the whole team', 'Every board linked to your Company Map'],
+    points: ['Boards, kanban and a sales pipeline', 'Tasks, owners and due dates for the whole team', 'Every board linked to your Company Map'],
     demo: <TryWorkChat />,
     how: [['Describe your work', 'A sentence about what you do.'], ['Get your boards', 'Columns and stages that fit.'], ['Work as a team', 'Owners, dates and updates.']],
     why: [['Set up in minutes', 'No templates to hunt for.'], ['Fits how you work', 'Change anything by asking.'], ['Connected', 'Boards show on your map.']],

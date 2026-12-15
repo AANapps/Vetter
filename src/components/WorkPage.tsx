@@ -82,7 +82,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
   });
 
   const menu: { id: Section; label: string; icon: React.ComponentType<{ className?: string }>; count?: number; alert?: boolean }[] = [
-    ...(memberships.length && renderBoards ? [{ id: 'boards' as Section, label: 'Projects & CRM', icon: SquareKanban }] : []),
+    ...(memberships.length && renderBoards ? [{ id: 'boards' as Section, label: 'Project manager', icon: SquareKanban }] : []),
     { id: 'tasks', label: 'My work', icon: ListTodo, count: open.length, alert: late.length > 0 },
     { id: 'training', label: 'Training', icon: GraduationCap, count: assignments.filter((a) => isTraining(a) && !a.completedAt).length },
     { id: 'certificates', label: 'Certificates', icon: Award, count: certified.length },

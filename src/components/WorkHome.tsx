@@ -54,7 +54,7 @@ const QUIPS = [
 
 // The animated cards at the top: the rest of Work, one click away
 const STARTERS: { art: StarterArtKind; icon: React.ComponentType<{ className?: string }>; tone: string; title: string; body: string; go: AppTab }[] = [
-  { art: 'board', icon: FolderKanban, tone: 'from-amber-500 to-orange-500', title: 'Project manager', body: 'Boards, owners and deadlines, with your CRM beside them.', go: 'business-projects' },
+  { art: 'board', icon: FolderKanban, tone: 'from-amber-500 to-orange-500', title: 'Project manager', body: 'Boards, owners and deadlines, with your sales pipeline beside them.', go: 'business-projects' },
   { art: 'agent', icon: Bot, tone: 'from-violet-500 to-fuchsia-500', title: 'Create an AI agent', body: 'Give it a job, tools and limits, then test it in a sandbox.', go: 'business-agents' },
   { art: 'map', icon: Network, tone: 'from-indigo-500 to-sky-500', title: 'Map your workflows', body: 'See how work flows between people, agents and systems.', go: 'business-map' },
 ];
@@ -491,9 +491,9 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
 
         {!hasCrm && business && (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 flex flex-wrap items-center gap-3 text-sm">
-            <span className="flex-1 text-slate-600">No CRM yet. Set one up so the chat can add clients, leads and deals for you.</span>
+            <span className="flex-1 text-slate-600">No sales boards in Project manager yet. Set them up so the chat can add clients, leads and deals for you.</span>
             <button onClick={() => setupCrm(business.id).forEach(onSaveProject)} className="h-8 px-3 rounded-lg bg-slate-900 text-white text-xs font-semibold">
-              Set up CRM
+              Set up sales boards
             </button>
           </div>
         )}
@@ -619,7 +619,7 @@ const RecordPreview: React.FC<{ change: Change; names: Record<string, string>; a
   const t = after ?? before!;
   const kind = !before ? 'Added to' : !after ? 'Deleted from' : 'Updated on';
   const group = board.groups.find((g) => g.id === t.groupId)?.name;
-  const area = isCrm(board) ? 'CRM' : 'Projects';
+  const area = 'Project manager';
   const hidden = board.hidden ?? [];
   type Col = { key: string; title: string; text: (x: ProjectTask) => string };
   const cols: Col[] = [

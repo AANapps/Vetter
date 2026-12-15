@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, Building2, ContactRound, FolderKanban, Handshake, ListTodo, Magnet, Plus, Search, X } from 'lucide-react';
+import { Building2, ContactRound, FolderKanban, Handshake, ListTodo, Magnet, Plus, Search, X } from 'lucide-react';
 import { Business, Project, ProjectTask } from '../types';
 import { BoardPerson, GROUP_COLOURS, ProjectBoard, TASK_STATUS, newProject } from './ProjectBoard';
 import { setupCrm } from '../lib/crm';
@@ -143,14 +143,14 @@ export const ProjectsPage: React.FC<{
             })}
           </div>
           <div className="flex-1">
-            <h2 className="text-base font-bold text-slate-900">Set up your CRM</h2>
+            <h2 className="text-base font-bold text-slate-900">Set up your Project manager</h2>
             <p className="text-sm text-slate-600">
               Leads, Contacts, Accounts and Deals boards, linked to each other: work leads, convert the good ones into a contact, account and deal, and move deals
               through your pipeline with values and a forecast.
             </p>
           </div>
           <button onClick={makeCrm} className="h-10 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shrink-0">
-            Set up CRM
+            Set up
           </button>
         </div>
       )}
@@ -190,10 +190,10 @@ export const ProjectsPage: React.FC<{
           }}
         />
       )}
-      {/* The workspace: CRM boards, then projects */}
+      {/* The workspace: every board in one list */}
       <aside className="lg:sticky lg:top-6 space-y-4">
         <div>
-          <h1 className="text-lg font-bold text-slate-900 tracking-tight">{crmOnly ? 'Project manager' : 'Workspace'}</h1>
+          <h1 className="text-lg font-bold text-slate-900 tracking-tight">Project manager</h1>
           {header ?? <p className="text-xs text-slate-500">{business.name}</p>}
         </div>
         {!noBoards && <div className="relative">
@@ -212,22 +212,14 @@ export const ProjectsPage: React.FC<{
               {mineOpen.length + (myWork.extraCount ?? 0) > 0 && <span className="text-[11px] tabular-nums text-slate-400">{mineOpen.length + (myWork.extraCount ?? 0)}</span>}
             </button>
           )}
-          {!noBoards && crm.length > 0 && (
-            <div className="space-y-0.5">
-              <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Briefcase className="w-3 h-3" />
-                CRM
-              </div>
-              {crm.filter(match).map(boardButton)}
-            </div>
-          )}
           {!noBoards && (<>
           {<div className="space-y-0.5">
             <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <FolderKanban className="w-3 h-3" />
               Workspaces
             </div>
-            {others.filter(match).map(boardButton)}
+            {/* Every workspace in one group, the sales boards (Leads, Contacts, Accounts, Deals) first (user, 2026-12-15) */}
+            {[...crm, ...others].filter(match).map(boardButton)}
             {naming === null ? (
               <button onClick={() => setNaming('')} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900">
                 <Plus className="w-4 h-4" />
@@ -260,7 +252,7 @@ export const ProjectsPage: React.FC<{
             {crm.length === 0 && (
               <button onClick={makeCrm} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
                 <Handshake className="w-4 h-4" />
-                Set up CRM
+                Set up sales boards
               </button>
             )}
             {<button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">

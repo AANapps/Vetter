@@ -37,7 +37,7 @@ const WORK_RULES: Rule[] = [
   { test: /\b(ai )?agents?\b|\bchat ?bots?\b|\bbots?\b/i, tab: 'business-agents', what: 'AI agents', button: 'Open Agents in Work', soon: true },
   { test: /\bautomations?\b|\bautomate\b|\bworkflows?\b|\bzaps?\b/i, tab: 'business-map', what: 'Automations', button: 'Open Automations in Work', soon: true },
   { test: /\bcompany map\b|\borg(anisation|anization)? ?chart\b|\bmap (of )?(our|my|the) (company|business|teams?|processes)\b/i, tab: 'business-map', what: 'The Company Map', button: 'Open the Company Map in Work' },
-  { test: /\bcrm\b|\bdeals?\b|\bsales (pipeline|leads?)\b|\bcontacts?\b|\bcustomer accounts?\b/i, tab: 'business-projects', what: 'The CRM', button: 'Open the CRM in Work' },
+  { test: /\bcrm\b|\bdeals?\b|\bsales (pipeline|leads?)\b|\bcontacts?\b|\bcustomer accounts?\b/i, tab: 'business-projects', what: 'Project manager', button: 'Open Project manager in Work' },
   { test: /\b(project|kanban|task) ?boards?\b|\bproject manag(er|ement)\b|\bto-?do list\b|\bprojects?\b/i, tab: 'business-projects', what: 'Project boards', button: 'Open the Project manager in Work', soon: true },
 ];
 
@@ -73,7 +73,7 @@ const PAGES: (Rule & { product: Product })[] = [
   { product: 'hire', test: /\b(my |our |the )?team( page| members?)?\b/i, tab: 'business-team', what: 'Your team', button: 'Open Team' },
   { product: 'hire', test: /\b(the )?training( page)?\b|\bbootcamps?\b|\bcourses?\b/i, tab: 'business-training', what: 'Training', button: 'Open Training' },
   { product: 'hire', test: /\b(hire )?home\b|\bhiring chat\b/i, tab: 'business-home', what: 'Hire’s home', button: 'Open Hire' },
-  { product: 'work', test: /\bcrm\b|\bdeals?\b|\bcontacts?\b|\bleads? board\b/i, tab: 'business-projects', what: 'The CRM', button: 'Open the CRM' },
+  { product: 'work', test: /\bcrm\b|\bdeals?\b|\bcontacts?\b|\bleads? board\b/i, tab: 'business-projects', what: 'Project manager', button: 'Open Project manager' },
   { product: 'work', test: /\b(test|evaluate|benchmark|check|score)\w* (my |our |an? |the )?(ai )?agents?\b|\bagent tests?\b/i, tab: 'business-agent-tests', what: 'Agent tests', button: 'Open Agent tests', soon: true },
   { product: 'work', test: /\b(ai )?agents?\b/i, tab: 'business-agents', what: 'AI agents', button: 'Open Agents', soon: true },
   { product: 'work', test: /\bcompany map\b|\bautomations?\b|\bworkflows?\b/i, tab: 'business-map', what: 'The Company Map', button: 'Open the Company Map', soon: true },
