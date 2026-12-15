@@ -105,9 +105,9 @@ service cloud.firestore {
           && ownsCompany(resource.data.companyId)));
     }
 
-    // A candidate's public profile (src/lib/profiles.ts): name, photo, the job they're after, proven skills and the
-    // scores leaderboards rank by. Anyone reads it; only they write it (once their email is verified), or the Corprax
-    // team moving an old profile's details out. Never more than these fields
+    // A candidate's public profile (src/lib/profiles.ts): their CV, proven skills and the scores leaderboards rank by.
+    // Anyone reads it; only they write it (once their email is verified), or the Corprax team moving an old profile's
+    // details out. Never more than these fields
     function ownProfile(userId) {
       return signedIn() && uid() == userId && verified()
         // Candidates, and the Corprax team's own candidate profile (their candidate view)
@@ -117,12 +117,14 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if (ownProfile(userId) || isAdmin())
         && request.resource.data.id == userId && request.resource.data.role == 'candidate'
-        && request.resource.data.keys().hasOnly(['id', 'role', 'name', 'photo', 'targetRole', 'verifiedSkills', 'testResults', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['id', 'role', 'name', 'photo', 'targetRole', 'verifiedSkills', 'testResults', 'updatedAt',
+          'title', 'location', 'yearsExperience', 'workPreference', 'bio', 'careerStage', 'studySubject', 'university', 'jobProfiles',
+          'activeProfileId', 'experience', 'skills', 'links', 'education', 'certifications']);
       allow delete: if isAdmin() || (signedIn() && uid() == userId);
     }
 
-    // Everything else on their profile: CV, every result with its integrity report, starts and referrals. Only they and
-    // the Corprax team read it; companies on a paid plan get it through the server (server/candidateDetails.ts)
+    // Their whole profile: every result with its integrity report, starts, referrals and hidden tests. Only they and the
+    // Corprax team read it; companies get it through the server (server/candidateDetails.ts)
     match /profileDetails/{userId} {
       allow read: if signedIn() && (uid() == userId || isAdmin());
       allow create, update: if (ownProfile(userId) || isAdmin())

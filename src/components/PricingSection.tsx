@@ -29,7 +29,7 @@ const ai = (id: PlanId) => `£${PRICES[id].aiAllowance / 100} of AI test buildin
 
 // What each card lists, from the tier as it is now: its limits, then what it adds over the plan before it
 const SHORT: Record<Feature, string> = {
-  'full-reports': 'Full candidate CVs and reports',
+  'full-reports': 'Full candidate reports',
   'library-job-sims': 'Corprax’s ready-made job simulations',
   'pool-search': 'Search and invite tested candidates',
   'csv-export': 'CSV export',
@@ -129,7 +129,6 @@ const comparisonNow = (): { group: string; rows: { label: string; cells: [Cell, 
     group: 'Results',
     rows: [
       { label: 'Scores and ranking', cells: [true, true, true, true] },
-      { label: 'Full candidate CVs (work history, education, links)', cells: has('full-reports') },
       { label: 'Integrity report', cells: has('full-reports') },
       { label: 'Answer-by-answer review and job simulation replay', cells: has('full-reports') },
       { label: 'Why each candidate fits', cells: has('full-reports') },

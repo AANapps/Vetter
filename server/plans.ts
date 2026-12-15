@@ -10,8 +10,7 @@ export type Interval = 'month' | 'year';
 
 // What a plan unlocks beyond the free one
 export type Feature =
-  // Candidates' full CVs (src/lib/profiles.ts), integrity report, answer-by-answer review, job simulation replay and why
-  // they fit; free sees the score only
+  // Integrity report, answer-by-answer review, job simulation replay and why they fit; free sees the score only
   | 'full-reports'
   // Corprax's ready-made job simulations on a job
   | 'library-job-sims'

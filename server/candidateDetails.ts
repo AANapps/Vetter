@@ -1,21 +1,16 @@
 import { whoIsAsking } from './credits.js';
 import { billingFor, billingOn } from './billing.js';
 import { PAYWALLS_OFF, hasFeature } from './plans.js';
-import { listDocs, whereEq } from './firestoreRest.js';
+import { listDocs } from './firestoreRest.js';
 
 /**
- * Candidates' profiles beyond their public part (profileDetails/{uid}, src/lib/profiles.ts), for a company. Anyone can
- * read a profile's name, photo and proven skills; the full CV and every result with its integrity report are for
- * companies on a paid plan (user, 2026-12-15: 'full-reports' in server/plans.ts). A free company still gets its own
- * applicants' results, without integrity reports, as it did before. Read with the server's own login
- * (server/firestoreRest.ts), since only the candidate and the Corprax team can read profileDetails.
+ * Candidates' records beyond their public profile (profileDetails/{uid}, src/lib/profiles.ts), for companies. Anyone
+ * sees a candidate's CV and proven skills; scores are for companies (user, 2026-12-15). Every company gets every
+ * candidate's results; integrity reports only on a paid plan ('full-reports' in server/plans.ts). Read with the
+ * server's own login (server/firestoreRest.ts), since only the candidate and the Corprax team can read profileDetails.
  */
 type Env = Record<string, string | undefined>;
-type Details = Record<string, unknown> & {
-  id: string;
-  testResults?: Record<string, unknown>[];
-  testReferrals?: { businessId?: string }[];
-};
+type Details = Record<string, unknown> & { id: string; testResults?: Record<string, unknown>[] };
 
 // Read at most every 30 seconds per server instance: every company's page asks again after any profile changes
 let cache: { at: number; docs: Details[] } | null = null;
@@ -39,22 +34,8 @@ export async function candidateDetails(env: Env, authorization?: string): Promis
     const docs = await everyone(env);
     if (full) return { status: 200, json: { full: true, details: docs.map(({ updatedAt: _, ...d }) => d) } };
 
-    // Free plan: only people who applied to, were invited to, or came through a link of this company
-    const companyId = caller.companyId;
-    const [applied, invited] = await Promise.all([
-      whereEq<{ candidateId?: string }>(env, 'applications', 'businessId', companyId),
-      whereEq<{ candidateId?: string }>(env, 'invitations', 'businessId', companyId, 5000, true),
-    ]);
-    const theirs = new Set([...applied, ...invited].map((a) => a.candidateId).filter(Boolean));
-    const details = docs
-      .filter((d) => theirs.has(d.id) || d.testReferrals?.some((r) => r.businessId === companyId))
-      .map((d) => ({
-        id: d.id,
-        testResults: (d.testResults ?? []).map(({ integrity: _, ...r }) => r),
-        testStarts: d.testStarts ?? [],
-        testReferrals: (d.testReferrals ?? []).filter((r) => r.businessId === companyId),
-        hiddenTestIds: d.hiddenTestIds ?? [],
-      }));
+    // Free plan: everyone's results, without integrity reports
+    const details = docs.map(({ updatedAt: _, ...d }) => ({ ...d, testResults: (d.testResults ?? []).map(({ integrity: _i, ...r }) => r) }));
     return { status: 200, json: { full: false, details } };
   } catch (err) {
     console.error('[candidate-details]', err);

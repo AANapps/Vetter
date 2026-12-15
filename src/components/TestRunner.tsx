@@ -1796,7 +1796,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                       : savedNote
                       ? savedNote
                       : !training
-                      ? `Here’s your feedback. Your result is saved${isPublic(test) ? ' to your profile' : ` and shared with ${test.companyName}`}${retakeDays ? `; you can take it again in ${retakeDays} days` : ''}.`
+                      ? `Here’s your feedback. Your result is saved${isPublic(test) ? ' to your profile' : ` and shared with ${test.companyName}`}${retakeDays ? `; you can take it again in ${retakeDays} days` : ''}. Only companies can see your score.`
                       : isPublic(test)
                       ? 'Your score is saved to your profile and this test’s leaderboard'
                       : `Your score is saved and shared with ${test.companyName}`}

@@ -65,7 +65,7 @@ export const PRIVACY: LegalPage = {
       list: [
         'To run your account and Corprax itself: to provide the service you signed up for (contract).',
         'To mark your tests and show your results and work to companies you apply to, or that invite you: to provide the service (contract).',
-        'To show your public profile (your name, photo and the skills your tests proved) and your place on leaderboards, and your full profile to companies on a paid plan, so companies can find you: our legitimate interest in helping candidates be found. You can hide individual test results from your public profile and leaderboards.',
+        'To show your public profile and your place on leaderboards, and your scores to companies, so companies can find you: our legitimate interest in helping candidates be found. You can hide individual test results from your public profile and leaderboards.',
         'Integrity monitoring: our legitimate interest, and companies\', in fair tests and results that can be trusted.',
         'Check-ins after a hire: our legitimate interest in showing whether Corprax\'s scores predict how people do in the job, and improving our tests. We use these in summary across many hires.',
         'Payments and tax records: to provide paid plans (contract) and to meet tax law (legal obligation).',
@@ -82,9 +82,9 @@ export const PRIVACY: LegalPage = {
     {
       heading: 'Who can see your information',
       list: [
-        'Anyone, including people not signed in: your public profile, which is only your name, photo, the job you are after, the skills proven in your tests and your places on leaderboards. Leaderboards rank by the scores of Corprax tests you have not hidden. Never your email address, and never the rest of your profile.',
-        'Companies on a paid Corprax plan: your full profile (headline, location, summary, work history, education, certifications and links) and your results on Corprax\'s tests, including ones you hid from your public profile, with their integrity reports.',
-        'Companies you apply to, or that invite you to a test: your results on their tests, your answers and work, and suggested interview questions drawn from your work. On a paid plan they also see your full profile and the integrity report.',
+        'Anyone, including people not signed in: your public profile (name, photo, headline, location, summary, work history, education, certifications, links, the job you are after, skills proven in tests, and places on leaderboards). Leaderboards rank by the scores of Corprax tests you have not hidden, but your scores themselves are shown only to companies. Never your email address.',
+        'Companies on Corprax: your scores on Corprax\'s tests, including ones you hid from your public profile. On a paid plan they also see the integrity report.',
+        'Companies you apply to, or that invite you to a test: your results on their tests, your answers and work, and suggested interview questions drawn from your work.',
         'A company whose team you join: the tests, simulations and training it gives you, and how you did.',
         'The Corprax team: to run, support and improve Corprax, and to check tests are fair.',
         'Our service providers, only to run Corprax for us: Google (Firebase sign-in and database, and web fonts, which means your browser\'s IP address reaches Google), Vercel (hosting), Anthropic (the AI that marks written answers, reads CVs, powers the AI assistant in tests and builds tests), Stripe (payments) and Judge0 via RapidAPI (running code you write in coding tests).',
@@ -172,7 +172,7 @@ export const TERMS: LegalPage = {
         'Do every test yourself, using only what the test allows. Where a test gives you an AI assistant, you may use it; otherwise, no outside help from people or AI.',
         'Do not copy, share or publish questions, tasks, answers or test data.',
         'Starting a test counts as an attempt, and retakes are limited, as each test explains before you begin.',
-        'Your public profile shows only your name, photo and the skills your tests proved. Your full profile and results are shared with companies on a paid plan and with companies you apply to, as our privacy policy explains; hiding a result takes it off your public profile, not from them.',
+        'Your profile is public; your scores are shown only to companies, as our privacy policy explains. Hiding a result takes it off your public profile, not from companies.',
         'Integrity monitoring runs during tests, as our privacy policy explains. We may remove results, set applications aside or close accounts where we reasonably believe someone cheated. You can ask for a person to review this.',
       ],
     },
@@ -260,7 +260,7 @@ export const CANDIDATE_DATA: LegalPage = {
     {
       heading: 'How you may use candidate information',
       list: [
-        'Only to recruit for the role the candidate applied to or was invited for, to find candidates to invite to a role you are hiring for (full profiles come with a paid plan), or for training your own team.',
+        'Only to recruit for the role the candidate applied to or was invited for, to find candidates to invite to a role you are hiring for, or for training your own team.',
         'Share it only with people in your organisation, or advisers, who need it for that decision.',
         'Do not sell it, use it for unrelated marketing, or copy candidates\' profiles or results out of Corprax in bulk.',
         'Keep it only as long as you need it for hiring, and delete copies you made outside Corprax when you no longer need them.',

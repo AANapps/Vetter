@@ -61,8 +61,8 @@ export interface CloudData {
   // Tests made in the app; also edits the Corprax team made to library tests
   tests: AssessmentTest[];
   profiles: User[];
-  // Whether the viewer sees candidates' full profiles (the Corprax team, companies on a paid plan); others get each
-  // profile's public part, marked cvLocked (src/lib/profiles.ts)
+  // Whether the viewer sees candidates' full records (the Corprax team, companies); others get each profile's public
+  // part (src/lib/profiles.ts)
   fullProfiles: boolean;
   businesses: Business[];
   social: SocialState;
@@ -104,7 +104,7 @@ export const businessOf = (c: Company & Partial<Business>): Business => ({
 
 // A profile as saved (profileDetails/{uid}, src/lib/profiles.ts): never their email or where they applied
 export const publicProfile = (p: User) => {
-  const { avatarUrl: _a, email: _e, appliedJobIds: _j, applicationProfiles: _p, cvLocked: _l, ...rest } = p;
+  const { avatarUrl: _a, email: _e, appliedJobIds: _j, applicationProfiles: _p, ...rest } = p;
   return rest;
 };
 
@@ -240,7 +240,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
   }, [enabled, key]);
   useEffect(() => {
     if (serverReady && viewer?.role === 'admin' && parts.profiles && parts.profileDetails)
-      migrateProfiles(parts.profiles as Record<string, unknown>[], parts.profileDetails as { id: string }[]);
+      migrateProfiles(parts.profiles as Record<string, unknown>[], parts.profileDetails as (Record<string, unknown> & { id: string })[]);
   }, [serverReady, viewer?.role, parts.profiles, parts.profileDetails]);
 
   const needed = ['jobs', 'tests', 'profiles', 'companies', 'posts', 'comments', 'kudos', ...(viewer ? ['applications', 'invitations', 'emailInvites', 'notifications'] : []), ...(viewer && viewer.role !== 'candidate' ? ['leads', 'testDrafts', 'trials'] : []), ...(viewer ? ['teamByUid', 'assignments', 'projectTasks'] : []), ...(viewer && viewer.role !== 'candidate' ? ['projects'] : []), ...(viewer?.role === 'candidate' ? ['teamByEmail'] : [])];
@@ -259,14 +259,15 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
 
   // Where each candidate applied, as far as the viewer can see
   // Everyone's public part, with the details the viewer may see on top
-  const fullProfiles = viewer?.role === 'admin' || !!details?.full;
+  // Companies see every candidate's results (scores); integrity reports only come on a paid plan (server-side)
+  const fullProfiles = viewer?.role === 'admin' || (isCompany && !!details);
   const detailsById = viewer?.role === 'admin' ? Object.fromEntries(((parts.profileDetails ?? []) as (Partial<User> & { id: string })[]).map((x) => [x.id, x])) : details?.byId ?? {};
   const profiles = (parts.profiles as (Partial<User> & { id: string })[]).map((p) => {
     const theirs = applications.filter((a) => a.candidateId === p.id);
     const extra = detailsById[p.id];
     const merged = profileFrom(p.id, extra ? { ...p, ...extra } : p);
-    // Without full access: the public part, plus what the server sent for the company's own applicants (their results)
-    const shown = fullProfiles ? merged : { ...publicView(merged), ...(extra && { ...extra, id: p.id }), cvLocked: true };
+    // Visitors and candidates: the public part. Companies: what the server sent on top (results; integrity on a paid plan)
+    const shown = fullProfiles || extra ? merged : publicView(merged);
     return {
       ...shown,
       appliedJobIds: theirs.map((a) => a.jobId),

@@ -6,19 +6,26 @@ import { publicProfile } from './cloud';
 import { signedInHeaders } from './aiRequest';
 
 /**
- * A candidate's profile and progress, in two documents (user, 2026-12-15: public profiles show only the skills they
- * have; the full CV is for companies on a paid plan):
- * - profiles/{uid}, readable by anyone: their name, photo, the job they're after, the skills Corprax's tests proved and
- *   the scores leaderboards rank by (results they hid left out). Never their email or where they applied.
- * - profileDetails/{uid}: everything (CV, every result with its integrity report, starts, referrals). Readable only by
- *   them and the Corprax team; companies get it through /api/candidate-details, which checks their plan
- *   (server/candidateDetails.ts). See firestore.rules.
+ * A candidate's profile and progress, in two documents (user, 2026-12-15: everyone sees the CV; only companies see
+ * scores):
+ * - profiles/{uid}, readable by anyone: their CV (headline, about, work history, education, certifications, links), the
+ *   skills Corprax's tests proved, and the scores leaderboards rank by (results they hid or took from a company's link
+ *   left out; scores aren't shown on screen to anyone but companies). Never their email or where they applied.
+ * - profileDetails/{uid}: everything (every result with its integrity report, starts, referrals, hidden tests).
+ *   Readable only by them and the Corprax team; companies get it through /api/candidate-details
+ *   (server/candidateDetails.ts), integrity reports on a paid plan only. See firestore.rules.
  */
 const profileRef = (uid: string) => doc(db(), 'profiles', uid);
 const detailsRef = (uid: string) => doc(db(), 'profileDetails', uid);
 
 // The only fields profiles/{uid} may hold (firestore.rules checks the same list)
-export const PUBLIC_PROFILE_KEYS = ['id', 'role', 'name', 'photo', 'targetRole', 'verifiedSkills', 'testResults', 'updatedAt'];
+export const PUBLIC_PROFILE_KEYS = [
+  'id', 'role', 'name', 'photo', 'targetRole', 'verifiedSkills', 'testResults', 'updatedAt',
+  // The CV
+  'title', 'location', 'yearsExperience', 'workPreference', 'bio', 'careerStage', 'studySubject', 'university', 'jobProfiles', 'activeProfileId',
+  'experience', 'skills', 'links', 'education', 'certifications',
+];
+const CV_KEYS = PUBLIC_PROFILE_KEYS.slice(8) as (keyof User)[];
 
 // What anyone may see of a profile
 export function publicPart(p: User) {
@@ -29,6 +36,7 @@ export function publicPart(p: User) {
     name: p.name ?? '',
     ...(p.photo && { photo: p.photo }),
     ...(p.targetRole && { targetRole: p.targetRole }),
+    ...Object.fromEntries(CV_KEYS.filter((k) => p[k] !== undefined && p[k] !== null).map((k) => [k, p[k]])),
     verifiedSkills: (p.verifiedSkills ?? [])
       .filter((s) => !hidden.has(s.testId))
       .map(({ skillId, skillName, category, score, verifiedAt, testId, level }) => ({ skillId, skillName, category, score, verifiedAt, testId, level, history: [] })),
@@ -45,8 +53,8 @@ export function publicPart(p: User) {
   };
 }
 
-// Someone's profile as a viewer without access to their CV sees it: the public part, marked locked
-export const publicView = (p: User): User => ({ ...blankProfile(p.id), ...publicPart(p), avatarUrl: p.photo || initialsAvatar(p.name ?? ''), cvLocked: true });
+// Someone's profile as anyone but a company (or the Corprax team) sees it: the public part
+export const publicView = (p: User): User => ({ ...blankProfile(p.id), ...publicPart(p), avatarUrl: p.photo || initialsAvatar(p.name ?? '') });
 
 // The fields every profile has, for documents that only hold the public part
 export const blankProfile = (id: string): User =>
@@ -95,21 +103,32 @@ export async function fetchCandidateDetails(): Promise<{ full: boolean; details:
   return { full: !!json.full, details: Array.isArray(json.details) ? json.details : [] };
 }
 
-// Profiles saved before the split (2026-12-15) hold everything in profiles/{uid}: the Corprax team's browser copies
-// each into profileDetails/{uid} (unless it's there already) and cuts the public one down to its public part
+// Profiles saved before the split (2026-12-15) hold everything in profiles/{uid}, and ones split while the CV was private
+// lack it there: the Corprax team's browser copies each into profileDetails/{uid} (unless it's there already) and
+// rewrites the public one from it. Once per profile per visit
 const moved = new Set<string>();
-export async function migrateProfiles(open: Record<string, unknown>[], details: { id: string }[]) {
-  const have = new Set(details.map((d) => d.id));
+// Compared with keys in order, as Firestore gives a map's fields back in its own order
+const canon = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])])) : v;
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+export async function migrateProfiles(open: Record<string, unknown>[], details: (Record<string, unknown> & { id: string })[]) {
+  const byId = new Map(details.map((d) => [d.id, d]));
   for (const p of open) {
     const id = String(p.id ?? '');
-    if (!id || moved.has(id) || Object.keys(p).every((k) => PUBLIC_PROFILE_KEYS.includes(k))) continue;
+    if (!id || moved.has(id)) continue;
+    const { updatedAt: _, ...data } = p;
+    const saved = byId.get(id);
+    const full = saved ? (({ updatedAt: _u, ...rest }) => rest)(saved) : data;
+    const extra = Object.keys(p).some((k) => !PUBLIC_PROFILE_KEYS.includes(k));
+    const want = publicPart({ ...blankProfile(id), ...full, id } as User);
+    const { id: _i, ...have } = data;
+    if (!extra && sameJson({ ...have, id }, want)) continue;
     moved.add(id);
     try {
-      const { updatedAt: _, ...data } = p;
-      if (!have.has(id)) await setDoc(detailsRef(id), { ...data, id, role: 'candidate', updatedAt: serverTimestamp() });
-      await setDoc(profileRef(id), { ...publicPart({ ...blankProfile(id), ...data, id } as User), updatedAt: serverTimestamp() });
+      if (!saved) await setDoc(detailsRef(id), { ...data, id, role: 'candidate', updatedAt: serverTimestamp() });
+      await setDoc(profileRef(id), { ...want, updatedAt: serverTimestamp() });
     } catch (err) {
-      console.error(`Couldn't move ${id}'s profile details`, err);
+      console.error(`Couldn't update ${id}'s public profile`, err);
     }
   }
 }

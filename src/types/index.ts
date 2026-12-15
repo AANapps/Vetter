@@ -116,9 +116,6 @@ export interface User {
   testStarts?: { testId: string; startedAt: string; sawAll?: boolean }[];
   // Tests they've hidden from their public profile. Other candidates and visitors don't see them; companies still do
   hiddenTestIds?: string[];
-  // Set on someone else's profile when the viewer may only see its public part (name, photo, skills): visitors,
-  // candidates and companies without a paid plan (src/lib/profiles.ts). Never saved
-  cvLocked?: boolean;
   // The job they're after, asked at sign-up and changeable on Home and their profile: Home, the feed and Tests start from it
   targetRole?: TestRole;
   // Profiles for different kinds of work (data, customer service, retail...); the one shown is activeProfileId

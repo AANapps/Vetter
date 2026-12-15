@@ -33,8 +33,8 @@ await check('saves her progress once verified', () => P.saveProfile(caraProfile)
 await check('loads it back on any device', async () => { if ((await P.loadProfile(cara))?.testResults[0]?.score !== 88) throw new Error('not saved'); }, true);
 await check('cannot pass herself off as a company', () => P.saveProfile({ ...caraProfile, role: 'recruiter' }), false);
 await check('cannot put her email on her public profile', () => setDoc(doc(db, 'profiles', cara), { ...caraProfile }), false);
-await check('her CV and integrity stay out of her public profile', async () => { const p = (await getDoc(doc(db, 'profiles', cara))).data(); if ('bio' in p || 'title' in p || p.testResults[0].score !== 88) throw new Error(JSON.stringify(p)); }, true);
-await check('cannot put her CV on her public profile', () => setDoc(doc(db, 'profiles', cara), { id: cara, role: 'candidate', name: 'Cara B', bio: 'x' }), false);
+await check('her CV is public, her test starts are not', async () => { const p = (await getDoc(doc(db, 'profiles', cara))).data(); if (!('bio' in p) || 'testStarts' in p || p.testResults[0].score !== 88) throw new Error(JSON.stringify(p)); }, true);
+await check('cannot put her test starts on her public profile', () => setDoc(doc(db, 'profiles', cara), { id: cara, role: 'candidate', name: 'Cara B', testStarts: [] }), false);
 await A.signOut();
 
 console.log('Company owner (alice@acme.io)');

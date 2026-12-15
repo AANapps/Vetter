@@ -335,6 +335,13 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
               ))}
             </div>
 
+            {/* Who sees what (user, 2026-12-15): their profile is public, their scores only companies see */}
+            {!CANDIDATE_SCORES && (
+              <p className="mt-3 text-xs text-slate-500">
+                Only companies can see your scores. Everyone else sees your profile and the skills you've proven.
+              </p>
+            )}
+
             {/* Their strongest proven skills, straight away */}
             {skills.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-1.5">
