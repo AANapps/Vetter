@@ -70,10 +70,11 @@ export const ProjectsPage: React.FC<{
   // Not on a company's team yet: the workspace without boards (My work and the sidebar pages), with this message
   noBoards?: string;
   // Only the CRM (Leads, Contacts, Accounts, Deals): companies see just this while the rest of Work is being built
-  // (user, 2026-12-11); no workspaces, templates or first-run set-up pop-up
+  // (user, 2026-12-11); no first-run set-up pop-up. Since 2026-12-15 it has workspaces and templates too
   crmOnly?: boolean;
 }> = ({ business, me, people, projects: allProjects, projectTasks, onSaveProject, onDeleteProject, onSaveTask, onDeleteTask, onInviteTeam, member, myWork, extraNav, header, noBoards, crmOnly }) => {
-  const projects = crmOnly ? allProjects.filter((p) => !!p.kind && CRM_ORDER.includes(p.kind)) : allProjects;
+  // Workspaces open alongside the CRM for everyone (user, 2026-12-15: "there should be option to open more workspaces")
+  const projects = allProjects;
   const key = `vetter.teamBoard.${business.id}`;
   const [openId, setOpenIdState] = useState<string | null>(() => (myWork ? MY_WORK : store.get(key)));
   const [openTask, setOpenTask] = useState<{ projectId: string; taskId: string; n: number } | null>(null);
@@ -153,7 +154,7 @@ export const ProjectsPage: React.FC<{
           </button>
         </div>
       )}
-      {!crmOnly && <div className="space-y-3">
+      {<div className="space-y-3">
         <h2 className="text-sm font-bold text-slate-900">Start a workspace</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {TEMPLATES.map((t) => (
@@ -221,7 +222,7 @@ export const ProjectsPage: React.FC<{
             </div>
           )}
           {!noBoards && (<>
-          {!crmOnly && <div className="space-y-0.5">
+          {<div className="space-y-0.5">
             <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <FolderKanban className="w-3 h-3" />
               Workspaces
@@ -262,7 +263,7 @@ export const ProjectsPage: React.FC<{
                 Set up CRM
               </button>
             )}
-            {!crmOnly && <button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
+            {<button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
               <FolderKanban className="w-4 h-4" />
               Templates
             </button>}
