@@ -113,7 +113,7 @@ To do, in order:
 - [~] 5 sample candidates: user keeps them on the live site for launch (2026-12-11)
 - [ ] Legal: ICO registration + number, registered address (LEGAL_DETAILS), lawyer review
 - [x] Profiles split (2026-12-15): public profiles/{uid} = name, photo, target job, proven skills, leaderboard scores (hidden and company-link results left out); everything else in profileDetails/{uid}, read only by the candidate and admins. Companies on a paid plan ('full-reports') get full profiles through /api/candidate-details (server/candidateDetails.ts); free companies get their own applicants' results without integrity. Privacy policy + terms updated. Admin's browser moves old profiles over once the server login works
-- [x] (2026-12-15: server login in Vercel, rules deployed, all public profiles hold only public fields; left: check as a free and a paid company) Profiles split, user steps IN THIS ORDER: (1) create the server Firebase user and put VETTER_SERVER_EMAIL / VETTER_SERVER_PASSWORD in Vercel (users/{uid}.role = "admin"), redeploy; (2) deploy firestore.rules; (3) open the site as admin once (moves old profiles); (4) check as a free company (CV locked, applicants' scores shown) and a paid one (full CV)
+- [x] Profiles (final, 2026-12-15): CV public to everyone; scores only to companies (every company via /api/candidate-details; integrity on a paid plan); candidates told "Only companies can see your scores". Server login set, rules published, public profiles rebuilt by the server (POST /api/candidate-details {"sync": true}, after any change to what is public)
 - [ ] Legal fix: "Suspected cheating" auto-archive must be flag-only or human-reviewed (UK GDPR Art. 22)
 
 **Before charging**
