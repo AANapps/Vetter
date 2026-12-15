@@ -229,19 +229,12 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
     };
   }, [enabled, key, parts.profiles]);
 
-  // Profiles saved before the split still hold everything in public: the Corprax team's browser moves them over, once
-  // the server can read them back for companies (its login is set up), so no company loses what it sees
-  const [serverReady, setServerReady] = useState(false);
+  // Public profiles that don't match their details (saved before a change to what's public): the Corprax team's
+  // browser rewrites them
   useEffect(() => {
-    if (!enabled || viewer?.role !== 'admin') return;
-    fetchCandidateDetails()
-      .then((r) => setServerReady(!r.notSetUp))
-      .catch(() => setServerReady(false));
-  }, [enabled, key]);
-  useEffect(() => {
-    if (serverReady && viewer?.role === 'admin' && parts.profiles && parts.profileDetails)
+    if (viewer?.role === 'admin' && parts.profiles && parts.profileDetails)
       migrateProfiles(parts.profiles as Record<string, unknown>[], parts.profileDetails as (Record<string, unknown> & { id: string })[]);
-  }, [serverReady, viewer?.role, parts.profiles, parts.profileDetails]);
+  }, [viewer?.role, parts.profiles, parts.profileDetails]);
 
   const needed = ['jobs', 'tests', 'profiles', 'companies', 'posts', 'comments', 'kudos', ...(viewer ? ['applications', 'invitations', 'emailInvites', 'notifications'] : []), ...(viewer && viewer.role !== 'candidate' ? ['leads', 'testDrafts', 'trials'] : []), ...(viewer ? ['teamByUid', 'assignments', 'projectTasks'] : []), ...(viewer && viewer.role !== 'candidate' ? ['projects'] : []), ...(viewer?.role === 'candidate' ? ['teamByEmail'] : [])];
   if (!enabled || needed.some((n) => !parts[n])) return null;

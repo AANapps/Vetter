@@ -1,7 +1,7 @@
 import { whoIsAsking } from './credits.js';
 import { billingFor, billingOn } from './billing.js';
 import { PAYWALLS_OFF, hasFeature } from './plans.js';
-import { listDocs } from './firestoreRest.js';
+import { listDocs, serverLogin } from './firestoreRest.js';
 
 /**
  * Candidates' records beyond their public profile (profileDetails/{uid}, src/lib/profiles.ts), for companies. Anyone
@@ -23,7 +23,12 @@ async function everyone(env: Env): Promise<Details[]> {
 
 const notSetUp = (env: Env) => !env.VETTER_SERVER_EMAIL || !env.VETTER_SERVER_PASSWORD;
 
-export async function candidateDetails(env: Env, authorization?: string): Promise<{ status: number; json: unknown }> {
+export async function candidateDetails(env: Env, authorization?: string, body?: unknown): Promise<{ status: number; json: unknown }> {
+  // A check that the server's login works, with no data: { "ping": true }
+  if ((body as { ping?: boolean } | undefined)?.ping) {
+    if (notSetUp(env)) return { status: 200, json: { serverLogin: 'not set up' } };
+    return serverLogin(env).then(() => ({ status: 200, json: { serverLogin: 'ok' } }), (err) => ({ status: 200, json: { serverLogin: 'failed', reason: String(err?.message ?? err).slice(0, 200) } }));
+  }
   // Until the server's login is set up in Vercel the site works as before the split (src/lib/cloud.ts)
   if (notSetUp(env)) return { status: 503, json: { error: 'The server login isn’t set up (VETTER_SERVER_EMAIL, VETTER_SERVER_PASSWORD).', notSetUp: true } };
   const caller = await whoIsAsking(authorization, env);

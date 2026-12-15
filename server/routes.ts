@@ -227,7 +227,7 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/credits': logged('credits', credits),
   '/api/billing': logged('billing', billing),
   // Candidates' full profiles for companies on a paid plan; a free company gets its own applicants' results
-  '/api/candidate-details': logged('candidate-details', (_body, env, meta) => candidateDetails(env, meta?.authorization)),
+  '/api/candidate-details': logged('candidate-details', (body, env, meta) => candidateDetails(env, meta?.authorization, body)),
   '/api/affiliate': logged('affiliate', (body, env, meta) => affiliate(body, env, meta?.authorization, meta?.origin)),
   '/api/generate-test': logged('generate-test', billed('generate-test', (body, env) => generateTest(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   '/api/test-chat': logged('test-chat', billed('test-chat', (body, env) => testChat(body, env.ANTHROPIC_API_KEY, testModel(env)))),
