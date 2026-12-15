@@ -113,6 +113,7 @@ const canon = (v: unknown): unknown =>
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 export async function migrateProfiles(open: Record<string, unknown>[], details: (Record<string, unknown> & { id: string })[]) {
   const byId = new Map(details.map((d) => [d.id, d]));
+  let rewritten = 0;
   for (const p of open) {
     const id = String(p.id ?? '');
     if (!id || moved.has(id)) continue;
@@ -127,8 +128,10 @@ export async function migrateProfiles(open: Record<string, unknown>[], details: 
     try {
       if (!saved) await setDoc(detailsRef(id), { ...data, id, role: 'candidate', updatedAt: serverTimestamp() });
       await setDoc(profileRef(id), { ...want, updatedAt: serverTimestamp() });
+      rewritten++;
     } catch (err) {
-      console.error(`Couldn't update ${id}'s public profile`, err);
+      console.error(`[profiles] Couldn't update ${id}'s public profile`, err);
     }
   }
+  console.info(`[profiles] ${open.length} public profiles, ${details.length} with details, ${rewritten} rewritten`);
 }
