@@ -137,7 +137,8 @@ function firestoreStore(src: Extract<MapSource, { kind: 'company' }>): MapStore 
 
       const emit = () =>
         onChange({
-          loading: !role || !ready.nodes || !ready.edges || !ready.meta,
+          // A part that can't load (no access, no connection) ends the wait with the error, never an endless spinner
+          loading: !error && (!role || !ready.nodes || !ready.edges || !ready.meta),
           error,
           // Links to items of a kind no longer used (board groups, 2026-12-03) are left out with them
           model: { id: src.companyId, name: src.companyName, demo: false, version, updatedAt, nodes, edges: edges.filter((e) => !e.source.startsWith('gp-') && !e.target.startsWith('gp-')) },

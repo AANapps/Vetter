@@ -217,6 +217,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   const [model, setModel] = useState<CompanyModel | null>(null);
   // The map's store, when you can change the map (to set someone's department, or note who was invited)
   const mapStore = useRef<MapStore | null>(null);
+  const [mapError, setMapError] = useState("");
   const [inviteNode, setInviteNode] = useState<string | null>(null);
   const [inviteAddress, setInviteAddress] = useState("");
   const [dept, setDept] = useState("");
@@ -710,8 +711,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
       {mapSource && (
         <MapWatcher
           source={mapSource}
-          onModel={(m, st, edit) => {
+          onModel={(m, st, edit, err) => {
             setModel(m);
+            setMapError(err ?? "");
             mapStore.current = edit ? st : null;
           }}
         />
@@ -1564,6 +1566,13 @@ export const TeamPage: React.FC<TeamPageProps> = ({
             <p className="p-8 text-center text-sm text-slate-500 bg-white border border-dashed border-slate-300 rounded-2xl">
               Departments come from your Company Map.
             </p>
+          ) : mapError ? (
+            <p
+              role="alert"
+              className="p-8 text-center text-sm text-rose-700 bg-white border border-rose-200 rounded-2xl"
+            >
+              {mapError}
+            </p>
           ) : !model ? (
             <p className="p-8 text-center text-sm text-slate-500">
               Loading your Company Map…
@@ -2097,18 +2106,24 @@ export const TeamPage: React.FC<TeamPageProps> = ({
 // Reads the Company Map (for departments) while the Team page is open
 const MapWatcher: React.FC<{
   source: MapSource;
-  onModel: (m: CompanyModel, store: MapStore, canEdit: boolean) => void;
+  onModel: (
+    m: CompanyModel | null,
+    store: MapStore,
+    canEdit: boolean,
+    error?: string,
+  ) => void;
 }> = ({ source, onModel }) => {
   const store = useMemo(() => storeFor(source), [source]);
   const state = useMapStore(store);
   useEffect(() => {
     if (!state.loading)
       onModel(
-        state.model,
+        state.error ? null : state.model,
         store,
-        !store.readOnly && EDITING_ROLES.includes(state.role),
+        !state.error && !store.readOnly && EDITING_ROLES.includes(state.role),
+        state.error,
       );
-  }, [state.loading, state.model, state.role, store]);
+  }, [state.loading, state.model, state.role, state.error, store]);
   return null;
 };
 
