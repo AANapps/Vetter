@@ -48,7 +48,7 @@ import { shortDate } from '../lib/work';
 import { PRIORITY_LABEL, STATUS_LABEL, describeAutomation, isLate, overdueChanges, recipes, runAutomations, withLog } from '../lib/projectAutomations';
 import { CalendarView, ChartBar, ChartView, TimelineView } from './ProjectViews';
 import { boardForAi, convertLead, money, numberOf } from '../lib/crm';
-import { BUILT_IN_REFS, FORMULA_FUNCTIONS, checkFormula, formulaResult, showFormula } from '../lib/boardFormula';
+import { BUILT_IN_REFS, FORMULA_FUNCTIONS, NUMBER_FORMATS, checkFormula, formulaResult, showFormula } from '../lib/boardFormula';
 import { CrmAction, applyActions, describeAction } from '../lib/crmActions';
 import { aiFetch } from '../lib/aiRequest';
 import { AiMark } from './Brand';
@@ -2398,11 +2398,16 @@ const FormulaEditor: React.FC<{
         <label className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-500">
           Show as
           <select value={col.currency ?? ''} onChange={(e) => save({ currency: e.target.value })} aria-label="Show numbers as" className="h-7 px-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
-            <option value="">Number</option>
-            <option value="£">Money (£)</option>
-            <option value="$">Money ($)</option>
-            <option value="€">Money (€)</option>
-            {col.currency && !['£', '$', '€'].includes(col.currency) && <option value={col.currency}>Money ({col.currency})</option>}
+            {(['Number', 'Money'] as const).map((g) => (
+              <optgroup key={g} label={g}>
+                {NUMBER_FORMATS.filter((f) => f.group === g).map((f) => (
+                  <option key={f.value} value={f.value}>
+                    {f.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {col.currency && !NUMBER_FORMATS.some((f) => f.value === col.currency) && <option value={col.currency}>Money ({col.currency})</option>}
           </select>
         </label>
       </div>

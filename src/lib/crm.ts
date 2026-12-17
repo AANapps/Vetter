@@ -1,6 +1,6 @@
 import { Project, ProjectColumn, ProjectGroup, ProjectTask } from '../types';
 import { STATUS_LABEL, PRIORITY_LABEL, withLog } from './projectAutomations';
-import { FormulaContext, formulaResult, showFormula } from './boardFormula';
+import { FormulaContext, formatNumber, formulaResult, showFormula } from './boardFormula';
 
 /**
  * Corprax's CRM, built the way monday CRM is: linked boards. Leads come in and are worked; a qualified lead is converted
@@ -124,7 +124,7 @@ export function evalFormula(formula: string, t: ProjectTask, columns: ProjectCol
   return typeof r.value === 'number' ? Math.round(r.value * 100) / 100 : undefined;
 }
 
-export const money = (n: number | undefined, currency = '') => (n === undefined ? '' : `${currency}${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`);
+export const money = (n: number | undefined, currency = '') => (n === undefined ? '' : formatNumber(n, currency));
 
 // A qualified lead becomes a contact, its company's account (one already there with that name is reused) and a deal,
 // all linked; the lead is marked Qualified

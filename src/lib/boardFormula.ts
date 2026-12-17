@@ -442,12 +442,39 @@ export function checkFormula(formula: string, ctx: FormulaContext): string | und
 }
 
 // How a formula's value shows in its cell: numbers with the column's currency, TRUE as a tick, dates as dates
+// How a formula column shows the numbers it works out (kept in the column's `currency` field): a plain number, a whole
+// number, a percentage, a count of days or hours, or money with its sign in front (any other text is used as a sign)
+export const NUMBER_FORMATS: { value: string; label: string; group: 'Number' | 'Money' }[] = [
+  { value: '', label: 'Number', group: 'Number' },
+  { value: '#', label: 'Whole number', group: 'Number' },
+  { value: '%', label: 'Percentage', group: 'Number' },
+  { value: 'days', label: 'Days', group: 'Number' },
+  { value: 'hours', label: 'Hours', group: 'Number' },
+  { value: '£', label: 'Pounds (£)', group: 'Money' },
+  { value: '$', label: 'Dollars ($)', group: 'Money' },
+  { value: '€', label: 'Euros (€)', group: 'Money' },
+  { value: 'A$', label: 'Australian dollars (A$)', group: 'Money' },
+  { value: 'C$', label: 'Canadian dollars (C$)', group: 'Money' },
+  { value: '¥', label: 'Yen (¥)', group: 'Money' },
+  { value: '₹', label: 'Rupees (₹)', group: 'Money' },
+];
+
+// A number in one of those formats (also a column's totals)
+export function formatNumber(v: number, format = ''): string {
+  const n = (digits: number) => v.toLocaleString(undefined, { maximumFractionDigits: digits });
+  if (format === '#') return n(0);
+  if (format === '%') return `${n(1)}%`;
+  if (format === 'days') return `${n(1)} ${Math.abs(v) === 1 ? 'day' : 'days'}`;
+  if (format === 'hours') return `${n(1)} h`;
+  return `${format}${n(2)}`;
+}
+
 export function showFormula(r: FormulaResult, currency = ''): string {
   if (r.error) return '!';
   const v = r.value;
   if (v === null || v === '') return '';
   if (typeof v === 'boolean') return v ? '✓' : '';
-  if (typeof v === 'number') return `${currency}${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  if (typeof v === 'number') return formatNumber(v, currency);
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
   return d ? `${+d[3]} ${MONTHS[+d[2] - 1]} ${d[1]}` : v;
 }
