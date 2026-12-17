@@ -45,13 +45,13 @@ export function watchMyWorkRole(companyId: string, uid: string, ownerUid: string
   );
 }
 
-export type RoleEntry = { uid: string; role: WorkRole; name?: string; hire?: boolean };
+export type RoleEntry = { uid: string; role: WorkRole; name?: string; hire?: boolean; at?: string; setBy?: string };
 // Everyone's roles at a company (people at the company can read them)
 export function watchWorkRoles(companyId: string, onChange: (roles: RoleEntry[]) => void) {
   if (!firebaseEnabled) return () => {};
   return onSnapshot(
     rolesOf(companyId),
-    (s) => onChange(s.docs.map((d) => ({ uid: d.id, role: (d.data().role as WorkRole) ?? 'employee', name: d.data().name as string | undefined, hire: d.data().hire === true }))),
+    (s) => onChange(s.docs.map((d) => ({ uid: d.id, role: (d.data().role as WorkRole) ?? 'employee', name: d.data().name as string | undefined, hire: d.data().hire === true, at: d.data().at as string | undefined, setBy: d.data().setBy as string | undefined }))),
     () => onChange([])
   );
 }

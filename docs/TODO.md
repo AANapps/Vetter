@@ -343,7 +343,7 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [x] Team tabs: People (table, role + Hire switch in place), Invites & requests, Roles (what each role can do + who has it)
 - [ ] Deploy firestore.rules (assignments take courseId; trainingRequests)
 - [ ] Notify the Corprax team (email) when a training call is requested; today it only shows in the admin panel
-- [ ] Team tab ideas not built: Departments/groups (from the Company Map), Activity (who did what, recent results), Skills overview
+- [x] Team tabs Departments (from the Company Map, filter People by department), Skills (grid of proven skills + gaps → Train the team), Activity (joins, invites, tests sent/started/finished, certificates, role changes) (2026-12-17; not clicked through with real data)
 - [ ] Business colleagues can't be sent tests or courses (assignments go to team members only): decide whether they should
 - [ ] Not clicked through in a browser yet
 

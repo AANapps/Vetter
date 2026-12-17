@@ -1697,6 +1697,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       onUnassign={(a) => setAssignments((prev) => prev.filter((x) => x.id !== a.id))}
       onOpenTest={openTestPage}
       onViewPerson={setProfilePersonId}
+      mapSource={mapSource}
+      onOpenMap={() => goToTab('business-map')}
+      onOpenTraining={() => goToTab('business-training')}
     />
   );
 
