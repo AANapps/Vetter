@@ -4,6 +4,7 @@ import { Assignment, AssessmentTest, Business, TeamMember, TestDraft, User } fro
 import { AssignDialog, scoreTone } from './TeamPage';
 import { CertificateDetails, CertificateDialog } from './Certificate';
 import { COURSES, Course, courseHours } from '../data/courses';
+import { REQUEST_STATUS, useTrainingRequests } from '../lib/trainingRequests';
 
 /**
  * A company's Training (user, 2026-12-17): courses from Corprax's library to send the team, training made for them with
@@ -76,6 +77,9 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
   const [sending, setSending] = useState<{ test: AssessmentTest; course?: Course } | null>(null);
   const [cert, setCert] = useState<CertificateDetails | null>(null);
   const active = team.filter((m) => m.status === 'active' && m.uid);
+  // Training asked for: an overview and a call booked with the Corprax team
+  const requests = useTrainingRequests(business.id);
+  const [openRequest, setOpenRequest] = useState<string | null>(null);
   const nameOf = (m?: TeamMember) => (m ? candidates.find((c) => c.id === m.uid)?.name ?? m.name : 'Left the team');
 
   // Courses for employees that end in a Corprax test (so finishing one gives a score)
@@ -144,7 +148,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
 
   const tabs: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }>; count?: number }[] = [
     { id: 'courses', label: 'Courses', icon: BookOpen, count: courses.length },
-    { id: 'yours', label: 'Made for you', icon: GraduationCap, count: training.length + drafts.length },
+    { id: 'yours', label: 'Made for you', icon: GraduationCap, count: training.length + drafts.length + requests.length },
     ...(liveSessions ? [{ id: 'live' as Tab, label: 'Live with a tutor', icon: Video }] : []),
   ];
 
@@ -178,7 +182,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
               className="sm:self-stretch px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
             >
               {aiAllowed ? <Sparkles className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5" />}
-              Create training
+              Draft the training
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -188,7 +192,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500">Corprax plans the lessons for you to check and change, builds a working copy of the app with guided steps, and you try it before it's saved here.</p>
+          <p className="text-[11px] text-slate-500">Corprax drafts an overview of the training for you to check and change, then you book a call with us and we make it for your team.</p>
         </section>
       )}
 
@@ -259,6 +263,38 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
 
       {tab === 'yours' && (
         <>
+          {requests.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold text-slate-900">Asked for</h2>
+              <ul className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+                {requests.map((r) => (
+                  <li key={r.id} className="p-3">
+                    <button onClick={() => setOpenRequest(openRequest === r.id ? null : r.id)} className="w-full flex items-center gap-3 text-left">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-slate-900 truncate">{r.overview.title}</span>
+                        <span className="block text-[11px] text-slate-500 truncate">
+                          {r.overview.lessons.length} lessons · asked by {r.name} on {new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        </span>
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${REQUEST_STATUS[r.status].tone}`}>{REQUEST_STATUS[r.status].label}</span>
+                    </button>
+                    {openRequest === r.id && (
+                      <div className="mt-3 space-y-2 text-sm">
+                        <p className="text-slate-700">{r.overview.summary}</p>
+                        <ol className="list-decimal pl-5 space-y-1">
+                          {r.overview.lessons.map((l, i) => (
+                            <li key={i}>
+                              <span className="font-semibold text-slate-900">{l.title}</span> <span className="text-slate-600">· {l.intro}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {drafts.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-sm font-bold text-slate-900">Still being written</h2>
@@ -274,11 +310,11 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
               </ul>
             </section>
           )}
-          {training.length === 0 ? (
+          {training.length === 0 && requests.length > 0 ? null : training.length === 0 ? (
             <div className="p-8 text-center bg-white border border-dashed border-slate-300 rounded-xl space-y-2">
               <GraduationCap className="w-8 h-8 text-indigo-500 mx-auto" />
               <p className="text-sm font-semibold text-slate-900">No training made for {business.name} yet</p>
-              <p className="text-sm text-slate-500 max-w-md mx-auto">Describe what your team needs above, e.g. "refunds and macros in Zendesk", and Corprax builds a copy of the app with guided tasks for them.</p>
+              <p className="text-sm text-slate-500 max-w-md mx-auto">Describe what your team needs above, e.g. "refunds and macros in Zendesk": Corprax drafts the training and you book a call to have it made.</p>
             </div>
           ) : (
             <ul className="space-y-3">

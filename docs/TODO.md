@@ -339,7 +339,11 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 ## Team page and training/tests tidy-up (asked 2026-12-17, built 2026-12-17)
 - [x] Team: one table of everyone (owner, business colleagues, job seekers on the team, invites) with role and Hire set in place; a row opens to the tests sent to them with scores, and their Corprax scores (src/components/TeamPage.tsx)
 - [x] Training: describe what the team needs → AI training builder; Courses tab (library courses that end in a Corprax test, sent with that test so it's scored: Assignment.courseId); Made for you; Live with a tutor; progress and scores on each
-- [ ] Deploy firestore.rules (assignments take courseId)
+- [x] Training made to order (user 2026-12-17): describe → AI overview (changed by asking) → Book a call (phone, times, people, notes) → trainingRequests; admin panel tab "Training requests" moves them on (contacted / call booked / being made / delivered / closed) with a note; company sees status under Made for you
+- [x] Team tabs: People (table, role + Hire switch in place), Invites & requests, Roles (what each role can do + who has it)
+- [ ] Deploy firestore.rules (assignments take courseId; trainingRequests)
+- [ ] Notify the Corprax team (email) when a training call is requested; today it only shows in the admin panel
+- [ ] Team tab ideas not built: Departments/groups (from the Company Map), Activity (who did what, recent results), Skills overview
 - [ ] Business colleagues can't be sent tests or courses (assignments go to team members only): decide whether they should
 - [ ] Not clicked through in a browser yet
 

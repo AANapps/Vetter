@@ -395,6 +395,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Training made to order (src/lib/trainingRequests.ts): someone at the company sends an AI-drafted overview and asks
+    // for a call; the company and the Corprax team read it; only the Corprax team moves it on
+    match /trainingRequests/{requestId} {
+      allow read: if signedIn() && (isAdmin() || atCompany(resource.data.businessId));
+      allow create: if signedIn() && atCompany(request.resource.data.businessId) && request.resource.data.id == requestId
+        && request.resource.data.uid == uid() && request.resource.data.status == 'new' && !('adminNote' in request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
     // What the Corprax team has hidden from the library (categories, roles, tests): everyone reads it, only admins change it
     match /settings/{settingId} {
       allow read: if true;

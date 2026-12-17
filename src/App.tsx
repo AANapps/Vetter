@@ -109,6 +109,7 @@ import { PaidCelebration } from './components/PaidCelebration';
 import { Locked, PlanScope, useCompanyPlan, usePlanPreview, useTiers, type PlanId } from './lib/plan';
 import { PlanPreviewBar } from './components/PlanPreviewBar';
 import { TrainingBuilder } from './components/TrainingBuilder';
+import { TrainingRequestDialog } from './components/TrainingRequestDialog';
 import { TrainingRunner } from './components/TrainingRunner';
 import { lockedByJob, withinApplicantLimit } from './lib/leads';
 import { AdvisorTurn, HomeBuild, testOutline } from './lib/testAdvisor';
@@ -700,6 +701,8 @@ export default function App() {
   const [plansReason, setPlansReason] = useState<string | null>(null);
   // Guided training being made (or changed) in its own builder
   const [trainingBuild, setTrainingBuild] = useState<{ brief: string; existing?: AssessmentTest } | null>(null);
+  // Training made to order: an AI overview, then a call booked with the Corprax team (user, 2026-12-17)
+  const [trainingRequest, setTrainingRequest] = useState<string | null>(null);
   const setPlansOpen = (open: boolean) => setPlansReason(open ? '' : null);
   // What the candidate's Tests page is narrowed to, e.g. a field picked on Home
   const [testField, setTestField] = useState<TestField | null>(null);
@@ -1674,7 +1677,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     <TeamPage
       myRole={myWorkRole}
       company={company && firebaseEnabled ? { id: company.id, ownerUid: company.ownerUid, ownerName: company.ownerName ?? 'Owner' } : undefined}
-      myUid={account?.uid}
+      myUid={account?.uid ?? staffUser.id}
+      myName={staffUser.name}
       joinRequests={
         company && ((isOwner && joinRequests.length > 0) || teamRequests.length > 0) ? (
           <TeamRequests company={company} colleagues={isOwner} teamRequests={teamRequests} onTeamDecision={answerTeamRequest} />
@@ -2478,7 +2482,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       candidates={otherCandidates.concat(activeRole === 'recruiter' && !firebaseEnabled ? [candidate] : [])}
       aiAllowed={aiAllowed}
       canSend={canSendWork(myWorkRole)}
-      onCreate={(brief) => setTrainingBuild({ brief })}
+      onCreate={setTrainingRequest}
       onSeePlans={() => setPlansOpen(true)}
       onContinueDraft={(d) => openGenerator({ resume: d })}
       onTry={(test) => setTrialTest({ test })}
@@ -4015,6 +4019,17 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           }
           showIntegrity={activeRole === 'recruiter' || activeRole === 'admin'}
           onOpenTest={openTestPage}
+        />
+      )}
+
+      {trainingRequest && recruiterBusiness && (
+        <TrainingRequestDialog
+          brief={trainingRequest}
+          business={recruiterBusiness}
+          me={{ uid: account?.uid ?? staffUser.id, name: staffUser.name, email: account?.email ?? staffUser.email ?? '' }}
+          onClose={() => setTrainingRequest(null)}
+          onNeedCredit={() => setPlansReason('Keep building with Corprax’s AI')}
+          onSent={(r) => showToast(`Call requested for "${r.overview.title}". The Corprax team will be in touch.`)}
         />
       )}
 

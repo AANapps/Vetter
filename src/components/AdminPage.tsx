@@ -10,6 +10,7 @@ import {
   Handshake,
   Library,
   LogOut,
+  Phone,
   RefreshCw,
   ShieldCheck,
   UserX,
@@ -38,6 +39,7 @@ import {
 } from "../lib/accounts";
 import { CourseSignup, listCourseSignups } from "../lib/courseSignups";
 import { GoogleMark } from "./AuthDialog";
+import { TrainingRequestsAdmin } from "./TrainingRequestsAdmin";
 import { LoadingScreen } from "./Pulse";
 import { SimulationLibraryAdmin } from "./SimulationLibraryAdmin";
 import { LibraryVisibilityAdmin } from "./LibraryVisibilityAdmin";
@@ -498,6 +500,7 @@ const TABS = [
   { id: "apps", label: "App editor", icon: AppWindow },
   { id: "plans", label: "Plans and billing", icon: CreditCard },
   { id: "library", label: "Library", icon: Library },
+  { id: "training", label: "Training requests", icon: Phone },
   { id: "signups", label: "Sign-ups", icon: GraduationCap },
   { id: "affiliates", label: "Affiliates", icon: Handshake },
   { id: "accounts", label: "Accounts", icon: UserX },
@@ -627,6 +630,9 @@ export const AdminPage: React.FC = () => {
               </div>
               <div hidden={tab !== "library"}>
                 <LibraryVisibilityAdmin />
+              </div>
+              <div hidden={tab !== "training"}>
+                <TrainingRequestsAdmin />
               </div>
               <div hidden={tab !== "signups"}>
                 <CourseSignups />

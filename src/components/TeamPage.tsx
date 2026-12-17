@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Mail, Plus, Search, Trash2, UserPlus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Mail, Plus, Search, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, firebaseEnabled } from '../lib/firebase';
 import { dueLabel, isOverdue, shortDate } from '../lib/work';
@@ -22,6 +22,7 @@ interface TeamPageProps {
   // The company, for everyone's roles and its business colleagues (none in the demo)
   company?: { id: string; ownerUid: string; ownerName: string };
   myUid?: string;
+  myName?: string;
   // People asking to join the company, shown above the table
   joinRequests?: React.ReactNode;
   business: Business;
@@ -88,6 +89,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   myRole = 'owner',
   company,
   myUid,
+  myName: meName,
   business,
   team,
   assignments,
@@ -105,6 +107,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   const manages = canManagePeople(myRole);
   const [open, setOpen] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
+  const [tab, setTab] = useState<TeamTab>('people');
   const [invite, setInvite] = useState('');
   const [assigning, setAssigning] = useState<string[] | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -137,6 +140,8 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   const rows: Row[] = useMemo(() => {
     const out: Row[] = [];
     if (company) out.push({ key: company.ownerUid, uid: company.ownerUid, name: company.ownerName, sub: 'Business account', kind: 'owner' });
+    // Without accounts (the demo): you, as the owner
+    else out.push({ key: 'me', uid: myUid, name: meName ?? 'You', sub: 'Business account', kind: 'owner' });
     for (const c of colleagues) out.push({ key: c.uid, uid: c.uid, name: c.name, sub: c.email ?? 'Business account', kind: 'business' });
     for (const m of team) {
       if (m.status === 'declined' || m.status === 'requested') continue;
@@ -154,7 +159,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [company?.ownerUid, company?.ownerName, colleagues, team, candidates]);
+  }, [company?.ownerUid, company?.ownerName, colleagues, team, candidates, myUid, meName]);
 
   const roleOf = (r: Row): WorkRole => (r.kind === 'owner' ? 'owner' : roles.find((x) => x.uid === r.uid)?.role ?? 'employee');
   const hireOf = (r: Row) => r.kind === 'owner' || !!roles.find((x) => x.uid === r.uid)?.hire;
@@ -183,319 +188,476 @@ export const TeamPage: React.FC<TeamPageProps> = ({
     setInvite('');
   };
 
-  const shown = rows.filter((r) => !q.trim() || `${r.name} ${r.sub}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const people = rows.filter((r) => r.kind !== 'invited');
+  const invited = rows.filter((r) => r.kind === 'invited');
+  const shown = people.filter((r) => !q.trim() || `${r.name} ${r.sub}`.toLowerCase().includes(q.trim().toLowerCase()));
   const nameOfMember = (m: TeamMember) => person(m.uid)?.name ?? m.name;
+  const doneAll = live.filter((a) => a.completedAt);
+  const teamAvg = doneAll.length ? Math.round(doneAll.reduce((sum, a) => sum + (a.score ?? 0), 0) / doneAll.length) : undefined;
+  const leads = people.filter((r) => ['owner', 'admin', 'manager', 'developer'].includes(roleOf(r))).length;
+  const hirers = people.filter(hireOf).length;
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">{business.name} team</h1>
-          <p className="text-sm text-slate-500">
-            {rows.filter((r) => r.kind !== 'invited').length} people · open someone to see their tests and scores
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <RoleChip role={myRole} you />
-          {manages && (
-            <button onClick={() => setInviting((v) => !v)} className="h-9 px-4 rounded-full border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5">
-              <UserPlus className="w-4 h-4" />
-              Invite
-            </button>
-          )}
-          {sends && active.length > 0 && (
-            <button onClick={() => setAssigning(active.map((m) => m.id))} className="h-9 px-4 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5">
-              <Plus className="w-4 h-4" />
-              Send a test
-            </button>
-          )}
+  const avatar = (r: Row, size = 'w-9 h-9') =>
+    r.pic ? (
+      <Pic src={r.pic} alt="" className={`${size} rounded-full shrink-0 ring-2 ring-white`} />
+    ) : (
+      <span className={`${size} rounded-full text-white text-[11px] font-bold grid place-items-center shrink-0 ring-2 ring-white bg-gradient-to-br ${AVATAR_TONES[hashOf(r.name) % AVATAR_TONES.length]}`}>
+        {r.kind === 'invited' ? <Mail className="w-3.5 h-3.5" /> : initials(r.name)}
+      </span>
+    );
+
+  const removeBar = (r: Row) =>
+    removing === r.key &&
+    r.member && (
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-rose-50 border border-rose-200">
+        <p className="flex-1 text-xs text-rose-900">{r.kind === 'invited' ? `Cancel ${r.name}'s invitation?` : `Remove ${r.name} from the team? Work you sent them is kept.`}</p>
+        <div className="flex gap-2">
+          <button onClick={() => setRemoving(null)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-white border border-slate-200">
+            Keep
+          </button>
+          <button
+            onClick={() => {
+              onRemoveMember(r.member!);
+              setRemoving(null);
+            }}
+            className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700"
+          >
+            {r.kind === 'invited' ? 'Cancel invite' : 'Remove'}
+          </button>
         </div>
       </div>
+    );
 
-      {joinRequests}
+  const tabs: { id: TeamTab; label: string; icon: React.ComponentType<{ className?: string }>; count?: number; alert?: boolean }[] = [
+    { id: 'people', label: 'People', icon: Users, count: people.length },
+    { id: 'invites', label: 'Invites & requests', icon: UserPlus, count: invited.length || undefined, alert: !!joinRequests },
+    { id: 'roles', label: 'Roles', icon: ShieldCheck },
+  ];
 
-      {inviting && manages && (
-        <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-2">
-          <div className="relative">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  autoFocus
-                  value={invite}
-                  onChange={(e) => setInvite(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && sendEmail()}
-                  placeholder="Their email, or the name of someone on Corprax"
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
+  return (
+    <div className="space-y-5">
+      {/* Header: the company, its people at a glance, and what you can do here */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="relative px-5 py-5 flex flex-wrap items-center gap-4 bg-gradient-to-r from-indigo-50 via-violet-50 to-sky-50">
+          <Pic src={business.logo} alt="" className="w-14 h-14 rounded-2xl border-2 border-white bg-white shadow-sm" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">{business.name} team</h1>
+            <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+              <RoleChip role={myRole} you />
+              <span>· open someone to see their tests and scores</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {manages && (
               <button
-                onClick={sendEmail}
-                disabled={!EMAIL.test(invite.trim())}
-                className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 rounded-full inline-flex items-center gap-1.5"
+                onClick={() => {
+                  setTab('invites');
+                  setInviting(true);
+                }}
+                className="h-9 px-4 rounded-full border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5"
               >
-                <Mail className="w-4 h-4" />
+                <UserPlus className="w-4 h-4" />
                 Invite
               </button>
+            )}
+            {sends && active.length > 0 && (
+              <button onClick={() => setAssigning(active.map((m) => m.id))} className="h-9 px-4 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5">
+                <Plus className="w-4 h-4" />
+                Send a test
+              </button>
+            )}
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-100 divide-x divide-slate-100">
+          {[
+            { label: 'People', value: people.length, tone: 'text-slate-900' },
+            { label: 'Admins & managers', value: leads, tone: 'text-indigo-600' },
+            { label: 'With Hire', value: hirers, tone: 'text-emerald-600' },
+            { label: 'Average score', value: teamAvg ?? '–', tone: teamAvg === undefined ? 'text-slate-300' : 'text-amber-600' },
+          ].map((x) => (
+            <div key={x.label} className="px-5 py-3">
+              <dd className={`text-xl font-bold font-mono tabular-nums ${x.tone}`}>{x.value}</dd>
+              <dt className="text-[11px] font-medium text-slate-500">{x.label}</dt>
             </div>
-            {matches.length > 0 && (
-              <ul className="absolute z-10 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-                {matches.map((c) => (
-                  <li key={c.id}>
-                    <button
-                      onClick={() => {
-                        onInviteCandidate(c);
-                        setInvite('');
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-slate-50"
-                    >
-                      <Pic src={c.avatarUrl} alt="" className="w-8 h-8 rounded-full" />
+          ))}
+        </dl>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" className="flex gap-1 p-1 bg-slate-100 rounded-xl">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`relative px-3.5 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${tab === t.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              <t.icon className="w-4 h-4" />
+              {t.label}
+              {!!t.count && <span className="text-[11px] font-mono tabular-nums text-slate-400">{t.count}</span>}
+              {t.alert && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
+            </button>
+          ))}
+        </div>
+        {tab === 'people' && people.length > 5 && (
+          <label className="flex items-center gap-2 h-9 px-3 w-60 bg-white border border-slate-200 rounded-xl focus-within:border-indigo-400">
+            <Search className="w-4 h-4 text-slate-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find someone" className="flex-1 min-w-0 text-sm outline-none bg-transparent" aria-label="Find someone" />
+          </label>
+        )}
+      </div>
+      {error && <p className="text-xs text-rose-700">{error}</p>}
+
+      {/* ---------- People: one row each, opening to their tests and scores ---------- */}
+      {tab === 'people' && (
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                <th className="w-10" />
+                <th className="px-3 py-3 font-semibold">Name</th>
+                <th className="px-3 py-3 font-semibold">Role</th>
+                <th className="px-3 py-3 font-semibold text-center">Hire</th>
+                <th className="px-3 py-3 font-semibold text-right">Tests</th>
+                <th className="px-3 py-3 font-semibold text-right">Avg score</th>
+                <th className="w-12" />
+              </tr>
+            </thead>
+            <tbody>
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                    {people.length ? 'No one matches.' : 'No one here yet. Invite your team.'}
+                  </td>
+                </tr>
+              )}
+              {shown.map((r) => {
+                const role = roleOf(r);
+                const you = !!myUid && r.uid === myUid;
+                const st = statsOf(r);
+                const isOpen = open === r.key;
+                const canEdit = manages && !you && r.kind !== 'owner' && !!r.uid && !!company;
+                const p = person(r.uid);
+                return (
+                  <React.Fragment key={r.key}>
+                    <tr onClick={() => setOpen(isOpen ? null : r.key)} className={`group border-b border-slate-100 cursor-pointer transition-colors ${isOpen ? 'bg-indigo-50/40' : 'hover:bg-slate-50/80'}`}>
+                      <td className="pl-4 text-slate-300 group-hover:text-slate-500">{isOpen ? <ChevronDown className="w-4 h-4 text-indigo-500" /> : <ChevronRight className="w-4 h-4" />}</td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {avatar(r)}
+                          <span className="min-w-0">
+                            <span className="block font-semibold text-slate-900 truncate">
+                              {r.name}
+                              {you && <span className="font-normal text-slate-400"> (you)</span>}
+                            </span>
+                            <span className="block text-[11px] text-slate-500 truncate">{r.kind === 'team' ? `Job seeker on the team · ${r.sub}` : r.sub}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3" onClick={(e) => canEdit && e.stopPropagation()}>
+                        {canEdit ? (
+                          <span className={`relative inline-flex items-center rounded-full border ${WORK_ROLES[role].tone}`}>
+                            <select
+                              value={role}
+                              onChange={(e) => change(r, e.target.value as WorkRole, hireOf(r))}
+                              aria-label={`${r.name}'s role`}
+                              title={WORK_ROLES[role].blurb}
+                              className="appearance-none bg-transparent pl-2.5 pr-6 py-0.5 text-[11px] font-semibold cursor-pointer focus:outline-none"
+                            >
+                              {GIVEN_ROLES.map((x) => (
+                                <option key={x} value={x}>
+                                  {WORK_ROLES[x].label}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown className="w-3 h-3 absolute right-2 pointer-events-none" />
+                          </span>
+                        ) : (
+                          <RoleChip role={role} />
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-center" onClick={(e) => canEdit && e.stopPropagation()}>
+                        {canEdit ? (
+                          <button
+                            role="switch"
+                            aria-checked={hireOf(r)}
+                            aria-label={`Hire access for ${r.name}`}
+                            onClick={() => change(r, role, !hireOf(r))}
+                            className={`relative inline-flex w-9 h-5 rounded-full transition-colors ${hireOf(r) ? 'bg-emerald-500' : 'bg-slate-200'}`}
+                          >
+                            <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${hireOf(r) ? 'left-[18px]' : 'left-0.5'}`} />
+                          </button>
+                        ) : hireOf(r) ? (
+                          <Check className="w-4 h-4 text-emerald-600 inline" aria-label="Has Hire" />
+                        ) : (
+                          <span className="text-slate-300">–</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">
+                        {r.member ? (
+                          <>
+                            {st.done.length}/{st.theirs.length}
+                            {st.late > 0 && <span className="ml-1.5 px-1.5 py-px rounded-full bg-rose-50 text-[10px] font-sans font-semibold text-rose-600">{st.late} late</span>}
+                          </>
+                        ) : (
+                          <span className="text-slate-300">–</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <ScorePill score={st.avg} />
+                      </td>
+                      <td className="pr-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        {manages && r.member && !you && (
+                          <button onClick={() => setRemoving(removing === r.key ? null : r.key)} aria-label="Remove" title="Remove from the team" className="p-1.5 rounded-lg text-slate-300 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-rose-600 hover:bg-rose-50 transition">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                    {removing === r.key && (
+                      <tr className="border-b border-slate-100">
+                        <td colSpan={7} className="px-4 py-3">
+                          {removeBar(r)}
+                        </td>
+                      </tr>
+                    )}
+                    {isOpen && (
+                      <tr className="border-b border-slate-200 bg-indigo-50/40">
+                        <td />
+                        <td colSpan={6} className="px-3 pb-5 pt-1">
+                          <div className="grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
+                            <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Tests from {business.name}</h3>
+                                {sends && r.member && (
+                                  <button onClick={() => setAssigning([r.member!.id])} className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-1">
+                                    <Plus className="w-3.5 h-3.5" />
+                                    Send a test
+                                  </button>
+                                )}
+                              </div>
+                              {!r.member ? (
+                                <p className="text-xs text-slate-500">Tests and training go to people who joined the team as job seekers.</p>
+                              ) : st.theirs.length === 0 ? (
+                                <p className="text-xs text-slate-500">Nothing sent yet.</p>
+                              ) : (
+                                <ul className="divide-y divide-slate-100">
+                                  {[...st.theirs]
+                                    .sort((x, y) => y.assignedAt.localeCompare(x.assignedAt))
+                                    .map((a) => {
+                                      const t = testOf(a.testId)!;
+                                      return (
+                                        <li key={a.id} className="py-2 flex items-center gap-3">
+                                          <span className="min-w-0 flex-1">
+                                            <button onClick={() => onOpenTest(t.id)} className="block text-sm font-semibold text-slate-900 hover:text-indigo-700 text-left truncate max-w-full">
+                                              {t.title}
+                                            </button>
+                                            <span className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                                              <KindChip test={t} />
+                                              <span className={isOverdue(a) ? 'text-rose-600 font-semibold' : 'text-slate-500'}>
+                                                {a.completedAt ? `Done ${shortDate(a.completedAt)}` : a.startedAt ? 'In progress' : dueLabel(a) || 'Not started'}
+                                              </span>
+                                              {a.certifiedAt && <span className="px-1.5 py-px rounded border text-[10px] font-semibold bg-amber-50 text-amber-700 border-amber-200">Certified</span>}
+                                            </span>
+                                          </span>
+                                          <ScorePill score={a.completedAt ? a.score : undefined} />
+                                          {sends && !a.completedAt ? (
+                                            <button onClick={() => onUnassign(a)} aria-label="Take back" title="Take back" className="p-1 text-slate-300 hover:text-rose-600">
+                                              <X className="w-3.5 h-3.5" />
+                                            </button>
+                                          ) : (
+                                            <span className="w-5" />
+                                          )}
+                                        </li>
+                                      );
+                                    })}
+                                </ul>
+                              )}
+                            </div>
+                            <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Proven on Corprax</h3>
+                                {p && (
+                                  <button onClick={() => onViewPerson(p.id)} className="text-xs font-semibold text-indigo-700 hover:text-indigo-900">
+                                    Full profile
+                                  </button>
+                                )}
+                              </div>
+                              {!p?.verifiedSkills.length ? (
+                                <p className="text-xs text-slate-500">No Corprax test scores yet.</p>
+                              ) : (
+                                <ul className="space-y-2">
+                                  {[...p.verifiedSkills]
+                                    .sort((x, y) => y.score - x.score)
+                                    .slice(0, 8)
+                                    .map((v) => (
+                                      <li key={`${v.skillId}-${v.testId}`}>
+                                        <button onClick={() => onOpenTest(v.testId)} className="w-full flex items-center gap-3 text-left group/skill">
+                                          <span className="min-w-0 flex-1">
+                                            <span className="block text-xs font-semibold text-slate-900 group-hover/skill:text-indigo-700 truncate">{v.skillName}</span>
+                                            <span className="block h-1.5 mt-1 rounded-full bg-slate-100 overflow-hidden">
+                                              <span className={`block h-full rounded-full ${v.score >= 88 ? 'bg-emerald-500' : v.score >= 75 ? 'bg-amber-400' : 'bg-slate-300'}`} style={{ width: `${v.score}%` }} />
+                                            </span>
+                                          </span>
+                                          <span className="font-mono text-sm font-bold tabular-nums text-slate-900 w-8 text-right">{v.score}</span>
+                                        </button>
+                                      </li>
+                                    ))}
+                                </ul>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ---------- Invites & requests ---------- */}
+      {tab === 'invites' && (
+        <div className="space-y-4">
+          {joinRequests}
+          {manages && (
+            <section className="p-5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">Invite someone</h2>
+              <div className="relative">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      autoFocus={inviting}
+                      value={invite}
+                      onChange={(e) => setInvite(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && sendEmail()}
+                      placeholder="Their email, or the name of someone on Corprax"
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                  <button
+                    onClick={sendEmail}
+                    disabled={!EMAIL.test(invite.trim())}
+                    className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 rounded-full inline-flex items-center gap-1.5"
+                  >
+                    <Mail className="w-4 h-4" />
+                    Invite
+                  </button>
+                </div>
+                {matches.length > 0 && (
+                  <ul className="absolute z-10 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+                    {matches.map((c) => (
+                      <li key={c.id}>
+                        <button
+                          onClick={() => {
+                            onInviteCandidate(c);
+                            setInvite('');
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-slate-50"
+                        >
+                          <Pic src={c.avatarUrl} alt="" className="w-8 h-8 rounded-full" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-slate-900 truncate">{c.name}</span>
+                            <span className="block text-xs text-slate-500 truncate">{c.title || 'On Corprax'}</span>
+                          </span>
+                          <span className="text-xs font-semibold text-indigo-700">Invite to team</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <p className="text-xs text-slate-500">They see the invitation once they sign in with that address. Colleagues with a business account join at sign-up with your company's invite link.</p>
+            </section>
+          )}
+          <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <h2 className="px-5 py-3 text-sm font-bold text-slate-900 border-b border-slate-100">Waiting to accept {invited.length > 0 && <span className="font-normal text-slate-400">{invited.length}</span>}</h2>
+            {invited.length === 0 ? (
+              <p className="px-5 py-6 text-sm text-slate-500">No invitations out.</p>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {invited.map((r) => (
+                  <li key={r.key} className="px-5 py-3 space-y-2">
+                    <div className="flex items-center gap-3">
+                      {avatar(r)}
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-slate-900 truncate">{c.name}</span>
-                        <span className="block text-xs text-slate-500 truncate">{c.title || 'On Corprax'}</span>
+                        <span className="block text-sm font-semibold text-slate-900 truncate">{r.name}</span>
+                        <span className="block text-[11px] text-slate-500 truncate">{r.sub}</span>
                       </span>
-                      <span className="text-xs font-semibold text-indigo-700">Invite to team</span>
-                    </button>
+                      <span className="px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-amber-50 text-amber-700 border-amber-200">Invited</span>
+                      {manages && (
+                        <button onClick={() => setRemoving(removing === r.key ? null : r.key)} className="text-xs font-semibold text-slate-500 hover:text-rose-700">
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                    {removeBar(r)}
                   </li>
                 ))}
               </ul>
             )}
-          </div>
-          <p className="text-xs text-slate-500">They see the invitation once they sign in with that address. Colleagues with a business account join from sign-up with your invite link.</p>
+          </section>
         </div>
       )}
 
-      {rows.length > 6 && (
-        <label className="flex items-center gap-2 h-9 px-3 max-w-xs bg-white border border-slate-200 rounded-lg focus-within:border-indigo-400">
-          <Search className="w-4 h-4 text-slate-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find someone" className="flex-1 min-w-0 text-sm outline-none bg-transparent" aria-label="Find someone" />
-        </label>
-      )}
-      {error && <p className="text-xs text-rose-700">{error}</p>}
-
-      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 bg-slate-50/60">
-              <th className="w-8" />
-              <th className="px-3 py-2.5 font-semibold">Name</th>
-              <th className="px-3 py-2.5 font-semibold">Role</th>
-              <th className="px-3 py-2.5 font-semibold">Hire</th>
-              <th className="px-3 py-2.5 font-semibold text-right">Tests</th>
-              <th className="px-3 py-2.5 font-semibold text-right">Avg score</th>
-              <th className="w-10" />
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">
-                  {rows.length ? 'No one matches.' : 'No one here yet. Invite your team.'}
-                </td>
-              </tr>
-            )}
-            {shown.map((r) => {
-              const role = roleOf(r);
-              const you = !!myUid && r.uid === myUid;
-              const st = statsOf(r);
-              const isOpen = open === r.key;
-              const canEdit = manages && !you && r.kind !== 'owner' && r.kind !== 'invited' && !!r.uid && !!company;
-              const p = person(r.uid);
+      {/* ---------- Roles: what each one can do, and who has it ---------- */}
+      {tab === 'roles' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 xl:grid-cols-5 gap-3">
+            {(['owner', ...GIVEN_ROLES] as WorkRole[]).map((r) => {
+              const who = people.filter((x) => roleOf(x) === r);
               return (
-                <React.Fragment key={r.key}>
-                  <tr
-                    onClick={() => r.kind !== 'invited' && setOpen(isOpen ? null : r.key)}
-                    className={`border-b border-slate-100 ${r.kind !== 'invited' ? 'cursor-pointer hover:bg-slate-50' : ''} ${isOpen ? 'bg-slate-50' : ''}`}
-                  >
-                    <td className="pl-3 text-slate-400">{r.kind !== 'invited' && (isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />)}</td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {r.pic ? (
-                          <Pic src={r.pic} alt="" className="w-8 h-8 rounded-full shrink-0" />
-                        ) : (
-                          <span className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-[11px] font-bold grid place-items-center shrink-0">
-                            {r.kind === 'invited' ? <Mail className="w-3.5 h-3.5" /> : initials(r.name)}
-                          </span>
-                        )}
-                        <span className="min-w-0">
-                          <span className="block font-semibold text-slate-900 truncate">
-                            {r.name}
-                            {you && <span className="font-normal text-slate-400"> (you)</span>}
-                          </span>
-                          <span className="block text-[11px] text-slate-500 truncate">{r.sub}</span>
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5" onClick={(e) => canEdit && e.stopPropagation()}>
-                      {r.kind === 'invited' ? (
-                        <span className="px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-amber-50 text-amber-700 border-amber-200">Invited</span>
-                      ) : canEdit ? (
-                        <select
-                          value={role}
-                          onChange={(e) => change(r, e.target.value as WorkRole, hireOf(r))}
-                          aria-label={`${r.name}'s role`}
-                          className="h-8 px-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
-                        >
-                          {GIVEN_ROLES.map((x) => (
-                            <option key={x} value={x}>
-                              {WORK_ROLES[x].label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <RoleChip role={role} />
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5" onClick={(e) => canEdit && e.stopPropagation()}>
-                      {r.kind === 'invited' ? null : canEdit ? (
-                        <input type="checkbox" checked={hireOf(r)} onChange={(e) => change(r, role, e.target.checked)} aria-label={`Hire access for ${r.name}`} className="w-4 h-4 accent-indigo-600" />
-                      ) : hireOf(r) ? (
-                        <Check className="w-4 h-4 text-emerald-600" aria-label="Has Hire" />
-                      ) : (
-                        <span className="text-slate-300">–</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-700">
-                      {r.member ? (
-                        <>
-                          {st.done.length}/{st.theirs.length}
-                          {st.late > 0 && <span className="ml-1 text-[11px] font-sans font-semibold text-rose-600">{st.late} late</span>}
-                        </>
-                      ) : (
-                        <span className="text-slate-300">–</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <ScorePill score={st.avg} />
-                    </td>
-                    <td className="pr-3 text-right" onClick={(e) => e.stopPropagation()}>
-                      {manages && r.member && !you && (
-                        <button onClick={() => setRemoving(removing === r.key ? null : r.key)} aria-label={r.kind === 'invited' ? 'Cancel invite' : 'Remove'} title={r.kind === 'invited' ? 'Cancel invite' : 'Remove from the team'} className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                  {removing === r.key && r.member && (
-                    <tr className="border-b border-slate-100 bg-rose-50">
-                      <td colSpan={7} className="px-4 py-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                          <p className="flex-1 text-xs text-rose-900">{r.kind === 'invited' ? `Cancel ${r.name}'s invitation?` : `Remove ${r.name} from the team? Work you sent them is kept.`}</p>
-                          <div className="flex gap-2">
-                            <button onClick={() => setRemoving(null)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-white border border-slate-200">
-                              Keep
-                            </button>
-                            <button
-                              onClick={() => {
-                                onRemoveMember(r.member!);
-                                setRemoving(null);
-                              }}
-                              className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700"
-                            >
-                              {r.kind === 'invited' ? 'Cancel invite' : 'Remove'}
-                            </button>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                  {isOpen && (
-                    <tr className="border-b border-slate-200 bg-slate-50">
-                      <td />
-                      <td colSpan={6} className="px-3 pb-4 pt-1">
-                        <div className="grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <h3 className="text-xs font-bold text-slate-900">Tests from {business.name}</h3>
-                              {sends && r.member && r.kind === 'team' && (
-                                <button onClick={() => setAssigning([r.member!.id])} className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-1">
-                                  <Plus className="w-3.5 h-3.5" />
-                                  Send a test
-                                </button>
-                              )}
-                            </div>
-                            {!r.member ? (
-                              <p className="text-xs text-slate-500">Tests and training go to people on the team (job seekers who joined it).</p>
-                            ) : st.theirs.length === 0 ? (
-                              <p className="text-xs text-slate-500">Nothing sent yet.</p>
-                            ) : (
-                              <table className="w-full text-xs bg-white border border-slate-200 rounded-lg overflow-hidden">
-                                <tbody className="divide-y divide-slate-100">
-                                  {[...st.theirs]
-                                    .sort((a, b) => b.assignedAt.localeCompare(a.assignedAt))
-                                    .map((a) => {
-                                      const t = testOf(a.testId)!;
-                                      return (
-                                        <tr key={a.id}>
-                                          <td className="px-3 py-2">
-                                            <button onClick={() => onOpenTest(t.id)} className="font-semibold text-slate-900 hover:text-indigo-700 text-left">
-                                              {t.title}
-                                            </button>
-                                            <div className="mt-0.5 flex items-center gap-1.5">
-                                              <KindChip test={t} />
-                                              {a.certifiedAt && <span className="px-1.5 py-px rounded border text-[10px] font-semibold bg-amber-50 text-amber-700 border-amber-200">Certified</span>}
-                                            </div>
-                                          </td>
-                                          <td className={`px-3 py-2 whitespace-nowrap ${isOverdue(a) ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
-                                            {a.completedAt ? `Done ${shortDate(a.completedAt)}` : a.startedAt ? 'In progress' : dueLabel(a) || 'Not started'}
-                                          </td>
-                                          <td className="px-3 py-2 text-right">
-                                            <ScorePill score={a.completedAt ? a.score : undefined} />
-                                          </td>
-                                          <td className="pr-2 w-8 text-right">
-                                            {sends && !a.completedAt && (
-                                              <button onClick={() => onUnassign(a)} aria-label="Take back" title="Take back" className="p-1 text-slate-300 hover:text-rose-600">
-                                                <X className="w-3.5 h-3.5" />
-                                              </button>
-                                            )}
-                                          </td>
-                                        </tr>
-                                      );
-                                    })}
-                                </tbody>
-                              </table>
-                            )}
-                          </div>
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <h3 className="text-xs font-bold text-slate-900">Proven on Corprax</h3>
-                              {p && (
-                                <button onClick={() => onViewPerson(p.id)} className="text-xs font-semibold text-indigo-700 hover:text-indigo-900">
-                                  Full profile
-                                </button>
-                              )}
-                            </div>
-                            {!p?.verifiedSkills.length ? (
-                              <p className="text-xs text-slate-500">No Corprax test scores yet.</p>
-                            ) : (
-                              <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
-                                {[...p.verifiedSkills]
-                                  .sort((a, b) => b.score - a.score)
-                                  .slice(0, 8)
-                                  .map((v) => (
-                                    <li key={`${v.skillId}-${v.testId}`} className="px-3 py-2 flex items-center gap-2 text-xs">
-                                      <button onClick={() => onOpenTest(v.testId)} className="flex-1 min-w-0 text-left font-semibold text-slate-900 hover:text-indigo-700 truncate">
-                                        {v.skillName}
-                                      </button>
-                                      <ScorePill score={v.score} />
-                                    </li>
-                                  ))}
-                              </ul>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
+                <section key={r} className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2">
+                  <RoleChip role={r} />
+                  <p className="text-xs text-slate-600 min-h-[3rem]">{WORK_ROLES[r].blurb}</p>
+                  <div className="flex -space-x-2">
+                    {who.slice(0, 6).map((x) => (
+                      <span key={x.key} title={x.name}>
+                        {avatar(x, 'w-7 h-7')}
+                      </span>
+                    ))}
+                    {who.length === 0 && <span className="text-[11px] text-slate-400">No one yet</span>}
+                    {who.length > 6 && <span className="w-7 h-7 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 grid place-items-center ring-2 ring-white">+{who.length - 6}</span>}
+                  </div>
+                </section>
               );
             })}
-          </tbody>
-        </table>
-      </div>
-      <p className="text-[11px] text-slate-500">
-        Everyone starts as a Member, in Work only. {manages ? 'Change a role to let someone do more, and tick Hire for people who hire.' : 'The owner and admins set roles and Hire access.'} Scores: green 88+, amber 75–87.
-      </p>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                  <th className="px-5 py-3 text-left font-semibold">Can</th>
+                  {(['employee', 'manager', 'developer', 'admin', 'owner'] as WorkRole[]).map((r) => (
+                    <th key={r} className="px-3 py-3 font-semibold text-center">
+                      {WORK_ROLES[r].label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {PERMISSIONS.map(([what, roles]) => (
+                  <tr key={what}>
+                    <td className="px-5 py-2.5 text-slate-700">{what}</td>
+                    {(['employee', 'manager', 'developer', 'admin', 'owner'] as WorkRole[]).map((r) => (
+                      <td key={r} className="px-3 py-2.5 text-center">
+                        {roles.includes(r) ? <Check className="w-4 h-4 text-emerald-600 inline" /> : <span className="text-slate-200">–</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="px-5 py-3 border-t border-slate-100 text-[11px] text-slate-500">
+              Hire (jobs, tests and applicants) is separate from the role: the owner always has it, and the owner or an admin turns it on for anyone in People.
+            </p>
+          </div>
+        </div>
+      )}
 
       {assigning && (
         <AssignDialog
@@ -514,6 +676,20 @@ export const TeamPage: React.FC<TeamPageProps> = ({
     </div>
   );
 };
+
+type TeamTab = 'people' | 'invites' | 'roles';
+// What each role can do in Work (firestore.rules enforces the same lines)
+const PERMISSIONS: [string, WorkRole[]][] = [
+  ['Work on boards and their own tasks', ['employee', 'manager', 'developer', 'admin', 'owner']],
+  ['See the Company Map and their training', ['employee', 'manager', 'developer', 'admin', 'owner']],
+  ['Make and delete boards', ['manager', 'developer', 'admin', 'owner']],
+  ['Send tests and training', ['manager', 'developer', 'admin', 'owner']],
+  ['Edit systems and AI agents on the map', ['developer', 'admin', 'owner']],
+  ['Invite and remove people, set roles and Hire', ['admin', 'owner']],
+  ['Plan and billing', ['owner']],
+];
+const AVATAR_TONES = ['from-indigo-500 to-violet-600', 'from-sky-500 to-indigo-600', 'from-emerald-500 to-teal-600', 'from-amber-500 to-orange-600', 'from-rose-500 to-pink-600', 'from-fuchsia-500 to-purple-600'];
+const hashOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 // Picking who gets what: the company's training, its own simulations and tests, then Corprax's library
 export const AssignDialog: React.FC<{

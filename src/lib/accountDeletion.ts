@@ -266,6 +266,7 @@ export async function adminCloseCompany(companyId: string, onStep: (step: string
     by('projects'),
     by('projectTasks'),
     by('trainingBookings'),
+    by('trainingRequests'),
     by('submissions'),
     by('applications'),
     ...COMPANY_SUBCOLLECTIONS.map((c) => found(`companies/${companyId}/${c}`)),
