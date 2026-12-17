@@ -343,9 +343,25 @@ export default function App() {
     firebaseEnabled && account?.role === 'recruiter' && account.status === 'active' && company
       ? businessOf(company as Company & Partial<Business>)
       : undefined;
-  const recruiter: User =
-    companyBusiness && account
-      ? { ...INITIAL_RECRUITER, id: account.uid, name: account.name, email: account.email, avatarUrl: account.photo || initialsAvatar(account.name), title: `Hiring at ${company!.name}`, businessId: companyBusiness.id }
+  // A signed-in company account is always its own person: the demo's sample recruiter (Sarah Vance) is only for the
+  // demo without accounts. Before the company is active (setup, review, waiting to be approved) there's no company yet
+  // (user, 2026-12-17: a new company account showed as Sarah Vance)
+  const recruiter: User = account
+    ? {
+        ...INITIAL_RECRUITER,
+        id: account.uid,
+        name: account.name,
+        email: account.email,
+        avatarUrl: account.photo || initialsAvatar(account.name),
+        title: company ? `Hiring at ${company.name}` : 'Company account',
+        // The Corprax team previewing the company side keeps the demo company
+        businessId: companyBusiness?.id ?? (account.role === 'admin' ? INITIAL_RECRUITER.businessId : ''),
+        location: '',
+        bio: '',
+        yearsExperience: 0,
+      }
+    : firebaseEnabled
+      ? { ...INITIAL_RECRUITER, id: '', name: '', email: '', avatarUrl: initialsAvatar('?'), title: '', businessId: '', location: '', bio: '' }
       : INITIAL_RECRUITER;
   const [localJobs, setLocalJobs] = useState<JobPosting[]>(initialData.jobs);
   const [localTests, setLocalTests] = useState<AssessmentTest[]>(initialData.tests);
