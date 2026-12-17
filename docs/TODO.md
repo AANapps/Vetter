@@ -341,7 +341,10 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [ ] Teams tab table view: everyone in a table (name, account type, role, Hire access, open work, last active), sortable and filterable
 - [ ] Training / tests section: optimise how work is sent, tracked and reviewed (one place for training and tests, clearer statuses)
 
-## Job seekers in company mode (asked 2026-12-17, in progress)
-User decided: everyone at a company gets the owner's Work | Hire screen, Work by default; Hire only once the owner or an admin grants it on Team (job seekers on the team too).
-- [ ] Job seekers on a team get the same staff screen (Work | Hire) for that company, not the candidate Work page
-- [ ] Server endpoints (AI builder, plans, billing) accept job seekers with Hire access, not only business accounts
+## Job seekers in company mode (asked 2026-12-17, decided, parked on the to-do list)
+User decided: everyone at a company gets the owner's Work | Hire screen, Work by default; Hire only once the owner or an admin grants it on Team (job seekers on the team too). They KEEP their job-seeker account (profile, CV, tests, applications untouched; the company never sees their job search); company access sits on top and goes when they leave the team.
+Done already: Hire grant (mapRoles hire), hiresAt rules accept job seekers on the team (onTeamOf).
+- [ ] "Switch to <company>" in their menu: opens the owner's Work | Hire screen for that company (company context from their team membership, not account.companyId), and back to their own side; several companies if on several teams
+- [ ] Load the company's data for them (useCloudData keyed on the team company, not only business accounts)
+- [ ] Server endpoints (AI builder, AI credit, plans, billing) accept job seekers with Hire access, not only business accounts
+- [ ] Remaining Work rules (Company Map, training, team, CRM) accept "or on its team" (onTeamOf), with rule tests
