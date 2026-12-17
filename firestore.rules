@@ -298,6 +298,34 @@ service cloud.firestore {
       allow delete: if isAdmin() || atCompany(resource.data.businessId) || (signedIn() && resource.data.get('uid', null) == uid());
     }
 
+    // Company documents for onboarding (handbook, policies, contracts, forms; src/lib/companyDocs.ts): the company reads,
+    // from manager up writes
+    match /companyDocs/{docId} {
+      allow read: if signedIn() && (isAdmin() || atCompany(resource.data.businessId));
+      allow create: if (isAdmin() || (atCompany(request.resource.data.businessId) && leadsWork(request.resource.data.businessId)))
+        && request.resource.data.id == docId;
+      allow update: if (isAdmin() || (atCompany(resource.data.businessId) && leadsWork(resource.data.businessId)))
+        && request.resource.data.businessId == resource.data.businessId;
+      allow delete: if isAdmin() || (atCompany(resource.data.businessId) && leadsWork(resource.data.businessId));
+    }
+
+    // A document sent to someone on the team to read and sign: from manager up sends and takes back an unsigned one; only
+    // the person signs, once
+    match /docSigns/{signId} {
+      allow read: if signedIn() && (isAdmin() || atCompany(resource.data.businessId) || resource.data.uid == uid());
+      allow create: if (isAdmin() || (atCompany(request.resource.data.businessId) && leadsWork(request.resource.data.businessId)))
+        && request.resource.data.id == signId
+        && signId == request.resource.data.docId + '__' + request.resource.data.memberId
+        && teamMemberDoc(request.resource.data.memberId).businessId == request.resource.data.businessId
+        && teamMemberDoc(request.resource.data.memberId).status == 'active'
+        && request.resource.data.uid == teamMemberDoc(request.resource.data.memberId).uid
+        && !('signedAt' in request.resource.data);
+      allow update: if signedIn() && resource.data.uid == uid() && !('signedAt' in resource.data)
+        && changed().hasOnly(['signedAt', 'signedName'])
+        && request.resource.data.signedName is string && request.resource.data.signedName.size() > 1;
+      allow delete: if isAdmin() || (atCompany(resource.data.businessId) && leadsWork(resource.data.businessId) && !('signedAt' in resource.data));
+    }
+
     // A company's projects on its team board, like monday.com boards: only the company and the Corprax team
     // The company's boards. Someone on its team (Work mode) has the same workspace: they see every board, make boards and
     // work on them (items, columns and views), as on monday. Deleting a board goes by Work role (user, 2026-12-17)

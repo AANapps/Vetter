@@ -14,10 +14,28 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  FileSignature,
+  FileText,
+  ClipboardCheck,
+  Pencil,
+  Link2,
   UserPlus,
   Users,
   X,
 } from "lucide-react";
+import {
+  CompanyDoc,
+  DOC_KINDS,
+  DocKind,
+  DocSign,
+  deleteCompanyDoc,
+  saveCompanyDoc,
+  sendDoc,
+  signId,
+  takeBackDoc,
+  useCompanyDocs,
+  useDocSigns,
+} from "../lib/companyDocs";
 import { CompanyModel, departmentsOf } from "../lib/companyModel";
 import { MapSource, storeFor, useMapStore } from "../lib/modelStore";
 import { collection, onSnapshot } from "firebase/firestore";
@@ -185,6 +203,14 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   const [removing, setRemoving] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
+  // Onboarding documents, and who has been sent and signed each
+  const docs = useCompanyDocs(business.id);
+  const signs = useDocSigns(business.id);
+  const [sendingDoc, setSendingDoc] = useState<{
+    docIds: string[];
+    memberIds: string[];
+  } | null>(null);
+  const [editingDoc, setEditingDoc] = useState<CompanyDoc | "new" | null>(null);
 
   // Everyone's Work role and Hire access, and the company's business colleagues
   const [roles, setRoles] = useState<RoleEntry[]>([]);
@@ -285,6 +311,13 @@ export const TeamPage: React.FC<TeamPageProps> = ({
     r.kind === "owner" || !!roles.find((x) => x.uid === r.uid)?.hire;
   const workOf = (r: Row) =>
     r.member ? live.filter((a) => a.memberId === r.member!.id) : [];
+  const isTrainingA = (a: Assignment) =>
+    !!a.courseId || testOf(a.testId)?.purpose === "training";
+  const signsOf = (r: Row) =>
+    r.member ? signs.filter((x) => x.memberId === r.member!.id) : [];
+  const today = new Date().toISOString().slice(0, 10);
+  const docLate = (x: DocSign) =>
+    !x.signedAt && !!x.dueDate && x.dueDate < today;
   const statsOf = (r: Row) => {
     const theirs = workOf(r);
     const done = theirs.filter((a) => a.completedAt);
@@ -293,7 +326,22 @@ export const TeamPage: React.FC<TeamPageProps> = ({
           done.reduce((sum, a) => sum + (a.score ?? 0), 0) / done.length,
         )
       : undefined;
-    return { theirs, done, avg, late: theirs.filter(isOverdue).length };
+    const tests = theirs.filter((a) => !isTrainingA(a));
+    const training = theirs.filter(isTrainingA);
+    const docsSent = signsOf(r);
+    const signed = docsSent.filter((x) => x.signedAt);
+    return {
+      theirs,
+      done,
+      avg,
+      late: theirs.filter(isOverdue).length + docsSent.filter(docLate).length,
+      tests,
+      training,
+      docsSent,
+      signed,
+      total: theirs.length + docsSent.length,
+      finished: done.length + signed.length,
+    };
   };
   const change = (r: Row, role: WorkRole, hire: boolean) => {
     if (!company || !myUid || !r.uid) return;
@@ -551,6 +599,12 @@ export const TeamPage: React.FC<TeamPageProps> = ({
       alert: !!joinRequests,
     },
     {
+      id: "onboarding",
+      label: "Onboarding",
+      icon: FileSignature,
+      count: docs.length || undefined,
+    },
+    {
       id: "departments",
       label: "Departments",
       icon: Building2,
@@ -701,11 +755,11 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                 <th className="px-3 py-3 font-semibold">Name</th>
                 <th className="px-3 py-3 font-semibold">Role</th>
                 <th className="px-3 py-3 font-semibold text-center">Hire</th>
-                <th className="px-3 py-3 font-semibold text-right">Tests</th>
+                <th className="px-3 py-3 font-semibold">Assigned</th>
                 <th className="px-3 py-3 font-semibold text-right">
                   Avg score
                 </th>
-                <th className="w-12" />
+                <th className="px-4 py-3 font-semibold text-center">Done</th>
               </tr>
             </thead>
             <tbody>
@@ -822,38 +876,58 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                           <span className="text-slate-300">–</span>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">
-                        {r.member ? (
-                          <>
-                            {st.done.length}/{st.theirs.length}
+                      <td className="px-3 py-3">
+                        {!r.member ? (
+                          <span className="text-[11px] text-slate-400">
+                            Business account
+                          </span>
+                        ) : st.total === 0 ? (
+                          <span className="text-[11px] text-slate-400">
+                            Nothing yet
+                          </span>
+                        ) : (
+                          <span className="flex flex-wrap items-center gap-1">
+                            {st.tests.length > 0 && (
+                              <CountChip
+                                icon={ClipboardCheck}
+                                n={st.tests.length}
+                                one="test"
+                                tone="bg-slate-50 text-slate-700 border-slate-200"
+                              />
+                            )}
+                            {st.training.length > 0 && (
+                              <CountChip
+                                icon={GraduationCap}
+                                n={st.training.length}
+                                one="training"
+                                many="training"
+                                tone="bg-emerald-50 text-emerald-700 border-emerald-200"
+                              />
+                            )}
+                            {st.docsSent.length > 0 && (
+                              <CountChip
+                                icon={FileSignature}
+                                n={st.docsSent.length}
+                                one="doc"
+                                tone="bg-amber-50 text-amber-700 border-amber-200"
+                              />
+                            )}
                             {st.late > 0 && (
-                              <span className="ml-1.5 px-1.5 py-px rounded-full bg-rose-50 text-[10px] font-sans font-semibold text-rose-600">
+                              <span className="px-1.5 py-px rounded-full bg-rose-50 text-[10px] font-semibold text-rose-600">
                                 {st.late} late
                               </span>
                             )}
-                          </>
-                        ) : (
-                          <span className="text-slate-300">–</span>
+                          </span>
                         )}
                       </td>
                       <td className="px-3 py-3 text-right">
                         <ScorePill score={st.avg} />
                       </td>
-                      <td
-                        className="pr-3 text-right"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {manages && r.member && !you && (
-                          <button
-                            onClick={() =>
-                              setRemoving(removing === r.key ? null : r.key)
-                            }
-                            aria-label="Remove"
-                            title="Remove from the team"
-                            className="p-1.5 rounded-lg text-slate-300 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-rose-600 hover:bg-rose-50 transition"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                      <td className="px-4 py-2 text-center">
+                        {r.member && st.total > 0 ? (
+                          <ProgressRing done={st.finished} total={st.total} />
+                        ) : (
+                          <span className="text-slate-300">–</span>
                         )}
                       </td>
                     </tr>
@@ -869,96 +943,272 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                         <td />
                         <td colSpan={6} className="px-3 pb-5 pt-1">
                           <div className="grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
-                            <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                  Tests from {business.name}
-                                </h3>
-                                {sends && r.member && (
+                            <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-4">
+                              <div className="flex items-center gap-3">
+                                {r.member && st.total > 0 && (
+                                  <ProgressRing
+                                    done={st.finished}
+                                    total={st.total}
+                                    size={44}
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Assigned by {business.name}
+                                  </h3>
+                                  {r.member && (
+                                    <p className="text-[11px] text-slate-500">
+                                      {st.total
+                                        ? `${st.finished} of ${st.total} done`
+                                        : "Nothing sent yet"}
+                                    </p>
+                                  )}
+                                </div>
+                                {manages && r.member && !you && (
                                   <button
-                                    onClick={() => setAssigning([r.member!.id])}
-                                    className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-1"
+                                    onClick={() =>
+                                      setRemoving(
+                                        removing === r.key ? null : r.key,
+                                      )
+                                    }
+                                    className="text-[11px] font-semibold text-slate-400 hover:text-rose-600 inline-flex items-center gap-1"
                                   >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    Send a test
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    Remove from team
                                   </button>
                                 )}
                               </div>
                               {!r.member ? (
                                 <p className="text-xs text-slate-500">
-                                  Tests and training go to people who joined the
-                                  team as job seekers.
-                                </p>
-                              ) : st.theirs.length === 0 ? (
-                                <p className="text-xs text-slate-500">
-                                  Nothing sent yet.
+                                  Tests, training and documents go to people who
+                                  joined the team as job seekers.
                                 </p>
                               ) : (
-                                <ul className="divide-y divide-slate-100">
-                                  {[...st.theirs]
-                                    .sort((x, y) =>
-                                      y.assignedAt.localeCompare(x.assignedAt),
-                                    )
-                                    .map((a) => {
-                                      const t = testOf(a.testId)!;
-                                      return (
-                                        <li
-                                          key={a.id}
-                                          className="py-2 flex items-center gap-3"
-                                        >
-                                          <span className="min-w-0 flex-1">
-                                            <button
-                                              onClick={() => onOpenTest(t.id)}
-                                              className="block text-sm font-semibold text-slate-900 hover:text-indigo-700 text-left truncate max-w-full"
-                                            >
-                                              {t.title}
-                                            </button>
-                                            <span className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                                              <KindChip test={t} />
-                                              <span
-                                                className={
-                                                  isOverdue(a)
-                                                    ? "text-rose-600 font-semibold"
-                                                    : "text-slate-500"
-                                                }
-                                              >
-                                                {a.completedAt
-                                                  ? `Done ${shortDate(a.completedAt)}`
-                                                  : a.startedAt
-                                                    ? "In progress"
-                                                    : dueLabel(a) ||
-                                                      "Not started"}
-                                              </span>
-                                              {a.certifiedAt && (
-                                                <span className="px-1.5 py-px rounded border text-[10px] font-semibold bg-amber-50 text-amber-700 border-amber-200">
-                                                  Certified
-                                                </span>
-                                              )}
-                                            </span>
-                                          </span>
-                                          <ScorePill
-                                            score={
-                                              a.completedAt
-                                                ? a.score
-                                                : undefined
+                                <>
+                                  {[
+                                    {
+                                      label: "Tests",
+                                      Icon: ClipboardCheck,
+                                      list: st.tests,
+                                      act: sends
+                                        ? {
+                                            label: "Send a test",
+                                            go: () =>
+                                              setAssigning([r.member!.id]),
+                                          }
+                                        : undefined,
+                                    },
+                                    {
+                                      label: "Training",
+                                      Icon: GraduationCap,
+                                      list: st.training,
+                                      act:
+                                        sends && onOpenTraining
+                                          ? {
+                                              label: "Send training",
+                                              go: onOpenTraining,
                                             }
-                                          />
-                                          {sends && !a.completedAt ? (
-                                            <button
-                                              onClick={() => onUnassign(a)}
-                                              aria-label="Take back"
-                                              title="Take back"
-                                              className="p-1 text-slate-300 hover:text-rose-600"
-                                            >
-                                              <X className="w-3.5 h-3.5" />
-                                            </button>
-                                          ) : (
-                                            <span className="w-5" />
-                                          )}
-                                        </li>
-                                      );
-                                    })}
-                                </ul>
+                                          : undefined,
+                                    },
+                                  ].map(({ label, Icon, list, act }) => (
+                                    <div key={label}>
+                                      <div className="flex items-center gap-1.5 mb-1">
+                                        <Icon className="w-3.5 h-3.5 text-slate-400" />
+                                        <span className="text-[11px] font-bold text-slate-700">
+                                          {label}
+                                        </span>
+                                        <span className="text-[11px] text-slate-400 tabular-nums">
+                                          {
+                                            list.filter((a) => a.completedAt)
+                                              .length
+                                          }
+                                          /{list.length}
+                                        </span>
+                                        <span className="flex-1" />
+                                        {act && (
+                                          <button
+                                            onClick={act.go}
+                                            className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-0.5"
+                                          >
+                                            <Plus className="w-3 h-3" />
+                                            {act.label}
+                                          </button>
+                                        )}
+                                      </div>
+                                      {list.length === 0 ? (
+                                        <p className="pl-5 text-[11px] text-slate-400">
+                                          None sent
+                                        </p>
+                                      ) : (
+                                        <ul className="divide-y divide-slate-100">
+                                          {[...list]
+                                            .sort((x, y) =>
+                                              y.assignedAt.localeCompare(
+                                                x.assignedAt,
+                                              ),
+                                            )
+                                            .map((a) => {
+                                              const t = testOf(a.testId)!;
+                                              return (
+                                                <li
+                                                  key={a.id}
+                                                  className="py-1.5 pl-5 flex items-center gap-3"
+                                                >
+                                                  <StatusDot
+                                                    state={
+                                                      a.completedAt
+                                                        ? "done"
+                                                        : isOverdue(a)
+                                                          ? "late"
+                                                          : a.startedAt
+                                                            ? "doing"
+                                                            : "todo"
+                                                    }
+                                                  />
+                                                  <span className="min-w-0 flex-1">
+                                                    <button
+                                                      onClick={() =>
+                                                        onOpenTest(t.id)
+                                                      }
+                                                      className="block text-sm font-semibold text-slate-900 hover:text-indigo-700 text-left truncate max-w-full"
+                                                    >
+                                                      {t.title}
+                                                    </button>
+                                                    <span className="flex items-center gap-1.5 text-[11px]">
+                                                      <span
+                                                        className={
+                                                          isOverdue(a)
+                                                            ? "text-rose-600 font-semibold"
+                                                            : "text-slate-500"
+                                                        }
+                                                      >
+                                                        {a.completedAt
+                                                          ? `Done ${shortDate(a.completedAt)}`
+                                                          : a.startedAt
+                                                            ? "In progress"
+                                                            : dueLabel(a) ||
+                                                              "Not started"}
+                                                      </span>
+                                                      {a.certifiedAt && (
+                                                        <span className="px-1.5 py-px rounded border text-[10px] font-semibold bg-amber-50 text-amber-700 border-amber-200">
+                                                          Certified
+                                                        </span>
+                                                      )}
+                                                    </span>
+                                                  </span>
+                                                  <ScorePill
+                                                    score={
+                                                      a.completedAt
+                                                        ? a.score
+                                                        : undefined
+                                                    }
+                                                  />
+                                                  {sends && !a.completedAt ? (
+                                                    <button
+                                                      onClick={() =>
+                                                        onUnassign(a)
+                                                      }
+                                                      aria-label="Take back"
+                                                      title="Take back"
+                                                      className="p-1 text-slate-300 hover:text-rose-600"
+                                                    >
+                                                      <X className="w-3.5 h-3.5" />
+                                                    </button>
+                                                  ) : (
+                                                    <span className="w-5" />
+                                                  )}
+                                                </li>
+                                              );
+                                            })}
+                                        </ul>
+                                      )}
+                                    </div>
+                                  ))}
+                                  <div>
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <FileSignature className="w-3.5 h-3.5 text-slate-400" />
+                                      <span className="text-[11px] font-bold text-slate-700">
+                                        Documents to sign
+                                      </span>
+                                      <span className="text-[11px] text-slate-400 tabular-nums">
+                                        {st.signed.length}/{st.docsSent.length}
+                                      </span>
+                                      <span className="flex-1" />
+                                      {sends && docs.length > 0 && (
+                                        <button
+                                          onClick={() =>
+                                            setSendingDoc({
+                                              docIds: [],
+                                              memberIds: [r.member!.id],
+                                            })
+                                          }
+                                          className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-0.5"
+                                        >
+                                          <Plus className="w-3 h-3" />
+                                          Send documents
+                                        </button>
+                                      )}
+                                    </div>
+                                    {st.docsSent.length === 0 ? (
+                                      <p className="pl-5 text-[11px] text-slate-400">
+                                        {docs.length
+                                          ? "None sent"
+                                          : "Add your documents in the Onboarding tab"}
+                                      </p>
+                                    ) : (
+                                      <ul className="divide-y divide-slate-100">
+                                        {st.docsSent.map((x) => (
+                                          <li
+                                            key={x.id}
+                                            className="py-1.5 pl-5 flex items-center gap-3"
+                                          >
+                                            <StatusDot
+                                              state={
+                                                x.signedAt
+                                                  ? "done"
+                                                  : docLate(x)
+                                                    ? "late"
+                                                    : "todo"
+                                              }
+                                            />
+                                            <span className="min-w-0 flex-1">
+                                              <span className="block text-sm font-semibold text-slate-900 truncate">
+                                                {x.title}
+                                              </span>
+                                              <span
+                                                className={`block text-[11px] ${docLate(x) ? "text-rose-600 font-semibold" : "text-slate-500"}`}
+                                              >
+                                                {x.signedAt
+                                                  ? `Signed ${shortDate(x.signedAt)} as “${x.signedName}”`
+                                                  : x.dueDate
+                                                    ? `Due ${shortDate(x.dueDate)}`
+                                                    : `Sent ${shortDate(x.sentAt)}`}
+                                              </span>
+                                            </span>
+                                            {sends && !x.signedAt ? (
+                                              <button
+                                                onClick={() =>
+                                                  takeBackDoc(x.id).catch(() =>
+                                                    setError(
+                                                      "Couldn’t take that back.",
+                                                    ),
+                                                  )
+                                                }
+                                                aria-label="Take back"
+                                                title="Take back"
+                                                className="p-1 text-slate-300 hover:text-rose-600"
+                                              >
+                                                <X className="w-3.5 h-3.5" />
+                                              </button>
+                                            ) : (
+                                              <span className="w-5" />
+                                            )}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </div>
+                                </>
                               )}
                             </div>
                             <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
@@ -1141,6 +1391,25 @@ export const TeamPage: React.FC<TeamPageProps> = ({
             )}
           </section>
         </div>
+      )}
+
+      {/* ---------- Onboarding: company documents to read and sign ---------- */}
+      {tab === "onboarding" && (
+        <OnboardingTab
+          docs={docs}
+          signs={signs}
+          members={active.filter((m) => m.uid)}
+          nameOf={nameOfMember}
+          canEdit={sends}
+          onAdd={() => setEditingDoc("new")}
+          onEdit={setEditingDoc}
+          onSend={(docIds, memberIds) => setSendingDoc({ docIds, memberIds })}
+          onDelete={(d) =>
+            deleteCompanyDoc(d, signs).catch(() =>
+              setError("Couldn’t delete that document."),
+            )
+          }
+        />
       )}
 
       {/* ---------- Departments: the Company Map's departments and who's in each ---------- */}
@@ -1513,6 +1782,66 @@ export const TeamPage: React.FC<TeamPageProps> = ({
         </div>
       )}
 
+      {editingDoc && (
+        <DocEditor
+          initial={editingDoc === "new" ? undefined : editingDoc}
+          onClose={() => setEditingDoc(null)}
+          onSave={async (d) => {
+            const old = editingDoc === "new" ? undefined : editingDoc;
+            await saveCompanyDoc({
+              ...d,
+              id:
+                old?.id ??
+                `doc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+              businessId: business.id,
+              createdBy: old?.createdBy ?? myUid ?? "me",
+              createdByName: old?.createdByName ?? meName ?? business.name,
+              createdAt: old?.createdAt ?? new Date().toISOString(),
+            });
+            setEditingDoc(null);
+          }}
+        />
+      )}
+      {sendingDoc && (
+        <SendDocsDialog
+          docs={docs}
+          members={active.filter((m) => m.uid)}
+          nameOf={nameOfMember}
+          signs={signs}
+          initial={sendingDoc}
+          onClose={() => setSendingDoc(null)}
+          onSend={async (docIds, memberIds, dueDate) => {
+            const now = new Date().toISOString();
+            const jobs: Promise<void>[] = [];
+            for (const docId of docIds)
+              for (const memberId of memberIds) {
+                const id = signId(docId, memberId);
+                const m = active.find((x) => x.id === memberId);
+                if (signs.some((x) => x.id === id) || !m?.uid) continue;
+                jobs.push(
+                  sendDoc({
+                    id,
+                    businessId: business.id,
+                    companyName: business.name,
+                    docId,
+                    title:
+                      docs.find((d) => d.id === docId)?.title ?? "Document",
+                    memberId,
+                    uid: m.uid,
+                    sentAt: now,
+                    ...(dueDate && { dueDate }),
+                  }),
+                );
+              }
+            try {
+              await Promise.all(jobs);
+              setSendingDoc(null);
+            } catch {
+              setError("Couldn’t send some documents. Try again.");
+            }
+          }}
+        />
+      )}
       {assigning && (
         <AssignDialog
           members={active}
@@ -1545,7 +1874,13 @@ const MapWatcher: React.FC<{
 };
 
 type TeamTab =
-  "people" | "invites" | "departments" | "skills" | "activity" | "roles";
+  | "people"
+  | "onboarding"
+  | "invites"
+  | "departments"
+  | "skills"
+  | "activity"
+  | "roles";
 // What each role can do in Work (firestore.rules enforces the same lines)
 const PERMISSIONS: [string, WorkRole[]][] = [
   [
@@ -1773,6 +2108,620 @@ export const AssignDialog: React.FC<{
             className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 rounded-lg"
           >
             Send to {chosen.length} {chosen.length === 1 ? "person" : "people"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// How much of what they were sent is done: tests and training finished, documents signed
+export const ProgressRing: React.FC<{
+  done: number;
+  total: number;
+  size?: number;
+}> = ({ done, total, size = 34 }) => {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const r = (size - 5) / 2;
+  const c = 2 * Math.PI * r;
+  const tone =
+    pct === 100
+      ? "stroke-emerald-500"
+      : pct >= 50
+        ? "stroke-indigo-500"
+        : pct > 0
+          ? "stroke-amber-500"
+          : "stroke-slate-200";
+  return (
+    <span
+      className="relative inline-grid place-items-center align-middle shrink-0"
+      style={{ width: size, height: size }}
+      title={`${done} of ${total} done`}
+      aria-label={`${done} of ${total} done`}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={4}
+          className="stroke-slate-100"
+        />
+        {pct > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            strokeWidth={4}
+            strokeLinecap="round"
+            className={`${tone} transition-all`}
+            strokeDasharray={c}
+            strokeDashoffset={c - (c * pct) / 100}
+          />
+        )}
+      </svg>
+      <span
+        className={`absolute font-mono font-bold tabular-nums text-slate-700 ${size >= 40 ? "text-[11px]" : "text-[9px]"}`}
+      >
+        {pct === 100 ? (
+          <Check className="w-3.5 h-3.5 text-emerald-600" />
+        ) : (
+          `${pct}%`
+        )}
+      </span>
+    </span>
+  );
+};
+
+const CountChip: React.FC<{
+  icon: React.ComponentType<{ className?: string }>;
+  n: number;
+  one: string;
+  many?: string;
+  tone: string;
+}> = ({ icon: Icon, n, one, many, tone }) => (
+  <span
+    className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[10px] font-semibold ${tone}`}
+  >
+    <Icon className="w-3 h-3" />
+    {n} {n === 1 ? one : (many ?? `${one}s`)}
+  </span>
+);
+
+const StatusDot: React.FC<{ state: "done" | "doing" | "late" | "todo" }> = ({
+  state,
+}) => (
+  <span
+    className={`w-4 h-4 rounded-full grid place-items-center shrink-0 ${
+      state === "done"
+        ? "bg-emerald-500 text-white"
+        : state === "doing"
+          ? "border-2 border-indigo-400 bg-indigo-50"
+          : state === "late"
+            ? "border-2 border-rose-400"
+            : "border-2 border-slate-200"
+    }`}
+    title={
+      state === "done"
+        ? "Done"
+        : state === "doing"
+          ? "In progress"
+          : state === "late"
+            ? "Late"
+            : "Not started"
+    }
+  >
+    {state === "done" && <Check className="w-2.5 h-2.5" />}
+  </span>
+);
+
+// The company's onboarding documents: what each is, and who has signed it
+const OnboardingTab: React.FC<{
+  docs: CompanyDoc[];
+  signs: DocSign[];
+  members: TeamMember[];
+  nameOf: (m: TeamMember) => string;
+  canEdit: boolean;
+  onAdd: () => void;
+  onEdit: (d: CompanyDoc) => void;
+  onSend: (docIds: string[], memberIds: string[]) => void;
+  onDelete: (d: CompanyDoc) => void;
+}> = ({
+  docs,
+  signs,
+  members,
+  nameOf,
+  canEdit,
+  onAdd,
+  onEdit,
+  onSend,
+  onDelete,
+}) => {
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const pack = docs.filter((d) => d.forNewStarters);
+  // People never sent some document from the onboarding pack
+  const missing = members.filter((m) =>
+    pack.some(
+      (d) => !signs.some((x) => x.docId === d.id && x.memberId === m.id),
+    ),
+  );
+  const sorted = [...docs].sort(
+    (a, b) =>
+      Number(!!b.forNewStarters) - Number(!!a.forNewStarters) ||
+      a.title.localeCompare(b.title),
+  );
+  return (
+    <div className="space-y-4">
+      <section className="p-5 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 flex flex-wrap items-center gap-4">
+        <span className="w-11 h-11 rounded-xl bg-white text-amber-600 grid place-items-center shadow-xs">
+          <FileSignature className="w-5 h-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-bold text-slate-900">Onboarding pack</h2>
+          <p className="text-xs text-slate-600">
+            {pack.length
+              ? `${pack.length} document${pack.length === 1 ? "" : "s"} every new starter reads and signs.${missing.length ? ` ${missing.length} ${missing.length === 1 ? "person hasn't" : "people haven't"} been sent all of it.` : members.length ? " Everyone on the team has it." : " Send it to people as they join."}`
+              : "Add your handbook, policies, contract and forms. Put the ones every new starter must sign in the pack."}
+          </p>
+        </div>
+        {canEdit && missing.length > 0 && (
+          <button
+            onClick={() =>
+              onSend(
+                pack.map((d) => d.id),
+                missing.map((m) => m.id),
+              )
+            }
+            className="h-9 px-4 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold"
+          >
+            Send the pack to {missing.length}
+          </button>
+        )}
+        {canEdit && (
+          <button
+            onClick={onAdd}
+            className="h-9 px-4 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            Add a document
+          </button>
+        )}
+      </section>
+
+      {docs.length === 0 ? (
+        <div className="p-10 text-center bg-white border border-dashed border-slate-300 rounded-2xl space-y-1">
+          <FileText className="w-6 h-6 mx-auto text-slate-300" />
+          <p className="text-sm font-semibold text-slate-800">
+            No documents yet
+          </p>
+          <p className="text-xs text-slate-500">
+            e.g. Employee handbook, IT and security policy, contract of
+            employment, bank details form.
+          </p>
+        </div>
+      ) : (
+        <ul className="grid md:grid-cols-2 gap-3">
+          {sorted.map((d) => {
+            const sent = signs.filter((x) => x.docId === d.id);
+            const signed = sent.filter((x) => x.signedAt);
+            return (
+              <li
+                key={d.id}
+                className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs flex flex-col gap-3"
+              >
+                <div className="flex items-start gap-3">
+                  {sent.length ? (
+                    <ProgressRing
+                      done={signed.length}
+                      total={sent.length}
+                      size={40}
+                    />
+                  ) : (
+                    <span className="w-10 h-10 rounded-full bg-slate-50 text-slate-400 grid place-items-center shrink-0">
+                      <FileText className="w-4 h-4" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`px-1.5 py-px rounded-full border text-[10px] font-semibold ${DOC_KINDS[d.kind].tone}`}
+                      >
+                        {DOC_KINDS[d.kind].label}
+                      </span>
+                      {d.forNewStarters && (
+                        <span className="px-1.5 py-px rounded-full border text-[10px] font-semibold bg-amber-50 text-amber-700 border-amber-200">
+                          In the pack
+                        </span>
+                      )}
+                      <span className="text-[10px] text-slate-400">
+                        {d.needsSignature ? "To sign" : "To read"}
+                      </span>
+                    </div>
+                    <h3 className="mt-1 text-sm font-bold text-slate-900 truncate">
+                      {d.title}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {sent.length
+                        ? `${signed.length} of ${sent.length} ${d.needsSignature ? "signed" : "read"}`
+                        : "Not sent yet"}
+                      {d.url && (
+                        <>
+                          {" · "}
+                          <a
+                            href={d.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-0.5 text-indigo-700 hover:underline"
+                          >
+                            <Link2 className="w-3 h-3" />
+                            file
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                {sent.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {sent.map((x) => {
+                      const m = members.find((y) => y.id === x.memberId);
+                      return (
+                        <span
+                          key={x.id}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${x.signedAt ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}
+                        >
+                          {x.signedAt && "✓ "}
+                          {m ? nameOf(m) : "Left the team"}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {canEdit && (
+                  <div className="mt-auto flex items-center gap-2 pt-1">
+                    <button
+                      onClick={() => onSend([d.id], [])}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700"
+                    >
+                      Send
+                    </button>
+                    <button
+                      onClick={() => onEdit(d)}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 border border-slate-300 hover:bg-slate-50 inline-flex items-center gap-1"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Edit
+                    </button>
+                    <span className="flex-1" />
+                    {confirm === d.id ? (
+                      <span className="flex items-center gap-2 text-[11px]">
+                        <span className="text-rose-700">
+                          Delete? Signed copies are kept.
+                        </span>
+                        <button
+                          onClick={() => onDelete(d)}
+                          className="font-semibold text-rose-700"
+                        >
+                          Delete
+                        </button>
+                        <button
+                          onClick={() => setConfirm(null)}
+                          className="font-semibold text-slate-500"
+                        >
+                          Keep
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => setConfirm(d.id)}
+                        aria-label="Delete"
+                        className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+type DocDraft = Pick<
+  CompanyDoc,
+  "title" | "kind" | "body" | "url" | "needsSignature" | "forNewStarters"
+>;
+const DocEditor: React.FC<{
+  initial?: CompanyDoc;
+  onClose: () => void;
+  onSave: (d: DocDraft) => Promise<void>;
+}> = ({ initial, onClose, onSave }) => {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [kind, setKind] = useState<DocKind>(initial?.kind ?? "policy");
+  const [url, setUrl] = useState(initial?.url ?? "");
+  const [body, setBody] = useState(initial?.body ?? "");
+  const [needsSignature, setNeedsSignature] = useState(
+    initial?.needsSignature ?? true,
+  );
+  const [pack, setPack] = useState(initial?.forNewStarters ?? true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const urlOk = !url.trim() || /^https?:\/\/\S+$/.test(url.trim());
+  const ok = title.trim().length > 1 && !!(body.trim() || url.trim()) && urlOk;
+  const save = async () => {
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await onSave({
+        title: title.trim().slice(0, 160),
+        kind,
+        ...(url.trim() && { url: url.trim() }),
+        ...(body.trim() && { body: body.trim().slice(0, 50000) }),
+        needsSignature,
+        forNewStarters: pack,
+      });
+    } catch {
+      setError("Couldn’t save it. Try again.");
+      setBusy(false);
+    }
+  };
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl p-6 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between">
+          <h2 className="text-lg font-bold text-slate-900">
+            {initial ? "Edit document" : "Add a document"}
+          </h2>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          <input
+            autoFocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Title, e.g. Employee handbook"
+            className="px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <select
+            value={kind}
+            onChange={(e) => setKind(e.target.value as DocKind)}
+            aria-label="Type"
+            className="px-2 py-2 rounded-xl border border-slate-200 text-sm"
+          >
+            {(Object.keys(DOC_KINDS) as DocKind[]).map((k) => (
+              <option key={k} value={k}>
+                {DOC_KINDS[k].label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <label className="block">
+          <span className="text-xs font-semibold text-slate-600">
+            Link to the file (Google Drive, Dropbox, your intranet)
+          </span>
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://…"
+            className={`mt-1 w-full px-3 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${urlOk ? "border-slate-200" : "border-rose-300"}`}
+          />
+        </label>
+        <label className="block">
+          <span className="text-xs font-semibold text-slate-600">
+            Or the text itself
+          </span>
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            rows={8}
+            placeholder="Paste the policy, terms or instructions here"
+            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </label>
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={needsSignature}
+              onChange={(e) => setNeedsSignature(e.target.checked)}
+            />
+            They sign it by typing their name (untick to only confirm they've
+            read it)
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={pack}
+              onChange={(e) => setPack(e.target.checked)}
+            />
+            Part of the onboarding pack for new starters
+          </label>
+        </div>
+        {error && <p className="text-xs text-rose-700">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-full border border-slate-300 text-sm font-semibold text-slate-700"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={save}
+            disabled={!ok || busy}
+            className="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-sm font-semibold"
+          >
+            {initial ? "Save" : "Add document"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SendDocsDialog: React.FC<{
+  docs: CompanyDoc[];
+  members: TeamMember[];
+  nameOf: (m: TeamMember) => string;
+  signs: DocSign[];
+  initial: { docIds: string[]; memberIds: string[] };
+  onClose: () => void;
+  onSend: (
+    docIds: string[],
+    memberIds: string[],
+    dueDate?: string,
+  ) => Promise<void>;
+}> = ({ docs, members, nameOf, signs, initial, onClose, onSend }) => {
+  const [docIds, setDocIds] = useState<string[]>(
+    initial.docIds.length
+      ? initial.docIds
+      : docs.filter((d) => d.forNewStarters).map((d) => d.id),
+  );
+  const [memberIds, setMemberIds] = useState<string[]>(initial.memberIds);
+  const [due, setDue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toggle = (list: string[], set: (x: string[]) => void, id: string) =>
+    set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const fresh = docIds.flatMap((d) =>
+    memberIds.filter(
+      (m) => !signs.some((x) => x.docId === d && x.memberId === m),
+    ),
+  ).length;
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl p-6 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between">
+          <h2 className="text-lg font-bold text-slate-900">
+            Send documents to sign
+          </h2>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div>
+          <p className="text-xs font-semibold text-slate-600 mb-1">Documents</p>
+          <ul className="max-h-48 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+            {docs.map((d) => (
+              <li key={d.id}>
+                <label className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50">
+                  <input
+                    type="checkbox"
+                    checked={docIds.includes(d.id)}
+                    onChange={() => toggle(docIds, setDocIds, d.id)}
+                  />
+                  <span className="flex-1 truncate">{d.title}</span>
+                  <span
+                    className={`px-1.5 py-px rounded-full border text-[10px] font-semibold ${DOC_KINDS[d.kind].tone}`}
+                  >
+                    {DOC_KINDS[d.kind].label}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-xs font-semibold text-slate-600">People</p>
+            {members.length > 0 && (
+              <button
+                onClick={() =>
+                  setMemberIds(
+                    memberIds.length === members.length
+                      ? []
+                      : members.map((m) => m.id),
+                  )
+                }
+                className="text-[11px] font-semibold text-indigo-700"
+              >
+                {memberIds.length === members.length ? "None" : "Everyone"}
+              </button>
+            )}
+          </div>
+          {members.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              No one has joined the team yet. Documents go to people once they
+              join.
+            </p>
+          ) : (
+            <ul className="max-h-48 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+              {members.map((m) => (
+                <li key={m.id}>
+                  <label className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={memberIds.includes(m.id)}
+                      onChange={() => toggle(memberIds, setMemberIds, m.id)}
+                    />
+                    <span className="flex-1 truncate">{nameOf(m)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <label className="block">
+          <span className="text-xs font-semibold text-slate-600">
+            Sign by (optional)
+          </span>
+          <input
+            type="date"
+            value={due}
+            onChange={(e) => setDue(e.target.value)}
+            className="mt-1 block px-3 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+        </label>
+        <div className="flex items-center justify-end gap-2">
+          <span className="flex-1 text-[11px] text-slate-500">
+            {fresh
+              ? `${fresh} to send`
+              : docIds.length && memberIds.length
+                ? "They already have these"
+                : ""}
+          </span>
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-full border border-slate-300 text-sm font-semibold text-slate-700"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => {
+              setBusy(true);
+              await onSend(docIds, memberIds, due || undefined);
+              setBusy(false);
+            }}
+            disabled={!fresh || busy}
+            className="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-sm font-semibold"
+          >
+            Send
           </button>
         </div>
       </div>

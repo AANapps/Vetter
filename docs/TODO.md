@@ -341,7 +341,9 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [x] Training: describe what the team needs → AI training builder; Courses tab (library courses that end in a Corprax test, sent with that test so it's scored: Assignment.courseId); Made for you; Live with a tutor; progress and scores on each
 - [x] Training made to order (user 2026-12-17): describe → AI overview (changed by asking) → Book a call (phone, times, people, notes) → trainingRequests; admin panel tab "Training requests" moves them on (contacted / call booked / being made / delivered / closed) with a note; company sees status under Made for you
 - [x] Team tabs: People (table, role + Hire switch in place), Invites & requests, Roles (what each role can do + who has it)
-- [ ] Deploy firestore.rules (assignments take courseId; trainingRequests)
+- [x] Team: each person's tests, training and documents (Assigned column + Done ring, last column); expanded row lists all three with status; Onboarding tab: company documents (handbook, policy, contract, form; link or text), onboarding pack, send to people with a sign-by date, who signed; people sign in My work (type their name) (2026-12-17; not clicked through with real team members)
+- [ ] Onboarding pack sent automatically when someone joins (today: "Send the pack to N" button)
+- [ ] Deploy firestore.rules (assignments take courseId; trainingRequests; companyDocs + docSigns)
 - [ ] Notify the Corprax team (email) when a training call is requested; today it only shows in the admin panel
 - [x] Team tabs Departments (from the Company Map, filter People by department), Skills (grid of proven skills + gaps → Train the team), Activity (joins, invites, tests sent/started/finished, certificates, role changes) (2026-12-17; not clicked through with real data)
 - [ ] Business colleagues can't be sent tests or courses (assignments go to team members only): decide whether they should

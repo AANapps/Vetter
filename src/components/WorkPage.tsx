@@ -19,6 +19,8 @@ import { Assignment, AssessmentTest, Business, TeamMember } from '../types';
 import { KindChip } from './TeamPage';
 import { Pic } from './Pic';
 import { PageHeader } from './PageHeader';
+import { DocsToSign } from './DocsToSign';
+import { useMyDocSigns } from '../lib/companyDocs';
 import { WorkBoard } from './WorkBoard';
 import { CertificateDetails, CertificateDialog } from './Certificate';
 import { byUrgency, dueLabel, isOverdue, shortDate } from '../lib/work';
@@ -50,13 +52,16 @@ interface WorkPageProps {
   renderBoards?: (businessId: string, myWork: { extra?: React.ReactNode; extraCount?: number }, pick: { companies: [string, string][]; onPick: (id: string) => void }) => React.ReactNode;
   // Just this section, with no menu or header: Work mode's workspace shows training, certificates and teams this way
   only?: Section;
+  // Their account: documents companies sent them to sign
+  myUid?: string;
 }
 
 const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
   <section className={`bg-white border border-slate-200 rounded-2xl shadow-xs ${className}`}>{children}</section>
 );
 
-export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, assignments, tests, businesses, personName, onRespond, onLeave, onStart, onFindTests, onOpenCourse, renderBoards, only }) => {
+export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, assignments, tests, businesses, personName, onRespond, onLeave, onStart, onFindTests, onOpenCourse, renderBoards, only, myUid }) => {
+  const docSigns = useMyDocSigns(myUid);
   // On a team, Work opens on the company's boards, as the company sees them
   const [picked, setSection] = useState<Section>(invitations.length && !memberships.length ? 'teams' : memberships.length && renderBoards ? 'boards' : 'tasks');
   const section = only ?? picked;
@@ -88,7 +93,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
 
   const menu: { id: Section; label: string; icon: React.ComponentType<{ className?: string }>; count?: number; alert?: boolean }[] = [
     ...(memberships.length && renderBoards ? [{ id: 'boards' as Section, label: 'Project manager', icon: SquareKanban }] : []),
-    { id: 'tasks', label: 'My work', icon: ListTodo, count: open.length, alert: late.length > 0 },
+    { id: 'tasks', label: 'My work', icon: ListTodo, count: open.length + docSigns.filter((x) => !x.signedAt).length, alert: late.length > 0 },
     { id: 'training', label: 'Training', icon: GraduationCap, count: assignments.filter((a) => isTraining(a) && !a.completedAt).length },
     { id: 'certificates', label: 'Certificates', icon: Award, count: certified.length },
     { id: 'teams', label: 'Teams', icon: Users, count: memberships.length, alert: invitations.length > 0 },
@@ -140,8 +145,11 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
             (() => {
               // What the company sent them (training, job simulations, tests), in My work under their board items
               const sent = assignments.filter((a) => a.businessId === boardCompany[0] && !a.completedAt).sort(byUrgency);
-              const extra = sent.length ? (
-                <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              const unsigned = docSigns.filter((x) => x.businessId === boardCompany[0] && !x.signedAt);
+              const extra = sent.length || unsigned.length ? (
+                <div className="space-y-3">
+                <DocsToSign signs={docSigns} personName={personName} businessId={boardCompany[0]} compact />
+                {sent.length > 0 && <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
                   <h3 className="px-4 py-2.5 text-sm font-bold text-slate-800 border-b border-slate-100">
                     Training and tests from {boardCompany[1]} <span className="font-normal text-slate-400 tabular-nums">{sent.length}</span>
                   </h3>
@@ -163,15 +171,17 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
                       );
                     })}
                   </ul>
-                </section>
+                </section>}
+                </div>
               ) : undefined;
-              return renderBoards?.(boardCompany[0], { extra, extraCount: sent.length }, { companies, onPick: setBoardsOf });
+              return renderBoards?.(boardCompany[0], { extra, extraCount: sent.length + unsigned.length }, { companies, onPick: setBoardsOf });
             })()}
 
           {/* ---------- My tasks ---------- */}
           {section === 'tasks' && (
             <>
               <PageHeader title="My work" sub="Training, job simulations and tests your teams sent you. Only you and that company see the results." />
+              <DocsToSign signs={docSigns} personName={personName} />
               {memberships.length === 0 && assignments.length === 0 ? (
                 empty('You’re not on a team yet. When a company invites you to its team, the work it sends you appears here.', (
                   <button onClick={onFindTests} className="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">

@@ -2654,6 +2654,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 onStart: (assignment: Assignment, test: AssessmentTest) => setAssignmentRun({ assignment, test }),
                 onFindTests: () => goToTab('tests'),
                 onOpenCourse: openCoursePage,
+                myUid: candidate.id,
               };
               const open = myAssignments.filter((a) => !a.completedAt);
               const me = { uid: candidate.id, name: candidate.name, pic: candidate.avatarUrl };
