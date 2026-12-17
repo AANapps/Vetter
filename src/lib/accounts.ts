@@ -86,6 +86,7 @@ export interface MemberRequest {
   name: string;
   email: string;
   status: 'pending-approval' | 'active' | 'rejected';
+  requestedAt?: { toDate?: () => Date };
 }
 
 const userRef = (uid: string) => doc(db(), 'users', uid);

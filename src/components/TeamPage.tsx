@@ -14,6 +14,8 @@ import { WorkBoard } from './WorkBoard';
  */
 
 interface TeamPageProps {
+  // People asking to join the company, shown above every section for its owner
+  joinRequests?: React.ReactNode;
   business: Business;
   team: TeamMember[];
   assignments: Assignment[];
@@ -65,6 +67,7 @@ const scoreTone = (score: number) =>
   score >= 88 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : score >= 75 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200';
 
 export const TeamPage: React.FC<TeamPageProps> = ({
+  joinRequests,
   business,
   team,
   assignments,
@@ -223,6 +226,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
       </aside>
 
       <main className="min-w-0 space-y-5">
+        {joinRequests}
         {/* ---------- Overview: each person, what they're good at and how their work is going ---------- */}
         {section === 'overview' && (
           <>

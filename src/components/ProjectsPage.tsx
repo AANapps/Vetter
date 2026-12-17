@@ -64,7 +64,7 @@ export const ProjectsPage: React.FC<{
   // anything else given to them (extra: the training and tests the company sent). Open first when given
   myWork?: { extra?: React.ReactNode; extraCount?: number };
   // More pages in the sidebar, under the boards (a team member's training, certificates and teams)
-  extraNav?: { id: string; label: string; icon: React.ComponentType<{ className?: string }>; count?: number; alert?: boolean; render: () => React.ReactNode }[];
+  extraNav?: { id: string; label: string; icon: React.ComponentType<{ className?: string }>; count?: number; alert?: boolean; badge?: number; render: () => React.ReactNode }[];
   // Above the workspace's name: a way to switch company, for someone on several teams
   header?: React.ReactNode;
   // Not on a company's team yet: the workspace without boards (My work and the sidebar pages), with this message
@@ -282,7 +282,8 @@ export const ProjectsPage: React.FC<{
                     <x.icon className={`w-4 h-4 shrink-0 ${on ? 'text-indigo-600' : 'text-slate-400'}`} />
                     <span className="flex-1 truncate">{x.label}</span>
                     {x.alert && <span className="w-2 h-2 rounded-full bg-rose-500" />}
-                    {!!x.count && <span className="text-[11px] tabular-nums text-slate-400">{x.count}</span>}
+                    {!!x.badge && <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold grid place-items-center tabular-nums">{x.badge}</span>}
+                    {!!x.count && !x.badge && <span className="text-[11px] tabular-nums text-slate-400">{x.count}</span>}
                   </button>
                 );
               })}

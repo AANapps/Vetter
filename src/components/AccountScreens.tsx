@@ -291,38 +291,65 @@ export const TeamRequests: React.FC<{ company: Company }> = ({ company }) => {
     decideMember(company.id, uid, true).catch((err) => setError(accountError(err)));
   };
   if (pending.length === 0) return null;
+  const initials = (name: string) =>
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join('') || '?';
+  const asked = (r: MemberRequest) => {
+    const at = r.requestedAt?.toDate?.();
+    if (!at) return 'Asked to join';
+    const mins = Math.round((Date.now() - at.getTime()) / 60000);
+    if (mins < 1) return 'Asked just now';
+    if (mins < 60) return `Asked ${mins} min ago`;
+    if (mins < 1440) return `Asked ${Math.round(mins / 60)} h ago`;
+    return `Asked ${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  };
   return (
-    <section className="mb-6">
-      <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          <UserPlus className="w-4 h-4 text-indigo-600" />
-          {pending.length === 1 ? '1 colleague wants' : `${pending.length} colleagues want`} to join {company.name}
-        </h2>
-        <ul className="space-y-2">
-          {pending.map((r) => (
-            <li key={r.uid} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>
-                <span className="font-semibold text-slate-900">{r.name}</span> <span className="text-slate-500">{r.email}</span>
-              </span>
-              <span className="flex gap-2">
-                <button
-                  onClick={() => approve(r.uid)}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg"
-                >
-                  Approve
-                </button>
-                <button
-                  onClick={() => decideMember(company.id, r.uid, false).catch((err) => setError(accountError(err)))}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg"
-                >
-                  Decline
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-        {error && <p className="text-xs text-slate-800">{error}</p>}
+    <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+      <div className="h-1" style={{ background: 'linear-gradient(90deg, #4f46e5 0%, #7c3aed 60%, #c026d3 100%)' }} />
+      <div className="px-5 pt-4 pb-3 flex items-center gap-3">
+        <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center shrink-0">
+          <UserPlus className="w-4 h-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            Requests to join
+            <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold grid place-items-center tabular-nums">{pending.length}</span>
+          </h2>
+          <p className="text-xs text-slate-500">
+            {pending.length === 1 ? 'Someone wants' : `${pending.length} people want`} to join {company.name} on Corprax. Approve to give them a seat.
+          </p>
+        </div>
       </div>
+      <ul className="divide-y divide-slate-100 border-t border-slate-100">
+        {pending.map((r) => (
+          <li key={r.uid} className="px-5 py-3 flex flex-wrap items-center gap-3">
+            <span className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-xs font-bold grid place-items-center shrink-0">{initials(r.name)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-slate-900 truncate">{r.name}</span>
+              <span className="block text-xs text-slate-500 truncate">
+                {r.email} · {asked(r)}
+              </span>
+            </span>
+            <span className="flex items-center gap-2 ml-auto">
+              <button
+                onClick={() => decideMember(company.id, r.uid, false).catch((err) => setError(accountError(err)))}
+                className="h-9 px-4 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              >
+                Decline
+              </button>
+              <button onClick={() => approve(r.uid)} className="h-9 px-4 rounded-full text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-1.5 shadow-sm">
+                <CheckCircle2 className="w-4 h-4" />
+                Approve
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {error && <p className="px-5 pb-3 text-xs text-rose-700">{error}</p>}
     </section>
   );
 };

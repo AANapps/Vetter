@@ -1599,9 +1599,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const saveBoardTask = (t: ProjectTask) => setProjectTasks((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t]));
   const deleteBoardTask = (t: ProjectTask) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id));
   const teamPageFor = (b: Business) => (
-    <>
-    {isOwner && company && joinRequests.length > 0 && <TeamRequests company={company} />}
     <TeamPage
+      joinRequests={isOwner && company && joinRequests.length > 0 ? <TeamRequests company={company} /> : undefined}
       business={b}
       team={ourTeam}
       assignments={ourAssignments}
@@ -1619,7 +1618,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       onOpenTest={openTestPage}
       onViewPerson={setProfilePersonId}
     />
-    </>
   );
 
   // Your own photo, uploaded from your profile (or taken off): saved with your profile like the rest of it
@@ -3098,7 +3096,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onSaveTask={(t) => setProjectTasks((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t]))}
                   onDeleteTask={(t) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id))}
                   onInviteTeam={() => goToTab('business-team')}
-                  extraNav={[{ id: 'team', label: 'Team', icon: Users, count: ourTeam.filter((m) => m.status === 'active').length, render: () => teamPageFor(recruiterBusiness) }]}
+                  extraNav={[{ id: 'team', label: 'Team', icon: Users, count: ourTeam.filter((m) => m.status === 'active').length, badge: joinRequests.length, render: () => teamPageFor(recruiterBusiness) }]}
                 />
               ) : (
                 <p className="text-sm text-slate-500">Projects belong to a company. Switch to a company's view to plan your team's work.</p>
