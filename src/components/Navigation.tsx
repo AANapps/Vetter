@@ -152,6 +152,8 @@ interface NavigationProps {
   affiliatePortal?: string;
   // The signed-in candidate's notifications, newest first
   notifications?: NavNotification[];
+  // Companies: a count beside a page in the menu, e.g. requests to join waiting on Team
+  alerts?: Partial<Record<AppTab, number>>;
   onOpenNotification?: (id: string) => void;
   // Signed-out visitors get a plain website header instead of the app's
   visitor?: { onSignIn: (role?: 'candidate' | 'recruiter') => void; onJoin: (role?: 'candidate' | 'recruiter') => void; side?: 'candidates' | 'business'; onSide?: (side: 'candidates' | 'business') => void };
@@ -182,6 +184,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onRoleChange,
   onPlans,
   onAccountSettings,
+  alerts,
   accounts,
   userAvatar,
   onPhoto,
@@ -448,6 +451,7 @@ export const Navigation: React.FC<NavigationProps> = ({
         isMeOpen={isMeOpen}
         setIsMeOpen={setIsMeOpen}
         meRef={meRef}
+        alerts={alerts}
       />
     );
 
@@ -838,7 +842,9 @@ const StaffNav: React.FC<{
   work?: boolean;
   // Work is only its CRM: no Work chat to create with
   crmOnly?: boolean;
-}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work, crmOnly }) => {
+  alerts?: Partial<Record<AppTab, number>>;
+}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work, crmOnly, alerts }) => {
+  const anyAlert = Object.values(alerts ?? {}).some((n) => (n ?? 0) > 0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Wide screens: a rail of icons that slides open over the page while the pointer (or keyboard focus) is on it
   const [railOpen, setRailOpen] = useState(false);
@@ -925,19 +931,26 @@ const StaffNav: React.FC<{
   const item = (t: { id: AppTab; label: string; icon: TabIcon }, collapsed = false) => {
     const Icon = t.icon;
     const active = currentTab === t.id;
+    const alert = alerts?.[t.id] ?? 0;
     return (
       <button
         key={t.id}
         onClick={() => go(t.id)}
         aria-current={active ? 'page' : undefined}
-        aria-label={collapsed ? t.label : undefined}
+        aria-label={collapsed ? `${t.label}${alert ? `, ${alert} waiting` : ''}` : undefined}
         title={collapsed ? t.label : undefined}
-        className={`w-full h-9 flex items-center gap-3 px-3 rounded-lg text-sm transition-colors ${
+        className={`relative w-full h-9 flex items-center gap-3 px-3 rounded-lg text-sm transition-colors ${
           active ? 'bg-slate-200/70 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900'
         }`}
       >
         <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
-        {!collapsed && <span className="truncate whitespace-nowrap">{t.label}</span>}
+        {!collapsed && <span className="truncate whitespace-nowrap flex-1 text-left">{t.label}</span>}
+        {alert > 0 &&
+          (collapsed ? (
+            <span className="absolute top-1.5 left-6 w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />
+          ) : (
+            <span className="shrink-0 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold grid place-items-center tabular-nums">{alert}</span>
+          ))}
       </button>
     );
   };
@@ -1056,8 +1069,9 @@ const StaffNav: React.FC<{
       {/* Phones and tablets: a slim bar, and the panel slides in from the left */}
       <header className="lg:hidden sticky top-0 z-40 h-14 px-4 flex items-center justify-between gap-3 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="flex items-center gap-2">
-          <button onClick={() => setDrawerOpen(true)} className="p-2 -ml-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Open menu" aria-expanded={drawerOpen}>
+          <button onClick={() => setDrawerOpen(true)} className="relative p-2 -ml-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Open menu" aria-expanded={drawerOpen}>
             <Menu className="w-5 h-5" />
+            {anyAlert && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />}
           </button>
           <span className="pl-2">
             <Wordmark onClick={() => go(tabs[0].id)} />

@@ -275,7 +275,7 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
   );
 };
 
-// Shown to a company's owner: colleagues from their domain asking to join
+// On the Team page, for a company's owner: people who asked to join (by name, invite link or work email domain)
 export const TeamRequests: React.FC<{ company: Company }> = ({ company }) => {
   const [requests, setRequests] = useState<MemberRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -292,7 +292,7 @@ export const TeamRequests: React.FC<{ company: Company }> = ({ company }) => {
   };
   if (pending.length === 0) return null;
   return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+    <section className="mb-6">
       <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-3">
         <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
           <UserPlus className="w-4 h-4 text-indigo-600" />

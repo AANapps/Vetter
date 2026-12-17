@@ -56,7 +56,7 @@ import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { companyHub } from './lib/companyHub';
 import { loadProfile, publicView, saveProfile } from './lib/profiles';
-import { Account, Company, accountError, setHiddenTests, signOut, syncAccountEmail, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
+import { Account, Company, MemberRequest, accountError, watchMemberRequests, setHiddenTests, signOut, syncAccountEmail, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
@@ -1552,6 +1552,28 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState<false | SettingsTab>(false);
+  // The owner's company: people who asked to join and are waiting on them. A count on Team, a toast when one arrives
+  const isOwner = !!(company && account && company.ownerUid === account.uid && account.status === 'active');
+  const [joinRequests, setJoinRequests] = useState<MemberRequest[]>([]);
+  const seenRequests = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    seenRequests.current = null;
+    if (!isOwner || !company) return setJoinRequests([]);
+    return watchMemberRequests(company.id, (list) => {
+      const waiting = list.filter((r) => r.status === 'pending-approval');
+      setJoinRequests(waiting);
+      const first = seenRequests.current === null;
+      const fresh = waiting.filter((r) => !seenRequests.current?.has(r.uid));
+      seenRequests.current = new Set(waiting.map((r) => r.uid));
+      if (first ? waiting.length > 0 : fresh.length > 0)
+        showToast(
+          first
+            ? `${waiting.length === 1 ? `${waiting[0].name} is` : `${waiting.length} people are`} waiting to join ${company.name}. See Team.`
+            : `${fresh.length === 1 ? fresh[0].name : `${fresh.length} people`} asked to join ${company.name}. See Team.`,
+          8000
+        );
+    });
+  }, [isOwner, company?.id]);
   // A part of the CV picked in Settings: the candidate pages open its editor
   const [profilePart, setProfilePart] = useState<ProfilePart | null>(null);
   // Company staff (and the Corprax team) set their own photo from the account menu; it's kept on their account
@@ -1577,6 +1599,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const saveBoardTask = (t: ProjectTask) => setProjectTasks((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t]));
   const deleteBoardTask = (t: ProjectTask) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id));
   const teamPageFor = (b: Business) => (
+    <>
+    {isOwner && company && joinRequests.length > 0 && <TeamRequests company={company} />}
     <TeamPage
       business={b}
       team={ourTeam}
@@ -1595,6 +1619,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       onOpenTest={openTestPage}
       onViewPerson={setProfilePersonId}
     />
+    </>
   );
 
   // Your own photo, uploaded from your profile (or taken off): saved with your profile like the rest of it
@@ -2401,6 +2426,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             : recruiter.title
         }
         notifications={activeRole === 'candidate' && !isVisitor ? [...teamNotifications, ...candidateNotifications] : undefined}
+        alerts={activeRole !== 'candidate' && joinRequests.length ? { 'business-team': joinRequests.length } : undefined}
         visitor={
           isVisitor
             ? {
@@ -2445,7 +2471,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {accountGate ?? (
           <>
           {showSectorBar && <SectorBar sector={sector} onChange={setSector} wide={currentTab !== 'learn' && currentTab !== 'upskill'} />}
-          {activeRole === 'recruiter' && company && account && company.ownerUid === account.uid && companyBusiness && <TeamRequests company={company} />}
           {activeRole === 'admin' && firebaseEnabled && account?.role === 'admin' && <CompanyReview />}
           {activeRole === 'admin' && !testPageTest && <PublicTestReview tests={tests} onOpen={openTestPage} onDecide={decidePublic} />}
           {/* A company's invitation and the training and tests it sent: on Home, and on Tests and Learn too, so they're found
