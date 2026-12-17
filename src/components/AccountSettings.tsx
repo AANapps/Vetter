@@ -332,6 +332,9 @@ export const AccountSettings: React.FC<{
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900">{accountKind.title}</p>
                       <p className="text-xs text-slate-600">{accountKind.detail}</p>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Signed in as <b className="font-semibold text-slate-700">{email}</b> with {usesGoogle && usesPassword ? 'Google or a password' : usesGoogle ? 'Google' : 'a password'}
+                      </p>
                     </div>
                   </div>
                 )}
