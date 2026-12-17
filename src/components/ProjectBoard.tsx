@@ -2142,7 +2142,7 @@ export const ProjectBoard: React.FC<{
               </div>
             )}
             {columns.some((c) => c.type === 'formula') && (
-              <FormulaEditor key={formulaFocus ?? 'formula'} focusId={formulaFocus} columns={columns} tasks={tasks} names={names} allTasks={allTasks} onSave={(cols) => saveProject({ columns: cols })} />
+              <FormulaEditor key={formulaFocus ?? 'formula'} focusId={formulaFocus} columns={columns} tasks={tasks} names={names} allTasks={allTasks} onSave={(cols) => saveProject({ columns: cols })} onDone={() => (setAddingCol(false), setFormulaFocus(undefined))} />
             )}
             {columns.some((c) => c.type === 'label') && <LabelEditor columns={columns} onSave={(cols) => saveProject({ columns: cols })} />}
           </div>
@@ -2292,10 +2292,14 @@ const FormulaEditor: React.FC<{
   allTasks: ProjectTask[];
   focusId?: string;
   onSave: (columns: ProjectColumn[]) => void;
-}> = ({ columns, tasks, names, allTasks, focusId, onSave }) => {
+  // Closes the Columns pop-up once the formula is in
+  onDone: () => void;
+}> = ({ columns, tasks, names, allTasks, focusId, onSave, onDone }) => {
   const formulas = columns.filter((c) => c.type === 'formula');
   const [colId, setColId] = useState(focusId ?? formulas[0]?.id);
   const col = formulas.find((c) => c.id === colId) ?? formulas[0];
+  // A column just added (no formula yet when the editor opened): its button says Create
+  const [isNew] = useState(() => !!focusId && !formulas.find((c) => c.id === focusId)?.formula);
   const [text, setText] = useState(col?.formula ?? '');
   const [describe, setDescribe] = useState('');
   const [busy, setBusy] = useState(false);
@@ -2390,7 +2394,17 @@ const FormulaEditor: React.FC<{
             </option>
           ))}
         </select>
-        <input defaultValue={col.currency ?? ''} key={col.id} onBlur={(e) => save({ currency: e.target.value.trim() })} placeholder="£" aria-label="Currency sign" title="Shown before numbers, e.g. £" className="w-12 h-7 px-2 rounded-lg border border-slate-200 text-xs" />
+        {/* How a number it works out is shown: plain, or as money with a sign in front */}
+        <label className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-500">
+          Show as
+          <select value={col.currency ?? ''} onChange={(e) => save({ currency: e.target.value })} aria-label="Show numbers as" className="h-7 px-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+            <option value="">Number</option>
+            <option value="£">Money (£)</option>
+            <option value="$">Money ($)</option>
+            <option value="€">Money (€)</option>
+            {col.currency && !['£', '$', '€'].includes(col.currency) && <option value={col.currency}>Money ({col.currency})</option>}
+          </select>
+        </label>
       </div>
 
       {/* Say it */}
@@ -2462,6 +2476,21 @@ const FormulaEditor: React.FC<{
             ))}
           </div>
         )}
+      </div>
+      <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+        {!text.trim() && <span className="mr-auto text-[11px] text-slate-400">Describe it or write a formula first.</span>}
+        <button
+          onClick={() => {
+            if (!text.trim() || problem) return;
+            if (text !== (col.formula ?? '')) save({ formula: text });
+            onDone();
+          }}
+          disabled={!text.trim() || !!problem || busy}
+          className="h-9 px-4 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-40 inline-flex items-center gap-1.5"
+        >
+          <Check className="w-4 h-4" />
+          {isNew ? `Create ${col.title}` : 'Save formula'}
+        </button>
       </div>
     </div>
   );
