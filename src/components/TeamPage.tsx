@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  TrendingUp,
   FileSignature,
   FileText,
   ClipboardCheck,
@@ -52,6 +53,7 @@ import {
 } from "../types";
 import { testHidden, useLibraryVisibility } from "../lib/libraryVisibility";
 import { Pic } from "./Pic";
+import { COURSES, Course } from "../data/courses";
 import { RoleChip } from "./WorkRoster";
 import {
   GIVEN_ROLES,
@@ -93,6 +95,7 @@ interface TeamPageProps {
     test: AssessmentTest,
     dueDate?: string,
     note?: string,
+    courseId?: string,
   ) => void;
   onUnassign: (assignment: Assignment) => void;
   onOpenTest: (testId: string) => void;
@@ -210,6 +213,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
     docIds: string[];
     memberIds: string[];
   } | null>(null);
+  const [upskilling, setUpskilling] = useState<Row | null>(null);
   const [editingDoc, setEditingDoc] = useState<CompanyDoc | "new" | null>(null);
 
   // Everyone's Work role and Hire access, and the company's business colleagues
@@ -650,7 +654,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
             )}
             {sends && active.length > 0 && (
               <button
-                onClick={() => setAssigning(active.map((m) => m.id))}
+                onClick={() => setAssigning([])}
                 className="h-9 px-4 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
@@ -759,6 +763,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                 <th className="px-3 py-3 font-semibold text-right">
                   Avg score
                 </th>
+                <th className="w-24" />
                 <th className="px-4 py-3 font-semibold text-center">Done</th>
               </tr>
             </thead>
@@ -766,7 +771,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
               {shown.length === 0 && (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-4 py-10 text-center text-sm text-slate-500"
                   >
                     {people.length
@@ -923,6 +928,20 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                       <td className="px-3 py-3 text-right">
                         <ScorePill score={st.avg} />
                       </td>
+                      <td
+                        className="px-2 py-2 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {sends && r.member && (
+                          <button
+                            onClick={() => setUpskilling(r)}
+                            className="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[11px] font-semibold text-indigo-700 inline-flex items-center gap-1 whitespace-nowrap"
+                          >
+                            <TrendingUp className="w-3.5 h-3.5" />
+                            Upskill
+                          </button>
+                        )}
+                      </td>
                       <td className="px-4 py-2 text-center">
                         {r.member && st.total > 0 ? (
                           <ProgressRing done={st.finished} total={st.total} />
@@ -933,7 +952,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                     </tr>
                     {removing === r.key && (
                       <tr className="border-b border-slate-100">
-                        <td colSpan={7} className="px-4 py-3">
+                        <td colSpan={8} className="px-4 py-3">
                           {removeBar(r)}
                         </td>
                       </tr>
@@ -941,7 +960,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                     {isOpen && (
                       <tr className="border-b border-slate-200 bg-indigo-50/40">
                         <td />
-                        <td colSpan={6} className="px-3 pb-5 pt-1">
+                        <td colSpan={7} className="px-3 pb-5 pt-1">
                           <div className="grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
                             <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-4">
                               <div className="flex items-center gap-3">
@@ -1782,6 +1801,37 @@ export const TeamPage: React.FC<TeamPageProps> = ({
         </div>
       )}
 
+      {upskilling?.member && (
+        <UpskillDialog
+          name={upskilling.name}
+          work={workOf(upskilling)}
+          proven={person(upskilling.uid)?.verifiedSkills ?? []}
+          tests={tests}
+          docsLeft={
+            docs.filter(
+              (d) =>
+                !signs.some(
+                  (x) =>
+                    x.docId === d.id && x.memberId === upskilling.member!.id,
+                ),
+            ).length
+          }
+          onClose={() => setUpskilling(null)}
+          onSendCourse={(course, test, due) => {
+            onAssign([upskilling.member!], test, due, undefined, course.id);
+            setUpskilling(null);
+          }}
+          onSendTest={() => {
+            setAssigning([upskilling.member!.id]);
+            setUpskilling(null);
+          }}
+          onSendDocs={() => {
+            setSendingDoc({ docIds: [], memberIds: [upskilling.member!.id] });
+            setUpskilling(null);
+          }}
+          onCustom={onOpenTraining}
+        />
+      )}
       {editingDoc && (
         <DocEditor
           initial={editingDoc === "new" ? undefined : editingDoc}
@@ -1938,6 +1988,7 @@ export const AssignDialog: React.FC<{
 }) => {
   const [who, setWho] = useState<string[]>(initial);
   const [testId, setTestId] = useState<string | null>(initialTestId ?? null);
+  const [findWho, setFindWho] = useState("");
   const [q, setQ] = useState("");
   const [due, setDue] = useState("");
   const [note, setNote] = useState("");
@@ -2003,28 +2054,88 @@ export const AssignDialog: React.FC<{
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Who
+            <div className="flex items-center justify-between">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Who{" "}
+                {chosen.length > 0 && (
+                  <span className="normal-case tracking-normal text-indigo-600">
+                    · {chosen.length} picked
+                  </span>
+                )}
+              </div>
+              {members.length > 1 && (
+                <button
+                  onClick={() =>
+                    setWho(
+                      who.length === members.length
+                        ? []
+                        : members.map((m) => m.id),
+                    )
+                  }
+                  className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900"
+                >
+                  {who.length === members.length ? "Clear" : "Everyone"}
+                </button>
+              )}
             </div>
-            <div className="flex flex-wrap gap-2">
-              {members.map((m) => {
-                const on = who.includes(m.id);
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() =>
-                      setWho((prev) =>
-                        on ? prev.filter((x) => x !== m.id) : [...prev, m.id],
-                      )
-                    }
-                    className={`px-3 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 ${on ? "bg-indigo-600 border-indigo-600 text-white" : "bg-white border-slate-200 text-slate-700 hover:border-indigo-300"}`}
-                  >
-                    {on && <Check className="w-3.5 h-3.5" />}
-                    {nameOf(m)}
-                  </button>
-                );
-              })}
-            </div>
+            {members.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                No one has joined the team yet.
+              </p>
+            ) : (
+              <>
+                {members.length > 6 && (
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={findWho}
+                      onChange={(e) => setFindWho(e.target.value)}
+                      placeholder="Find someone"
+                      className="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                )}
+                <ul className="max-h-52 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+                  {members
+                    .filter(
+                      (m) =>
+                        !findWho.trim() ||
+                        nameOf(m)
+                          .toLowerCase()
+                          .includes(findWho.trim().toLowerCase()),
+                    )
+                    .map((m) => {
+                      const on = who.includes(m.id);
+                      return (
+                        <li key={m.id}>
+                          <button
+                            onClick={() =>
+                              setWho((prev) =>
+                                on
+                                  ? prev.filter((x) => x !== m.id)
+                                  : [...prev, m.id],
+                              )
+                            }
+                            className={`w-full flex items-center gap-3 px-3 py-2 text-left ${on ? "bg-indigo-50/70" : "hover:bg-slate-50"}`}
+                          >
+                            <span
+                              className={`w-4 h-4 rounded border grid place-items-center shrink-0 ${on ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white"}`}
+                            >
+                              {on && <Check className="w-3 h-3" />}
+                            </span>
+                            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-[10px] font-bold grid place-items-center shrink-0">
+                              {initials(nameOf(m))}
+                            </span>
+                            <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 truncate">
+                              {nameOf(m)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -2723,6 +2834,241 @@ const SendDocsDialog: React.FC<{
           >
             Send
           </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Upskilling one person: where they're weakest, the library courses that cover it, and other ways to help them grow
+const UpskillDialog: React.FC<{
+  name: string;
+  work: Assignment[];
+  proven: { skillName: string; score: number }[];
+  tests: AssessmentTest[];
+  docsLeft: number;
+  onClose: () => void;
+  onSendCourse: (
+    course: Course,
+    test: AssessmentTest,
+    dueDate?: string,
+  ) => void;
+  onSendTest: () => void;
+  onSendDocs: () => void;
+  onCustom?: () => void;
+}> = ({
+  name,
+  work,
+  proven,
+  tests,
+  docsLeft,
+  onClose,
+  onSendCourse,
+  onSendTest,
+  onSendDocs,
+  onCustom,
+}) => {
+  const [due, setDue] = useState("");
+  const testOf = (id: string) => tests.find((t) => t.id === id);
+  const first = name.split(" ")[0];
+  // Weak spots: skills from tests they scored under 75 in, and Corprax scores under 75
+  const weak = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const a of work)
+      if (a.completedAt && (a.score ?? 0) < 75)
+        for (const sk of testOf(a.testId)?.skillsTested ?? [])
+          out.set(sk, Math.min(out.get(sk) ?? 100, a.score ?? 0));
+    for (const v of proven)
+      if (v.score < 75)
+        out.set(v.skillName, Math.min(out.get(v.skillName) ?? 100, v.score));
+    return [...out.entries()].sort((a, b) => a[1] - b[1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [work, proven, tests]);
+  const strong = proven
+    .filter((v) => v.score >= 75)
+    .map((v) => v.skillName.toLowerCase());
+  const sentCourses = new Set(work.map((a) => a.courseId).filter(Boolean));
+  const words = (s: string) =>
+    s
+      .toLowerCase()
+      .split(/[^a-z0-9+#]+/)
+      .filter((w) => w.length > 2);
+  const courses = useMemo(() => {
+    const weakWords = new Set(weak.flatMap(([k]) => words(k)));
+    return COURSES.filter(
+      (c) => c.audiences.includes("employees") && !sentCourses.has(c.id),
+    )
+      .map((c) => {
+        const test = [...c.testIds].reverse().map(testOf).find(Boolean);
+        const hits = c.skills.filter((sk) =>
+          words(sk).some((w) => weakWords.has(w)),
+        );
+        // Fewer points for what they've already proven
+        const known = c.skills.filter((sk) =>
+          strong.some((x) => x.includes(sk.toLowerCase())),
+        ).length;
+        return {
+          c,
+          test,
+          hits,
+          rank: hits.length * 10 - known + (c.level === "Beginner" ? 1 : 0),
+        };
+      })
+      .filter((x): x is typeof x & { test: AssessmentTest } => !!x.test)
+      .sort((a, b) => b.rank - a.rank)
+      .slice(0, 4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weak, tests, work]);
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 grid place-items-center p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Upskill ${name}`}
+        className="w-full max-w-2xl max-h-[90vh] bg-white rounded-2xl shadow-2xl flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-slate-100 flex items-start gap-3 bg-gradient-to-r from-indigo-50 to-violet-50 rounded-t-2xl">
+          <span className="w-10 h-10 rounded-xl bg-white text-indigo-600 grid place-items-center shadow-xs">
+            <TrendingUp className="w-5 h-5" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-lg font-bold text-slate-900">Upskill {name}</h2>
+            <p className="text-xs text-slate-600">
+              Courses picked from {first}'s results, or send them something of
+              your own.
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="p-1.5 rounded-lg text-slate-400 hover:bg-white"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="px-6 py-4 overflow-y-auto space-y-5">
+          <section>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+              Where {first} could grow
+            </h3>
+            {weak.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                No weak spots in their results yet. Send a test to find out
+                where they stand.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {weak.slice(0, 8).map(([k, sc]) => (
+                  <span
+                    key={k}
+                    className="px-2 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-[11px] font-semibold text-amber-800"
+                  >
+                    {k} <span className="font-mono font-normal">{sc}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+          <section>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {weak.length
+                  ? "Recommended courses"
+                  : "Courses from the library"}
+              </h3>
+              <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                Due
+                <input
+                  type="date"
+                  value={due}
+                  onChange={(e) => setDue(e.target.value)}
+                  className="px-2 py-1 rounded-lg border border-slate-200 text-xs"
+                />
+              </label>
+            </div>
+            {courses.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                They've been sent every course in the library.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {courses.map(({ c, test, hits }) => (
+                  <li
+                    key={c.id}
+                    className="p-3 rounded-xl border border-slate-200 flex items-center gap-3"
+                  >
+                    <span className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 grid place-items-center shrink-0">
+                      <GraduationCap className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-slate-900 truncate">
+                        {c.title}
+                      </span>
+                      <span className="block text-[11px] text-slate-500 truncate">
+                        {c.level} · {c.weeks} weeks · ends in {test.title}
+                      </span>
+                      {hits.length > 0 && (
+                        <span className="block text-[11px] font-semibold text-emerald-700 truncate">
+                          Covers {hits.slice(0, 3).join(", ")}
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      onClick={() => onSendCourse(c, test, due || undefined)}
+                      className="px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap"
+                    >
+                      Send course
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="grid sm:grid-cols-3 gap-2">
+            <button
+              onClick={onSendTest}
+              className="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-left"
+            >
+              <ClipboardCheck className="w-4 h-4 text-indigo-600" />
+              <span className="block mt-1 text-sm font-semibold text-slate-900">
+                Send a test
+              </span>
+              <span className="block text-[11px] text-slate-500">
+                Or your own training
+              </span>
+            </button>
+            {onCustom && (
+              <button
+                onClick={onCustom}
+                className="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-left"
+              >
+                <Sparkles className="w-4 h-4 text-violet-600" />
+                <span className="block mt-1 text-sm font-semibold text-slate-900">
+                  Made-to-order training
+                </span>
+                <span className="block text-[11px] text-slate-500">
+                  Describe what they need
+                </span>
+              </button>
+            )}
+            <button
+              onClick={onSendDocs}
+              disabled={!docsLeft}
+              className="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 disabled:opacity-50 disabled:hover:bg-white text-left"
+            >
+              <FileSignature className="w-4 h-4 text-amber-600" />
+              <span className="block mt-1 text-sm font-semibold text-slate-900">
+                Send documents
+              </span>
+              <span className="block text-[11px] text-slate-500">
+                {docsLeft ? `${docsLeft} not sent yet` : "They have them all"}
+              </span>
+            </button>
+          </section>
         </div>
       </div>
     </div>
