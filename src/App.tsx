@@ -2773,7 +2773,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   sector={sector}
                   teamInvites={myTeamInvites}
                   teamWork={myAssignments}
-                  teams={[...new Set(myTeams.map((m) => m.companyName))]}
+                  teams={[...new Map(myTeams.map((m) => [m.businessId, { name: m.companyName, logo: businesses.find((b) => b.id === m.businessId)?.logo }])).values()]}
                   onOpenTest={openTestPage}
                   onOpenJob={openJobPage}
                   onGoTo={(tab) => (tab === 'work' ? openWork() : goToTab(tab))}
@@ -2819,7 +2819,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   sector={sector}
                   teamInvites={myTeamInvites}
                   teamWork={myAssignments}
-                  teams={[...new Set(myTeams.map((m) => m.companyName))]}
+                  teams={[...new Map(myTeams.map((m) => [m.businessId, { name: m.companyName, logo: businesses.find((b) => b.id === m.businessId)?.logo }])).values()]}
                   onOpenTest={openTestPage}
                   onOpenJob={openJobPage}
                   onGoTo={(tab) => (tab === 'work' ? openWork() : goToTab(tab))}

@@ -44,8 +44,8 @@ export const HomeNudges: React.FC<{
   // Every test (a job's tests may be outside the sector shown), and starting one of a job's tests from its invitation
   allTests?: AssessmentTest[];
   onStartJobTest?: (test: AssessmentTest, jobId: string) => void;
-  // The companies whose team they're on: What to do next becomes one button to their Work (user, 2026-12-17)
-  teams?: string[];
+  // The companies whose team they're on: a card to their Work above What to do next, job invitations below (user, 2026-12-17)
+  teams?: { name: string; logo?: string }[];
 }> = ({ candidate, tests, jobs, sector, teamInvites, teamWork, onOpenTest, onOpenJob, onGoTo, allTests = tests, onStartJobTest, teams }) => {
   const profile = activeProfileOf(candidate);
   const openWork = teamWork.filter((a) => !a.completedAt).length;
@@ -135,7 +135,7 @@ export const HomeNudges: React.FC<{
   const jobCount = invited.length + started.length;
 
   // Brand new: nothing taken and nothing waiting. One thing to do: pick the job they want, then take its first test
-  if (candidate.testResults.length === 0 && invited.length === 0 && todos.every((t) => t.key === 'next-test' || t.key === 'job-sim')) {
+  if (!teams?.length && candidate.testResults.length === 0 && invited.length === 0 && todos.every((t) => t.key === 'next-test' || t.key === 'job-sim')) {
     const m = progress.nextModule;
     return (
       <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -195,9 +195,68 @@ export const HomeNudges: React.FC<{
               : 'Nothing waiting. Take a test to build your profile.'}
         </p>
       </div>
+      {teams?.length ? (
+        <div className="px-5 sm:px-6 pt-4">
+          <button onClick={() => onGoTo('work')} className="group w-full p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-4 text-left">
+            {teams[0].logo ? (
+              <Pic src={teams[0].logo} alt="" className="w-10 h-10 rounded-xl object-cover bg-slate-100 border border-slate-200 shrink-0" />
+            ) : (
+              <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-semibold text-slate-500 truncate">Your {teams.map((t) => t.name).join(', ')} team</span>
+              <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700">Go to your Work</span>
+              <span className="block text-xs text-slate-500 truncate">
+                {openWork ? `${openWork} ${openWork === 1 ? 'task' : 'tasks'} to do` : 'Your boards, tasks and training'}
+              </span>
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0" />
+          </button>
+        </div>
+      ) : null}
+      {(todos.length > 0 || invited.length === 0) && (
+      <div className="px-5 sm:px-6 py-4">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">What to do next</h2>
+        {todos.length === 0 ? (
+          <p className="py-3 text-sm text-slate-500 inline-flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            You're all caught up.
+          </p>
+        ) : (
+          <ol className="divide-y divide-slate-100">
+            {todos.map((t, i) => (
+              <li key={t.key}>
+                <button onClick={t.onClick} className="group w-full py-3 flex items-center gap-4 text-left">
+                  <span className={`relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${t.tone}`}>
+                    <t.icon className="w-5 h-5" />
+                    {i === 0 && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 ring-2 ring-white" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-[11px] font-semibold ${t.urgent ? 'text-rose-600' : 'text-slate-500'}`}>{t.kicker}</span>
+                    <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700 truncate">{t.title}</span>
+                    <span className="block text-xs text-slate-500 truncate">{t.body}</span>
+                  </span>
+                  <span
+                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${
+                      i === 0 ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : 'border border-slate-300 text-slate-700 group-hover:bg-slate-50'
+                    }`}
+                  >
+                    {t.cta === 'Start' && <Play className="w-3 h-3 fill-current" />}
+                    {t.cta}
+                    {t.cta !== 'Start' && <ArrowRight className="w-3.5 h-3.5" />}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      )}
       {/* Jobs a company invited them to: everything they need to decide, and Start on the next test */}
       {invited.length > 0 && (
-        <div className="px-5 sm:px-6 pt-4 space-y-3">
+        <div className="px-5 sm:px-6 pt-4 pb-4 space-y-3 border-t border-slate-100">
           {invited.map(({ job, progress: p }) => {
             const jobTests = jobTestsOf(job, allTests);
             const next = jobTests.find((t) => p.scores[t.id] === undefined) ?? jobTests[0];
@@ -280,61 +339,6 @@ export const HomeNudges: React.FC<{
           })}
         </div>
       )}
-      {teams?.length ? (
-        <div className="px-5 sm:px-6 py-4">
-          <button onClick={() => onGoTo('work')} className="group w-full p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-4 text-left">
-            <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-semibold text-slate-500 truncate">You&rsquo;re on {teams.join(', ')}&rsquo;s team</span>
-              <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700">Go to your Work</span>
-              <span className="block text-xs text-slate-500 truncate">
-                {openWork ? `${openWork} ${openWork === 1 ? 'task' : 'tasks'} to do` : 'Your boards, tasks and training'}
-              </span>
-            </span>
-            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0" />
-          </button>
-        </div>
-      ) : (todos.length > 0 || invited.length === 0) && (
-      <div className="px-5 sm:px-6 py-4">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">What to do next</h2>
-        {todos.length === 0 ? (
-          <p className="py-3 text-sm text-slate-500 inline-flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            You're all caught up.
-          </p>
-        ) : (
-          <ol className="divide-y divide-slate-100">
-            {todos.map((t, i) => (
-              <li key={t.key}>
-                <button onClick={t.onClick} className="group w-full py-3 flex items-center gap-4 text-left">
-                  <span className={`relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${t.tone}`}>
-                    <t.icon className="w-5 h-5" />
-                    {i === 0 && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 ring-2 ring-white" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={`block text-[11px] font-semibold ${t.urgent ? 'text-rose-600' : 'text-slate-500'}`}>{t.kicker}</span>
-                    <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700 truncate">{t.title}</span>
-                    <span className="block text-xs text-slate-500 truncate">{t.body}</span>
-                  </span>
-                  <span
-                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${
-                      i === 0 ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : 'border border-slate-300 text-slate-700 group-hover:bg-slate-50'
-                    }`}
-                  >
-                    {t.cta === 'Start' && <Play className="w-3 h-3 fill-current" />}
-                    {t.cta}
-                    {t.cta !== 'Start' && <ArrowRight className="w-3.5 h-3.5" />}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
-      )}
-      {todos.length === 0 && invited.length > 0 && <div className="h-4" />}
     </section>
   );
 };
