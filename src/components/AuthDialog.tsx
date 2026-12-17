@@ -1,11 +1,11 @@
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { WORK_OPEN } from '../lib/features';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
-import { clearAccountType, rememberAccountType, rememberSignUpRole } from '../lib/signUpRole';
+import { clearAccountType, rememberAccountType, rememberJoining, rememberSignUpRole } from '../lib/signUpRole';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
-import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, useInvite } from './CompanyJoinPicker';
+import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, SameNameNotice, useInvite } from './CompanyJoinPicker';
 import { AlertCircle, Briefcase, CheckCircle2, Search, X } from 'lucide-react';
 import { accountError, continueWithGoogle, createAccount, resetPassword, signIn, signUp } from '../lib/accounts';
 import { domainOf, domainsMatch, isFreeEmail } from '../lib/emailDomains';
@@ -109,6 +109,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
     // The sign-up buttons already said which kind of account: remembered so the finishing screen doesn't ask again
     if (mode === 'sign-up' || initialRole) rememberAccountType(mode === 'sign-up' ? role : initialRole!);
     else clearAccountType();
+    rememberJoining(mode === 'sign-up' && role === 'recruiter' && joining, joinCompany);
     try {
       const { user, hasAccount } = await continueWithGoogle();
       const enough = role === 'candidate' || (joining ? !!joinCompany : companyName.trim() !== '' && sector !== '');
@@ -353,6 +354,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                   Company name
                 </label>
                 <input id="auth-company" required value={companyName} onChange={(e) => setCompanyName(e.target.value)} autoComplete="organization" className={inputClass} />
+            <SameNameNotice name={companyName} onJoin={(c) => { setJoining(true); setJoinCompany(c); }} />
               </div>
               <div>
                 <label htmlFor="auth-website" className="block text-xs font-semibold text-slate-700 mb-1">

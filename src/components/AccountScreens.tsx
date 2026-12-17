@@ -3,7 +3,8 @@ import { WORK_OPEN } from '../lib/features';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
-import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, useInvite } from './CompanyJoinPicker';
+import type { TeamMember } from '../types';
+import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, SameNameNotice, useInvite } from './CompanyJoinPicker';
 import { User as FirebaseUser } from 'firebase/auth';
 import { Briefcase, CheckCircle2, Clock, Mail, Search, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { isFreeEmail } from '../lib/emailDomains';
@@ -24,7 +25,7 @@ import {
   watchMemberRequests,
 } from '../lib/accounts';
 import { invitedCompanyId } from '../lib/hireHost';
-import { chosenAccountType, clearAccountType } from '../lib/signUpRole';
+import { chosenAccountType, chosenJoining, clearAccountType, rememberJoining } from '../lib/signUpRole';
 import { Pulse } from './Pulse';
 import { usePlan } from '../lib/plan';
 
@@ -147,8 +148,8 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
   const [name, setName] = useState(user.displayName ?? '');
   const [companyName, setCompanyName] = useState('');
   // Joining a company already on Corprax instead of setting one up
-  const [joining, setJoining] = useState(false);
-  const [joinCompany, setJoinCompany] = useState<JoinChoice>(null);
+  const [joining, setJoining] = useState(() => chosenJoining().joining);
+  const [joinCompany, setJoinCompany] = useState<JoinChoice>(() => chosenJoining().company);
   useInvite(setJoining, setJoinCompany);
   const [website, setWebsite] = useState('');
   const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
@@ -176,6 +177,7 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
         ...(role === 'recruiter' && { company: joining && joinCompany ? { name: joinCompany.name, website: '', noWorkEmail: false, joinCompanyId: joinCompany.id } : { name: companyName.trim(), website: website.trim(), noWorkEmail: free, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
       });
       clearAccountType();
+      rememberJoining(false, null);
     } catch (err) {
       setError(accountError(err));
       setBusy(false);
@@ -230,6 +232,7 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
               Company name
             </label>
             <input id="g-company" required value={companyName} onChange={(e) => setCompanyName(e.target.value)} className={inputClass} />
+            <SameNameNotice name={companyName} onJoin={(c) => { setJoining(true); setJoinCompany(c); }} />
           </div>
           <div>
             <label htmlFor="g-website" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -275,12 +278,18 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
   );
 };
 
-// On the Team page, for a company's owner: people who asked to join (by name, invite link or work email domain)
-export const TeamRequests: React.FC<{ company: Company }> = ({ company }) => {
+// On the Team page: people asking to join. Colleagues asking for a business account at the company (only its owner
+// approves those), and job seekers asking to join its team (they stay candidate accounts, with no hiring)
+export const TeamRequests: React.FC<{
+  company: Company;
+  // The owner: colleagues' business-account requests are theirs to answer
+  colleagues: boolean;
+  teamRequests: TeamMember[];
+  onTeamDecision: (member: TeamMember, accept: boolean) => void;
+}> = ({ company, colleagues, teamRequests, onTeamDecision }) => {
   const [requests, setRequests] = useState<MemberRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => watchMemberRequests(company.id, setRequests), [company.id]);
-  const pending = requests.filter((r) => r.status === 'pending-approval');
+  useEffect(() => (colleagues ? watchMemberRequests(company.id, setRequests) : undefined), [company.id, colleagues]);
   const plan = usePlan();
   const seatsUsed = 1 + requests.filter((r) => r.status === 'active').length;
   const approve = (uid: string) => {
@@ -290,7 +299,21 @@ export const TeamRequests: React.FC<{ company: Company }> = ({ company }) => {
       );
     decideMember(company.id, uid, true).catch((err) => setError(accountError(err)));
   };
-  if (pending.length === 0) return null;
+  type Row = { key: string; name: string; email?: string; at?: Date; kind: 'business' | 'team'; yes: () => void; no: () => void };
+  const pending: Row[] = [
+    ...requests
+      .filter((r) => r.status === 'pending-approval')
+      .map((r): Row => ({
+        key: `c:${r.uid}`,
+        name: r.name,
+        email: r.email,
+        at: r.requestedAt?.toDate?.(),
+        kind: 'business',
+        yes: () => approve(r.uid),
+        no: () => decideMember(company.id, r.uid, false).catch((err) => setError(accountError(err))),
+      })),
+    ...teamRequests.map((m): Row => ({ key: `t:${m.id}`, name: m.name, at: new Date(m.invitedAt), kind: 'team', yes: () => onTeamDecision(m, true), no: () => onTeamDecision(m, false) })),
+  ];
   const initials = (name: string) =>
     name
       .split(/\s+/)
@@ -298,9 +321,9 @@ export const TeamRequests: React.FC<{ company: Company }> = ({ company }) => {
       .slice(0, 2)
       .map((w) => w[0]!.toUpperCase())
       .join('') || '?';
-  const asked = (r: MemberRequest) => {
-    const at = r.requestedAt?.toDate?.();
-    if (!at) return 'Asked to join';
+  const asked = (r: Row) => {
+    const at = r.at;
+    if (!at || isNaN(at.getTime())) return 'Asked to join';
     const mins = Math.round((Date.now() - at.getTime()) / 60000);
     if (mins < 1) return 'Asked just now';
     if (mins < 60) return `Asked ${mins} min ago`;
@@ -320,28 +343,34 @@ export const TeamRequests: React.FC<{ company: Company }> = ({ company }) => {
             <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold grid place-items-center tabular-nums">{pending.length}</span>
           </h2>
           <p className="text-xs text-slate-500">
-            {pending.length === 1 ? 'Someone wants' : `${pending.length} people want`} to join {company.name} on Corprax. Approve to give them a seat.
+            {pending.length === 1 ? 'Someone wants' : `${pending.length} people want`} to join {company.name}. A business account takes a seat; a job seeker joins your team for work and training, without hiring.
           </p>
         </div>
       </div>
       <ul className="divide-y divide-slate-100 border-t border-slate-100">
         {pending.map((r) => (
-          <li key={r.uid} className="px-5 py-3 flex flex-wrap items-center gap-3">
+          <li key={r.key} className="px-5 py-3 flex flex-wrap items-center gap-3">
             <span className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-xs font-bold grid place-items-center shrink-0">{initials(r.name)}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-slate-900 truncate">{r.name}</span>
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="text-sm font-semibold text-slate-900 truncate">{r.name}</span>
+                <span className={`shrink-0 px-1.5 py-px rounded border text-[10px] font-semibold ${r.kind === 'business' ? 'bg-violet-50 text-violet-700 border-violet-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+                  {r.kind === 'business' ? 'Business account' : 'Team member'}
+                </span>
+              </span>
               <span className="block text-xs text-slate-500 truncate">
-                {r.email} · {asked(r)}
+                {r.email ? `${r.email} · ` : ''}
+                {asked(r)}
               </span>
             </span>
             <span className="flex items-center gap-2 ml-auto">
               <button
-                onClick={() => decideMember(company.id, r.uid, false).catch((err) => setError(accountError(err)))}
+                onClick={r.no}
                 className="h-9 px-4 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               >
                 Decline
               </button>
-              <button onClick={() => approve(r.uid)} className="h-9 px-4 rounded-full text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-1.5 shadow-sm">
+              <button onClick={r.yes} className="h-9 px-4 rounded-full text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-1.5 shadow-sm">
                 <CheckCircle2 className="w-4 h-4" />
                 Approve
               </button>

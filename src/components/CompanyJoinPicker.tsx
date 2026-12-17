@@ -109,3 +109,34 @@ export const CompanyJoinPicker: React.FC<{ value: JoinChoice; onChange: (c: Join
     </div>
   );
 };
+
+// Setting up a new company with the name of one already on Corprax: most likely they meant to join it (user,
+// 2026-12-17: a colleague set up a second "Acme" by mistake and became its owner)
+export const SameNameNotice: React.FC<{ name: string; onJoin: (c: { id: string; name: string }) => void }> = ({ name, onJoin }) => {
+  const [match, setMatch] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    const q = name.trim().toLowerCase();
+    if (q.length < 2) return setMatch(null);
+    let live = true;
+    const t = setTimeout(() => {
+      findCompanies(q)
+        .then((m) => live && setMatch(m.find((c) => c.name.trim().toLowerCase() === q) ?? null))
+        .catch(() => live && setMatch(null));
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [name]);
+  if (!match) return null;
+  return (
+    <div className="mt-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+      <p>
+        <b>{match.name}</b> is already on Corprax. Setting up a new company makes you the owner of a separate one. Work there? Ask to join it instead.
+      </p>
+      <button type="button" onClick={() => onJoin(match)} className="px-3 py-1.5 rounded-full bg-white border border-amber-300 font-semibold text-amber-900 hover:bg-amber-100">
+        Ask to join {match.name}
+      </button>
+    </div>
+  );
+};

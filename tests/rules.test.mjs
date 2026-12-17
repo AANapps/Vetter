@@ -74,6 +74,21 @@ await check('cannot write Cara\'s progress', () => setDoc(doc(db, 'profiles', ca
 await check('cannot read Cara\'s full profile directly', () => getDoc(doc(db, 'profileDetails', cara)), false);
 await A.signOut();
 
+console.log('A job seeker asking to join a company team');
+const caraReq = { id: `acme.io__${cara}`, businessId: 'acme.io', companyName: 'Acme', uid: cara, name: 'Cara B', status: 'requested', invitedAt: '2026-12-17T10:00:00Z' };
+await A.signIn('cara@gmail.com', 'password123');
+await check('Cara asks to join Acme\'s team', () => setDoc(doc(db, 'teamMembers', caraReq.id), caraReq), true);
+await check('cannot approve her own request', () => updateDoc(doc(db, 'teamMembers', caraReq.id), { status: 'active', joinedAt: '2026-12-17T11:00:00Z' }), false);
+await check('cannot ask in someone else\'s name', () => setDoc(doc(db, 'teamMembers', 'acme.io__someone'), { ...caraReq, id: 'acme.io__someone', uid: 'someone' }), false);
+await A.signOut();
+await A.signIn('eve@evil.com', 'password123');
+await check('a business account cannot ask to join as a team member', () => setDoc(doc(db, 'teamMembers', `acme.io__${eve}`), { ...caraReq, id: `acme.io__${eve}`, uid: eve }), false);
+await A.signOut();
+await A.signIn('alice@acme.io', 'password123');
+await check('Acme approves Cara onto its team', () => updateDoc(doc(db, 'teamMembers', caraReq.id), { status: 'active', joinedAt: '2026-12-17T11:00:00Z' }), true);
+await deleteDoc(doc(db, 'teamMembers', caraReq.id));
+await A.signOut();
+
 console.log('Jobs, tests and applications');
 const job = { id: 'job-1', title: 'Analyst', companyName: 'Acme', companyLogo: '', businessId: 'acme.io', location: 'Leeds', workType: 'Remote', salaryRange: '', description: '', department: '', postedDate: '2026-10-28', requirements: [], testIds: [], testPassingScore: 70, testsRequired: false, invitations: [], applicantCount: 0, status: 'active' };
 const noop = (e) => { throw e; };

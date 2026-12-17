@@ -756,8 +756,9 @@ export interface TeamMember {
   uid?: string;
   email?: string;
   name: string;
-  status: 'invited' | 'active' | 'declined';
-  invitedAt: string; // ISO timestamp
+  // requested: a job seeker asked to join; the company approves (active) or declines
+  status: 'invited' | 'requested' | 'active' | 'declined';
+  invitedAt: string; // ISO timestamp (when asked, for a request)
   joinedAt?: string;
   // Tests the company sent while they were still invited: sent to them as soon as they join
   pendingTests?: { testId: string; dueDate?: string; note?: string }[];

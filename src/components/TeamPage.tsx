@@ -49,6 +49,7 @@ export const KindChip: React.FC<{ test: AssessmentTest }> = ({ test }) => {
 
 const STATUS_CHIP: Record<TeamMember['status'], { label: string; cls: string }> = {
   invited: { label: 'Invited', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  requested: { label: 'Asked to join', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
   active: { label: 'On the team', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   declined: { label: 'Declined', cls: 'bg-slate-50 text-slate-500 border-slate-200' },
 };

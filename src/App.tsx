@@ -99,6 +99,7 @@ import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
 import { AccountSettings, ProfilePart, SettingsTab } from './components/AccountSettings';
+import { JoinTeamDialog } from './components/JoinTeamDialog';
 import { AttachToJobDialog } from './components/AttachToJobDialog';
 import { NewJobs } from './components/NewJobs';
 import { activeProfileOf, profilesOf } from './lib/jobProfiles';
@@ -1609,9 +1610,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const deleteBoardTask = (t: ProjectTask) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id));
   const teamPageFor = (b: Business) => (
     <TeamPage
-      joinRequests={isOwner && company && joinRequests.length > 0 ? <TeamRequests company={company} /> : undefined}
+      joinRequests={
+        company && ((isOwner && joinRequests.length > 0) || teamRequests.length > 0) ? (
+          <TeamRequests company={company} colleagues={isOwner} teamRequests={teamRequests} onTeamDecision={answerTeamRequest} />
+        ) : undefined
+      }
       business={b}
-      team={ourTeam}
+      team={ourTeam.filter((m) => m.status !== 'requested')}
       assignments={ourAssignments}
       tests={tests}
       // The live site's sample candidates aren't real people, so they can't be invited
@@ -1845,6 +1850,12 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
   // A company's team: people it invited, and the work it sends them (src/components/TeamPage.tsx)
   const ourTeam = recruiterBusiness ? team.filter((m) => m.businessId === recruiterBusiness.id) : [];
+  // Job seekers asking to join the team: answered on the Team page (they stay candidate accounts, with no hiring)
+  const teamRequests = ourTeam.filter((m) => m.status === 'requested');
+  const answerTeamRequest = (m: TeamMember, accept: boolean) => {
+    setTeam((prev) => prev.map((x) => (x.id === m.id ? { ...x, status: accept ? 'active' : 'declined', ...(accept && { joinedAt: new Date().toISOString() }) } : x)));
+    showToast(accept ? `${m.name} is on your team.` : `Declined ${m.name}'s request.`);
+  };
   // The Company Map's source: a company's own map (Firestore), a map kept in this browser when there are no accounts,
   // or only the demo (the Corprax team). Kept stable so the map's store isn't rebuilt on every render
   const mapSourceKey = firebaseEnabled
@@ -1999,6 +2010,18 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // the same boards, read and write, the company has (user, 2026-12-15), even while workspaces are in beta
   const memberWorkOn = workspacesOn || (WORK_CRM_OPEN && myTeams.length > 0);
   const myAssignments = activeRole === 'candidate' && !isVisitor ? assignments.filter((a) => a.uid === candidate.id && myTeams.some((m) => m.id === a.memberId)) : [];
+  // Asking to join a company's team as a job seeker (they stay a candidate account; the company approves)
+  const myTeamRequests = activeRole === 'candidate' && !isVisitor ? team.filter((m) => m.status === 'requested' && m.uid === candidate.id) : [];
+  const [joinTeamOpen, setJoinTeamOpen] = useState(false);
+  const requestToJoinTeam = (c: { id: string; name: string }) => {
+    const invite = myTeamInvites.find((m) => m.businessId === c.id);
+    if (invite) return respondToTeam(invite, true);
+    if (myTeams.some((m) => m.businessId === c.id)) return showToast(`You're already on ${c.name}'s team.`);
+    const id = `${c.id}__${candidate.id}`;
+    if (team.some((m) => m.id === id && m.status === 'declined')) return showToast(`${c.name} turned down your last request. Ask them to invite you from their Team page.`, 6000);
+    setTeam((prev) => [...prev.filter((m) => m.id !== id), { id, businessId: c.id, companyName: c.name, uid: candidate.id, name: candidate.name, status: 'requested', invitedAt: new Date().toISOString() }]);
+    showToast(`Asked to join ${c.name}'s team. You'll be in once they approve.`);
+  };
   const respondToTeam = (member: TeamMember, accept: boolean) => {
     setTeam((prev) =>
       prev.map((m) =>
@@ -2433,7 +2456,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             : recruiter.title
         }
         notifications={activeRole === 'candidate' && !isVisitor ? [...teamNotifications, ...candidateNotifications] : undefined}
-        alerts={activeRole !== 'candidate' && joinRequests.length ? { 'business-team': joinRequests.length } : undefined}
+        alerts={activeRole !== 'candidate' && joinRequests.length + teamRequests.length ? { 'business-team': joinRequests.length + teamRequests.length } : undefined}
         visitor={
           isVisitor
             ? {
@@ -2806,6 +2829,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 visitor={isVisitor ? { onJoin: () => setAuthDialog({ mode: 'sign-up' }), onSignIn: () => setAuthDialog({ mode: 'sign-in' }) } : undefined}
                 sector={sector}
                 work={myTeams.length ? { companies: [...new Set(myTeams.map((m) => m.companyName))], open: myAssignments.filter((a) => !a.completedAt).length } : undefined}
+                onJoinTeam={isVisitor ? undefined : () => setJoinTeamOpen(true)}
+                teamRequestCount={myTeamRequests.length}
               />
               {(
               <div className="space-y-4 order-last lg:order-none lg:col-start-3 lg:row-start-1">
@@ -3105,7 +3130,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onSaveTask={(t) => setProjectTasks((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t]))}
                   onDeleteTask={(t) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id))}
                   onInviteTeam={() => goToTab('business-team')}
-                  extraNav={[{ id: 'team', label: 'Team', icon: Users, count: ourTeam.filter((m) => m.status === 'active').length, badge: joinRequests.length, render: () => teamPageFor(recruiterBusiness) }]}
+                  extraNav={[{ id: 'team', label: 'Team', icon: Users, count: ourTeam.filter((m) => m.status === 'active').length, badge: joinRequests.length + teamRequests.length, render: () => teamPageFor(recruiterBusiness) }]}
                 />
               ) : (
                 <p className="text-sm text-slate-500">Projects belong to a company. Switch to a company's view to plan your team's work.</p>
@@ -3759,6 +3784,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           onClose={() => setStaffProfileOpen(false)}
         />
       )}
+      {joinTeamOpen && (
+        <JoinTeamDialog
+          requests={myTeamRequests}
+          onRequest={requestToJoinTeam}
+          onCancel={(r) => setTeam((prev) => prev.filter((m) => m.id !== r.id))}
+          onClose={() => setJoinTeamOpen(false)}
+        />
+      )}
       {accountSettingsOpen && (
         <AccountSettings
           name={activeRole === 'candidate' ? candidate.name : staffUser.name}
@@ -3774,6 +3807,25 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           }
           onPhoto={activeRole === 'candidate' ? setMyPhoto : setStaffPhoto}
           tab={accountSettingsOpen}
+          accountKind={
+            account?.role === 'admin'
+              ? { title: 'Corprax team account', detail: 'You manage Corprax itself.' }
+              : activeRole === 'candidate'
+                ? {
+                    title: 'Job seeker account',
+                    detail: myTeams.length
+                      ? `On ${[...new Set(myTeams.map((m) => m.companyName))].join(', ')}’s team: you see its boards and work, without hiring. Your account stays yours.`
+                      : 'Yours alone. You can join a company’s team without it becoming a business account.',
+                  }
+                : {
+                    title: 'Business account',
+                    detail: company
+                      ? company.ownerUid === account?.uid
+                        ? `You own ${company.name}. Deleting this account closes the company.`
+                        : `A colleague at ${company.name}. Deleting it removes only you; the company stays.`
+                      : 'For hiring and running a company.',
+                  }
+          }
           {...(activeRole === 'candidate' && {
             profession: activeProfileOf(candidate).title,
             onProfession: (title: string) =>

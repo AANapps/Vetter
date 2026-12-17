@@ -23,6 +23,9 @@ interface CandidateHomeProps {
   // Someone not signed in: they see an invitation to join instead of a profile
   visitor?: { onJoin: () => void; onSignIn: () => void };
   sector: SectorId;
+  // Not on a team: ask to join their company's team (and how many requests are waiting)
+  onJoinTeam?: () => void;
+  teamRequestCount?: number;
 }
 
 
@@ -37,7 +40,7 @@ const jobIdFromLink = (text: string) => {
 };
 
 // A candidate's home: the jobs whose tests companies sent them, what's left to do and how they did
-export const CandidateHome: React.FC<CandidateHomeProps> = ({ candidate, jobs, tests, businesses, onOpenJob, onStartTest, onOpenTest, onGoTo, visitor, sector, work }) => {
+export const CandidateHome: React.FC<CandidateHomeProps> = ({ candidate, jobs, tests, businesses, onOpenJob, onStartTest, onOpenTest, onGoTo, visitor, sector, work, onJoinTeam, teamRequestCount = 0 }) => {
   const items = visitor ? [] : invitesFor(candidate, jobs);
   const finished = items.filter((i) => i.progress.score !== undefined);
   const profile = activeProfileOf(candidate);
@@ -147,6 +150,13 @@ export const CandidateHome: React.FC<CandidateHomeProps> = ({ candidate, jobs, t
                 </span>
               </span>
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+          )}
+          {!work?.companies.length && onJoinTeam && (
+            <button onClick={onJoinTeam} className="w-full text-left text-[12px] text-slate-500 hover:text-indigo-700 flex items-center gap-1.5">
+              <Briefcase className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="flex-1">{teamRequestCount ? `Request to join sent · waiting for approval` : 'Your company on Corprax? Join its team'}</span>
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           )}
         </div>

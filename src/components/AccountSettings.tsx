@@ -70,7 +70,9 @@ export const AccountSettings: React.FC<{
   bio?: string;
   onBio?: (bio: string) => void;
   onEditPart?: (part: ProfilePart) => void;
-}> = ({ name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
+  // What kind of account this is, said plainly: a business account stays one; a job seeker can be on company teams
+  accountKind?: { title: string; detail: string };
+}> = ({ accountKind, name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
   const user = firebaseEnabled ? auth().currentUser : null;
   const usesPassword = !!user && hasPassword(user);
   const usesGoogle = !!user && isGoogleSignIn(user);
@@ -324,6 +326,15 @@ export const AccountSettings: React.FC<{
 
             {section === 'account' && (
               <>
+                {accountKind && (
+                  <div className="mb-6 p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-start gap-2.5 max-w-sm">
+                    <ShieldCheck className="w-4 h-4 text-indigo-600 mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900">{accountKind.title}</p>
+                      <p className="text-xs text-slate-600">{accountKind.detail}</p>
+                    </div>
+                  </div>
+                )}
                 <Header title="Email address" sub="The address you sign in with and where we send updates." />
                 <div className="max-w-sm space-y-4">
                   <div>

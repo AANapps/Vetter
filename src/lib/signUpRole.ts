@@ -55,3 +55,25 @@ export const clearAccountType = () => {
     /* nothing to clear */
   }
 };
+
+// A business sign-up that chose "Join a company" before Google: the finishing screen starts there too, with the company
+// if one was picked (user, 2026-12-17: it used to start on "Set up a new company")
+const JOIN_KEY = 'corprax-signup-join';
+export const rememberJoining = (joining: boolean, company: { id: string; name: string } | null) => {
+  try {
+    if (joining) sessionStorage.setItem(JOIN_KEY, JSON.stringify(company ?? {}));
+    else sessionStorage.removeItem(JOIN_KEY);
+  } catch {
+    /* asked again on the next screen */
+  }
+};
+export const chosenJoining = (): { joining: boolean; company: { id: string; name: string } | null } => {
+  try {
+    const raw = sessionStorage.getItem(JOIN_KEY);
+    if (raw === null) return { joining: false, company: null };
+    const c = JSON.parse(raw);
+    return { joining: true, company: c && typeof c.id === 'string' && typeof c.name === 'string' ? { id: c.id, name: c.name } : null };
+  } catch {
+    return { joining: false, company: null };
+  }
+};

@@ -220,13 +220,25 @@ service cloud.firestore {
     match /teamMembers/{memberId} {
       // The company, the person, and (once they've joined) their teammates, who see who's on the team in Work mode
       allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId) || invitedPerson(resource.data) || onTeamOf(resource.data.businessId));
-      allow create: if (isAdmin() || worksAt(request.resource.data.businessId))
+      allow create: if ((isAdmin() || worksAt(request.resource.data.businessId))
         && request.resource.data.id == memberId && request.resource.data.status == 'invited'
         && memberId == request.resource.data.businessId + '__' + request.resource.data.get('uid', request.resource.data.get('email', ''))
-        && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'uid', 'email', 'name', 'status', 'invitedAt', 'pendingTests']);
+        && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'uid', 'email', 'name', 'status', 'invitedAt', 'pendingTests']))
+        // A job seeker asking to join an approved company's team (user, 2026-12-17): they stay a candidate account and
+        // never get hiring; the company approves or declines on its Team page
+        || (signedIn() && exists(/databases/$(database)/documents/users/$(uid())) && userDoc(uid()).data.role == 'candidate'
+          && request.resource.data.id == memberId && request.resource.data.status == 'requested'
+          && request.resource.data.get('uid', null) == uid() && memberId == request.resource.data.businessId + '__' + uid()
+          && exists(/databases/$(database)/documents/companies/$(request.resource.data.businessId))
+          && get(/databases/$(database)/documents/companies/$(request.resource.data.businessId)).data.status == 'active'
+          && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'uid', 'name', 'status', 'invitedAt']));
       allow update: if (isAdmin()
-          || (worksAt(resource.data.businessId) && changed().hasOnly(['name', 'companyName', 'pendingTests'])))
-        || (invitedPerson(resource.data) && changed().hasOnly(['status', 'uid', 'joinedAt', 'name'])
+          || (worksAt(resource.data.businessId) && changed().hasOnly(['name', 'companyName', 'pendingTests']))
+          // Answering a job seeker's request to join
+          || (worksAt(resource.data.businessId) && resource.data.status == 'requested' && changed().hasOnly(['status', 'joinedAt'])
+            && request.resource.data.status in ['active', 'declined']))
+        // Only an invitation is answered by the person: a request they sent is answered by the company
+        || (invitedPerson(resource.data) && resource.data.status == 'invited' && changed().hasOnly(['status', 'uid', 'joinedAt', 'name'])
           && request.resource.data.status in ['active', 'declined'] && request.resource.data.get('uid', null) == uid());
       allow delete: if isAdmin() || worksAt(resource.data.businessId) || invitedPerson(resource.data);
     }
