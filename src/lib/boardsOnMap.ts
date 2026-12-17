@@ -21,6 +21,8 @@ export const memberNodeId = (uid: string) => `e-acct-${uid}`;
 export interface Member {
   uid: string;
   name: string;
+  // Their sign-in address: links them to a person on the map invited from the Team page (metadata.InviteEmail)
+  email?: string;
 }
 const WORKS_ON = 'works on';
 
@@ -69,9 +71,13 @@ export function workSyncOps(model: CompanyModel, boards: Project[], actor: Actor
       personOf[mb.uid] = linked.id;
       continue;
     }
-    const byName = m.nodes.find((n) => n.kind === 'employee' && !n.metadata.AccountUid && same(n.name, mb.name));
+    // A person on the map invited by address, then one with the same name
+    const byInvite = mb.email ? m.nodes.find((n) => n.kind === 'employee' && !n.metadata.AccountUid && n.metadata.InviteEmail && same(n.metadata.InviteEmail, mb.email!)) : undefined;
+    const byName = byInvite ?? m.nodes.find((n) => n.kind === 'employee' && !n.metadata.AccountUid && same(n.name, mb.name));
     if (byName) {
-      push([updateNodeOp(m, byName.id, { metadata: { ...byName.metadata, AccountUid: mb.uid } })]);
+      const rest = { ...byName.metadata };
+      delete rest.InviteEmail;
+      push([updateNodeOp(m, byName.id, { metadata: { ...rest, AccountUid: mb.uid } })]);
       personOf[mb.uid] = byName.id;
     } else {
       const p = createNode({ kind: 'employee', name: mb.name, description: `${mb.name}, on the team in Corprax. Give them a department and job on the map.`, status: 'active', metadata: { AccountUid: mb.uid, Source: 'Team' } }, actor, undefined, memberNodeId(mb.uid));

@@ -85,6 +85,7 @@ import { canViewCompanyMap } from './lib/companyModel';
 import type { MapSource } from './lib/modelStore';
 // The Company Map pulls in the graph library: loaded only when a company opens it
 const CompanyMapPage = React.lazy(() => import('./components/map/CompanyMapPage').then((m) => ({ default: m.CompanyMapPage })));
+import { TeamOnMapSync } from './components/map/TeamOnMapSync';
 import { TeamPage } from './components/TeamPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_MAP_OPEN, WORK_OPEN } from './lib/features';
@@ -100,7 +101,7 @@ import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
 import { AccountSettings, ProfilePart, SettingsTab } from './components/AccountSettings';
 import { JoinTeamDialog } from './components/JoinTeamDialog';
-import { WorkRole, canManageBoards, canManagePeople, canSendWork, watchMyWorkRole } from './lib/workRoles';
+import { WorkRole, canManageBoards, canManagePeople, canSendWork, watchMyWorkRole, watchColleagues } from './lib/workRoles';
 import { AttachToJobDialog } from './components/AttachToJobDialog';
 import { NewJobs } from './components/NewJobs';
 import { activeProfileOf, profilesOf } from './lib/jobProfiles';
@@ -1943,10 +1944,26 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     const [companyId, companyName, uid, userName, ownerUid] = JSON.parse(mapSourceKey) as string[];
     return { kind: 'company', companyId, companyName, uid, userName, ownerUid };
   }, [mapSourceKey]);
+  const [mapColleagueAccounts, setMapColleagueAccounts] = useState<{ uid: string; name: string; email?: string }[] | null>(null);
+  useEffect(() => {
+    setMapColleagueAccounts(null);
+    if (!company?.id) return;
+    return watchColleagues(company.id, company.ownerUid, setMapColleagueAccounts);
+  }, [company?.id, company?.ownerUid]);
   const mapColleagues = useMemo(() => ourTeam.filter((m) => m.status === 'active').map((m) => ({ name: m.name })), [ourTeam]);
   // The company map keeps one person per team account, and links people to the boards they own tasks on
-  const mapMembersKey = JSON.stringify(recruiterBusiness ? boardPeople().map((p) => [p.uid, p.name.replace(/ \(you\)$/, '')]) : null);
-  const mapMembers = useMemo(() => (JSON.parse(mapMembersKey) as [string, string][] | null)?.map(([uid, name]) => ({ uid, name })), [mapMembersKey]);
+  // Everyone at the company is one person on the map: you, the owner, business colleagues and job seekers on the team.
+  // Held back (undefined) until the colleagues have loaded, so the sync never unlinks someone not loaded yet
+  const mapMembersKey = JSON.stringify(
+    recruiterBusiness && (!company || mapColleagueAccounts)
+      ? [
+          ...boardPeople().map((p) => [p.uid, p.name.replace(/ \(you\)$/, ''), ourTeam.find((m) => m.uid === p.uid)?.email ?? allCandidates.find((c) => c.id === p.uid)?.email ?? '']),
+          ...(company?.ownerUid ? [[company.ownerUid, company.ownerName ?? 'Owner', '']] : []),
+          ...(mapColleagueAccounts ?? []).map((c) => [c.uid, c.name, c.email ?? '']),
+        ].filter((x, i, all) => all.findIndex((y) => y[0] === x[0]) === i)
+      : null
+  );
+  const mapMembers = useMemo(() => (JSON.parse(mapMembersKey) as [string, string, string][] | null)?.map(([uid, name, email]) => ({ uid, name, ...(email && { email }) })), [mapMembersKey]);
   const mapOwnersKey = JSON.stringify(
     recruiterBusiness
       ? Object.fromEntries(
@@ -3176,6 +3193,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {!detailPage && !workClosedHere && activeRole !== 'candidate' && currentTab === 'business-agent-tests' && <AgentTestsPage />}
 
           {/* Company Map and Agents are the same operating environment, opened at a different area */}
+          {/* Off the map page, the map still keeps up with the team and boards */}
+          {recruiterBusiness && mapSource.kind !== 'demo' && canViewCompanyMap(activeRole) && !(!detailPage && !workClosedHere && (currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-automations')) && (
+            <TeamOnMapSync source={mapSource} boards={mapBoards} members={mapMembers} owners={mapBoardOwners} />
+          )}
           {!detailPage && !workClosedHere && (currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-automations') && canViewCompanyMap(activeRole) && (
             // Fills the window under the phone bar, like the home chat. Demo data until a company maps itself (Phase 2)
             <div className="h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh]">

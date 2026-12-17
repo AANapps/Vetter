@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Award,
@@ -37,8 +37,22 @@ import {
   useCompanyDocs,
   useDocSigns,
 } from "../lib/companyDocs";
-import { CompanyModel, departmentsOf } from "../lib/companyModel";
-import { MapSource, storeFor, useMapStore } from "../lib/modelStore";
+import {
+  CompanyModel,
+  EDITING_ROLES,
+  departmentsOf,
+  isMembership,
+} from "../lib/companyModel";
+import {
+  addNodeOp,
+  createNode,
+  deleteEdgeOp,
+  makeChangeSet,
+  updateNodeOp,
+  type ChangeOp,
+} from "../lib/modelChanges";
+import { memberNodeId } from "../lib/boardsOnMap";
+import { MapSource, MapStore, storeFor, useMapStore } from "../lib/modelStore";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db, firebaseEnabled } from "../lib/firebase";
 import { dueLabel, isOverdue, shortDate } from "../lib/work";
@@ -201,6 +215,10 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   const [tab, setTab] = useState<TeamTab>("people");
   // The Company Map's model, for departments; and the department the People table is filtered to
   const [model, setModel] = useState<CompanyModel | null>(null);
+  // The map's store, when you can change the map (to set someone's department, or note who was invited)
+  const mapStore = useRef<MapStore | null>(null);
+  const [inviteNode, setInviteNode] = useState<string | null>(null);
+  const [inviteAddress, setInviteAddress] = useState("");
   const [dept, setDept] = useState("");
   const [invite, setInvite] = useState("");
   const [assigning, setAssigning] = useState<string[] | null>(null);
@@ -403,6 +421,73 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   };
   const deptName = (id: string) =>
     departments.find((d) => d.id === id)?.name ?? "";
+  const cols = 8 + (departments.length ? 1 : 0);
+  const mapEdit = (ops: ChangeOp[], summary: string) => {
+    const st = mapStore.current;
+    if (!st || !model || !ops.length) return;
+    st.commit(makeChangeSet(model, ops, summary, st.actor)).catch((e) =>
+      setError(String((e as Error).message ?? "Couldn’t change the map.")),
+    );
+  };
+  // Moving someone to a department: their person on the map (added, linked to their account, if not there yet)
+  const moveTo = (r: Row, deptId: string) => {
+    if (!model || !r.uid || !mapStore.current) return;
+    const n = model.nodes.find(
+      (x) => x.kind === "employee" && x.metadata.AccountUid === r.uid,
+    );
+    const ops: ChangeOp[] = [];
+    if (!n)
+      ops.push(
+        addNodeOp(
+          createNode(
+            {
+              kind: "employee",
+              name: r.name,
+              description: `${r.name}, on the team in Corprax.`,
+              status: "active",
+              ...(deptId && { departmentId: deptId }),
+              metadata: { AccountUid: r.uid, Source: "Team" },
+            },
+            mapStore.current.actor,
+            undefined,
+            memberNodeId(r.uid),
+          ),
+        ),
+      );
+    else {
+      ops.push(
+        updateNodeOp(model, n.id, { departmentId: deptId || undefined }),
+      );
+      for (const e of model.edges)
+        if (e.source === n.id && isMembership(model, e))
+          ops.push(deleteEdgeOp(model, e.id));
+    }
+    mapEdit(
+      ops,
+      deptId
+        ? `${r.name} moved to ${deptName(deptId)}`
+        : `${r.name} taken out of their department`,
+    );
+  };
+  // Inviting someone who's on the map but not on Corprax: they join by address and are linked to that person
+  const inviteFromMap = (nodeId: string, email: string) => {
+    const n = model?.nodes.find((x) => x.id === nodeId);
+    onInviteEmail(email.trim().toLowerCase());
+    if (n && model)
+      mapEdit(
+        [
+          updateNodeOp(model, n.id, {
+            metadata: {
+              ...n.metadata,
+              InviteEmail: email.trim().toLowerCase(),
+            },
+          }),
+        ],
+        `${n.name} invited to Corprax`,
+      );
+    setInviteNode(null);
+    setInviteAddress("");
+  };
   const invited = rows.filter((r) => r.kind === "invited");
   const shown = people.filter(
     (r) =>
@@ -622,7 +707,15 @@ export const TeamPage: React.FC<TeamPageProps> = ({
 
   return (
     <div className="space-y-5">
-      {mapSource && <MapWatcher source={mapSource} onModel={setModel} />}
+      {mapSource && (
+        <MapWatcher
+          source={mapSource}
+          onModel={(m, st, edit) => {
+            setModel(m);
+            mapStore.current = edit ? st : null;
+          }}
+        />
+      )}
       {/* Header: the company, its people at a glance, and what you can do here */}
       <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div className="relative px-5 py-5 flex flex-wrap items-center gap-4 bg-gradient-to-r from-indigo-50 via-violet-50 to-sky-50">
@@ -759,6 +852,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                 <th className="w-10" />
                 <th className="px-3 py-3 font-semibold">Name</th>
                 <th className="px-3 py-3 font-semibold">Role</th>
+                {departments.length > 0 && (
+                  <th className="px-3 py-3 font-semibold">Department</th>
+                )}
                 <th className="px-3 py-3 font-semibold text-center">Hire</th>
                 <th className="px-3 py-3 font-semibold">Assigned</th>
                 <th className="px-3 py-3 font-semibold text-right">
@@ -772,7 +868,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
               {shown.length === 0 && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={cols}
                     className="px-4 py-10 text-center text-sm text-slate-500"
                   >
                     {people.length
@@ -816,11 +912,6 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                               )}
                             </span>
                             <span className="block text-[11px] text-slate-500 truncate">
-                              {deptOf(r).length > 0 && (
-                                <span className="font-semibold text-slate-600">
-                                  {deptOf(r).map(deptName).join(", ")} ·{" "}
-                                </span>
-                              )}
                               {r.kind === "team"
                                 ? `Job seeker on the team · ${r.sub}`
                                 : r.sub}
@@ -857,6 +948,39 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                           <RoleChip role={role} />
                         )}
                       </td>
+                      {departments.length > 0 && (
+                        <td
+                          className="px-3 py-3"
+                          onClick={(e) =>
+                            mapStore.current && r.uid && e.stopPropagation()
+                          }
+                        >
+                          {mapStore.current && r.uid ? (
+                            <span className="relative inline-flex items-center">
+                              <select
+                                value={deptOf(r)[0] ?? ""}
+                                onChange={(e) => moveTo(r, e.target.value)}
+                                aria-label={`${r.name}'s department`}
+                                className={`appearance-none max-w-40 truncate pl-2.5 pr-6 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer focus:outline-none ${deptOf(r).length ? "bg-white border-slate-200 text-slate-700" : "bg-slate-50 border-dashed border-slate-300 text-slate-400"}`}
+                              >
+                                <option value="">No department</option>
+                                {departments.map((d) => (
+                                  <option key={d.id} value={d.id}>
+                                    {d.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <ChevronDown className="w-3 h-3 absolute right-2 pointer-events-none text-slate-400" />
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-600">
+                              {deptOf(r).map(deptName).join(", ") || (
+                                <span className="text-slate-300">–</span>
+                              )}
+                            </span>
+                          )}
+                        </td>
+                      )}
                       <td
                         className="px-3 py-3 text-center"
                         onClick={(e) => canEdit && e.stopPropagation()}
@@ -953,7 +1077,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                     </tr>
                     {removing === r.key && (
                       <tr className="border-b border-slate-100">
-                        <td colSpan={8} className="px-4 py-3">
+                        <td colSpan={cols} className="px-4 py-3">
                           {removeBar(r)}
                         </td>
                       </tr>
@@ -961,7 +1085,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                     {isOpen && (
                       <tr className="border-b border-slate-200 bg-indigo-50/40">
                         <td />
-                        <td colSpan={7} className="px-3 pb-5 pt-1">
+                        <td colSpan={cols - 1} className="px-3 pb-5 pt-1">
                           <div className="grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
                             <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-4">
                               <div className="flex items-center gap-3">
@@ -1026,7 +1150,8 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                                         sends && onOpenTraining
                                           ? {
                                               label: "Send training",
-                                              go: () => onOpenTraining([r.member!.id]),
+                                              go: () =>
+                                                onOpenTraining([r.member!.id]),
                                             }
                                           : undefined,
                                     },
@@ -1557,21 +1682,77 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                             </li>
                           ))}
                           {offTeam.map((n) => (
-                            <li
-                              key={n.id}
-                              className="flex items-center gap-2"
-                              title="On the map, not on Corprax yet"
-                            >
-                              <span className="w-7 h-7 rounded-full bg-slate-100 text-slate-400 grid place-items-center text-[10px] font-bold shrink-0">
-                                {initials(n.name)}
-                              </span>
-                              <span className="min-w-0 flex-1 text-xs text-slate-500 truncate">
-                                {n.name}
-                              </span>
-                              <span className="text-[10px] text-slate-400">
-                                not on Corprax
-                              </span>
-                            </li>
+                            <React.Fragment key={n.id}>
+                              <li
+                                className="flex items-center gap-2"
+                                title="On the map, not on Corprax yet"
+                              >
+                                <span className="w-7 h-7 rounded-full bg-slate-100 text-slate-400 grid place-items-center text-[10px] font-bold shrink-0">
+                                  {initials(n.name)}
+                                </span>
+                                <span className="min-w-0 flex-1 text-xs text-slate-500 truncate">
+                                  {n.name}
+                                </span>
+                                {inviteNode === n.id ? null : n.metadata
+                                    .InviteEmail ? (
+                                  <span
+                                    className="text-[10px] font-semibold text-amber-600"
+                                    title={n.metadata.InviteEmail}
+                                  >
+                                    Invited
+                                  </span>
+                                ) : manages ? (
+                                  <button
+                                    onClick={() => {
+                                      setInviteNode(n.id);
+                                      setInviteAddress("");
+                                    }}
+                                    className="px-2 py-0.5 rounded-full border border-indigo-200 bg-indigo-50 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                                  >
+                                    Invite
+                                  </button>
+                                ) : (
+                                  <span className="text-[10px] text-slate-400">
+                                    not on Corprax
+                                  </span>
+                                )}
+                              </li>
+                              {inviteNode === n.id && (
+                                <li className="flex items-center gap-1.5 pl-9">
+                                  <input
+                                    autoFocus
+                                    type="email"
+                                    value={inviteAddress}
+                                    onChange={(e) =>
+                                      setInviteAddress(e.target.value)
+                                    }
+                                    onKeyDown={(e) =>
+                                      e.key === "Enter" &&
+                                      EMAIL.test(inviteAddress.trim()) &&
+                                      inviteFromMap(n.id, inviteAddress)
+                                    }
+                                    placeholder={`${n.name.split(" ")[0]}'s email`}
+                                    className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                  />
+                                  <button
+                                    onClick={() =>
+                                      inviteFromMap(n.id, inviteAddress)
+                                    }
+                                    disabled={!EMAIL.test(inviteAddress.trim())}
+                                    className="px-2.5 py-1 rounded-full bg-indigo-600 disabled:bg-slate-300 text-white text-[10px] font-semibold"
+                                  >
+                                    Send
+                                  </button>
+                                  <button
+                                    onClick={() => setInviteNode(null)}
+                                    aria-label="Cancel"
+                                    className="p-1 text-slate-400 hover:text-slate-700"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </li>
+                              )}
+                            </React.Fragment>
                           ))}
                           {!inIt.length && !offTeam.length && (
                             <li className="text-xs text-slate-400">
@@ -1830,7 +2011,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
             setSendingDoc({ docIds: [], memberIds: [upskilling.member!.id] });
             setUpskilling(null);
           }}
-          onCustom={onOpenTraining && (() => onOpenTraining([upskilling.member!.id]))}
+          onCustom={
+            onOpenTraining && (() => onOpenTraining([upskilling.member!.id]))
+          }
         />
       )}
       {editingDoc && (
@@ -1914,13 +2097,18 @@ export const TeamPage: React.FC<TeamPageProps> = ({
 // Reads the Company Map (for departments) while the Team page is open
 const MapWatcher: React.FC<{
   source: MapSource;
-  onModel: (m: CompanyModel) => void;
+  onModel: (m: CompanyModel, store: MapStore, canEdit: boolean) => void;
 }> = ({ source, onModel }) => {
   const store = useMemo(() => storeFor(source), [source]);
   const state = useMapStore(store);
   useEffect(() => {
-    if (!state.loading) onModel(state.model);
-  }, [state.loading, state.model]);
+    if (!state.loading)
+      onModel(
+        state.model,
+        store,
+        !store.readOnly && EDITING_ROLES.includes(state.role),
+      );
+  }, [state.loading, state.model, state.role, store]);
   return null;
 };
 

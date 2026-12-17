@@ -342,6 +342,7 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [x] Training made to order (user 2026-12-17): describe → AI overview (changed by asking) → Book a call (phone, times, people, notes) → trainingRequests; admin panel tab "Training requests" moves them on (contacted / call booked / being made / delivered / closed) with a note; company sees status under Made for you
 - [x] Team tabs: People (table, role + Hire switch in place), Invites & requests, Roles (what each role can do + who has it)
 - [x] Team: each person's tests, training and documents (Assigned column + Done ring, last column); expanded row lists all three with status; Onboarding tab: company documents (handbook, policy, contract, form; link or text), onboarding pack, send to people with a sign-by date, who signed; people sign in My work (type their name) (2026-12-17; not clicked through with real team members)
+- [x] Team ↔ Company Map (2026-12-17): everyone at the company synced onto the map in the background; Department dropdown in People edits the map; Invite on map people not on Corprax (linked by address on join). Not tried live
 - [ ] Onboarding pack sent automatically when someone joins (today: "Send the pack to N" button)
 - [ ] Deploy firestore.rules (assignments take courseId; trainingRequests; companyDocs + docSigns)
 - [ ] Notify the Corprax team (email) when a training call is requested; today it only shows in the admin panel

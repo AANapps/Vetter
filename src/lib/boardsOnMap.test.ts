@@ -41,6 +41,15 @@ describe('boards and the team on the company map', () => {
 });
 
 describe('fitting new work to the company', () => {
+  it('links someone invited from the map by their address, keeping their department', () => {
+    const m0 = applyOps(withSales(), [addNodeOp(createNode({ kind: 'employee', name: 'Priya S', description: '', departmentId: 'd-sales', metadata: { InviteEmail: 'priya@x.com' } }, actor, undefined, 'e-priya'))]);
+    const m = applyOps(m0, workSyncOps(m0, [], actor, [{ uid: 'u-priya', name: 'Priya Shah', email: 'Priya@x.com' }]));
+    const p = m.nodes.find((n) => n.id === 'e-priya')!;
+    expect(p.metadata.AccountUid).toBe('u-priya');
+    expect(p.metadata.InviteEmail).toBeUndefined();
+    expect(p.departmentId).toBe('d-sales');
+    expect(m.nodes.filter((n) => n.kind === 'employee')).toHaveLength(1);
+  });
   it('finds departments, people and tools by meaning, not only exact name', () => {
     expect(likeness('Support', 'Customer Service')).toBeGreaterThanOrEqual(0.5);
     expect(likeness('Finance', 'Engineering')).toBe(0);

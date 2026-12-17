@@ -45,6 +45,24 @@ export function watchMyWorkRole(companyId: string, uid: string, ownerUid: string
   );
 }
 
+// The company's business colleagues (business accounts that joined it), without its owner; null until loaded
+export function watchColleagues(companyId: string, ownerUid: string, onChange: (people: { uid: string; name: string; email?: string }[]) => void) {
+  if (!firebaseEnabled) {
+    onChange([]);
+    return () => {};
+  }
+  return onSnapshot(
+    collection(db(), 'companies', companyId, 'members'),
+    (s) =>
+      onChange(
+        s.docs
+          .filter((d) => d.data().status === 'active' && d.id !== ownerUid)
+          .map((d) => ({ uid: d.id, name: String(d.data().name ?? 'Colleague'), email: d.data().email as string | undefined }))
+      ),
+    () => onChange([])
+  );
+}
+
 export type RoleEntry = { uid: string; role: WorkRole; name?: string; hire?: boolean; at?: string; setBy?: string };
 // Everyone's roles at a company (people at the company can read them)
 export function watchWorkRoles(companyId: string, onChange: (roles: RoleEntry[]) => void) {
