@@ -89,6 +89,28 @@ await check('Acme approves Cara onto its team', () => updateDoc(doc(db, 'teamMem
 await deleteDoc(doc(db, 'teamMembers', caraReq.id));
 await A.signOut();
 
+console.log('Work roles: everyone starts as a Member');
+const board = { id: 'board-roles', businessId: 'acme.io', name: 'Roles board' };
+const bobInvite = { id: 'acme.io__dan@acme.io', businessId: 'acme.io', companyName: 'Acme', email: 'dan@acme.io', name: 'Dan', status: 'invited', invitedAt: '2026-12-17T10:00:00Z' };
+await A.signIn('bob@acme.io', 'password123');
+await check('Bob (Member) makes a board', () => setDoc(doc(db, 'projects', board.id), board), true);
+await check('Bob (Member) cannot delete it', () => deleteDoc(doc(db, 'projects', board.id)), false);
+await check('Bob (Member) cannot invite people', () => setDoc(doc(db, 'teamMembers', bobInvite.id), bobInvite), false);
+await check('Bob cannot make himself an admin', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob), { role: 'admin', name: 'Bob' }), false);
+await check('Bob sees his own role', () => getDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob)), true);
+await A.signOut();
+await A.signIn('alice@acme.io', 'password123');
+await check('Alice (Owner) makes Bob an admin', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob), { role: 'admin', name: 'Bob', setBy: alice, at: '2026-12-17' }), true);
+await A.signOut();
+await A.signIn('bob@acme.io', 'password123');
+await check('Bob (Admin) invites people', () => setDoc(doc(db, 'teamMembers', bobInvite.id), bobInvite), true);
+await check('Bob (Admin) deletes the board', () => deleteDoc(doc(db, 'projects', board.id)), true);
+await deleteDoc(doc(db, 'teamMembers', bobInvite.id));
+await A.signOut();
+await A.signIn('alice@acme.io', 'password123');
+await deleteDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob));
+await A.signOut();
+
 console.log('Jobs, tests and applications');
 const job = { id: 'job-1', title: 'Analyst', companyName: 'Acme', companyLogo: '', businessId: 'acme.io', location: 'Leeds', workType: 'Remote', salaryRange: '', description: '', department: '', postedDate: '2026-10-28', requirements: [], testIds: [], testPassingScore: 70, testsRequired: false, invitations: [], applicantCount: 0, status: 'active' };
 const noop = (e) => { throw e; };

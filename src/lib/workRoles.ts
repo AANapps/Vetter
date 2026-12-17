@@ -1,0 +1,63 @@
+import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db, firebaseEnabled } from './firebase';
+import type { MapRole } from './companyModel';
+
+/**
+ * Everyone's role in a company's Work (user, 2026-12-17): one Work for everyone at the company, whether they joined as a
+ * business colleague or as a job seeker on its team. Everyone starts as an Employee; the owner (whoever set the company
+ * up) or an admin promotes them. Kept with the Company Map's roles (companies/{id}/mapRoles/{uid}), so a role means the
+ * same on the map, the boards and the Team page. Hire is separate: only business accounts have it, whatever their role.
+ * firestore.rules enforces the same lines.
+ */
+export type WorkRole = MapRole;
+
+export const WORK_ROLES: Record<WorkRole, { label: string; blurb: string; tone: string }> = {
+  owner: { label: 'Owner', blurb: 'Set up the company. Everything, including billing and roles.', tone: 'bg-violet-50 text-violet-700 border-violet-200' },
+  admin: { label: 'Admin', blurb: 'Everything but billing: invites and removes people, sets roles, all boards.', tone: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  manager: { label: 'Manager', blurb: 'Creates and deletes boards, sends work and training, edits the map.', tone: 'bg-sky-50 text-sky-700 border-sky-200' },
+  developer: { label: 'Developer', blurb: 'Like a manager, and edits systems and AI agents on the map.', tone: 'bg-teal-50 text-teal-700 border-teal-200' },
+  employee: { label: 'Member', blurb: 'Works on the boards and their tasks, sees the map and their training.', tone: 'bg-slate-50 text-slate-600 border-slate-200' },
+};
+// The roles an owner or admin can give (owner is never given)
+export const GIVEN_ROLES: WorkRole[] = ['admin', 'manager', 'developer', 'employee'];
+
+export const canManagePeople = (r: WorkRole | null | undefined) => r === 'owner' || r === 'admin';
+export const canSendWork = (r: WorkRole | null | undefined) => r === 'owner' || r === 'admin' || r === 'manager' || r === 'developer';
+export const canManageBoards = canSendWork;
+
+const rolesOf = (companyId: string) => collection(db(), 'companies', companyId, 'mapRoles');
+
+// Your own role at one company: owner if you own it, otherwise what you were given (Member until then)
+export function watchMyWorkRole(companyId: string, uid: string, ownerUid: string | undefined, onChange: (role: WorkRole) => void) {
+  if (ownerUid && ownerUid === uid) {
+    onChange('owner');
+    return () => {};
+  }
+  if (!firebaseEnabled) {
+    onChange('employee');
+    return () => {};
+  }
+  return onSnapshot(
+    doc(rolesOf(companyId), uid),
+    (s) => onChange(((s.data()?.role as WorkRole) ?? 'employee') as WorkRole),
+    () => onChange('employee')
+  );
+}
+
+export type RoleEntry = { uid: string; role: WorkRole; name?: string };
+// Everyone's roles at a company (people at the company can read them)
+export function watchWorkRoles(companyId: string, onChange: (roles: RoleEntry[]) => void) {
+  if (!firebaseEnabled) return () => {};
+  return onSnapshot(
+    rolesOf(companyId),
+    (s) => onChange(s.docs.map((d) => ({ uid: d.id, role: (d.data().role as WorkRole) ?? 'employee', name: d.data().name as string | undefined }))),
+    () => onChange([])
+  );
+}
+
+// Giving someone a role (Member clears it back to the default)
+export async function setWorkRole(companyId: string, setBy: string, person: { uid: string; name: string; email?: string }, role: WorkRole) {
+  const ref = doc(rolesOf(companyId), person.uid);
+  if (role === 'employee') return deleteDoc(ref);
+  return setDoc(ref, { role, name: person.name, ...(person.email && { email: person.email }), setBy, at: new Date().toISOString() });
+}

@@ -2,6 +2,8 @@ import React from 'react';
 import { Users } from 'lucide-react';
 import { TeamMember } from '../types';
 import { BoardPerson } from './ProjectBoard';
+import { RoleChip } from './WorkRoster';
+import type { RoleEntry, WorkRole } from '../lib/workRoles';
 
 /**
  * The company's team, inside a team member's workspace (Work mode): everyone who's joined, with them first, and their
@@ -13,11 +15,13 @@ export const WorkspaceTeam: React.FC<{
   team: TeamMember[];
   personOf: (uid: string) => BoardPerson | undefined;
   extra?: React.ReactNode;
-}> = ({ company, me, team, personOf, extra }) => {
+  myRole?: WorkRole;
+  roles?: RoleEntry[];
+}> = ({ company, me, team, personOf, extra, myRole = 'employee', roles = [] }) => {
   const others = team
     .filter((m) => m.status === 'active' && m.uid !== me.uid)
-    .map((m) => ({ id: m.id, name: (m.uid && personOf(m.uid)?.name) || m.name, pic: m.uid ? personOf(m.uid)?.pic : undefined, joinedAt: m.joinedAt }));
-  const people = [{ id: 'me', name: `${me.name} (you)`, pic: me.pic, joinedAt: undefined as string | undefined }, ...others];
+    .map((m) => ({ id: m.id, name: (m.uid && personOf(m.uid)?.name) || m.name, pic: m.uid ? personOf(m.uid)?.pic : undefined, joinedAt: m.joinedAt, role: (roles.find((r) => r.uid === m.uid)?.role ?? 'employee') as WorkRole }));
+  const people = [{ id: 'me', name: `${me.name} (you)`, pic: me.pic, joinedAt: undefined as string | undefined, role: myRole }, ...others];
   return (
     <div className="space-y-6">
       <div>
@@ -36,7 +40,8 @@ export const WorkspaceTeam: React.FC<{
                 <span className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 text-sm font-bold grid place-items-center">{p.name[0]}</span>
               )}
               <span className="flex-1 min-w-0 text-sm font-semibold text-slate-900 truncate">{p.name}</span>
-              {p.joinedAt && <span className="text-xs text-slate-400">Joined {p.joinedAt.slice(0, 10)}</span>}
+              {p.joinedAt && <span className="hidden sm:inline text-xs text-slate-400">Joined {p.joinedAt.slice(0, 10)}</span>}
+              <RoleChip role={p.role} />
             </li>
           ))}
         </ul>

@@ -5,6 +5,8 @@ import { Assignment, AssessmentTest, Business, TeamMember, User, isPublic, level
 import { testHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { Pic } from './Pic';
 import { PageHeader } from './PageHeader';
+import { RoleChip } from './WorkRoster';
+import { WorkRole, canManagePeople, canSendWork } from '../lib/workRoles';
 import { WorkBoard } from './WorkBoard';
 
 /**
@@ -14,6 +16,9 @@ import { WorkBoard } from './WorkBoard';
  */
 
 interface TeamPageProps {
+  // Your Work role here: what you can do on this page (user, 2026-12-17), and everyone's roles
+  myRole?: WorkRole;
+  roster?: React.ReactNode;
   // People asking to join the company, shown above every section for its owner
   joinRequests?: React.ReactNode;
   business: Business;
@@ -69,6 +74,8 @@ const scoreTone = (score: number) =>
 
 export const TeamPage: React.FC<TeamPageProps> = ({
   joinRequests,
+  myRole = 'owner',
+  roster,
   business,
   team,
   assignments,
@@ -87,7 +94,11 @@ export const TeamPage: React.FC<TeamPageProps> = ({
 }) => {
   const [section, setSection] = useState<TeamSection>(assignments.length ? 'tests' : team.length ? 'overview' : 'people');
   const [invite, setInvite] = useState('');
-  const [assigning, setAssigning] = useState<string[] | null>(null);
+  const [assigning, setAssigningState] = useState<string[] | null>(null);
+  // Members see the team and their roles; managers send work; owner and admins invite and remove people
+  const sends = canSendWork(myRole);
+  const manages = canManagePeople(myRole);
+  const setAssigning = (ids: string[] | null) => setAssigningState(sends ? ids : null);
   const [openMember, setOpenMember] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const active = team.filter((m) => m.status === 'active');
@@ -190,6 +201,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
               {active.length} {active.length === 1 ? 'person' : 'people'}
               {late.length > 0 && <span className="text-rose-600 font-semibold"> · {late.length} late</span>}
             </div>
+            <div className="pt-1.5">
+              <RoleChip role={myRole} you />
+            </div>
           </div>
         </Card>
         <nav aria-label="Team" className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible lg:bg-white lg:border lg:border-slate-200 lg:rounded-2xl lg:p-2 lg:shadow-xs">
@@ -210,19 +224,19 @@ export const TeamPage: React.FC<TeamPageProps> = ({
           ))}
         </nav>
         <div className="hidden lg:flex flex-col gap-2">
-          {active.length > 0 && (
+          {sends && active.length > 0 && (
             <button onClick={() => setAssigning(active.map((m) => m.id))} className="w-full h-10 px-4 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5">
               <Plus className="w-4 h-4" />
               Send a test
             </button>
           )}
-          <button
+          {manages && <button
             onClick={() => (aiAllowed ? onCreateTraining() : onSeePlans())}
             className="group w-full h-10 px-4 rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm shadow-violet-200 transition-all"
           >
             {aiAllowed ? <Sparkles className="w-4 h-4 transition-transform group-hover:rotate-12" /> : <Lock className="w-3.5 h-3.5" />}
             Create training with AI
-          </button>
+          </button>}
         </div>
       </aside>
 
@@ -235,7 +249,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
               title="Your team"
               sub="What each person is good at, and how the tests you send them are going."
               action={
-                active.length > 0 && (
+                sends && active.length > 0 && (
                   <button onClick={() => setAssigning(active.map((m) => m.id))} className="lg:hidden h-10 px-4 rounded-full bg-slate-900 text-white text-sm font-semibold inline-flex items-center gap-1.5">
                     <Plus className="w-4 h-4" />
                     Send a test
@@ -312,9 +326,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                             </div>
                           </div>
                           <div className="flex gap-2">
-                            <button onClick={() => setAssigning([m.id])} className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700">
+                            {sends && <button onClick={() => setAssigning([m.id])} className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700">
                               Send a test
-                            </button>
+                            </button>}
                             <button onClick={() => setOpenMember(m.id)} className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 border border-slate-300 hover:bg-slate-50">
                               Tests & skills
                             </button>
@@ -392,7 +406,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
               onOpenWho={(r) => team.some((m) => m.id === r.whoId) && setOpenMember(r.whoId)}
               onRemove={onUnassign}
               newLabel="Send a test"
-              onNew={active.length ? () => setAssigning(active.map((m) => m.id)) : undefined}
+              onNew={sends && active.length ? () => setAssigning(active.map((m) => m.id)) : undefined}
             />
           </>
         )}
@@ -400,8 +414,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
         {/* ---------- People & invites ---------- */}
         {section === 'people' && (
           <>
-            <PageHeader title="People & invites" sub={`Invite your people to join ${business.name} on Corprax, and manage who's on the team.`} />
-            <Card className="p-5 space-y-3">
+            <PageHeader title="People & invites" sub={manages ? `Invite your people to join ${business.name} on Corprax, set their roles, and manage who's on the team.` : `Who's at ${business.name} and their roles.`} />
+            {roster}
+            {manages && <Card className="p-5 space-y-3">
               <h2 className="text-sm font-bold text-slate-900">Invite someone</h2>
               <div className="relative">
                 <div className="flex gap-2">
@@ -451,7 +466,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                 )}
               </div>
               <p className="text-xs text-slate-500">They'll see the invitation on Corprax once they sign in with that address, and can accept or decline it.</p>
-            </Card>
+            </Card>}
 
             <Card className="divide-y divide-slate-100">
               {team.length === 0 && <p className="p-5 text-sm text-slate-500">No one yet. Invite your team above.</p>}
@@ -478,7 +493,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                       </button>
                       <div className="flex items-center gap-2">
                         <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${chip.cls}`}>{chip.label}</span>
-                        {removing !== m.id && (
+                        {manages && removing !== m.id && (
                           <button onClick={() => setRemoving(m.id)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-500 hover:text-rose-700 hover:bg-rose-50 inline-flex items-center gap-1">
                             <Trash2 className="w-3.5 h-3.5" />
                             {m.status === 'invited' ? 'Cancel invite' : 'Remove'}
@@ -548,9 +563,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                       <h2 className="mt-1 text-xl font-bold text-slate-900">{nameOf(member)}</h2>
                       <p className="text-sm text-slate-600">{p?.title || member.email}</p>
                       <div className="mt-3 flex gap-2">
-                        <button onClick={() => setAssigning([member.id])} className="px-4 py-2 rounded-full text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700">
+                        {sends && <button onClick={() => setAssigning([member.id])} className="px-4 py-2 rounded-full text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700">
                           Send a test
-                        </button>
+                        </button>}
                         {p && (
                           <button onClick={() => onViewPerson(p.id)} className="px-4 py-2 rounded-full text-xs font-semibold text-slate-700 border border-slate-300 hover:bg-slate-50">
                             Full profile

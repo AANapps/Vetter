@@ -24,6 +24,18 @@ service cloud.firestore {
         && userDoc(uid()).data.get('companyId', null) == companyId && userDoc(uid()).data.status == 'active'
         && userDoc(uid()).data.role == 'recruiter';
     }
+    // Your role in a company's Work (src/lib/workRoles.ts, user 2026-12-17): owner if you own it, else the role an owner
+    // or admin gave you (companies/{id}/mapRoles/{uid}), else employee (shown as Member). Same for business colleagues
+    // and job seekers on its team
+    function workRoleAt(companyId) {
+      return ownsCompany(companyId) ? 'owner'
+        : exists(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid()))
+          ? get(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid())).data.role : 'employee';
+    }
+    // Invites and removes people, answers requests: owner and admin
+    function managesPeople(companyId) { return worksAt(companyId) && workRoleAt(companyId) in ['owner', 'admin']; }
+    // Sends work and training, makes and deletes boards: from manager up
+    function leadsWork(companyId) { return workRoleAt(companyId) in ['owner', 'admin', 'manager', 'developer']; }
     function activeCandidate() {
       return signedIn() && verified() && exists(/databases/$(database)/documents/users/$(uid()))
         && userDoc(uid()).data.role == 'candidate';
@@ -220,7 +232,7 @@ service cloud.firestore {
     match /teamMembers/{memberId} {
       // The company, the person, and (once they've joined) their teammates, who see who's on the team in Work mode
       allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId) || invitedPerson(resource.data) || onTeamOf(resource.data.businessId));
-      allow create: if ((isAdmin() || worksAt(request.resource.data.businessId))
+      allow create: if ((isAdmin() || managesPeople(request.resource.data.businessId))
         && request.resource.data.id == memberId && request.resource.data.status == 'invited'
         && memberId == request.resource.data.businessId + '__' + request.resource.data.get('uid', request.resource.data.get('email', ''))
         && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'uid', 'email', 'name', 'status', 'invitedAt', 'pendingTests']))
@@ -235,12 +247,12 @@ service cloud.firestore {
       allow update: if (isAdmin()
           || (worksAt(resource.data.businessId) && changed().hasOnly(['name', 'companyName', 'pendingTests']))
           // Answering a job seeker's request to join
-          || (worksAt(resource.data.businessId) && resource.data.status == 'requested' && changed().hasOnly(['status', 'joinedAt'])
+          || (managesPeople(resource.data.businessId) && resource.data.status == 'requested' && changed().hasOnly(['status', 'joinedAt'])
             && request.resource.data.status in ['active', 'declined']))
         // Only an invitation is answered by the person: a request they sent is answered by the company
         || (invitedPerson(resource.data) && resource.data.status == 'invited' && changed().hasOnly(['status', 'uid', 'joinedAt', 'name'])
           && request.resource.data.status in ['active', 'declined'] && request.resource.data.get('uid', null) == uid());
-      allow delete: if isAdmin() || worksAt(resource.data.businessId) || invitedPerson(resource.data);
+      allow delete: if isAdmin() || managesPeople(resource.data.businessId) || invitedPerson(resource.data);
     }
 
     // Work given to someone on a company's team, and how they got on: only the company, that person and the Corprax
@@ -259,7 +271,7 @@ service cloud.firestore {
     }
     match /assignments/{assignmentId} {
       allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId) || resource.data.get('uid', null) == uid());
-      allow create: if (isAdmin() || worksAt(request.resource.data.businessId))
+      allow create: if (isAdmin() || (worksAt(request.resource.data.businessId) && leadsWork(request.resource.data.businessId)))
         && request.resource.data.id == assignmentId
         && teamMemberDoc(request.resource.data.memberId).businessId == request.resource.data.businessId
         && teamMemberDoc(request.resource.data.memberId).status == 'active'
@@ -276,13 +288,13 @@ service cloud.firestore {
 
     // A company's projects on its team board, like monday.com boards: only the company and the Corprax team
     // The company's boards. Someone on its team (Work mode) has the same workspace: they see every board, make boards and
-    // work on them (items, columns and views), as on monday; since 2026-12-15 they delete boards too: the same read
-    // and write as the company (user)
+    // work on them (items, columns and views), as on monday. Deleting a board goes by Work role (user, 2026-12-17)
     match /projects/{projectId} {
       allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId) || onTeamOf(resource.data.businessId));
       allow create: if (isAdmin() || worksAt(request.resource.data.businessId) || onTeamOf(request.resource.data.businessId)) && request.resource.data.id == projectId;
       allow update: if (isAdmin() || worksAt(resource.data.businessId) || onTeamOf(resource.data.businessId)) && request.resource.data.businessId == resource.data.businessId;
-      allow delete: if isAdmin() || worksAt(resource.data.businessId) || onTeamOf(resource.data.businessId);
+      // Deleting a board: from manager up (user, 2026-12-17: everyone starts as a Member, who can't delete boards)
+      allow delete: if isAdmin() || ((worksAt(resource.data.businessId) || onTeamOf(resource.data.businessId)) && leadsWork(resource.data.businessId));
     }
 
     // Tasks on a project. The company does anything with them; someone on its team who owns a task sees it and can
@@ -614,14 +626,16 @@ service cloud.firestore {
         allow delete: if isAdmin() || mapEditor();
       }
       match /mapRoles/{memberId} {
-        allow read: if isAdmin() || worksAt(companyId);
+        // Everyone at the company sees everyone's role (job seekers on its team too), and you always see your own
+        allow read: if isAdmin() || worksAt(companyId) || onTeamOf(companyId) || (signedIn() && memberId == uid());
         allow create, update: if mapAdmin() && memberId != uid()
           && request.resource.data.role in ['admin', 'manager', 'employee', 'developer'];
         allow delete: if (mapAdmin() && memberId != uid()) || isAdmin() || (signedIn() && memberId == uid());
       }
 
       match /members/{memberId} {
-        allow read: if signedIn() && (uid() == memberId || ownsCompany(companyId) || isAdmin());
+        // Colleagues see who else is at the company (the Team page lists everyone with their role)
+        allow read: if signedIn() && (uid() == memberId || ownsCompany(companyId) || isAdmin() || worksAt(companyId));
         // Asking to join: your own domain's company, or an approved company picked by name at sign-up. Only a request;
         // the owner approves it
         allow create: if signedIn() && uid() == memberId && verified()

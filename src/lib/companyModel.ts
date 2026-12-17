@@ -253,7 +253,7 @@ export const MAP_ROLES: Record<MapRole, { label: string; blurb: string }> = {
   admin: { label: 'Administrator', blurb: 'Everything on the map, including roles and permissions.' },
   manager: { label: 'Manager', blurb: 'Edits organisation and processes; views systems and agents.' },
   developer: { label: 'Developer', blurb: 'Edits systems, data, integrations and AI agents.' },
-  employee: { label: 'Employee', blurb: 'Views the organisation and processes. Cannot edit.' },
+  employee: { label: 'Member', blurb: 'Views the organisation and processes. Cannot edit.' },
 };
 export const EDITING_ROLES: MapRole[] = ['owner', 'admin', 'manager', 'developer'];
 

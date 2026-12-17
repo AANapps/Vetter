@@ -100,6 +100,8 @@ import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
 import { AccountSettings, ProfilePart, SettingsTab } from './components/AccountSettings';
 import { JoinTeamDialog } from './components/JoinTeamDialog';
+import { WorkRoster } from './components/WorkRoster';
+import { WorkRole, canManageBoards, canManagePeople, watchMyWorkRole } from './lib/workRoles';
 import { AttachToJobDialog } from './components/AttachToJobDialog';
 import { NewJobs } from './components/NewJobs';
 import { activeProfileOf, profilesOf } from './lib/jobProfiles';
@@ -1578,6 +1580,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState<false | SettingsTab>(false);
+  // Your Work role at your company (src/lib/workRoles.ts): owner, admin, manager or member. The Corprax team and the demo
+  // act as owner
+  const [myWorkRole, setMyWorkRole] = useState<WorkRole>('owner');
+  useEffect(() => {
+    if (!firebaseEnabled || account?.role === 'admin') return setMyWorkRole('owner');
+    if (!company || !account || account.status !== 'active') return setMyWorkRole('employee');
+    return watchMyWorkRole(company.id, account.uid, company.ownerUid, setMyWorkRole);
+  }, [company?.id, company?.ownerUid, account?.uid, account?.status, account?.role]);
   // The owner's company: people who asked to join and are waiting on them. A count on Team, a toast when one arrives
   const isOwner = !!(company && account && company.ownerUid === account.uid && account.status === 'active');
   const [joinRequests, setJoinRequests] = useState<MemberRequest[]>([]);
@@ -1626,6 +1636,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const deleteBoardTask = (t: ProjectTask) => setProjectTasks((prev) => prev.filter((x) => x.id !== t.id));
   const teamPageFor = (b: Business) => (
     <TeamPage
+      myRole={myWorkRole}
+      roster={company && account && firebaseEnabled ? <WorkRoster companyId={company.id} ownerUid={company.ownerUid} ownerName={company.ownerName ?? 'Owner'} myUid={account.uid} myRole={myWorkRole} team={ourTeam} /> : undefined}
       joinRequests={
         company && ((isOwner && joinRequests.length > 0) || teamRequests.length > 0) ? (
           <TeamRequests company={company} colleagues={isOwner} teamRequests={teamRequests} onTeamDecision={answerTeamRequest} />
@@ -1867,7 +1879,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // A company's team: people it invited, and the work it sends them (src/components/TeamPage.tsx)
   const ourTeam = recruiterBusiness ? team.filter((m) => m.businessId === recruiterBusiness.id) : [];
   // Job seekers asking to join the team: answered on the Team page (they stay candidate accounts, with no hiring)
-  const teamRequests = ourTeam.filter((m) => m.status === 'requested');
+  const teamRequests = canManagePeople(myWorkRole) ? ourTeam.filter((m) => m.status === 'requested') : [];
   const answerTeamRequest = (m: TeamMember, accept: boolean) => {
     setTeam((prev) => prev.map((x) => (x.id === m.id ? { ...x, status: accept ? 'active' : 'declined', ...(accept && { joinedAt: new Date().toISOString() }) } : x)));
     showToast(accept ? `${m.name} is on your team.` : `Declined ${m.name}'s request.`);
@@ -3124,6 +3136,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6 [--board-bleed:1rem] sm:[--board-bleed:1.5rem] lg:[--board-bleed:2rem]">
               {recruiterBusiness ? (
                 <ProjectsPage
+                  canDeleteBoards={canManageBoards(myWorkRole)}
                   crmOnly={workCrmOnly}
                   business={recruiterBusiness}
                   me={{ uid: account?.uid ?? staffUser.id, name: staffUser.name, pic: staffUser.avatarUrl }}

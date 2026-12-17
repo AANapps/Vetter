@@ -67,12 +67,14 @@ export const ProjectsPage: React.FC<{
   extraNav?: { id: string; label: string; icon: React.ComponentType<{ className?: string }>; count?: number; alert?: boolean; badge?: number; render: () => React.ReactNode }[];
   // Above the workspace's name: a way to switch company, for someone on several teams
   header?: React.ReactNode;
+  // Members (the default Work role) can't delete boards (user, 2026-12-17)
+  canDeleteBoards?: boolean;
   // Not on a company's team yet: the workspace without boards (My work and the sidebar pages), with this message
   noBoards?: string;
   // Only the CRM (Leads, Contacts, Accounts, Deals): companies see just this while the rest of Work is being built
   // (user, 2026-12-11); no first-run set-up pop-up. Since 2026-12-15 it has workspaces and templates too
   crmOnly?: boolean;
-}> = ({ business, me, people, projects: allProjects, projectTasks, onSaveProject, onDeleteProject, onSaveTask, onDeleteTask, onInviteTeam, member, myWork, extraNav, header, noBoards, crmOnly }) => {
+}> = ({ business, me, people, projects: allProjects, projectTasks, onSaveProject, onDeleteProject, onSaveTask, onDeleteTask, onInviteTeam, member, myWork, extraNav, header, noBoards, crmOnly, canDeleteBoards = true }) => {
   // Workspaces open alongside the CRM for everyone (user, 2026-12-15: "there should be option to open more workspaces")
   const projects = allProjects;
   const key = `vetter.teamBoard.${business.id}`;
@@ -332,7 +334,7 @@ export const ProjectsPage: React.FC<{
               setOpenTask((o) => ({ projectId, taskId, n: (o?.n ?? 0) + 1 }));
             }}
             onSaveProject={onSaveProject}
-            onDeleteProject={noBoards ? undefined : () => onDeleteProject(open)}
+            onDeleteProject={noBoards || !canDeleteBoards ? undefined : () => onDeleteProject(open)}
             onSaveTask={onSaveTask}
             onDeleteTask={onDeleteTask}
           />

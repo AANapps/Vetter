@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { RoleEntry, WorkRole, canManageBoards, watchMyWorkRole, watchWorkRoles } from '../lib/workRoles';
+import { RoleChip } from './WorkRoster';
 import { Business, Project, ProjectTask, TeamMember } from '../types';
 import { firebaseEnabled } from '../lib/firebase';
 import { useMemberBoards } from '../lib/memberBoards';
@@ -31,6 +33,11 @@ export const MemberBoards: React.FC<{
   teamAlert?: boolean;
 }> = ({ business, me, personOf, local, myWork, extraNav, header, teamExtra, teamAlert, crmOnly }) => {
   const live = useMemberBoards(firebaseEnabled ? business.id : null);
+  // Their Work role here, and everyone's, so each person knows what they are (user, 2026-12-17)
+  const [myRole, setMyRole] = useState<WorkRole>('employee');
+  const [roles, setRoles] = useState<RoleEntry[]>([]);
+  useEffect(() => watchMyWorkRole(business.id, me.uid, undefined, setMyRole), [business.id, me.uid]);
+  useEffect(() => watchWorkRoles(business.id, setRoles), [business.id]);
   const src = firebaseEnabled
     ? live
     : {
@@ -75,11 +82,17 @@ export const MemberBoards: React.FC<{
             icon: Users,
             count: src.team.filter((m) => m.status === 'active').length,
             alert: teamAlert,
-            render: () => <WorkspaceTeam company={business.name} me={me} team={src.team} personOf={personOf} extra={teamExtra} />,
+            render: () => <WorkspaceTeam company={business.name} me={me} team={src.team} personOf={personOf} extra={teamExtra} myRole={myRole} roles={roles} />,
           },
           ...(extraNav ?? []),
         ]}
-        header={header}
+        header={
+          <div className="flex items-center gap-2 min-w-0">
+            {header ?? <p className="text-xs text-slate-500 truncate">{business.name}</p>}
+            <RoleChip role={myRole} you />
+          </div>
+        }
+        canDeleteBoards={canManageBoards(myRole)}
       />
     </div>
   );
