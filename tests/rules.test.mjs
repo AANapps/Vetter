@@ -135,10 +135,12 @@ await check('before she\'s approved, Cara cannot see Acme\'s team', () => getDoc
 await A.signOut();
 await A.signIn('alice@acme.io', 'password123');
 await updateDoc(doc(db, 'teamMembers', caraMember.id), { status: 'active', joinedAt: '2026-12-17T11:00:00Z' });
+await check('Alice sends Cara a course (with the test it ends in)', () => setDoc(doc(db, 'assignments', 'asg-course-1'), { id: 'asg-course-1', businessId: 'acme.io', companyName: 'Acme', memberId: caraMember.id, uid: cara, testId: 'test-sql-01', courseId: 'sql-course', assignedAt: '2026-12-17T12:00:00Z' }), true);
 await A.signOut();
 await A.signIn('cara@gmail.com', 'password123');
 await check('Cara (on the team) sees Acme\'s team', () => getDocs(query(collection(db, 'teamMembers'), where('businessId', '==', 'acme.io'))), true);
 await check('and its work and training sent out', () => getDocs(query(collection(db, 'assignments'), where('businessId', '==', 'acme.io'))), true);
+await check('and finishes her course\'s test', () => updateDoc(doc(db, 'assignments', 'asg-course-1'), { completedAt: '2026-12-18', score: 81 }), true);
 await check('and its boards', () => getDocs(query(collection(db, 'projects'), where('businessId', '==', 'acme.io'))), true);
 await check('and everyone\'s Work roles', () => getDocs(collection(db, 'companies', 'acme.io', 'mapRoles')), true);
 await check('without Hire, not its applicants', () => getDocs(query(collection(db, 'leads'), where('businessId', '==', 'acme.io'))), false);

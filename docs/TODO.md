@@ -336,10 +336,12 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [ ] Lawyer review: candidate deletion also wipes their applications/notes held for companies (companies told in candidate-data page)
 - [ ] Not covered: a pending/rejected company sign-up whose account owns a review-* company must ask (owner rule); data export (still by email)
 
-## Team page and training/tests tidy-up (asked 2026-12-17, not started)
-- [ ] Teams tab simplification: fewer sections and buttons; one clear list of people with role, Hire access and status
-- [ ] Teams tab table view: everyone in a table (name, account type, role, Hire access, open work, last active), sortable and filterable
-- [ ] Training / tests section: optimise how work is sent, tracked and reviewed (one place for training and tests, clearer statuses)
+## Team page and training/tests tidy-up (asked 2026-12-17, built 2026-12-17)
+- [x] Team: one table of everyone (owner, business colleagues, job seekers on the team, invites) with role and Hire set in place; a row opens to the tests sent to them with scores, and their Corprax scores (src/components/TeamPage.tsx)
+- [x] Training: describe what the team needs → AI training builder; Courses tab (library courses that end in a Corprax test, sent with that test so it's scored: Assignment.courseId); Made for you; Live with a tutor; progress and scores on each
+- [ ] Deploy firestore.rules (assignments take courseId)
+- [ ] Business colleagues can't be sent tests or courses (assignments go to team members only): decide whether they should
+- [ ] Not clicked through in a browser yet
 
 ## Job seekers in company mode (asked 2026-12-17, built 2026-12-17)
 User decided: everyone at a company gets the owner's Work | Hire screen, Work by default; Hire only once the owner or an admin grants it on Team (job seekers on the team too). They KEEP their job-seeker account (profile, CV, tests, applications untouched; the company never sees their job search); company access sits on top and goes when they leave the team.

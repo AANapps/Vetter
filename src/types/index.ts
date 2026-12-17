@@ -774,6 +774,8 @@ export interface Assignment {
   // Their account, once they've joined
   uid?: string;
   testId: string;
+  // Sent as a course from Corprax's library (src/data/courses.ts): testId is the test the course ends in
+  courseId?: string;
   assignedAt: string; // ISO timestamp
   dueDate?: string; // YYYY-MM-DD
   note?: string;

@@ -22,6 +22,7 @@ import { PageHeader } from './PageHeader';
 import { WorkBoard } from './WorkBoard';
 import { CertificateDetails, CertificateDialog } from './Certificate';
 import { byUrgency, dueLabel, isOverdue, shortDate } from '../lib/work';
+import { COURSES } from '../data/courses';
 
 /**
  * Someone's work from the companies whose teams they're on, like a task manager: the tasks (training, job simulations
@@ -43,6 +44,8 @@ interface WorkPageProps {
   onLeave: (member: TeamMember) => void;
   onStart: (assignment: Assignment, test: AssessmentTest) => void;
   onFindTests: () => void;
+  // A course their company sent them (its lessons), opened on its page
+  onOpenCourse?: (courseId: string) => void;
   // The company's projects and CRM boards (monday-style), for one of the companies whose team they're on
   renderBoards?: (businessId: string, myWork: { extra?: React.ReactNode; extraCount?: number }, pick: { companies: [string, string][]; onPick: (id: string) => void }) => React.ReactNode;
   // Just this section, with no menu or header: Work mode's workspace shows training, certificates and teams this way
@@ -53,7 +56,7 @@ const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ chi
   <section className={`bg-white border border-slate-200 rounded-2xl shadow-xs ${className}`}>{children}</section>
 );
 
-export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, assignments, tests, businesses, personName, onRespond, onLeave, onStart, onFindTests, renderBoards, only }) => {
+export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, assignments, tests, businesses, personName, onRespond, onLeave, onStart, onFindTests, onOpenCourse, renderBoards, only }) => {
   // On a team, Work opens on the company's boards, as the company sees them
   const [picked, setSection] = useState<Section>(invitations.length && !memberships.length ? 'teams' : memberships.length && renderBoards ? 'boards' : 'tasks');
   const section = only ?? picked;
@@ -67,7 +70,9 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
 
   const testOf = (a: Assignment) => tests.find((t) => t.id === a.testId);
   const logoOf = (businessId: string) => businesses.find((b) => b.id === businessId)?.logo;
-  const isTraining = (a: Assignment) => testOf(a)?.purpose === 'training';
+  // A course sent from Corprax's library: its lessons first, then the test it ends in
+  const courseOf = (a: Assignment) => (a.courseId ? COURSES.find((c) => c.id === a.courseId) : undefined);
+  const isTraining = (a: Assignment) => !!courseOf(a) || testOf(a)?.purpose === 'training';
   const open = assignments.filter((a) => !a.completedAt);
   const late = assignments.filter(isOverdue);
   const certified = assignments.filter((a) => a.certifiedAt);
@@ -198,7 +203,9 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
                     .filter(isTraining)
                     .sort(byUrgency)
                     .map((a) => {
-                      const t = testOf(a)!;
+                      const t = testOf(a);
+                      if (!t) return null;
+                      const course = courseOf(a);
                       return (
                         <li key={a.id}>
                           <Card className="p-5 h-full flex flex-col gap-3">
@@ -207,9 +214,10 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
                                 <GraduationCap className="w-5 h-5" />
                               </span>
                               <div className="min-w-0">
-                                <div className="text-sm font-bold text-slate-900">{t.title}</div>
+                                <div className="text-sm font-bold text-slate-900">{course?.title ?? t.title}</div>
                                 <div className="text-xs text-slate-500">
-                                  {a.companyName} · ~{t.estimatedMinutes} min{dueLabel(a) && ` · ${dueLabel(a)}`}
+                                  {a.companyName} · {course ? `course, then ${t.title}` : `~${t.estimatedMinutes} min`}
+                                  {dueLabel(a) && ` · ${dueLabel(a)}`}
                                 </div>
                               </div>
                             </div>
@@ -226,7 +234,14 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
                               <span className="text-xs text-slate-500">
                                 {a.completedAt ? `Best ${a.score}/100${a.certifiedAt ? ' · certified' : ''}` : a.startedAt ? 'In progress' : 'Not started'}
                               </span>
-                              {action(a, t, true)}
+                              <span className="flex items-center gap-2">
+                                {course && onOpenCourse && (
+                                  <button onClick={() => onOpenCourse(course.id)} className="px-3 py-1.5 text-xs rounded-full font-semibold text-slate-700 border border-slate-300 hover:bg-slate-50">
+                                    Open course
+                                  </button>
+                                )}
+                                {action(a, t, true)}
+                              </span>
                             </div>
                           </Card>
                         </li>

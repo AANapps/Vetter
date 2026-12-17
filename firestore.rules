@@ -288,7 +288,7 @@ service cloud.firestore {
         && teamMemberDoc(request.resource.data.memberId).businessId == request.resource.data.businessId
         && teamMemberDoc(request.resource.data.memberId).status == 'active'
         && request.resource.data.uid == teamMemberDoc(request.resource.data.memberId).uid
-        && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'memberId', 'uid', 'testId', 'assignedAt', 'dueDate', 'note']);
+        && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'memberId', 'uid', 'testId', 'courseId', 'assignedAt', 'dueDate', 'note']);
       allow update: if isAdmin()
         || (atCompany(resource.data.businessId) && changed().hasOnly(['dueDate', 'note']))
         || (signedIn() && resource.data.get('uid', null) == uid()

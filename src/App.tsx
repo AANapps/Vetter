@@ -100,8 +100,7 @@ import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
 import { AccountSettings, ProfilePart, SettingsTab } from './components/AccountSettings';
 import { JoinTeamDialog } from './components/JoinTeamDialog';
-import { WorkRoster } from './components/WorkRoster';
-import { WorkRole, canManageBoards, canManagePeople, watchMyWorkRole } from './lib/workRoles';
+import { WorkRole, canManageBoards, canManagePeople, canSendWork, watchMyWorkRole } from './lib/workRoles';
 import { AttachToJobDialog } from './components/AttachToJobDialog';
 import { NewJobs } from './components/NewJobs';
 import { activeProfileOf, profilesOf } from './lib/jobProfiles';
@@ -1674,7 +1673,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const teamPageFor = (b: Business) => (
     <TeamPage
       myRole={myWorkRole}
-      roster={company && account && firebaseEnabled ? <WorkRoster companyId={company.id} ownerUid={company.ownerUid} ownerName={company.ownerName ?? 'Owner'} myUid={account.uid} myRole={myWorkRole} team={ourTeam} /> : undefined}
+      company={company && firebaseEnabled ? { id: company.id, ownerUid: company.ownerUid, ownerName: company.ownerName ?? 'Owner' } : undefined}
+      myUid={account?.uid}
       joinRequests={
         company && ((isOwner && joinRequests.length > 0) || teamRequests.length > 0) ? (
           <TeamRequests company={company} colleagues={isOwner} teamRequests={teamRequests} onTeamDecision={answerTeamRequest} />
@@ -1686,14 +1686,11 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       tests={tests}
       // The live site's sample candidates aren't real people, so they can't be invited
       candidates={otherCandidates.filter((c) => !(firebaseEnabled && c.id.startsWith('cand-sample-'))).concat(activeRole === 'recruiter' && !firebaseEnabled ? [candidate] : [])}
-      aiAllowed={aiAllowed}
       onInviteEmail={(email) => inviteToTeam({ email })}
       onInviteCandidate={(c) => inviteToTeam({ uid: c.id, name: c.name })}
       onRemoveMember={(m) => setTeam((prev) => prev.filter((x) => x.id !== m.id))}
       onAssign={assignWork}
       onUnassign={(a) => setAssignments((prev) => prev.filter((x) => x.id !== a.id))}
-      onCreateTraining={() => startInChat('I want to create training for my team.')}
-      onSeePlans={() => setPlansOpen(true)}
       onOpenTest={openTestPage}
       onViewPerson={setProfilePersonId}
     />
@@ -1976,7 +1973,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         : `Invited ${member.name}. They'll see it on their Corprax home and in their notifications.`
     );
   };
-  const assignWork = (members: TeamMember[], test: AssessmentTest, dueDate?: string, note?: string) => {
+  const assignWork = (members: TeamMember[], test: AssessmentTest, dueDate?: string, note?: string, courseId?: string) => {
     if (!recruiterBusiness) return;
     const now = new Date();
     const made: Assignment[] = members
@@ -1988,12 +1985,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         memberId: m.id,
         uid: m.uid!,
         testId: test.id,
+        ...(courseId && { courseId }),
         assignedAt: now.toISOString(),
         ...(dueDate && { dueDate }),
         ...(note && { note }),
       }));
     setAssignments((prev) => [...made, ...prev]);
-    showToast(`Sent "${test.title}" to ${made.length} ${made.length === 1 ? 'person' : 'people'}.`);
+    const course = courseId ? COURSES.find((c) => c.id === courseId) : undefined;
+    showToast(`Sent "${course?.title ?? test.title}" to ${made.length} ${made.length === 1 ? 'person' : 'people'}.`);
   };
 
   // A test sent to staff: people on the team get it now; addresses not on the team are invited, the test waiting on
@@ -2467,36 +2466,38 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     setTimeout(() => document.getElementById('job-leads')?.scrollIntoView({ behavior: 'smooth' }), 50);
   };
 
-  // A company's training (its catalogue and its own courses), shown inside the Team tab
+  // A company's training: library courses, training made for it with AI, and live sessions with a tutor
   const trainingView = recruiterBusiness ? (
-                <div className="space-y-12">
-                <TrainingCatalogue
-                  business={recruiterBusiness}
-                  team={ourTeam.filter((m) => m.status === 'active')}
-                  nameOf={(m) => otherCandidates.find((c) => c.id === m.uid)?.name ?? m.name}
-                  focusId={trainingFocus}
-                  onFocusUsed={() => setTrainingFocus(null)}
-                  embedded={currentTab === 'business-team'}
-                />
-                <div className="pt-8 border-t border-slate-200">
-                <TrainingPage
-                  business={recruiterBusiness}
-                  training={tests.filter((t) => t.purpose === 'training' && t.businessId === recruiterBusiness.id)}
-                  drafts={trainingDrafts}
-                  team={ourTeam}
-                  assignments={ourAssignments}
-                  candidates={otherCandidates.concat(activeRole === 'recruiter' && !firebaseEnabled ? [candidate] : [])}
-                  aiAllowed={aiAllowed}
-                  onCreate={() => startInChat('I want to create training for my team.')}
-                  onSeePlans={() => setPlansOpen(true)}
-                  onContinueDraft={(d) => openGenerator({ resume: d })}
-                  onTry={(test) => setTrialTest({ test })}
-                  onEdit={(test) => editOwnTest(test.id)}
-                  onAssign={assignWork}
-                  onGoToTeam={() => goToTab('business-team')}
-                />
-                </div>
-                </div>
+    <TrainingPage
+      business={recruiterBusiness}
+      training={tests.filter((t) => t.purpose === 'training' && t.businessId === recruiterBusiness.id)}
+      tests={tests}
+      drafts={trainingDrafts}
+      team={ourTeam}
+      assignments={ourAssignments}
+      candidates={otherCandidates.concat(activeRole === 'recruiter' && !firebaseEnabled ? [candidate] : [])}
+      aiAllowed={aiAllowed}
+      canSend={canSendWork(myWorkRole)}
+      onCreate={(brief) => setTrainingBuild({ brief })}
+      onSeePlans={() => setPlansOpen(true)}
+      onContinueDraft={(d) => openGenerator({ resume: d })}
+      onTry={(test) => setTrialTest({ test })}
+      onEdit={(test) => editOwnTest(test.id)}
+      onAssign={assignWork}
+      onOpenCourse={openCoursePage}
+      onGoToTeam={() => goToTab('business-team')}
+      showLive={!!trainingFocus}
+      liveSessions={
+        <TrainingCatalogue
+          business={recruiterBusiness}
+          team={ourTeam.filter((m) => m.status === 'active')}
+          nameOf={(m) => otherCandidates.find((c) => c.id === m.uid)?.name ?? m.name}
+          focusId={trainingFocus}
+          onFocusUsed={() => setTrainingFocus(null)}
+          embedded
+        />
+      }
+    />
   ) : null;
 
   return (
@@ -2645,6 +2646,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 onLeave: (m: TeamMember) => (setTeam((prev) => prev.filter((x) => x.id !== m.id)), showToast(`You've left ${m.companyName}'s team.`)),
                 onStart: (assignment: Assignment, test: AssessmentTest) => setAssignmentRun({ assignment, test }),
                 onFindTests: () => goToTab('tests'),
+                onOpenCourse: openCoursePage,
               };
               const open = myAssignments.filter((a) => !a.completedAt);
               const me = { uid: candidate.id, name: candidate.name, pic: candidate.avatarUrl };
