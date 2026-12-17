@@ -1,4 +1,5 @@
 import { imageFromFile } from '../lib/imageUpload';
+import { openWorkOnMain } from '../lib/hireHost';
 import React, { useEffect, useRef, useState } from 'react';
 import { AiMark, BrandSparkle, BrandWordmark } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
@@ -329,7 +330,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                         onClick={() => {
                           setIsMeOpen(false);
                           // Work opens in a tab of its own, as the company's workspace does; job seeking comes back here
-                          if (m.id === 'work' && !m.active) window.open('/work/', '_blank', 'noopener');
+                          if (m.id === 'work' && !m.active) { if (!openWorkOnMain()) window.open('/work/', '_blank', 'noopener'); }
                           else if (!m.active) onTabChange(m.go);
                         }}
                         className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left border ${m.active ? 'border-indigo-300 bg-indigo-50' : 'border-transparent hover:bg-slate-100'}`}

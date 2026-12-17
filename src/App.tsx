@@ -90,7 +90,7 @@ import { ProjectsPage } from './components/ProjectsPage';
 import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_MAP_OPEN, WORK_OPEN } from './lib/features';
 import { AgentTestsPage } from './components/AgentTestsPage';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
-import { authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
+import { openWorkOnMain, takeWorkSignIn, authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -323,6 +323,13 @@ export default function App() {
   const { loading: accountLoading, failed: accountFailed, user, account, company } = useAccount();
   // Opened from hire.corprax.app's buttons: the form they pressed, open here (src/lib/hireHost.ts)
   const [authDialog, setAuthDialog] = useState<{ mode: AuthMode; reason?: string; role?: 'candidate' | 'recruiter' } | null>(() => authFromAddress());
+  // Sent from the candidate site to open Work: asked to sign in here if they aren't yet (sign-ins don't carry across)
+  const wantsWorkSignIn = useRef(takeWorkSignIn());
+  useEffect(() => {
+    if (!wantsWorkSignIn.current || (firebaseEnabled && accountLoading)) return;
+    wantsWorkSignIn.current = false;
+    if (firebaseEnabled && !user) setAuthDialog({ mode: 'sign-in', role: 'candidate', reason: 'Your team’s Work is on corprax.app. Sign in here once and you’ll stay signed in.' });
+  }, [accountLoading, user]);
   // Sign-in and sign-up open as a pop-up on whichever site they're on, for either kind of account (user, 2026-12-08)
   const isVisitor = firebaseEnabled && !user;
   // Runs the action for someone signed in; asks a visitor to create an account first
@@ -1177,7 +1184,7 @@ export default function App() {
   const workCrmOnly = workLocked && WORK_CRM_OPEN;
   const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab) && !(workCrmOnly && currentTab === 'business-projects') && !(WORK_MAP_OPEN && currentTab === 'business-map');
   // Home's way to their team: the workspace in a new tab, or (in beta) the team page here
-  const openWork = () => (memberWorkOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
+  const openWork = () => (openWorkOnMain() ? undefined : memberWorkOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
   // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
   // stays in beta
   // The Corprax team's runs skip the intro, so full screen is asked for on the click that starts them
@@ -1260,6 +1267,8 @@ export default function App() {
   }, [user?.uid]);
 
   const goToTab = (tab: AppTab, replace = false) => {
+    // A team member's Work is on corprax.app, not the candidate site
+    if (tab === 'work' && openWorkOnMain()) return;
     const path = TAB_PATHS[tab];
     navigateTo(tab === 'home' ? '/' + window.location.search : path, replace);
     setCurrentTab(tab);

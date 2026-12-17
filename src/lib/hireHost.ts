@@ -109,6 +109,11 @@ export function setUpHireHost(): boolean {
     }
     return false;
   }
+  // Work lives on corprax.app
+  if (/^\/work(\/|$)/.test(here.pathname)) {
+    window.location.replace(workAddress());
+    return true;
+  }
   if (isCompanyAddress(here)) {
     window.location.replace(toMain(here));
     return true;
@@ -191,4 +196,24 @@ export function authFromAddress(): { mode: 'sign-in' | 'sign-up'; role?: 'candid
   const rest = q.toString();
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
   return { mode, ...((role === 'candidate' || role === 'recruiter') && { role }) };
+}
+
+// A team member's Work lives on corprax.app (user, 2026-12-17): from the candidate site it opens there. Sign-ins don't
+// carry across, so the address asks corprax.app for a sign-in if they aren't signed in there yet
+export const WORK_SIGNIN = 'signin';
+export const workAddress = () => (onHireHost ? `${mainOrigin()}/work/?${WORK_SIGNIN}=work` : '/work/');
+export function openWorkOnMain(): boolean {
+  if (!onHireHost) return false;
+  window.location.href = workAddress();
+  return true;
+}
+// On corprax.app: true once when the address asked for a sign-in to open Work (the address is tidied)
+export function takeWorkSignIn(): boolean {
+  if (typeof window === 'undefined' || onHireHost) return false;
+  const q = new URLSearchParams(window.location.search);
+  if (q.get(WORK_SIGNIN) !== 'work') return false;
+  q.delete(WORK_SIGNIN);
+  const rest = q.toString();
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+  return true;
 }
