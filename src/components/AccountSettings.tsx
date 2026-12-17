@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { AlertTriangle, Camera, Check, CheckCircle2, Eye, EyeOff, KeyRound, Mail, MailCheck, Settings, Trash2, UserRound, X } from 'lucide-react';
+import { AlertTriangle, Briefcase, Camera, Check, CheckCircle2, ChevronRight, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
+import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
 import { auth, firebaseEnabled } from '../lib/firebase';
 import { confirmItsYou, hasPassword, isGoogleSignIn } from '../lib/accountDeletion';
@@ -7,12 +9,14 @@ import { accountError } from '../lib/accounts';
 import { imageFromFile, isRealImage } from '../lib/imageUpload';
 
 /**
- * Account settings (user, 2026-12-12), opened from the cog in the account menu. A sidebar of sections: Profile (photo,
- * name, profession), Email (changed by confirming a link sent to the new address), Password (strength and requirements
- * shown as you type, or a reset link), and Delete account, kept apart.
+ * Settings (user, 2026-12-17): two tabs. Profile (photo, name, profession, the job they're after, about, and links to
+ * the rest of the CV), opened by the one pencil on their profile; Account (email, password, delete account), opened by
+ * Account settings in the top-right menu.
  */
 
-type Section = 'profile' | 'email' | 'password' | 'delete';
+export type SettingsTab = 'profile' | 'account';
+// The parts of the CV edited in their own editors, opened from the Profile tab
+export type ProfilePart = 'experience' | 'education' | 'studies' | 'cv';
 type Note = { ok: boolean; text: string } | null;
 
 const label = 'block text-xs font-semibold text-slate-700 mb-1.5';
@@ -59,22 +63,38 @@ export const AccountSettings: React.FC<{
   onPhoto: (photo: string | null) => void;
   onDelete?: () => void;
   onClose: () => void;
-}> = ({ name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose }) => {
+  tab?: SettingsTab;
+  // Candidates: the job they're after, their About, and the rest of their CV
+  targetRole?: string;
+  onTargetRole?: (role: string) => void;
+  bio?: string;
+  onBio?: (bio: string) => void;
+  onEditPart?: (part: ProfilePart) => void;
+}> = ({ name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
   const user = firebaseEnabled ? auth().currentUser : null;
   const usesPassword = !!user && hasPassword(user);
   const usesGoogle = !!user && isGoogleSignIn(user);
-  const [section, setSection] = useState<Section>('profile');
+  const [section, setSection] = useState<SettingsTab>(tab ?? 'account');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Profile
   const [newName, setNewName] = useState(name);
   const [newTitle, setNewTitle] = useState(profession ?? '');
+  const [newRole, setNewRole] = useState(targetRole ?? '');
+  const [newBio, setNewBio] = useState(bio ?? '');
   const [profileNote, setProfileNote] = useState<Note>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const profileChanged = (newName.trim() && newName.trim() !== name) || (onProfession && newTitle.trim() !== (profession ?? '').trim());
+  const profileChanged =
+    (newName.trim() && newName.trim() !== name) ||
+    (onProfession && newTitle.trim() !== (profession ?? '').trim()) ||
+    (onTargetRole && newRole !== (targetRole ?? '')) ||
+    (onBio && newBio.trim() !== (bio ?? '').trim());
   const saveProfile = () => {
     if (!newName.trim()) return setProfileNote({ ok: false, text: 'Your name can’t be blank.' });
     if (newName.trim() !== name) onRename(newName);
     if (onProfession && newTitle.trim() !== (profession ?? '').trim()) onProfession(newTitle.trim());
+    if (onTargetRole && newRole && newRole !== (targetRole ?? '')) onTargetRole(newRole);
+    if (onBio && newBio.trim() !== (bio ?? '').trim()) onBio(newBio.trim());
     setProfileNote({ ok: true, text: 'Profile saved.' });
   };
 
@@ -155,10 +175,9 @@ export const AccountSettings: React.FC<{
     }
   };
 
-  const nav: { id: Section; label: string; Icon: typeof UserRound }[] = [
+  const nav: { id: SettingsTab; label: string; Icon: typeof UserRound }[] = [
     { id: 'profile', label: 'Profile', Icon: UserRound },
-    { id: 'email', label: 'Email', Icon: Mail },
-    { id: 'password', label: 'Password', Icon: KeyRound },
+    { id: 'account', label: 'Account', Icon: ShieldCheck },
   ];
 
   return (
@@ -175,7 +194,7 @@ export const AccountSettings: React.FC<{
           <div className="px-4 pt-4 pb-3 flex items-center justify-between">
             <h2 id="account-settings-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Settings className="w-4 h-4 text-slate-500" />
-              Account settings
+              Settings
             </h2>
             <button aria-label="Close" onClick={onClose} className="sm:hidden p-1 rounded text-slate-400 hover:text-slate-700">
               <X className="w-4 h-4" />
@@ -193,16 +212,6 @@ export const AccountSettings: React.FC<{
                 {text}
               </button>
             ))}
-            {onDelete && (
-              <button
-                onClick={() => setSection('delete')}
-                aria-current={section === 'delete' ? 'page' : undefined}
-                className={`shrink-0 sm:mt-auto flex items-center gap-2 h-8 px-2.5 rounded-md text-[13px] font-medium ${section === 'delete' ? 'bg-rose-100/70 text-rose-700' : 'text-rose-600 hover:bg-rose-50'}`}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete account
-              </button>
-            )}
           </nav>
         </aside>
 
@@ -257,15 +266,63 @@ export const AccountSettings: React.FC<{
                       <p className="text-[11px] text-slate-500 mt-1.5">Shown under your name on your profile and leaderboards.</p>
                     </div>
                   )}
+                  {onTargetRole && (
+                    <div>
+                      <label className={label} htmlFor="settings-role">Job you&rsquo;re after</label>
+                      <select id="settings-role" value={newRole} onChange={(e) => setNewRole(e.target.value)} className={field}>
+                        <option value="">Not sure yet</option>
+                        {ROLE_GROUPS.filter((g) => !FOCUS_SECTOR || industryInSector(FOCUS_SECTOR)(g.industry)).map((g) => {
+                          const roles = g.roles.filter((r) => ROLE_SECTIONS[r]?.length);
+                          return roles.length ? (
+                            <optgroup key={g.industry} label={g.industry}>
+                              {roles.map((r) => (
+                                <option key={r} value={r}>
+                                  {r}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : null;
+                        })}
+                      </select>
+                      <p className="text-[11px] text-slate-500 mt-1.5">Your home page, tests and jobs start from it.</p>
+                    </div>
+                  )}
+                  {onBio && (
+                    <div>
+                      <label className={label} htmlFor="settings-bio">About</label>
+                      <textarea id="settings-bio" rows={4} value={newBio} onChange={(e) => setNewBio(e.target.value)} className={field} maxLength={2000} placeholder="A few lines about you and the work you want." />
+                    </div>
+                  )}
                   <Message note={profileNote} />
                   <button onClick={saveProfile} disabled={!profileChanged} className={primary}>
                     Save changes
                   </button>
+                  {onEditPart && (
+                    <div className="pt-4 mt-2 border-t border-slate-100">
+                      <p className={label}>The rest of your CV</p>
+                      <div className="rounded-lg border border-slate-200 divide-y divide-slate-100">
+                        {(
+                          [
+                            { part: 'experience', text: 'Experience', Icon: Briefcase },
+                            { part: 'education', text: 'Education and certifications', Icon: GraduationCap },
+                            { part: 'studies', text: 'Location, studies and years of experience', Icon: MapPin },
+                            { part: 'cv', text: 'Fill in from your CV', Icon: FileUp },
+                          ] as const
+                        ).map(({ part, text, Icon }) => (
+                          <button key={part} onClick={() => onEditPart(part)} className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-50 text-left">
+                            <Icon className="w-4 h-4 text-slate-400" />
+                            <span className="flex-1">{text}</span>
+                            <ChevronRight className="w-4 h-4 text-slate-400" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </>
             )}
 
-            {section === 'email' && (
+            {section === 'account' && (
               <>
                 <Header title="Email address" sub="The address you sign in with and where we send updates." />
                 <div className="max-w-sm space-y-4">
@@ -318,11 +375,7 @@ export const AccountSettings: React.FC<{
                     </div>
                   )}
                 </div>
-              </>
-            )}
-
-            {section === 'password' && (
-              <>
+                <div className="mt-8 pt-6 border-t border-slate-100" />
                 <Header title="Password" sub="Use a strong password you don’t use anywhere else." />
                 {usesPassword ? (
                   <div className="max-w-sm space-y-4">
@@ -374,12 +427,15 @@ export const AccountSettings: React.FC<{
                     {user ? 'You sign in with Google, so there’s no Corprax password to manage. Your Google account’s security settings apply.' : 'Sign in to manage your password.'}
                   </div>
                 )}
-              </>
-            )}
-
-            {section === 'delete' && onDelete && (
-              <>
+                {onDelete && (
+                  <>
+                <div className="mt-8 pt-6 border-t border-slate-100" />
                 <Header title="Delete account" sub="Permanently delete your account and everything in it." />
+                {!confirmDelete ? (
+                  <button onClick={() => setConfirmDelete(true)} className="text-sm font-semibold text-rose-600 hover:text-rose-700">
+                    Delete my account…
+                  </button>
+                ) : (
                 <div className="max-w-sm rounded-lg border border-rose-200 p-4 space-y-3">
                   <ul className="text-xs text-slate-700 space-y-1.5 list-disc pl-5 marker:text-rose-300">
                     <li>Your profile, CV, photo and skills</li>
@@ -388,9 +444,12 @@ export const AccountSettings: React.FC<{
                   </ul>
                   <p className="text-xs text-slate-600">This can&rsquo;t be undone. You&rsquo;ll be asked to confirm on the next step.</p>
                   <button onClick={onDelete} className="h-9 px-4 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">
-                    Delete my account…
+                    Continue to delete
                   </button>
                 </div>
+                )}
+                  </>
+                )}
               </>
             )}
           </div>

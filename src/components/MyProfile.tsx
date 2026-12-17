@@ -15,10 +15,8 @@ import {
   Pencil,
   Play,
   Plus,
-  Camera,
   FileUp,
 } from 'lucide-react';
-import { imageFromFile } from '../lib/imageUpload';
 import { AssessmentTest, Business, CandidateJobMatch, JobPosting, JobProfile, TestRole, User } from '../types';
 import { Pic } from './Pic';
 import { CertificationList, EducationList, ExperienceList, ProfileLinks } from './ExperienceList';
@@ -151,8 +149,6 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
   const school = candidate.education?.[0];
   const skills = [...shown.verifiedSkills].sort((a, b) => b.score - a.score);
   const [allSkills, setAllSkills] = useState(false);
-  const [naming, setNaming] = useState<string | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
@@ -165,85 +161,11 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                 <div className="absolute inset-0 rounded-full overflow-hidden bg-slate-100 border border-slate-200">
                   <Pic src={candidate.avatarUrl} alt={candidate.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                 </div>
-                {/* Change the photo: upload one (cropped square and shrunk), or take it off */}
-                {p.onPhoto && (
-                  <>
-                    <label
-                      title={candidate.photo ? 'Change your photo' : 'Add a photo'}
-                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-slate-300 grid place-items-center text-slate-600 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
-                    >
-                      <Camera className="w-4 h-4" />
-                      <span className="sr-only">{candidate.photo ? 'Change your photo' : 'Add a photo'}</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        className="sr-only"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = '';
-                          if (!file) return;
-                          try {
-                            p.onPhoto?.(await imageFromFile(file, { size: 256, square: true }));
-                          } catch (err) {
-                            setPhotoError(err instanceof Error ? err.message : 'That photo couldn’t be added.');
-                          }
-                        }}
-                      />
-                    </label>
-                    {candidate.photo && (
-                      <button onClick={() => p.onPhoto?.(null)} className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] text-slate-500 hover:text-rose-700">
-                        Remove photo
-                      </button>
-                    )}
-                  </>
-                )}
               </div>
 
               <div className="min-w-0 flex-1 space-y-1">
-                {photoError && (
-                  <p className="text-[11px] text-rose-700" role="alert">
-                    {photoError}{' '}
-                    <button onClick={() => setPhotoError(null)} className="underline">
-                      OK
-                    </button>
-                  </p>
-                )}
                 <div className="flex flex-wrap items-center gap-2">
-                  {naming !== null && p.onRename ? (
-                    <form
-                      className="flex items-center gap-2"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (naming.trim()) p.onRename!(naming);
-                        setNaming(null);
-                      }}
-                    >
-                      <input
-                        autoFocus
-                        value={naming}
-                        onChange={(e) => setNaming(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Escape' && setNaming(null)}
-                        aria-label="Your name"
-                        maxLength={80}
-                        className="text-xl font-bold text-slate-900 px-2 py-1 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
-                      <button type="submit" className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">
-                        Save
-                      </button>
-                      <button type="button" onClick={() => setNaming(null)} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">
-                        Cancel
-                      </button>
-                    </form>
-                  ) : (
-                    <>
-                      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{candidate.name}</h1>
-                      {p.onRename && (
-                        <button onClick={() => setNaming(candidate.name)} aria-label="Change your name" title="Change your name" className="p-1 rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-100">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </>
-                  )}
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{candidate.name}</h1>
                 </div>
                 {shown.title ? (
                   <p className="text-base text-slate-800 leading-snug">{shown.title}</p>
@@ -295,7 +217,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                     <span className="hidden sm:inline">View as a company</span>
                   </button>
                 )}
-                <EditButton onClick={p.onEditProfile} label="Edit headline and about" />
+                <EditButton onClick={p.onEditProfile} label="Edit your profile" />
               </div>
             </div>
 
@@ -584,7 +506,6 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-base font-semibold text-slate-900">About</h2>
-            <EditButton onClick={p.onEditProfile} label="Edit about" />
           </div>
           {shown.bio ? (
             <p className="mt-1 text-sm text-slate-700 leading-relaxed whitespace-pre-line">{shown.bio}</p>
@@ -660,7 +581,6 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
               <button onClick={p.onImportCv} aria-label="Fill in from your CV" title="Fill in from your CV" className="w-9 h-9 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center">
                 <FileUp className="w-4 h-4" />
               </button>
-              <EditButton onClick={p.onEditExperience} label="Edit experience" />
             </div>
           </div>
           <div className="mt-3">
@@ -684,7 +604,6 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-base font-semibold text-slate-900">Education</h2>
-            <EditButton onClick={p.onEditEducation} label="Edit education and certifications" />
           </div>
           <div className="mt-3">
             {candidate.education?.length ? (

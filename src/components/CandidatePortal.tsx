@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import type { ProfilePart } from './AccountSettings';
 import { backOr } from '../lib/back';
 import { Pic } from './Pic';
 import { User, AssessmentTest, JobPosting, CandidateJobMatch, Business, JobProfile } from '../types';
@@ -74,6 +75,11 @@ interface CandidatePortalProps {
   // Set when the candidate is on a job's own page (/jobs/<slug>/)
   jobPageId?: string | null;
   onOpenJob: (jobId: string) => void;
+  // The one pencil on their profile: opens Settings on its Profile tab
+  onOpenSettings?: () => void;
+  // A part of the CV picked in Settings, opened here in its editor, then cleared
+  editPart?: ProfilePart | null;
+  onEditPartOpened?: () => void;
 }
 
 // A job simulation: a whole day of the job, which goes last in a checklist
@@ -107,6 +113,9 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   canApply,
   visitor,
   testsForBusiness,
+  onOpenSettings,
+  editPart,
+  onEditPartOpened,
 }) => {
   // Tests page filters
   // The level picked on each test card, by the test's main version
@@ -124,6 +133,14 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   const [editingExperience, setEditingExperience] = useState(false);
   const [editingEducation, setEditingEducation] = useState(false);
   const [importingCv, setImportingCv] = useState(false);
+  useEffect(() => {
+    if (!editPart) return;
+    if (editPart === 'experience') setEditingExperience(true);
+    if (editPart === 'education') setEditingEducation(true);
+    if (editPart === 'studies') setEditingStudies(true);
+    if (editPart === 'cv') setImportingCv(true);
+    onEditPartOpened?.();
+  }, [editPart]);
 
   // The profile page shows one job profile at a time: its headline, about and the skills it features
   const profiles = profilesOf(candidate);
@@ -225,7 +242,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
           sector={sector}
           onSwitchProfile={(id) => onUpdateProfiles(profiles, id)}
           onNewProfile={() => setEditingProfile({ profile: { id: `profile-${Date.now()}`, name: '', title: '', bio: '', skillIds: [] }, isNew: true })}
-          onEditProfile={() => setEditingProfile({ profile: activeProfile, isNew: false })}
+          onEditProfile={onOpenSettings ?? (() => setEditingProfile({ profile: activeProfile, isNew: false }))}
           onEditStudies={() => setEditingStudies(true)}
           onEditExperience={() => setEditingExperience(true)}
           onEditEducation={() => setEditingEducation(true)}

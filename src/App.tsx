@@ -98,7 +98,7 @@ import { SendToCandidatesDialog } from './components/SendToCandidatesDialog';
 import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
-import { AccountSettings } from './components/AccountSettings';
+import { AccountSettings, ProfilePart, SettingsTab } from './components/AccountSettings';
 import { AttachToJobDialog } from './components/AttachToJobDialog';
 import { NewJobs } from './components/NewJobs';
 import { activeProfileOf, profilesOf } from './lib/jobProfiles';
@@ -1272,7 +1272,7 @@ export default function App() {
     const action = to.slice(7);
     if (action === 'plans') return setPlansOpen(true);
     if (action === 'delete') return account && account.role !== 'admin' ? setDeleteAccountOpen(true) : undefined;
-    if (action === 'settings') return setAccountSettingsOpen(true);
+    if (action === 'settings') return setAccountSettingsOpen('account');
     if (action === 'signout') {
       signOut();
       return goToTab('home');
@@ -1551,7 +1551,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const [staffProfileOpen, setStaffProfileOpen] = useState(false);
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
-  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
+  const [accountSettingsOpen, setAccountSettingsOpen] = useState<false | SettingsTab>(false);
+  // A part of the CV picked in Settings: the candidate pages open its editor
+  const [profilePart, setProfilePart] = useState<ProfilePart | null>(null);
   // Company staff (and the Corprax team) set their own photo from the account menu; it's kept on their account
   const setStaffPhoto = (photo: string | null) => {
     if (!firebaseEnabled || !account) return;
@@ -2385,7 +2387,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             : undefined
         }
         userAvatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
-        onAccountSettings={isVisitor ? undefined : () => setAccountSettingsOpen(true)}
+        onAccountSettings={isVisitor ? undefined : () => setAccountSettingsOpen('account')}
         {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true) })}
         {...(AFFILIATES_OPEN && isAffiliate ? { affiliatePortal: `${mainOrigin()}/affiliates` } : {})}
         userName={activeRole === 'candidate' ? candidate.name : staffUser.name}
@@ -2672,6 +2674,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onUpdateStudies={(studies) => setCandidate((prev) => ({ ...prev, ...studies }))}
               onRename={isVisitor ? undefined : renameMe}
               onPhoto={isVisitor ? undefined : setMyPhoto}
+              onOpenSettings={isVisitor ? undefined : () => setAccountSettingsOpen('profile')}
+              editPart={profilePart}
+              onEditPartOpened={() => setProfilePart(null)}
               onPreviewProfile={allCandidates.some((c) => c.id === candidate.id) ? () => setProfilePersonId(candidate.id) : undefined}
               onUpdateExperience={(details) => {
                 setCandidate((prev) => ({ ...prev, ...details }));
@@ -3734,6 +3739,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   .catch(reportCloudError)
           }
           onPhoto={activeRole === 'candidate' ? setMyPhoto : setStaffPhoto}
+          tab={accountSettingsOpen}
           {...(activeRole === 'candidate' && {
             profession: activeProfileOf(candidate).title,
             onProfession: (title: string) =>
@@ -3741,6 +3747,19 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 const active = activeProfileOf(prev);
                 return { ...prev, title: active.id === 'main' ? title : prev.title, jobProfiles: profilesOf(prev).map((p) => (p.id === active.id ? { ...p, title } : p)), activeProfileId: active.id };
               }),
+            bio: activeProfileOf(candidate).bio,
+            onBio: (bio: string) =>
+              setCandidate((prev) => {
+                const active = activeProfileOf(prev);
+                return { ...prev, bio: active.id === 'main' ? bio : prev.bio, jobProfiles: profilesOf(prev).map((p) => (p.id === active.id ? { ...p, bio } : p)), activeProfileId: active.id };
+              }),
+            targetRole: candidate.targetRole ?? '',
+            onTargetRole: (role: string) => window.dispatchEvent(new CustomEvent('praxa-path-change', { detail: role })),
+            onEditPart: (part: ProfilePart) => {
+              setAccountSettingsOpen(false);
+              setProfilePart(part);
+              if (!candidateSection) goToTab('profile');
+            },
           })}
           onDelete={
             user && account && account.role !== 'admin'
