@@ -1,7 +1,7 @@
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { WORK_OPEN } from '../lib/features';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
-import { rememberSignUpRole } from '../lib/signUpRole';
+import { clearAccountType, rememberAccountType, rememberSignUpRole } from '../lib/signUpRole';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
@@ -106,6 +106,9 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   const google = async () => {
     setError(null);
     setBusy(true);
+    // The sign-up buttons already said which kind of account: remembered so the finishing screen doesn't ask again
+    if (mode === 'sign-up' || initialRole) rememberAccountType(mode === 'sign-up' ? role : initialRole!);
+    else clearAccountType();
     try {
       const { user, hasAccount } = await continueWithGoogle();
       const enough = role === 'candidate' || (joining ? !!joinCompany : companyName.trim() !== '' && sector !== '');

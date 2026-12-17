@@ -24,6 +24,7 @@ import {
   watchMemberRequests,
 } from '../lib/accounts';
 import { invitedCompanyId } from '../lib/hireHost';
+import { chosenAccountType, clearAccountType } from '../lib/signUpRole';
 import { Pulse } from './Pulse';
 import { usePlan } from '../lib/plan';
 
@@ -140,7 +141,9 @@ const inputClass =
 
 // The one question Google can't answer: are they looking for work or hiring (and if hiring, for which company)
 const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
-  const [role, setRole] = useState<'candidate' | 'recruiter'>(() => (invitedCompanyId() ? 'recruiter' : 'candidate'));
+  // Already chosen on the sign-up buttons (or an invite): not asked again
+  const [chosen] = useState(() => (invitedCompanyId() ? 'recruiter' : chosenAccountType()));
+  const [role, setRole] = useState<'candidate' | 'recruiter'>(chosen ?? 'candidate');
   const [name, setName] = useState(user.displayName ?? '');
   const [companyName, setCompanyName] = useState('');
   // Joining a company already on Corprax instead of setting one up
@@ -172,6 +175,7 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
         name,
         ...(role === 'recruiter' && { company: joining && joinCompany ? { name: joinCompany.name, website: '', noWorkEmail: false, joinCompanyId: joinCompany.id } : { name: companyName.trim(), website: website.trim(), noWorkEmail: free, ...(sector && { sector }), ...(about.trim() && { about: about.trim().slice(0, 4000) }) } }),
       });
+      clearAccountType();
     } catch (err) {
       setError(accountError(err));
       setBusy(false);
@@ -182,8 +186,11 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
     <form onSubmit={submit} className="max-w-md mx-auto px-4 py-12 space-y-5">
       <div className="text-center space-y-1">
         <h1 className="text-xl font-bold text-slate-900">Welcome to Corprax</h1>
-        <p className="text-sm text-slate-600">Signed in as {user.email}. One question before you start.</p>
+        <p className="text-sm text-slate-600">
+          Signed in as {user.email}. {chosen ? (role === 'recruiter' ? 'A few details about your business.' : 'Check your name before you start.') : 'One question before you start.'}
+        </p>
       </div>
+      {!chosen && (
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="sr-only">Account type</legend>
         {(
@@ -204,6 +211,7 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
           </label>
         ))}
       </fieldset>
+      )}
       <div>
         <label htmlFor="g-name" className="block text-xs font-semibold text-slate-700 mb-1">
           Your name

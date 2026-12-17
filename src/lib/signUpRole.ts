@@ -23,3 +23,35 @@ export const takeSignUpRole = (): TestRole | null => {
     return null;
   }
 };
+
+/**
+ * Which kind of account they chose (job seeker or business) before going to Google. If Google comes back without
+ * enough to make the account, the finishing screen uses this instead of asking again.
+ */
+const TYPE_KEY = 'corprax-signup-type';
+export type AccountType = 'candidate' | 'recruiter';
+
+export const rememberAccountType = (type: AccountType) => {
+  try {
+    sessionStorage.setItem(TYPE_KEY, type);
+  } catch {
+    /* private window: they're asked on the next screen */
+  }
+};
+
+export const chosenAccountType = (): AccountType | null => {
+  try {
+    const t = sessionStorage.getItem(TYPE_KEY);
+    return t === 'candidate' || t === 'recruiter' ? t : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearAccountType = () => {
+  try {
+    sessionStorage.removeItem(TYPE_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+};
