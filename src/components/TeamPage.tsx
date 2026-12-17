@@ -104,7 +104,8 @@ interface TeamPageProps {
   mapSource?: MapSource;
   onOpenMap?: () => void;
   // Training, to close a skills gap
-  onOpenTraining?: () => void;
+  // Training, with the people to send it to picked already
+  onOpenTraining?: (memberIds?: string[]) => void;
 }
 
 // What a piece of work is, as the team sees it
@@ -1025,7 +1026,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                                         sends && onOpenTraining
                                           ? {
                                               label: "Send training",
-                                              go: onOpenTraining,
+                                              go: () => onOpenTraining([r.member!.id]),
                                             }
                                           : undefined,
                                     },
@@ -1609,7 +1610,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
               </span>
               {onOpenTraining && sends && (
                 <button
-                  onClick={onOpenTraining}
+                  onClick={() => onOpenTraining()}
                   className="h-8 px-3 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <GraduationCap className="w-3.5 h-3.5" />
@@ -1829,7 +1830,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
             setSendingDoc({ docIds: [], memberIds: [upskilling.member!.id] });
             setUpskilling(null);
           }}
-          onCustom={onOpenTraining}
+          onCustom={onOpenTraining && (() => onOpenTraining([upskilling.member!.id]))}
         />
       )}
       {editingDoc && (

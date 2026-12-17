@@ -37,6 +37,9 @@ interface TrainingPageProps {
   liveSessions?: React.ReactNode;
   // A live session asked for from the chat: opens that tab
   showLive?: boolean;
+  // People picked on the Team page: what's sent from here goes to them unless changed
+  sendTo?: string[];
+  onClearSendTo?: () => void;
 }
 
 type Tab = 'courses' | 'yours' | 'live';
@@ -66,6 +69,8 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
   onGoToTeam,
   liveSessions,
   showLive,
+  sendTo,
+  onClearSendTo,
 }) => {
   const [tab, setTab] = useState<Tab>(showLive ? 'live' : 'courses');
   useEffect(() => {
@@ -158,6 +163,29 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">Training</h1>
         <p className="text-sm text-slate-600">Pick a course from the library, or say what your team needs and Corprax makes the training. Everyone's progress and scores show here.</p>
       </div>
+
+      {/* Came from someone's row on the Team page: whatever is sent here goes to them */}
+      {sendTo && sendTo.length > 0 && (
+        <div className="px-4 py-3 rounded-2xl border border-indigo-200 bg-indigo-50 flex flex-wrap items-center gap-3">
+          <Users className="w-4 h-4 text-indigo-600" />
+          <span className="flex-1 min-w-0 text-sm text-indigo-900">
+            Picking training for{' '}
+            <span className="font-semibold">
+              {sendTo
+                .map((id) => team.find((m) => m.id === id))
+                .filter(Boolean)
+                .map((m) => nameOf(m))
+                .join(', ')}
+            </span>
+            . Send any course and they're already picked.
+          </span>
+          {onClearSendTo && (
+            <button onClick={onClearSendTo} className="text-xs font-semibold text-indigo-700 hover:text-indigo-900">
+              Clear
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Made to order: what they need, in their words */}
       {canSend && (
@@ -355,7 +383,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
       {sending && (
         <AssignDialog
           members={active}
-          initial={active.map((m) => m.id)}
+          initial={(sendTo ?? []).filter((id) => active.some((m) => m.id === id))}
           initialTestId={sending.test.id}
           tests={[sending.test]}
           business={business}
@@ -365,6 +393,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
           onAssign={(members, test, due, note) => {
             onAssign(members, test, due, note, sending.course?.id);
             setSending(null);
+            onClearSendTo?.();
           }}
         />
       )}

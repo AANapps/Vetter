@@ -551,6 +551,11 @@ export default function App() {
   const [hiringHome, setHiringHome] = useState(isHiringHash);
   // A training item to open on the company's Training page (from the AI chat)
   const [trainingFocus, setTrainingFocus] = useState<string | null>(null);
+  // People picked on the Team page to send training to
+  const [trainingFor, setTrainingFor] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (currentTab !== 'business-training') setTrainingFor(null);
+  }, [currentTab]);
   // Each guide has its own page at /guides/<slug>/
   const [guideSlug, setGuideSlug] = useState<string | null>(() => guideSlugFromPath(window.location.pathname));
   // The address, so moving page can send them to the other site
@@ -1699,7 +1704,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       onViewPerson={setProfilePersonId}
       mapSource={mapSource}
       onOpenMap={() => goToTab('business-map')}
-      onOpenTraining={() => goToTab('business-training')}
+      onOpenTraining={(ids) => (setTrainingFor(ids?.length ? ids : null), goToTab('business-training'))}
     />
   );
 
@@ -2494,6 +2499,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       onOpenCourse={openCoursePage}
       onGoToTeam={() => goToTab('business-team')}
       showLive={!!trainingFocus}
+      sendTo={trainingFor ?? undefined}
+      onClearSendTo={() => setTrainingFor(null)}
       liveSessions={
         <TrainingCatalogue
           business={recruiterBusiness}
