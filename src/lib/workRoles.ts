@@ -27,37 +27,38 @@ export const canManageBoards = canSendWork;
 
 const rolesOf = (companyId: string) => collection(db(), 'companies', companyId, 'mapRoles');
 
-// Your own role at one company: owner if you own it, otherwise what you were given (Member until then)
-export function watchMyWorkRole(companyId: string, uid: string, ownerUid: string | undefined, onChange: (role: WorkRole) => void) {
+// Your own role at one company: owner if you own it, otherwise what you were given (Member until then); and whether
+// you have Hire (the owner always; others once the owner or an admin gives it on the Team page)
+export function watchMyWorkRole(companyId: string, uid: string, ownerUid: string | undefined, onChange: (role: WorkRole, hire: boolean) => void) {
   if (ownerUid && ownerUid === uid) {
-    onChange('owner');
+    onChange('owner', true);
     return () => {};
   }
   if (!firebaseEnabled) {
-    onChange('employee');
+    onChange('employee', false);
     return () => {};
   }
   return onSnapshot(
     doc(rolesOf(companyId), uid),
-    (s) => onChange(((s.data()?.role as WorkRole) ?? 'employee') as WorkRole),
-    () => onChange('employee')
+    (s) => onChange(((s.data()?.role as WorkRole) ?? 'employee') as WorkRole, s.data()?.hire === true),
+    () => onChange('employee', false)
   );
 }
 
-export type RoleEntry = { uid: string; role: WorkRole; name?: string };
+export type RoleEntry = { uid: string; role: WorkRole; name?: string; hire?: boolean };
 // Everyone's roles at a company (people at the company can read them)
 export function watchWorkRoles(companyId: string, onChange: (roles: RoleEntry[]) => void) {
   if (!firebaseEnabled) return () => {};
   return onSnapshot(
     rolesOf(companyId),
-    (s) => onChange(s.docs.map((d) => ({ uid: d.id, role: (d.data().role as WorkRole) ?? 'employee', name: d.data().name as string | undefined }))),
+    (s) => onChange(s.docs.map((d) => ({ uid: d.id, role: (d.data().role as WorkRole) ?? 'employee', name: d.data().name as string | undefined, hire: d.data().hire === true }))),
     () => onChange([])
   );
 }
 
-// Giving someone a role (Member clears it back to the default)
-export async function setWorkRole(companyId: string, setBy: string, person: { uid: string; name: string; email?: string }, role: WorkRole) {
+// Giving someone a role and Hire access (a Member without Hire goes back to having no record)
+export async function setWorkAccess(companyId: string, setBy: string, person: { uid: string; name: string; email?: string }, role: WorkRole, hire: boolean) {
   const ref = doc(rolesOf(companyId), person.uid);
-  if (role === 'employee') return deleteDoc(ref);
-  return setDoc(ref, { role, name: person.name, ...(person.email && { email: person.email }), setBy, at: new Date().toISOString() });
+  if (role === 'employee' && !hire) return deleteDoc(ref);
+  return setDoc(ref, { role, ...(hire && { hire: true }), name: person.name, ...(person.email && { email: person.email }), setBy, at: new Date().toISOString() });
 }

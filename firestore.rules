@@ -32,6 +32,14 @@ service cloud.firestore {
         : exists(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid()))
           ? get(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid())).data.role : 'employee';
     }
+    // Hire (jobs, tests, applicants): the owner always; anyone else at the company (a business colleague, or a job seeker
+    // on its team) once the owner or an admin gives them Hire access on the Team page (mapRoles hire: true). User,
+    // 2026-12-17
+    function hiresAt(companyId) {
+      return (worksAt(companyId) || onTeamOf(companyId)) && (ownsCompany(companyId)
+        || (exists(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid()))
+          && get(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid())).data.get('hire', false) == true));
+    }
     // Invites and removes people, answers requests: owner and admin
     function managesPeople(companyId) { return worksAt(companyId) && workRoleAt(companyId) in ['owner', 'admin']; }
     // Sends work and training, makes and deletes boards: from manager up
@@ -148,13 +156,13 @@ service cloud.firestore {
     // Jobs are public. A company posts and edits its own; the Corprax team any. Applying adds one to the count
     match /jobs/{jobId} {
       allow read: if true;
-      allow create: if isAdmin() || worksAt(request.resource.data.businessId);
+      allow create: if isAdmin() || hiresAt(request.resource.data.businessId);
       allow update: if isAdmin()
-        || (worksAt(resource.data.businessId) && request.resource.data.businessId == resource.data.businessId)
+        || (hiresAt(resource.data.businessId) && request.resource.data.businessId == resource.data.businessId)
         || (changed().hasOnly(['applicantCount']) && request.resource.data.applicantCount == resource.data.applicantCount + 1
           && !exists(/databases/$(database)/documents/applications/$(jobId + '__' + uid()))
           && existsAfter(/databases/$(database)/documents/applications/$(jobId + '__' + uid())));
-      allow delete: if isAdmin() || worksAt(resource.data.businessId);
+      allow delete: if isAdmin() || hiresAt(resource.data.businessId);
 
       // Who the job's tests went to. The company sends them; a candidate puts themselves on the job by opening its
       // link (or an emailed invitation) and records when they opened it and started
@@ -171,49 +179,50 @@ service cloud.firestore {
           return request.resource.data.jobId == jobId && request.resource.data.businessId == jobDoc(jobId).get('businessId', '');
         }
         allow create: if sameJob() && request.resource.data.candidateId == candidateId && (
-          isAdmin() || worksAt(jobDoc(jobId).get('businessId', ''))
+          isAdmin() || hiresAt(jobDoc(jobId).get('businessId', ''))
           || (uid() == candidateId && activeCandidate() && candidateOwnFields() && (
             request.resource.data.via == 'link'
             || (request.resource.data.via == 'email'
               && exists(/databases/$(database)/documents/jobs/$(jobId)/emailInvites/$(request.auth.token.email.lower())))
           ))
         );
-        allow update: if (isAdmin() || worksAt(resource.data.businessId))
+        allow update: if (isAdmin() || hiresAt(resource.data.businessId))
           || (uid() == candidateId && changed().hasOnly(['openedAt', 'startedAt', 'attempts']) && attemptsKept());
-        allow delete: if isAdmin() || worksAt(resource.data.businessId) || (signedIn() && uid() == candidateId);
+        allow delete: if isAdmin() || hiresAt(resource.data.businessId) || (signedIn() && uid() == candidateId);
       }
 
       // Addresses the job's tests were emailed to; the person at one can see theirs once they sign in
       match /emailInvites/{email} {
-        allow create, update, delete: if isAdmin() || worksAt(jobDoc(jobId).get('businessId', ''));
+        allow create, update, delete: if isAdmin() || hiresAt(jobDoc(jobId).get('businessId', ''));
         allow delete: if signedIn() && verified() && email == myEmail();
       }
     }
 
     // Read rules for both, also when queried across every job
     match /{path=**}/invitations/{candidateId} {
-      allow read: if signedIn() && (uid() == resource.data.candidateId || isAdmin() || worksAt(resource.data.businessId));
+      allow read: if signedIn() && (uid() == resource.data.candidateId || isAdmin() || hiresAt(resource.data.businessId));
     }
     match /{path=**}/emailInvites/{email} {
-      allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId)
-        || (verified() && resource.data.email == request.auth.token.email.lower()));
+      // The person's own branch first: queries can't look up the company records hiresAt reads
+      allow read: if signedIn() && ((verified() && resource.data.email == request.auth.token.email.lower())
+        || isAdmin() || hiresAt(resource.data.businessId));
     }
 
     // Where a candidate is in a company's hiring for one job (stage, rating, notes). Only that company and the Corprax
     // team can see or change it; the candidate never sees it
     // Tests still being written: only their company and the Corprax team see them; '' is the Corprax library's
     match /testDrafts/{draftId} {
-      allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId));
-      allow create, update: if (isAdmin() || worksAt(request.resource.data.businessId))
+      allow read: if signedIn() && (isAdmin() || hiresAt(resource.data.businessId));
+      allow create, update: if (isAdmin() || hiresAt(request.resource.data.businessId))
         && request.resource.data.id == draftId
         && (resource == null || resource.data.businessId == request.resource.data.businessId);
-      allow delete: if isAdmin() || worksAt(resource.data.businessId);
+      allow delete: if isAdmin() || hiresAt(resource.data.businessId);
     }
 
     // What a candidate answered on a test taken for a company (src/lib/submissions.ts): the candidate, that company and
     // the Corprax team can read it; nobody else, as the answers would give the test away. Written once, by the candidate
     match /submissions/{submissionId} {
-      allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId) || resource.data.candidateId == uid());
+      allow read: if signedIn() && (resource.data.candidateId == uid() || isAdmin() || hiresAt(resource.data.businessId));
       allow create: if signedIn() && request.resource.data.candidateId == uid()
         && request.resource.data.id == submissionId
         && request.resource.data.businessId is string && request.resource.data.businessId != ''
@@ -312,18 +321,18 @@ service cloud.firestore {
 
     // A company's own tries at tests, seen only by its team and the Corprax team
     match /trials/{trialId} {
-      allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId) || resource.data.get('takenBy', null) == uid());
-      allow create: if (isAdmin() || worksAt(request.resource.data.businessId))
+      allow read: if signedIn() && (resource.data.get('takenBy', null) == uid() || isAdmin() || hiresAt(resource.data.businessId));
+      allow create: if (isAdmin() || hiresAt(request.resource.data.businessId))
         && request.resource.data.id == trialId
         && request.resource.data.takenBy == uid()
         && request.resource.data.keys().hasOnly(['id', 'businessId', 'testId', 'jobId', 'score', 'completedAt',
           'durationSeconds', 'takenBy', 'takenByName']);
-      allow delete: if isAdmin() || worksAt(resource.data.businessId) || (signedIn() && resource.data.takenBy == uid());
+      allow delete: if isAdmin() || hiresAt(resource.data.businessId) || (signedIn() && resource.data.takenBy == uid());
     }
 
     match /leads/{leadId} {
-      allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId));
-      allow create, update: if (isAdmin() || worksAt(request.resource.data.businessId))
+      allow read: if signedIn() && (isAdmin() || hiresAt(resource.data.businessId));
+      allow create, update: if (isAdmin() || hiresAt(request.resource.data.businessId))
         && leadId == request.resource.data.jobId + '__' + request.resource.data.candidateId
         && request.resource.data.businessId == jobDoc(request.resource.data.jobId).get('businessId', '')
         && (resource == null || resource.data.businessId == request.resource.data.businessId)
@@ -331,7 +340,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['id', 'jobId', 'candidateId', 'businessId', 'stage', 'rating', 'note',
           'archiveReason', 'dueDate', 'tags', 'updatedAt', 'history', 'checkIns']);
       // The candidate, deleting their account: by id (<job>__<their uid>), as they can't read it
-      allow delete: if isAdmin() || worksAt(resource.data.businessId) || (signedIn() && leadId.matches('.*__' + uid()));
+      allow delete: if isAdmin() || hiresAt(resource.data.businessId) || (signedIn() && leadId.matches('.*__' + uid()));
     }
 
     // Career switch course sign-ups: anyone can leave their details (signed in or not), only the Corprax team reads
@@ -355,7 +364,7 @@ service cloud.firestore {
 
     // An application, seen by the candidate and the company they applied to
     match /applications/{applicationId} {
-      allow read: if signedIn() && (uid() == resource.data.candidateId || isAdmin() || worksAt(resource.data.businessId));
+      allow read: if signedIn() && (uid() == resource.data.candidateId || isAdmin() || hiresAt(resource.data.businessId));
       allow create: if activeCandidate() && request.resource.data.candidateId == uid()
         && applicationId == request.resource.data.jobId + '__' + uid()
         && request.resource.data.businessId == jobDoc(request.resource.data.jobId).get('businessId', '');
@@ -390,12 +399,12 @@ service cloud.firestore {
     }
     match /tests/{testId} {
       allow read: if true;
-      allow create: if isAdmin() || (request.resource.data.type == 'custom' && worksAt(request.resource.data.businessId)
+      allow create: if isAdmin() || (request.resource.data.type == 'custom' && hiresAt(request.resource.data.businessId)
         && request.resource.data.get('publicStatus', null) in [null, 'pending']);
       allow update: if isAdmin()
-        || (worksAt(resource.data.businessId) && request.resource.data.businessId == resource.data.businessId
+        || (hiresAt(resource.data.businessId) && request.resource.data.businessId == resource.data.businessId
           && request.resource.data.type == 'custom' && publicAskOnly());
-      allow delete: if isAdmin() || worksAt(resource.data.businessId);
+      allow delete: if isAdmin() || hiresAt(resource.data.businessId);
     }
 
     // Corprax's environment library (src/lib/environments.ts): one simulation per app, which grows with every test that
@@ -657,21 +666,21 @@ service cloud.firestore {
 
     match /assessmentSessions/{token} {
       allow get: if true;
-      allow list: if signedIn() && (isAdmin() || worksAt(resource.data.companyId));
-      allow create: if worksAt(request.resource.data.companyId) && request.resource.data.createdBy == uid()
+      allow list: if signedIn() && (isAdmin() || hiresAt(resource.data.companyId));
+      allow create: if hiresAt(request.resource.data.companyId) && request.resource.data.createdBy == uid()
         && request.resource.data.id == token && token.size() >= 24 && request.resource.data.status == 'open'
         && request.resource.data.expiresAtMs is int;
-      allow update: if worksAt(resource.data.companyId) && changed().hasOnly(['review', 'status']);
-      allow delete: if isAdmin() || worksAt(resource.data.companyId);
+      allow update: if hiresAt(resource.data.companyId) && changed().hasOnly(['review', 'status']);
+      allow delete: if isAdmin() || hiresAt(resource.data.companyId);
 
       match /submission/{id} {
         function session() { return get(/databases/$(database)/documents/assessmentSessions/$(token)).data; }
-        allow get: if signedIn() && (isAdmin() || worksAt(session().companyId));
+        allow get: if signedIn() && (isAdmin() || hiresAt(session().companyId));
         allow create: if id == 'main' && session().status == 'open' && request.time.toMillis() < session().expiresAtMs
           && request.resource.data.keys().hasOnly(['answers', 'candidateName', 'startedAt', 'submittedAt'])
           && request.resource.data.answers is map && request.resource.data.answers.size() <= 80
           && request.resource.data.candidateName is string && request.resource.data.candidateName.size() <= 100;
-        allow delete: if isAdmin() || worksAt(session().companyId);
+        allow delete: if isAdmin() || hiresAt(session().companyId);
       }
     }
   }

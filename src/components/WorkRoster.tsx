@@ -3,7 +3,7 @@ import { Crown } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, firebaseEnabled } from '../lib/firebase';
 import type { TeamMember } from '../types';
-import { GIVEN_ROLES, RoleEntry, WORK_ROLES, WorkRole, canManagePeople, setWorkRole, watchWorkRoles } from '../lib/workRoles';
+import { GIVEN_ROLES, RoleEntry, WORK_ROLES, WorkRole, canManagePeople, setWorkAccess, watchWorkRoles } from '../lib/workRoles';
 
 /**
  * Everyone at the company and their Work role (user, 2026-12-17): the owner, business colleagues and job seekers on the
@@ -49,10 +49,11 @@ export const WorkRoster: React.FC<{
     ...team.filter((m) => m.status === 'active' && m.uid && m.uid !== ownerUid && !colleagues.some((c) => c.uid === m.uid)).map((m) => ({ uid: m.uid!, name: m.name, email: m.email, kind: 'team' as const })),
   ];
   const roleOf = (uid: string): WorkRole => (uid === ownerUid ? 'owner' : roles.find((r) => r.uid === uid)?.role ?? 'employee');
+  const hireOf = (uid: string) => uid === ownerUid || !!roles.find((r) => r.uid === uid)?.hire;
   const canChange = canManagePeople(myRole);
-  const change = (p: Person, role: WorkRole) => {
+  const change = (p: Person, role: WorkRole, hire: boolean) => {
     setError('');
-    setWorkRole(companyId, myUid, p, role).catch(() => setError('That role couldn’t be saved. Only the owner and admins can change roles.'));
+    setWorkAccess(companyId, myUid, p, role, hire).catch(() => setError('That couldn’t be saved. Only the owner and admins can change roles and Hire access.'));
   };
   return (
     <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -60,7 +61,7 @@ export const WorkRoster: React.FC<{
         <div>
           <h2 className="text-sm font-bold text-slate-900">Everyone and their role</h2>
           <p className="text-xs text-slate-500">
-            Everyone starts as a Member. {canChange ? 'Change a role to let someone do more.' : 'The owner and admins set roles.'}
+            Everyone starts as a Member, in Work only. {canChange ? 'Change a role to let someone do more, and turn on Hire for people who hire.' : 'The owner and admins set roles and Hire access.'}
           </p>
         </div>
         <RoleChip role={myRole} you />
@@ -84,12 +85,21 @@ export const WorkRoster: React.FC<{
                   {p.name}
                   {you && <span className="font-normal text-slate-400"> (you)</span>}
                 </span>
-                <span className="block text-[11px] text-slate-500 truncate">{p.kind === 'business' ? 'Business account' : 'Job seeker on the team · no hiring'}</span>
+                <span className="block text-[11px] text-slate-500 truncate">{p.kind === 'business' ? 'Business account' : 'Job seeker on the team'}</span>
               </span>
+              {/* Hire access: the owner always has it; the owner and admins turn it on for others */}
+              {canChange && role !== 'owner' && !you ? (
+                <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer select-none" title="Lets them use Hire: jobs, tests and applicants">
+                  <input type="checkbox" checked={hireOf(p.uid)} onChange={(e) => change(p, role, e.target.checked)} className="w-3.5 h-3.5 accent-indigo-600" />
+                  Hire
+                </label>
+              ) : (
+                hireOf(p.uid) && <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Hire</span>
+              )}
               {canChange && role !== 'owner' && !you ? (
                 <select
                   value={role}
-                  onChange={(e) => change(p, e.target.value as WorkRole)}
+                  onChange={(e) => change(p, e.target.value as WorkRole, hireOf(p.uid))}
                   aria-label={`${p.name}'s role`}
                   className="h-8 px-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700"
                 >

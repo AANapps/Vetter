@@ -335,3 +335,13 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [ ] Admin-deleted sign-ins: removed the next time they're used, or by hand in Firebase Authentication (no admin key on the server)
 - [ ] Lawyer review: candidate deletion also wipes their applications/notes held for companies (companies told in candidate-data page)
 - [ ] Not covered: a pending/rejected company sign-up whose account owns a review-* company must ask (owner rule); data export (still by email)
+
+## Team page and training/tests tidy-up (asked 2026-12-17, not started)
+- [ ] Teams tab simplification: fewer sections and buttons; one clear list of people with role, Hire access and status
+- [ ] Teams tab table view: everyone in a table (name, account type, role, Hire access, open work, last active), sortable and filterable
+- [ ] Training / tests section: optimise how work is sent, tracked and reviewed (one place for training and tests, clearer statuses)
+
+## Job seekers in company mode (asked 2026-12-17, in progress)
+User decided: everyone at a company gets the owner's Work | Hire screen, Work by default; Hire only once the owner or an admin grants it on Team (job seekers on the team too).
+- [ ] Job seekers on a team get the same staff screen (Work | Hire) for that company, not the candidate Work page
+- [ ] Server endpoints (AI builder, plans, billing) accept job seekers with Hire access, not only business accounts

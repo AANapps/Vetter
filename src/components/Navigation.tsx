@@ -6,7 +6,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical, Lock } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -155,6 +155,8 @@ interface NavigationProps {
   notifications?: NavNotification[];
   // Companies: a count beside a page in the menu, e.g. requests to join waiting on Team
   alerts?: Partial<Record<AppTab, number>>;
+  // No Hire access yet: Hire shows locked, and choosing it says how to get it
+  onHireLocked?: () => void;
   onOpenNotification?: (id: string) => void;
   // Signed-out visitors get a plain website header instead of the app's
   visitor?: { onSignIn: (role?: 'candidate' | 'recruiter') => void; onJoin: (role?: 'candidate' | 'recruiter') => void; side?: 'candidates' | 'business'; onSide?: (side: 'candidates' | 'business') => void };
@@ -186,6 +188,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onPlans,
   onAccountSettings,
   alerts,
+  onHireLocked,
   accounts,
   userAvatar,
   onPhoto,
@@ -453,6 +456,7 @@ export const Navigation: React.FC<NavigationProps> = ({
         setIsMeOpen={setIsMeOpen}
         meRef={meRef}
         alerts={alerts}
+        onHireLocked={onHireLocked}
       />
     );
 
@@ -844,7 +848,8 @@ const StaffNav: React.FC<{
   // Work is only its CRM: no Work chat to create with
   crmOnly?: boolean;
   alerts?: Partial<Record<AppTab, number>>;
-}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work, crmOnly, alerts }) => {
+  onHireLocked?: () => void;
+}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work, crmOnly, alerts, onHireLocked }) => {
   const anyAlert = Object.values(alerts ?? {}).some((n) => (n ?? 0) > 0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Wide screens: a rail of icons that slides open over the page while the pointer (or keyboard focus) is on it
@@ -863,6 +868,11 @@ const StaffNav: React.FC<{
   };
   useEffect(() => () => window.clearTimeout(railTimer.current), []);
   const go = (tab: AppTab) => {
+    if (onHireLocked && tab === 'business-home') {
+      onHireLocked();
+      setDrawerOpen(false);
+      return;
+    }
     onTabChange(tab);
     setDrawerOpen(false);
     setRailOpen(false);
@@ -922,7 +932,7 @@ const StaffNav: React.FC<{
             onClick={() => !p.on && go(p.home)}
             className={`relative z-10 flex items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold whitespace-nowrap transition-colors ${p.on ? 'text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
           >
-            <p.icon className={`w-3.5 h-3.5 ${p.on ? 'text-indigo-600' : ''}`} />
+            {p.id === 'hire' && onHireLocked ? <Lock className="w-3.5 h-3.5" /> : <p.icon className={`w-3.5 h-3.5 ${p.on ? 'text-indigo-600' : ''}`} />}
             {p.label}
           </button>
         ))}

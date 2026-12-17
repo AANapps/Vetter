@@ -244,10 +244,11 @@ const staffHome = (): AppTab => {
   try {
     const last = localStorage.getItem(PRODUCT_KEY);
     // While Work is closed, Hire unless they were last in Work (only the Corprax team can be)
-    if (!WORK_OPEN) return last === 'work' && WORK_CRM_OPEN ? 'business-projects' : 'business-home';
+    // Work first for everyone (user, 2026-12-17); Hire only if that's where they were last
+    if (!WORK_OPEN) return last === 'hire' || !WORK_CRM_OPEN ? 'business-home' : 'business-projects';
     return last !== 'hire' ? 'business-work' : 'business-home';
   } catch {
-    return WORK_OPEN ? 'business-work' : 'business-home';
+    return WORK_OPEN ? 'business-work' : WORK_CRM_OPEN ? 'business-projects' : 'business-home';
   }
 };
 const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : staffHome());
@@ -1583,11 +1584,25 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // Your Work role at your company (src/lib/workRoles.ts): owner, admin, manager or member. The Corprax team and the demo
   // act as owner
   const [myWorkRole, setMyWorkRole] = useState<WorkRole>('owner');
+  // Hire (jobs, tests, applicants): the owner always; anyone else once the owner or an admin turns it on for them on the
+  // Team page (user, 2026-12-17). null while it's being looked up
+  const [myHire, setMyHire] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!firebaseEnabled || account?.role === 'admin') return setMyWorkRole('owner');
-    if (!company || !account || account.status !== 'active') return setMyWorkRole('employee');
-    return watchMyWorkRole(company.id, account.uid, company.ownerUid, setMyWorkRole);
+    if (!firebaseEnabled || account?.role === 'admin') return (setMyWorkRole('owner'), setMyHire(true));
+    if (!company || !account || account.status !== 'active') return (setMyWorkRole('employee'), setMyHire(false));
+    return watchMyWorkRole(company.id, account.uid, company.ownerUid, (role, hire) => {
+      setMyWorkRole(role);
+      setMyHire(hire);
+    });
   }, [company?.id, company?.ownerUid, account?.uid, account?.status, account?.role]);
+  // Hire's pages, closed to someone without Hire access: they're taken to Work and told how to get it
+  const hireLocked = activeRole === 'recruiter' && myHire === false;
+  const onHirePage = (['business-home', 'business-jobs', 'business-candidates', 'business-tests'] as AppTab[]).includes(currentTab);
+  useEffect(() => {
+    if (!hireLocked || !onHirePage) return;
+    goToTab(WORK_OPEN ? 'business-work' : 'business-projects', true);
+    showToast('Hire is off for you. The owner or an admin can turn it on for you on the Team page.', 7000);
+  }, [hireLocked, onHirePage]);
   // The owner's company: people who asked to join and are waiting on them. A count on Team, a toast when one arrives
   const isOwner = !!(company && account && company.ownerUid === account.uid && account.status === 'active');
   const [joinRequests, setJoinRequests] = useState<MemberRequest[]>([]);
@@ -2484,6 +2499,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             : recruiter.title
         }
         notifications={activeRole === 'candidate' && !isVisitor ? [...teamNotifications, ...candidateNotifications] : undefined}
+        onHireLocked={hireLocked ? () => showToast('Hire is off for you. The owner or an admin can turn it on for you on the Team page.', 7000) : undefined}
         alerts={activeRole !== 'candidate' && joinRequests.length + teamRequests.length ? { 'business-team': joinRequests.length + teamRequests.length } : undefined}
         visitor={
           isVisitor
