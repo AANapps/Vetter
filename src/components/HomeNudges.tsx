@@ -44,8 +44,11 @@ export const HomeNudges: React.FC<{
   // Every test (a job's tests may be outside the sector shown), and starting one of a job's tests from its invitation
   allTests?: AssessmentTest[];
   onStartJobTest?: (test: AssessmentTest, jobId: string) => void;
-}> = ({ candidate, tests, jobs, sector, teamInvites, teamWork, onOpenTest, onOpenJob, onGoTo, allTests = tests, onStartJobTest }) => {
+  // The companies whose team they're on: What to do next becomes one button to their Work (user, 2026-12-17)
+  teams?: string[];
+}> = ({ candidate, tests, jobs, sector, teamInvites, teamWork, onOpenTest, onOpenJob, onGoTo, allTests = tests, onStartJobTest, teams }) => {
   const profile = activeProfileOf(candidate);
+  const openWork = teamWork.filter((a) => !a.completedAt).length;
   const progress = useProfileProgress({ candidate, shown: { title: profile.title ?? '', bio: profile.bio ?? '' }, activeProfile: profile, tests, jobs, sector });
 
   // 1. Jobs waiting on them: ones a company sent them, and ones they've started from a link but not applied to
@@ -277,7 +280,23 @@ export const HomeNudges: React.FC<{
           })}
         </div>
       )}
-      {(todos.length > 0 || invited.length === 0) && (
+      {teams?.length ? (
+        <div className="px-5 sm:px-6 py-4">
+          <button onClick={() => onGoTo('work')} className="group w-full p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-4 text-left">
+            <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <Building2 className="w-5 h-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-semibold text-slate-500 truncate">You&rsquo;re on {teams.join(', ')}&rsquo;s team</span>
+              <span className="block text-sm font-bold text-slate-900 group-hover:text-indigo-700">Go to your Work</span>
+              <span className="block text-xs text-slate-500 truncate">
+                {openWork ? `${openWork} ${openWork === 1 ? 'task' : 'tasks'} to do` : 'Your boards, tasks and training'}
+              </span>
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0" />
+          </button>
+        </div>
+      ) : (todos.length > 0 || invited.length === 0) && (
       <div className="px-5 sm:px-6 py-4">
         <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">What to do next</h2>
         {todos.length === 0 ? (

@@ -2775,6 +2775,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   sector={sector}
                   teamInvites={myTeamInvites}
                   teamWork={myAssignments}
+                  teams={[...new Set(myTeams.map((m) => m.companyName))]}
                   onOpenTest={openTestPage}
                   onOpenJob={openJobPage}
                   onGoTo={(tab) => (tab === 'work' ? openWork() : goToTab(tab))}
@@ -2820,6 +2821,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   sector={sector}
                   teamInvites={myTeamInvites}
                   teamWork={myAssignments}
+                  teams={[...new Set(myTeams.map((m) => m.companyName))]}
                   onOpenTest={openTestPage}
                   onOpenJob={openJobPage}
                   onGoTo={(tab) => (tab === 'work' ? openWork() : goToTab(tab))}
