@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { API_ROUTES, previewOf, purposeOf } from '../server/routes.js';
+import { API_ROUTES, metaOf } from '../server/routes.js';
 
 /**
  * The AI endpoints on Vercel (/api/generate-test, /api/test-chat, /api/grade-answers), the same handlers server.ts
@@ -21,12 +21,7 @@ export default async function handler(req: Request, res: ServerResponse) {
   if (!route) return send(res, 404, { error: 'Not found' });
   // Schedulers (Vercel Cron) call with GET
   if (req.method !== 'POST' && !(req.method === 'GET' && req.query?.route === 'agent-cron')) return send(res, 405, { error: 'Use POST' });
-  const { status, json } = await route(req.body, env, {
-    authorization: req.headers.authorization,
-    origin: req.headers.origin,
-    purpose: purposeOf(req.headers['x-praxa-for']),
-    preview: previewOf(req.headers['x-praxa-preview']),
-  });
+  const { status, json } = await route(req.body, env, metaOf(req.headers));
   send(res, status, json);
 }
 

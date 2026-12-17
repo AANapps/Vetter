@@ -207,6 +207,8 @@ export function openWorkOnMain(): boolean {
   window.location.href = workAddress();
   return true;
 }
+// A company's side for a job seeker on its team (src/lib/companySide.ts) is on corprax.app too: ?side=<membership id>
+export const sideAddress = (memberId: string) => `${mainOrigin()}/?side=${encodeURIComponent(memberId)}&${WORK_SIGNIN}=work`;
 // On corprax.app: true once when the address asked for a sign-in to open Work (the address is tidied)
 export function takeWorkSignIn(): boolean {
   if (typeof window === 'undefined' || onHireHost) return false;

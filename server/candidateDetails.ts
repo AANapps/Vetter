@@ -1,4 +1,4 @@
-import { whoIsAsking } from './credits.js';
+import { canHire, whoIsAsking } from './credits.js';
 import { billingFor, billingOn } from './billing.js';
 import { PAYWALLS_OFF, hasFeature } from './plans.js';
 import { listDocs, serverLogin, setDoc } from './firestoreRest.js';
@@ -51,6 +51,8 @@ export async function candidateDetails(env: Env, authorization?: string, body?: 
   if (notSetUp(env)) return { status: 503, json: { error: 'The server login isn’t set up (VETTER_SERVER_EMAIL, VETTER_SERVER_PASSWORD).', notSetUp: true } };
   const caller = await whoIsAsking(authorization, env);
   if (caller.kind === 'none') return { status: 401, json: { error: caller.reason } };
+  // Candidates' results are Hire's: someone at the company without Hire access gets none
+  if (!(await canHire(caller, env))) return { status: 403, json: { error: 'Hire is off for you. The owner or an admin can turn it on on the Team page.', noHire: true } };
   try {
     const full =
       caller.kind === 'admin' || PAYWALLS_OFF || !billingOn(env) || hasFeature((await billingFor(env, caller.companyId, caller.token)).plan, 'full-reports');

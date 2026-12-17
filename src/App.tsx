@@ -90,7 +90,7 @@ import { ProjectsPage } from './components/ProjectsPage';
 import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_MAP_OPEN, WORK_OPEN } from './lib/features';
 import { AgentTestsPage } from './components/AgentTestsPage';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
-import { openWorkOnMain, takeWorkSignIn, authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
+import { openWorkOnMain, sideAddress, takeWorkSignIn, authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
 import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
@@ -117,6 +117,7 @@ import type { ChatState, TestPlan as AgreedPlan } from './lib/testChat';
 import { jobBrief } from './lib/testGeneration';
 import { FOCUS_SECTOR, SectorId, jobInSector, loadSector, roleInSector, saveSector, sectorLabel, testInSector } from './lib/sectors';
 import { SectorBar } from './components/SectorPicker';
+import { useCompanySide } from './lib/companySide';
 
 const CANDIDATE_SECTIONS: Partial<Record<AppTab, CandidateSection>> = {
   profile: 'profile',
@@ -324,7 +325,16 @@ export default function App() {
   const candidateRef = useRef(candidate);
   candidateRef.current = candidate;
   // Accounts, when Firebase is set up: who's signed in decides what they see. Without it, Corprax is a demo with a view switcher
-  const { loading: accountLoading, failed: accountFailed, user, account, company } = useAccount();
+  const { loading: accountLoading, failed: accountFailed, user, account, company: ownCompany } = useAccount();
+  // A job seeker on a company's team, on that company's side (src/lib/companySide.ts, user 2026-12-17): the owner's
+  // Work | Hire screen for it, as if a colleague there, while their job-seeker account stays as it is underneath
+  const side = useCompanySide(
+    // Only on corprax.app: from the candidate site it opens there (sideAddress)
+    firebaseEnabled && !onHireHost && user?.emailVerified && account?.role === 'candidate' && account.status === 'active' ? account.uid : null
+  );
+  const company = side.company ?? ownCompany;
+  // The side of Corprax they're on: a job seeker on a company's side works as its people do
+  const accountRole = side.company ? 'recruiter' : account?.role;
   // Opened from hire.corprax.app's buttons: the form they pressed, open here (src/lib/hireHost.ts)
   const [authDialog, setAuthDialog] = useState<{ mode: AuthMode; reason?: string; role?: 'candidate' | 'recruiter' } | null>(() => authFromAddress());
   // Sent from the candidate site to open Work: asked to sign in here if they aren't yet (sign-ins don't carry across)
@@ -343,7 +353,7 @@ export default function App() {
   };
   // From the company's own record, so its logo and details show even while it isn't public yet (still in review)
   const companyBusiness: Business | undefined =
-    firebaseEnabled && account?.role === 'recruiter' && account.status === 'active' && company
+    firebaseEnabled && accountRole === 'recruiter' && account?.status === 'active' && company
       ? businessOf(company as Company & Partial<Business>)
       : undefined;
   // A signed-in company account is always its own person: the demo's sample recruiter (Sarah Vance) is only for the
@@ -356,7 +366,7 @@ export default function App() {
         name: account.name,
         email: account.email,
         avatarUrl: account.photo || initialsAvatar(account.name),
-        title: company ? `Hiring at ${company.name}` : 'Company account',
+        title: side.company ? `On ${side.company.name}’s team` : company ? `Hiring at ${company.name}` : 'Company account',
         // The Corprax team previewing the company side keeps the demo company
         businessId: companyBusiness?.id ?? (account.role === 'admin' ? INITIAL_RECRUITER.businessId : ''),
         location: '',
@@ -384,12 +394,37 @@ export default function App() {
 
   // With accounts on, everything real comes from Firebase (src/lib/cloud.ts) and changes are written back there;
   // without them, the demo's example data lives in this browser
+  // Your Work role at your company (src/lib/workRoles.ts): owner, admin, manager or member. The Corprax team and the demo
+  // act as owner
+  const [myWorkRole, setMyWorkRole] = useState<WorkRole>('owner');
+  // Hire (jobs, tests, applicants): the owner always; anyone else once the owner or an admin turns it on for them on the
+  // Team page (user, 2026-12-17). null while it's being looked up
+  // Kept with the company it's for, so switching company (a job seeker changing side) reads as unknown, not the last one's
+  const hireAt = `${account?.role ?? ''}:${account?.uid ?? ''}:${company?.id ?? ''}`;
+  const [hireFor, setHireFor] = useState<{ at: string; hire: boolean } | null>(null);
+  const myHire = hireFor?.at === hireAt ? hireFor.hire : null;
+  useEffect(() => {
+    const setMyHire = (hire: boolean) => setHireFor({ at: hireAt, hire });
+    if (!firebaseEnabled || account?.role === 'admin') return (setMyWorkRole('owner'), setMyHire(true));
+    if (!company || !account || account.status !== 'active') return (setMyWorkRole('employee'), setMyHire(false));
+    return watchMyWorkRole(company.id, account.uid, company.ownerUid, (role, hire) => {
+      setMyWorkRole(role);
+      setMyHire(hire);
+    });
+  }, [hireAt, company?.ownerUid, account?.status]);
+  // Someone at a company loads what their access allows: without Hire, none of its hiring (user, 2026-12-17)
   const viewer: Viewer | null =
     firebaseEnabled && user?.emailVerified && account?.status === 'active'
-      ? { uid: account.uid, role: account.role, companyId: companyBusiness?.id, email: account.email }
+      ? { uid: account.uid, role: accountRole ?? account.role, companyId: companyBusiness?.id, email: account.email, ...(accountRole === 'recruiter' && myHire === false && { noHire: true }) }
       : null;
   const reportCloudError = (err: unknown, what?: string) => showToast(`Couldn't ${what ?? 'save or load'}: ${accountError(err)}`);
-  const cloud = useCloudData(viewer, firebaseEnabled && !accountLoading, reportCloudError);
+  // Held until it's known whether someone at a company has Hire, so nothing is loaded twice; and while a company side is
+  // being opened
+  const cloud = useCloudData(
+    viewer,
+    firebaseEnabled && !accountLoading && side.status !== 'checking' && !(accountRole === 'recruiter' && !!companyBusiness && myHire === null),
+    reportCloudError
+  );
   // Every job loaded; what this viewer may see of them is `jobs`, below
   const allJobs = cloud ? cloud.jobs : localJobs;
   // Corprax's library is in the code; the Corprax team's edits to it and tests made in the app come from Firebase
@@ -952,12 +987,12 @@ export default function App() {
   // A signed-in account sees its own side of Corprax; the Corprax team keeps the view switcher
   // Once it's known who's looking, the address is checked against their side: another side's page sends them to their own
   useEffect(() => {
-    if (firebaseEnabled && accountLoading) return;
+    if (firebaseEnabled && (accountLoading || side.status === 'checking')) return;
     const role: UserRole = !firebaseEnabled
       ? activeRole
       : !account
       ? 'candidate'
-      : account.role === 'recruiter'
+      : accountRole === 'recruiter'
       ? 'recruiter'
       : // On the candidate site the Corprax team are candidates too
       account.role === 'admin' && onHireHost
@@ -975,11 +1010,12 @@ export default function App() {
     if (role !== activeRole) handleRoleChange(role);
     else syncPagesFromUrl();
     setRoleSettledFor(user?.uid ?? '');
-  }, [accountLoading, account?.role, user?.uid]);
-  const expectedRole: UserRole = account?.role === 'recruiter' ? 'recruiter' : account?.role === 'admin' ? (onHireHost ? 'candidate' : 'admin') : 'candidate';
+  }, [accountLoading, account?.role, user?.uid, side.status]);
+  const expectedRole: UserRole = accountRole === 'recruiter' ? 'recruiter' : account?.role === 'admin' ? (onHireHost ? 'candidate' : 'admin') : 'candidate';
   const navPending =
     firebaseEnabled &&
     (accountLoading ||
+      side.status === 'checking' ||
       roleSettledFor !== (user?.uid ?? '') ||
       (!!user && (!account || (account.role !== 'admin' && expectedRole !== activeRole))));
   // A page or tab switch that lands on the other side (company or candidate) is put right at once, rather than
@@ -1581,20 +1617,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState<false | SettingsTab>(false);
-  // Your Work role at your company (src/lib/workRoles.ts): owner, admin, manager or member. The Corprax team and the demo
-  // act as owner
-  const [myWorkRole, setMyWorkRole] = useState<WorkRole>('owner');
-  // Hire (jobs, tests, applicants): the owner always; anyone else once the owner or an admin turns it on for them on the
-  // Team page (user, 2026-12-17). null while it's being looked up
-  const [myHire, setMyHire] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!firebaseEnabled || account?.role === 'admin') return (setMyWorkRole('owner'), setMyHire(true));
-    if (!company || !account || account.status !== 'active') return (setMyWorkRole('employee'), setMyHire(false));
-    return watchMyWorkRole(company.id, account.uid, company.ownerUid, (role, hire) => {
-      setMyWorkRole(role);
-      setMyHire(hire);
-    });
-  }, [company?.id, company?.ownerUid, account?.uid, account?.status, account?.role]);
   // Hire's pages, closed to someone without Hire access: they're taken to Work and told how to get it
   const hireLocked = activeRole === 'recruiter' && myHire === false;
   const onHirePage = (['business-home', 'business-jobs', 'business-candidates', 'business-tests'] as AppTab[]).includes(currentTab);
@@ -1902,7 +1924,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // The Company Map's source: a company's own map (Firestore), a map kept in this browser when there are no accounts,
   // or only the demo (the Corprax team). Kept stable so the map's store isn't rebuilt on every render
   const mapSourceKey = firebaseEnabled
-    ? account?.role === 'recruiter' && account.status === 'active' && company
+    ? accountRole === 'recruiter' && account?.status === 'active' && company
       ? JSON.stringify([company.id, company.name, account.uid, account.name, company.ownerUid])
       : 'demo'
     : 'local';
@@ -2055,6 +2077,42 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const myAssignments = activeRole === 'candidate' && !isVisitor ? assignments.filter((a) => a.uid === candidate.id && myTeams.some((m) => m.id === a.memberId)) : [];
   // Asking to join a company's team as a job seeker (they stay a candidate account; the company approves)
   const myTeamRequests = activeRole === 'candidate' && !isVisitor ? team.filter((m) => m.status === 'requested' && m.uid === candidate.id) : [];
+  // The companies whose side they can switch to (src/lib/companySide.ts). Remembered from their own side, since on a
+  // company's side only that company's team is loaded
+  const [knownTeamsFor, setKnownTeams] = useState<{ uid: string; teams: { id: string; name: string }[] }>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('corprax.myTeams') ?? 'null') ?? { uid: '', teams: [] };
+    } catch {
+      return { uid: '', teams: [] };
+    }
+  });
+  const knownTeams = account && knownTeamsFor.uid === account.uid ? knownTeamsFor.teams : [];
+  const myTeamsKey = myTeams.map((m) => `${m.id}:${m.companyName}`).join('|');
+  useEffect(() => {
+    if (activeRole !== 'candidate' || isVisitor || !cloud || !account) return;
+    const next = { uid: account.uid, teams: myTeams.map((m) => ({ id: m.id, name: m.companyName })) };
+    setKnownTeams(next);
+    try {
+      localStorage.setItem('corprax.myTeams', JSON.stringify(next));
+    } catch {
+      // Private mode: remembered for this visit
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTeamsKey, activeRole, isVisitor, !!cloud]);
+  const sideCompanies = [
+    ...knownTeams.filter((t) => t.id !== side.memberId),
+    ...(side.memberId && side.company ? [{ id: side.memberId, name: side.company.name }] : []),
+  ];
+  const pickSide = (memberId: string | null) => {
+    // From the candidate site: the company's side is on corprax.app (asked to sign in there if they aren't yet)
+    if (memberId && onHireHost) return void (window.location.href = sideAddress(memberId));
+    side.pick(memberId);
+    if (!memberId) navigateTo('/', true);
+  };
+  useEffect(() => {
+    if (side.ended) showToast(`You’re no longer on ${side.ended}’s team, so you’re back on your own side.`, 7000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [side.ended]);
   const [joinTeamOpen, setJoinTeamOpen] = useState(false);
   const requestToJoinTeam = (c: { id: string; name: string }) => {
     const invite = myTeamInvites.find((m) => m.businessId === c.id);
@@ -2457,6 +2515,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         onNewChat={newHomeChat}
         workspaces={activeRole === 'candidate' ? memberWorkOn : workspacesOn}
         workCrmOnly={workCrmOnly}
+        sides={account?.role === 'candidate' && !isVisitor && sideCompanies.length ? { current: side.status === 'on' ? side.memberId : null, companies: sideCompanies, onPick: pickSide } : undefined}
         work={
           activeRole === 'candidate' && !isVisitor
             ? {

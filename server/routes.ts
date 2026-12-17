@@ -30,7 +30,7 @@ import { connectors } from './connectors.js';
 import { agentCron } from './agentCron.js';
 import { candidateDetails } from './candidateDetails.js';
 import { metered } from './meter.js';
-import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking } from './credits.js';
+import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking, canHire } from './credits.js';
 import { affiliate } from './affiliates.js';
 import { aiLeft, billingFor, buyPass, canTopUp, closeBilling, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
 import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature, PAYWALLS_OFF } from './plans.js';
@@ -52,6 +52,23 @@ export interface RequestMeta {
   // An admin trying a plan (the X-Corprax-Preview header): AI requests act as that plan would, and nothing is charged
   preview?: PlanPreview;
 }
+
+// A job seeker on a company's team working on its side (src/lib/companySide.ts) sends the company with every request
+// (X-Corprax-Company). It travels inside the authorization string, after the token, so every handler that already
+// passes authorization on to whoIsAsking (server/credits.ts) gets it without new plumbing
+export const withCompany = (authorization: string | undefined, company: string | string[] | undefined) => {
+  const id = String(Array.isArray(company) ? company[0] : company ?? '').trim();
+  return authorization && /^[\w.-]{1,160}$/.test(id) ? `${authorization} company=${id}` : authorization;
+};
+type Headers = Record<string, string | string[] | undefined>;
+// What every transport (Vercel, server.ts, the dev server) passes along from a request's headers. The client sends
+// X-Corprax-*; the older X-Praxa-* names still work
+export const metaOf = (h: Headers): RequestMeta => ({
+  authorization: withCompany(h.authorization as string | undefined, h['x-corprax-company']),
+  origin: h.origin as string | undefined,
+  purpose: purposeOf(h['x-corprax-for'] ?? h['x-praxa-for']),
+  preview: previewOf(h['x-corprax-preview'] ?? h['x-praxa-preview']),
+});
 
 export const previewOf = (header: string | string[] | undefined): PlanPreview | undefined => {
   try {
@@ -139,6 +156,8 @@ async function credits(body: unknown, env: Env, meta?: RequestMeta): Promise<{ s
   if (caller.kind === 'none') return { status: 401, json: { error: caller.reason } };
   try {
     if (req.action === 'top-up') {
+      // Buying credit is Hire's: the owner, or someone they gave Hire access
+      if (!(await canHire(caller, env))) return { status: 403, json: { error: 'Ask your company’s owner or an admin to buy AI credit, or to turn Hire on for you.' } };
       if (!canTopUp(await billingFor(env, caller.companyId, caller.token)))
         return { status: 403, json: { error: 'Buying AI credit comes with a paid plan. The free plan includes a £2 trial.' } };
       const pence = Number(req.pence);

@@ -341,10 +341,12 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [ ] Teams tab table view: everyone in a table (name, account type, role, Hire access, open work, last active), sortable and filterable
 - [ ] Training / tests section: optimise how work is sent, tracked and reviewed (one place for training and tests, clearer statuses)
 
-## Job seekers in company mode (asked 2026-12-17, decided, parked on the to-do list)
+## Job seekers in company mode (asked 2026-12-17, built 2026-12-17)
 User decided: everyone at a company gets the owner's Work | Hire screen, Work by default; Hire only once the owner or an admin grants it on Team (job seekers on the team too). They KEEP their job-seeker account (profile, CV, tests, applications untouched; the company never sees their job search); company access sits on top and goes when they leave the team.
-Done already: Hire grant (mapRoles hire), hiresAt rules accept job seekers on the team (onTeamOf).
-- [ ] "Switch to <company>" in their menu: opens the owner's Work | Hire screen for that company (company context from their team membership, not account.companyId), and back to their own side; several companies if on several teams
-- [ ] Load the company's data for them (useCloudData keyed on the team company, not only business accounts)
-- [ ] Server endpoints (AI builder, AI credit, plans, billing) accept job seekers with Hire access, not only business accounts
-- [ ] Remaining Work rules (Company Map, training, team, CRM) accept "or on its team" (onTeamOf), with rule tests
+- [x] "Switch to" in the account menu: Job seeking, or each company whose team they're on → that company's Work | Hire screen (src/lib/companySide.ts, kept per browser by membership id; from hire.corprax.app it opens corprax.app/?side=<membership>)
+- [x] The company's data loads for them (viewer acts as the company's; without Hire, no applicants/leads/drafts/trials/candidate results are loaded, for colleagues too)
+- [x] Server: requests carry X-Corprax-Company; whoIsAsking accepts an active team member as that company; candidate results and buying credit need Hire (canHire)
+- [x] Rules: atCompany (colleague or on the team) for assignments, training bookings, Company Map, mapRoles, members, managing people; job notifications need Hire; rule tests added
+- [ ] Deploy firestore.rules
+- [ ] Try live: job seeker joins a team → Switch to → Work; owner gives Hire → Hire opens; leave the team → back to job seeking
+- [ ] On a company's side they don't see the work/training sent to them: that stays under Job seeking → Work

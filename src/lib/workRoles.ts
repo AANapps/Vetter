@@ -6,7 +6,7 @@ import type { MapRole } from './companyModel';
  * Everyone's role in a company's Work (user, 2026-12-17): one Work for everyone at the company, whether they joined as a
  * business colleague or as a job seeker on its team. Everyone starts as an Employee; the owner (whoever set the company
  * up) or an admin promotes them. Kept with the Company Map's roles (companies/{id}/mapRoles/{uid}), so a role means the
- * same on the map, the boards and the Team page. Hire is separate: only business accounts have it, whatever their role.
+ * same on the map, the boards and the Team page. Hire is separate: the owner always, anyone else (job seekers on the team too) once given it on the Team page.
  * firestore.rules enforces the same lines.
  */
 export type WorkRole = MapRole;

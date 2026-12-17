@@ -108,7 +108,7 @@ export async function runCode(body: unknown, env: Env, authorization?: string): 
   let uid = 'demo';
   const project = projectOf(env);
   if (project) {
-    const token = authorization?.match(/^Bearer (.+)$/)?.[1];
+    const token = authorization?.match(/^Bearer (\S+)/)?.[1];
     if (!token) return { status: 401, json: { error: 'Sign in to run code.' } };
     try {
       const { payload } = await jwtVerify(token, keys, { issuer: `https://securetoken.google.com/${project}`, audience: project });

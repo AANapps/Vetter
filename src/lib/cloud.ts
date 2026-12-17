@@ -38,6 +38,9 @@ export interface Viewer {
   // Set for someone at an active company
   companyId?: string;
   email: string;
+  // At a company without Hire access (user, 2026-12-17): its jobs' applicants, leads, test drafts, trials and candidates'
+  // results aren't theirs to load (the rules refuse them)
+  noHire?: boolean;
 }
 
 interface Application {
@@ -138,7 +141,8 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
     if (parts.tests) loadAppCodes((parts.tests as AssessmentTest[]).map(fromFirestore));
     if (parts.testDrafts) loadAppCodes((parts.testDrafts as TestDraft[]).map((d) => fromFirestore(d).test).filter(Boolean));
   }, [parts.tests, parts.testDrafts]);
-  const key = viewer ? `${viewer.uid}:${viewer.role}:${viewer.companyId ?? ''}:${viewer.email}` : 'visitor';
+  const key = viewer ? `${viewer.uid}:${viewer.role}:${viewer.companyId ?? ''}:${viewer.email}:${viewer.noHire ? 'work' : ''}` : 'visitor';
+  const hires = !!viewer && !viewer.noHire;
 
   useEffect(() => {
     if (!enabled) return;
@@ -170,9 +174,11 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
       // What's theirs to see: everything for the Corprax team, a company's own jobs, or a candidate's own
       const mine = (field: 'candidateId' | 'businessId'): QueryConstraint[] =>
         viewer.role === 'admin' ? [] : viewer.role === 'recruiter' ? (viewer.companyId ? [where('businessId', '==', viewer.companyId)] : [where(field, '==', '-')]) : [where(field, '==', viewer.uid)];
-      watch('applications', collection(d, 'applications'), ...mine('candidateId'));
-      watch('invitations', collectionGroup(d, 'invitations'), ...mine('candidateId'));
-      watch('emailInvites', collectionGroup(d, 'emailInvites'), ...(viewer.role === 'candidate' ? [where('email', '==', viewer.email.toLowerCase())] : mine('businessId')));
+      if (hires) {
+        watch('applications', collection(d, 'applications'), ...mine('candidateId'));
+        watch('invitations', collectionGroup(d, 'invitations'), ...mine('candidateId'));
+        watch('emailInvites', collectionGroup(d, 'emailInvites'), ...(viewer.role === 'candidate' ? [where('email', '==', viewer.email.toLowerCase())] : mine('businessId')));
+      }
       watch('notifications', collection(d, 'notifications'), where('userId', '==', viewer.uid));
       if (viewer.role === 'candidate') {
         // Invited by their account, or by their address before they had one
@@ -186,7 +192,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
         watch('projects', collection(d, 'projects'), ...mine('businessId'));
         watch('projectTasks', collection(d, 'projectTasks'), ...mine('businessId'));
       }
-      if (viewer.role !== 'candidate') {
+      if (viewer.role !== 'candidate' && hires) {
         watch('leads', collection(d, 'leads'), ...mine('businessId'));
         watch('testDrafts', collection(d, 'testDrafts'), ...mine('businessId'));
         watch('trials', collection(d, 'trials'), ...mine('businessId'));
@@ -212,7 +218,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
   }, [enabled, key]);
 
   // A company's view of candidates' details, asked again a moment after any profile changes
-  const isCompany = viewer?.role === 'recruiter' && !!viewer.companyId;
+  const isCompany = viewer?.role === 'recruiter' && !!viewer.companyId && hires;
   useEffect(() => {
     if (!enabled || !isCompany || !parts.profiles) return;
     let stale = false;
@@ -236,7 +242,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
       migrateProfiles(parts.profiles as Record<string, unknown>[], parts.profileDetails as (Record<string, unknown> & { id: string })[]);
   }, [viewer?.role, parts.profiles, parts.profileDetails]);
 
-  const needed = ['jobs', 'tests', 'profiles', 'companies', 'posts', 'comments', 'kudos', ...(viewer ? ['applications', 'invitations', 'emailInvites', 'notifications'] : []), ...(viewer && viewer.role !== 'candidate' ? ['leads', 'testDrafts', 'trials'] : []), ...(viewer ? ['teamByUid', 'assignments', 'projectTasks'] : []), ...(viewer && viewer.role !== 'candidate' ? ['projects'] : []), ...(viewer?.role === 'candidate' ? ['teamByEmail'] : [])];
+  const needed = ['jobs', 'tests', 'profiles', 'companies', 'posts', 'comments', 'kudos', ...(hires ? ['applications', 'invitations', 'emailInvites'] : []), ...(viewer ? ['notifications'] : []), ...(viewer && viewer.role !== 'candidate' && hires ? ['leads', 'testDrafts', 'trials'] : []), ...(viewer ? ['teamByUid', 'assignments', 'projectTasks'] : []), ...(viewer && viewer.role !== 'candidate' ? ['projects'] : []), ...(viewer?.role === 'candidate' ? ['teamByEmail'] : [])];
   if (!enabled || needed.some((n) => !parts[n])) return null;
 
   const applications = (parts.applications ?? []) as Application[];

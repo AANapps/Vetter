@@ -91,7 +91,7 @@ export async function mayAsk(env: Record<string, string | undefined>, authorizat
   let uid = 'demo';
   const project = env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID || '';
   if (project) {
-    const token = authorization?.match(/^Bearer (.+)$/)?.[1];
+    const token = authorization?.match(/^Bearer (\S+)/)?.[1];
     if (!token) return { status: 401, json: { error: `Sign in to ${what}.` } };
     try {
       const { payload } = await jwtVerify(token, keys, { issuer: `https://securetoken.google.com/${project}`, audience: project });

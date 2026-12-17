@@ -170,6 +170,9 @@ interface NavigationProps {
   workspaces?: boolean;
   // Work is closed except its CRM: the Work menu is just CRM, and the switcher's Work opens it
   workCrmOnly?: boolean;
+  // A job seeker on companies' teams (src/lib/companySide.ts): their own job-seeking side, and each company's Work | Hire
+  // side; current is the company they're on (null: their own)
+  sides?: { current: string | null; companies: { id: string; name: string }[]; onPick: (id: string | null) => void };
 }
 
 // The sparkle and the name in the brand's gradient: ✦ Corprax
@@ -205,6 +208,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   work,
   workspaces = true,
   workCrmOnly = false,
+  sides,
 }) => {
   const [isBellOpen, setIsBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
@@ -308,6 +312,38 @@ export const Navigation: React.FC<NavigationProps> = ({
                   >
                     View profile
                   </button>
+                )}
+                {/* A job seeker on companies' teams: their own side, or a company's Work | Hire side, as its people have it */}
+                {sides && sides.companies.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Switch to</div>
+                    {[
+                      { id: null as string | null, name: 'Job seeking', blurb: 'Your profile, tests and jobs', icon: Briefcase },
+                      ...sides.companies.map((c) => ({ id: c.id as string | null, name: c.name, blurb: 'Work and Hire, as the company has them', icon: Building2 })),
+                    ].map((o) => {
+                      const id = o.id;
+                      const active = sides.current === id;
+                      return (
+                        <button
+                          key={id ?? 'own'}
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => {
+                            setIsMeOpen(false);
+                            if (!active) sides.onPick(id);
+                          }}
+                          className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left border ${active ? 'border-indigo-300 bg-indigo-50' : 'border-transparent hover:bg-slate-100'}`}
+                        >
+                          <o.icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-slate-900 truncate">{o.name}</span>
+                            <span className="block text-[11px] text-slate-500">{o.blurb}</span>
+                          </span>
+                          {active && <span className="w-2 h-2 rounded-full bg-indigo-600" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
                 {/* Two modes: looking for work, and Work (what their teams send them) */}
                 {workspaces && activeRole === 'candidate' && (

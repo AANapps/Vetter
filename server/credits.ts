@@ -31,7 +31,8 @@ export const billingOn = (env: Env) => !!env.STRIPE_SECRET_KEY;
 // --- Who's asking ---
 
 export type Caller =
-  | { kind: 'company'; uid: string; companyId: string; token: string }
+  // onTeam: a job seeker on the company's team, working on its side (user, 2026-12-17), not a company account
+  | { kind: 'company'; uid: string; companyId: string; token: string; onTeam?: boolean }
   // The Corprax team isn't charged
   | { kind: 'admin'; uid: string; token: string }
   | { kind: 'none'; reason: string };
@@ -41,7 +42,7 @@ const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/service_acco
 
 // Anyone signed in (a candidate too): their uid, from a verified sign-in token; null if there isn't one
 export async function signedIn(authorization: string | undefined, env: Env): Promise<{ uid: string; token: string } | null> {
-  const token = authorization?.match(/^Bearer (.+)$/)?.[1];
+  const token = authorization?.match(/^Bearer (\S+)/)?.[1];
   const project = projectOf(env);
   if (!token || !project) return null;
   try {
@@ -53,7 +54,7 @@ export async function signedIn(authorization: string | undefined, env: Env): Pro
 }
 
 export async function whoIsAsking(authorization: string | undefined, env: Env): Promise<Caller> {
-  const token = authorization?.match(/^Bearer (.+)$/)?.[1];
+  const token = authorization?.match(/^Bearer (\S+)/)?.[1];
   const project = projectOf(env);
   if (!token) return { kind: 'none', reason: 'Sign in with your company account to use Corprax’s AI.' };
   if (!project) return { kind: 'none', reason: 'Corprax’s sign-in isn’t set up on this server.' };
@@ -64,15 +65,46 @@ export async function whoIsAsking(authorization: string | undefined, env: Env): 
   } catch {
     return { kind: 'none', reason: 'Your sign-in has expired. Refresh the page and try again.' };
   }
-  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/users/${encodeURIComponent(uid)}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) return { kind: 'none', reason: 'Your account couldn’t be found. Refresh the page and try again.' };
-  const fields = ((await res.json()) as { fields?: Record<string, { stringValue?: string }> }).fields ?? {};
+  const fields = await readDoc(project, token, `users/${encodeURIComponent(uid)}`);
+  if (!fields) return { kind: 'none', reason: 'Your account couldn’t be found. Refresh the page and try again.' };
   const field = (name: string) => fields[name]?.stringValue ?? '';
   if (field('role') === 'admin') return { kind: 'admin', uid, token };
   if (field('role') === 'recruiter' && field('status') === 'active' && field('companyId')) return { kind: 'company', uid, companyId: field('companyId'), token };
+  // A job seeker working on the side of a company whose team they're on (src/lib/companySide.ts): that company, while
+  // their membership is active (by their account, or by the address they were invited at)
+  const company = authorization?.match(/ company=([\w.-]{1,160})$/)?.[1];
+  if (field('role') === 'candidate' && company) {
+    const email = String(fields.email?.stringValue ?? '').toLowerCase();
+    for (const id of [`${company}__${uid}`, ...(email ? [`${company}__${email}`] : [])]) {
+      const m = await readDoc(project, token, `teamMembers/${encodeURIComponent(id)}`);
+      if (m?.status?.stringValue === 'active' && m.uid?.stringValue === uid) return { kind: 'company', uid, companyId: company, token, onTeam: true };
+    }
+    return { kind: 'none', reason: 'You’re not on that company’s team any more. Refresh the page.' };
+  }
   return { kind: 'none', reason: 'Corprax’s AI is for company accounts. Finish setting up your company first.' };
+}
+
+type Fields = Record<string, { stringValue?: string; booleanValue?: boolean }>;
+// One document read as the person asking (their own sign-in, so the database rules apply); null if they can't
+async function readDoc(project: string, token: string, path: string): Promise<Fields | null> {
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return ((await res.json()) as { fields?: Fields }).fields ?? {};
+}
+
+// Hire (jobs, tests, applicants and candidates' results): the company's owner always; anyone else at the company, a
+// colleague or a job seeker on its team, once the owner or an admin turns it on for them on the Team page
+// (companies/{id}/mapRoles/{uid} hire: true, user 2026-12-17). The Corprax team always
+export async function canHire(caller: Caller, env: Env): Promise<boolean> {
+  if (caller.kind === 'admin') return true;
+  if (caller.kind !== 'company') return false;
+  const project = projectOf(env);
+  const company = await readDoc(project, caller.token, `companies/${encodeURIComponent(caller.companyId)}`);
+  if (company?.ownerUid?.stringValue === caller.uid) return true;
+  const role = await readDoc(project, caller.token, `companies/${encodeURIComponent(caller.companyId)}/mapRoles/${encodeURIComponent(caller.uid)}`);
+  return role?.hire?.booleanValue === true;
 }
 
 // --- Stripe ---

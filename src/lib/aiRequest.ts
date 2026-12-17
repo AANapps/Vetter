@@ -1,4 +1,5 @@
 import { auth, firebaseEnabled } from './firebase';
+import { companySideHeaders } from './companySide';
 
 // Every request to Corprax's AI carries who's asking, so the server can charge the company's credit
 // (server/credits.ts). Without accounts (the demo) there's nobody to name, and nothing is charged
@@ -21,7 +22,7 @@ export const setAiPreview = (value: object | null) => (preview = value ? JSON.st
 export async function signedInHeaders(): Promise<Record<string, string>> {
   const user = firebaseEnabled ? auth().currentUser : null;
   const token = user ? await user.getIdToken().catch(() => '') : '';
-  return { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) };
+  return { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}`, ...companySideHeaders() }) };
 }
 
 export async function aiFetch(path: string, payload: unknown): Promise<Response> {
@@ -33,7 +34,8 @@ export async function aiFetch(path: string, payload: unknown): Promise<Response>
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
+      // A job seeker on a company's side: the company it's for (src/lib/companySide.ts)
+      ...(token && { Authorization: `Bearer ${token}`, ...companySideHeaders() }),
       ...(purpose && { 'X-Corprax-For': encodeURIComponent(purpose) }),
       ...(preview && { 'X-Corprax-Preview': preview }),
     },

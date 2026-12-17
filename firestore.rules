@@ -40,8 +40,11 @@ service cloud.firestore {
         || (exists(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid()))
           && get(/databases/$(database)/documents/companies/$(companyId)/mapRoles/$(uid())).data.get('hire', false) == true));
     }
+    // Anyone at the company in Work: a business colleague, or a job seeker on its team working on its side (user,
+    // 2026-12-17: everyone gets the owner's Work | Hire screen; what they can do there goes by their Work role)
+    function atCompany(companyId) { return worksAt(companyId) || onTeamOf(companyId); }
     // Invites and removes people, answers requests: owner and admin
-    function managesPeople(companyId) { return worksAt(companyId) && workRoleAt(companyId) in ['owner', 'admin']; }
+    function managesPeople(companyId) { return atCompany(companyId) && workRoleAt(companyId) in ['owner', 'admin']; }
     // Sends work and training, makes and deletes boards: from manager up
     function leadsWork(companyId) { return workRoleAt(companyId) in ['owner', 'admin', 'manager', 'developer']; }
     function activeCandidate() {
@@ -254,7 +257,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/companies/$(request.resource.data.businessId)).data.status == 'active'
           && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'uid', 'name', 'status', 'invitedAt']));
       allow update: if (isAdmin()
-          || (worksAt(resource.data.businessId) && changed().hasOnly(['name', 'companyName', 'pendingTests']))
+          || (atCompany(resource.data.businessId) && changed().hasOnly(['name', 'companyName', 'pendingTests']))
           // Answering a job seeker's request to join
           || (managesPeople(resource.data.businessId) && resource.data.status == 'requested' && changed().hasOnly(['status', 'joinedAt'])
             && request.resource.data.status in ['active', 'declined']))
@@ -279,20 +282,20 @@ service cloud.firestore {
           && teamMemberDoc(companyId + '__' + request.auth.token.email.lower()).get('uid', '') == uid()));
     }
     match /assignments/{assignmentId} {
-      allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId) || resource.data.get('uid', null) == uid());
-      allow create: if (isAdmin() || (worksAt(request.resource.data.businessId) && leadsWork(request.resource.data.businessId)))
+      allow read: if signedIn() && (isAdmin() || atCompany(resource.data.businessId) || resource.data.get('uid', null) == uid());
+      allow create: if (isAdmin() || (atCompany(request.resource.data.businessId) && leadsWork(request.resource.data.businessId)))
         && request.resource.data.id == assignmentId
         && teamMemberDoc(request.resource.data.memberId).businessId == request.resource.data.businessId
         && teamMemberDoc(request.resource.data.memberId).status == 'active'
         && request.resource.data.uid == teamMemberDoc(request.resource.data.memberId).uid
         && request.resource.data.keys().hasOnly(['id', 'businessId', 'companyName', 'memberId', 'uid', 'testId', 'assignedAt', 'dueDate', 'note']);
       allow update: if isAdmin()
-        || (worksAt(resource.data.businessId) && changed().hasOnly(['dueDate', 'note']))
+        || (atCompany(resource.data.businessId) && changed().hasOnly(['dueDate', 'note']))
         || (signedIn() && resource.data.get('uid', null) == uid()
           && changed().hasOnly(['startedAt', 'completedAt', 'score', 'durationSeconds', 'certifiedAt', 'certificateScore'])
           && request.resource.data.get('score', 0) is number
           && request.resource.data.get('score', 0) >= 0 && request.resource.data.get('score', 0) <= 100);
-      allow delete: if isAdmin() || worksAt(resource.data.businessId) || (signedIn() && resource.data.get('uid', null) == uid());
+      allow delete: if isAdmin() || atCompany(resource.data.businessId) || (signedIn() && resource.data.get('uid', null) == uid());
     }
 
     // A company's projects on its team board, like monday.com boards: only the company and the Corprax team
@@ -383,11 +386,11 @@ service cloud.firestore {
     // Live, tutor-led training a company books: the company and the Corprax team read it; the company asks for it and can
     // cancel its request; the Corprax team confirms it, sets the tutor and dates, and marks it done
     match /trainingBookings/{bookingId} {
-      allow read: if signedIn() && (isAdmin() || worksAt(resource.data.businessId));
-      allow create: if signedIn() && worksAt(request.resource.data.businessId) && request.resource.data.id == bookingId
+      allow read: if signedIn() && (isAdmin() || atCompany(resource.data.businessId));
+      allow create: if signedIn() && atCompany(request.resource.data.businessId) && request.resource.data.id == bookingId
         && request.resource.data.status == 'requested' && !('tutor' in request.resource.data) && !('schedule' in request.resource.data);
       allow update: if isAdmin()
-        || (worksAt(resource.data.businessId) && resource.data.status == 'requested' && changed().hasOnly(['status'])
+        || (atCompany(resource.data.businessId) && resource.data.status == 'requested' && changed().hasOnly(['status'])
           && request.resource.data.status == 'cancelled');
       allow delete: if isAdmin();
     }
@@ -474,7 +477,7 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.userId == uid() || isAdmin());
       allow create: if signedIn() && verified() && (
         isAdmin() || request.resource.data.userId == uid()
-        || worksAt(jobDoc(request.resource.data.jobId).get('businessId', ''))
+        || hiresAt(jobDoc(request.resource.data.jobId).get('businessId', ''))
       );
       allow update: if signedIn() && resource.data.userId == uid() && changed().hasOnly(['read']);
     }
@@ -551,10 +554,10 @@ service cloud.firestore {
         return ownsCompany(companyId) ? 'owner'
           : exists(mapPath('mapRoles', uid())) ? get(mapPath('mapRoles', uid())).data.role : 'employee';
       }
-      function mapEditor() { return worksAt(companyId) && mapRole() in ['owner', 'admin', 'manager', 'developer']; }
-      function mapAdmin() { return worksAt(companyId) && mapRole() in ['owner', 'admin']; }
+      function mapEditor() { return atCompany(companyId) && mapRole() in ['owner', 'admin', 'manager', 'developer']; }
+      function mapAdmin() { return atCompany(companyId) && mapRole() in ['owner', 'admin']; }
       function canSeeItem(data) {
-        return isAdmin() || (worksAt(companyId) && (mapRole() in ['owner', 'admin'] || mapRole() in data.permissions.view));
+        return isAdmin() || (atCompany(companyId) && (mapRole() in ['owner', 'admin'] || mapRole() in data.permissions.view));
       }
       function canEditItem(data) {
         return mapEditor() && (mapRole() in ['owner', 'admin'] || mapRole() in data.permissions.edit);
@@ -593,14 +596,14 @@ service cloud.firestore {
         allow delete: if canEditItem(resource.data) && auditedNow();
       }
       match /mapMeta/model {
-        allow read: if isAdmin() || worksAt(companyId);
+        allow read: if isAdmin() || atCompany(companyId);
         allow create: if mapEditor() && request.resource.data.version == 1 && auditNew(request.resource.data.lastChangeId);
         // One version at a time: two people saving at once can't both win
         allow update: if mapEditor() && request.resource.data.version == resource.data.version + 1
           && auditNew(request.resource.data.lastChangeId);
       }
       match /mapMeta/layout {
-        allow read: if isAdmin() || worksAt(companyId);
+        allow read: if isAdmin() || atCompany(companyId);
         allow write: if mapEditor();
       }
       // The audit log: written once, never changed or deleted. Only owners and administrators read it, since it holds
@@ -636,7 +639,7 @@ service cloud.firestore {
       }
       match /mapRoles/{memberId} {
         // Everyone at the company sees everyone's role (job seekers on its team too), and you always see your own
-        allow read: if isAdmin() || worksAt(companyId) || onTeamOf(companyId) || (signedIn() && memberId == uid());
+        allow read: if isAdmin() || atCompany(companyId) || (signedIn() && memberId == uid());
         allow create, update: if mapAdmin() && memberId != uid()
           && request.resource.data.role in ['admin', 'manager', 'employee', 'developer'];
         allow delete: if (mapAdmin() && memberId != uid()) || isAdmin() || (signedIn() && memberId == uid());
@@ -644,7 +647,7 @@ service cloud.firestore {
 
       match /members/{memberId} {
         // Colleagues see who else is at the company (the Team page lists everyone with their role)
-        allow read: if signedIn() && (uid() == memberId || ownsCompany(companyId) || isAdmin() || worksAt(companyId));
+        allow read: if signedIn() && (uid() == memberId || ownsCompany(companyId) || isAdmin() || atCompany(companyId));
         // Asking to join: your own domain's company, or an approved company picked by name at sign-up. Only a request;
         // the owner approves it
         allow create: if signedIn() && uid() == memberId && verified()
