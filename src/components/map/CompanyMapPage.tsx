@@ -14,7 +14,6 @@ import {
   Layers,
   Lightbulb,
   Network,
-  PanelLeftClose,
   PanelLeftOpen,
   PlugZap,
   Zap,
@@ -115,7 +114,6 @@ const PLANNED: Partial<Record<Area | `_${string}`, { what: string[]; today?: { l
 };
 
 const DEMO_KEY = 'corprax-map:showDemo';
-const COLLAPSE_KEY = 'corprax-map-nav-collapsed';
 const MORE_KEY = 'corprax-map-nav-more';
 
 interface Props {
@@ -183,13 +181,16 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   // What can't work: workflows and agents using a tool with no tested connection (red marks on the map and lists)
   const connections = useCollection<Connection>(store, 'mapConnections');
   const broken = useMemo(() => brokenItems(model, connectedTools(model, connections)), [model, connections]);
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(COLLAPSE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  // The area menu is a rail of icons that opens over the page while the pointer is on it, like the main menu beside it
+  // (user, 2026-12-18); keyboard users open it by tabbing in
+  const [navOpen, setNavOpen] = useState(false);
+  const collapsed = !navOpen;
+  const navTimer = React.useRef<number | undefined>(undefined);
+  const hoverNav = (open: boolean) => {
+    window.clearTimeout(navTimer.current);
+    navTimer.current = window.setTimeout(() => setNavOpen(open), open ? 120 : 200);
+  };
+  useEffect(() => () => window.clearTimeout(navTimer.current), []);
   const [intent, setIntent] = useState<MapIntent | undefined>();
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [onboarding, setOnboarding] = useState<null | 'Departments' | 'Documents'>(null);
@@ -234,13 +235,6 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   }, [request, state.loading]);
   const log = useCallback((text: string) => setActivity((a) => [{ at: new Date().toISOString(), text }, ...a].slice(0, 200)), []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
-    } catch {
-      // Private mode: the choice just isn't kept
-    }
-  }, [collapsed]);
   useEffect(() => {
     try {
       localStorage.setItem(MORE_KEY, more ? '1' : '0');
@@ -334,12 +328,17 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   return (
     <div className="corprax-map relative flex h-full min-h-0 bg-slate-50 text-slate-800 font-sans">
       {/* Area navigation */}
-      <nav aria-label="Corprax areas" className={`shrink-0 flex flex-col border-r border-slate-200 bg-white transition-[width] duration-150 ${collapsed ? 'w-12' : 'w-52'}`}>
-        <div className={`flex items-center h-11 border-b border-slate-200 ${collapsed ? 'justify-center' : 'justify-between px-3'}`}>
-          {!collapsed && <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Operations</span>}
-          <button onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100">
-            {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-          </button>
+      <div className="relative w-12 shrink-0">
+      <nav
+        aria-label="Corprax areas"
+        onMouseEnter={() => hoverNav(true)}
+        onMouseLeave={() => hoverNav(false)}
+        onFocus={(e) => e.target.matches(':focus-visible') && setNavOpen(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover') && hoverNav(false)}
+        className={`absolute inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r border-slate-200 bg-white transition-[width,box-shadow] duration-200 ease-out ${collapsed ? 'w-12' : 'w-52 shadow-2xl shadow-slate-900/15'}`}
+      >
+        <div className={`flex items-center h-11 shrink-0 border-b border-slate-200 ${collapsed ? 'justify-center' : 'px-3'}`}>
+          {collapsed ? <PanelLeftOpen className="w-4 h-4 text-slate-400" aria-hidden /> : <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">Operations</span>}
         </div>
         <ul className="flex-1 overflow-y-auto py-1.5">
           {[...AREAS.filter((a) => !a.more && a.id !== 'settings'), ...(more || AREAS.find((a) => a.id === area)?.more ? AREAS.filter((a) => a.more) : []), AREAS.find((a) => a.id === 'settings')!].map((a, i) => {
@@ -348,7 +347,11 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
             return (
               <li key={a.id}>
                 <button
-                  onClick={() => (mapOnly && LOCKED[a.id] ? onGoTo(LOCKED[a.id]!) : setArea(a.id))}
+                  onClick={() => {
+                    setNavOpen(false);
+                    if (mapOnly && LOCKED[a.id]) onGoTo(LOCKED[a.id]!);
+                    else setArea(a.id);
+                  }}
                   aria-current={on ? 'page' : undefined}
                   title={collapsed ? a.label : undefined}
                   className={`w-full flex items-center gap-2.5 h-8 text-[12.5px] ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
@@ -392,6 +395,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
           </div>
         )}
       </nav>
+      </div>
 
       <div className="flex-1 min-w-0 flex flex-col">
         {state.loading ? (

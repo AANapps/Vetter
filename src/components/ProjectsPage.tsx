@@ -120,6 +120,7 @@ export const ProjectsPage: React.FC<{
         key={p.id}
         onClick={() => setOpenId(p.id)}
         aria-current={on ? 'page' : undefined}
+        title={p.name}
         className={`w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-left ${on ? 'bg-indigo-50 text-indigo-800 font-semibold' : 'text-slate-700 hover:bg-slate-100'}`}
       >
         <Icon className={`w-4 h-4 shrink-0 ${on ? 'text-indigo-600' : p.kind && CRM_ICON[p.kind] ? 'text-slate-400' : GROUP_COLOURS[i % GROUP_COLOURS.length].text}`} />
@@ -179,9 +180,20 @@ export const ProjectsPage: React.FC<{
 
   // First time in: the set-up pop-up, until the company has workspaces (a team member never sees it)
   const firstRun = projects.length === 0 && !member && !noBoards && !crmOnly;
+  // On wide screens the boards menu is a rail of icons beside the main menu, opening over the page while the pointer is
+  // on it, as the main menu does (user, 2026-12-18); keyboard users open it by tabbing in
+  const [railOpen, setRailOpen] = useState(false);
+  const railTimer = React.useRef<number | undefined>(undefined);
+  const hoverRail = (open: boolean) => {
+    window.clearTimeout(railTimer.current);
+    railTimer.current = window.setTimeout(() => setRailOpen(open), open ? 120 : 200);
+  };
+  React.useEffect(() => () => window.clearTimeout(railTimer.current), []);
+  // Collapsed: only the icons (labels, counts, headings and the search box hidden)
+  const shut = !railOpen && !naming;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[232px_minmax(0,1fr)] gap-6 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[56px_minmax(0,1fr)] gap-6 items-start">
       {firstRun && (
         <WorkspaceSetupDialog
           businessId={business.id}
@@ -193,12 +205,24 @@ export const ProjectsPage: React.FC<{
         />
       )}
       {/* The workspace: every board in one list */}
-      <aside className="lg:sticky lg:top-6 space-y-4">
-        <div>
+      <aside className="lg:sticky lg:top-6 lg:z-30">
+      <div
+        onMouseEnter={() => hoverRail(true)}
+        onMouseLeave={() => hoverRail(false)}
+        onFocus={(e) => e.target.matches(':focus-visible') && setRailOpen(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover') && hoverRail(false)}
+        onClickCapture={(e) => (e.target as HTMLElement).closest('nav button') && !naming && hoverRail(false)}
+        className={`space-y-4 lg:absolute lg:top-0 lg:left-0 lg:overflow-hidden lg:rounded-xl lg:transition-[width,box-shadow,background-color] lg:duration-200 ${
+          shut
+            ? 'lg:w-14 lg:p-1.5 lg:[&_.rail-hide]:hidden lg:[&_button>span]:hidden lg:[&_button]:justify-center lg:[&_button]:px-0'
+            : 'lg:w-[248px] lg:p-2 lg:bg-white lg:ring-1 lg:ring-slate-200 lg:shadow-2xl lg:shadow-slate-900/15'
+        }`}
+      >
+        <div className="rail-hide">
           <h1 className="text-lg font-bold text-slate-900 tracking-tight">Project manager</h1>
           {header ?? <p className="text-xs text-slate-500">{business.name}</p>}
         </div>
-        {!noBoards && <div className="relative">
+        {!noBoards && <div className="relative rail-hide">
           <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search boards" aria-label="Search boards" className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>}
@@ -216,7 +240,7 @@ export const ProjectsPage: React.FC<{
           )}
           {!noBoards && (<>
           {<div className="space-y-0.5">
-            <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <div className="rail-hide px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <FolderKanban className="w-3 h-3" />
               Workspaces
             </div>
@@ -224,8 +248,8 @@ export const ProjectsPage: React.FC<{
             {[...crm, ...others].filter(match).map(boardButton)}
             {naming === null ? (
               <button onClick={() => setNaming('')} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900">
-                <Plus className="w-4 h-4" />
-                New workspace
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>New workspace</span>
               </button>
             ) : (
               <form
@@ -253,18 +277,18 @@ export const ProjectsPage: React.FC<{
           <div className="pt-2 border-t border-slate-200 space-y-0.5">
             {crm.length === 0 && (
               <button onClick={makeCrm} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
-                <Handshake className="w-4 h-4" />
-                Set up sales boards
+                <Handshake className="w-4 h-4 shrink-0" />
+                <span>Set up sales boards</span>
               </button>
             )}
             {<button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
-              <FolderKanban className="w-4 h-4" />
-              Templates
+              <FolderKanban className="w-4 h-4 shrink-0" />
+              <span>Templates</span>
             </button>}
             {people.length <= 1 && onInviteTeam && (
               <button onClick={onInviteTeam} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
-                <Plus className="w-4 h-4" />
-                Invite your team
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Invite your team</span>
               </button>
             )}
           </div>
@@ -292,6 +316,7 @@ export const ProjectsPage: React.FC<{
             </div>
           )}
         </nav>
+      </div>
       </aside>
 
       <main className="min-w-0">
