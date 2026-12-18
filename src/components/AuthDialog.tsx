@@ -394,7 +394,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                 <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
                   <input type="checkbox" checked={noWorkEmail} onChange={(e) => setNoWorkEmail(e.target.checked)} className="mt-0.5 accent-indigo-600" />
                   <span>
-                    I don't have a work email. <span className="text-slate-500">Corprax's team will check your company before you can post jobs, usually within a working day.</span>
+                    I don't have a work email. <span className="text-slate-500">Colleagues join by your invite link instead of their email domain.</span>
                   </span>
                 </label>
               )}

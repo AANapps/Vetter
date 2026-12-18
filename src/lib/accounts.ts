@@ -189,6 +189,8 @@ export async function finishCompanySetup(account: Account) {
     batch.update(userRef(account.uid), { status: 'pending-approval', companyId: setup.joinCompanyId });
     return batch.commit();
   }
+  // No work email: the company opens at once under its own id (no Corprax check since 2026-12-18; the id keeps its old
+  // "review-" prefix so older records and the rules stay in step). The Corprax team sees every company in the admin panel
   if (setup.noWorkEmail || isFreeEmail(account.email)) {
     const id = `review-${account.uid}`;
     batch.set(companyRef(id), {
@@ -198,10 +200,10 @@ export async function finishCompanySetup(account: Account) {
       ownerUid: account.uid,
       ownerName: account.name,
       ...(referredBy && { referredBy }),
-      status: 'pending-review',
+      status: 'active',
       createdAt: serverTimestamp(),
     });
-    batch.update(userRef(account.uid), { status: 'pending-review', companyId: id });
+    batch.update(userRef(account.uid), { status: 'active', companyId: id });
     return batch.commit();
   }
 
@@ -311,43 +313,47 @@ export async function chooseCompany(account: Account, setup: CompanySetup) {
   return finishCompanySetup({ ...account, companySetup: next });
 }
 
-// The Corprax team's queue: companies that signed up without a work email. Taken from both sides, so nobody waiting is
-// missed: companies marked for review, and accounts marked for review whatever state their company record is in
-// (missing, or out of step). `needsFix` says which record the approval has to repair
-export type ReviewCompany = Company & { needsFix?: 'missing-company' | 'company-status' };
-
-export async function companiesInReview(): Promise<ReviewCompany[]> {
-  const [companies, accounts] = await Promise.all([
-    getDocs(query(collection(db(), 'companies'), where('status', '==', 'pending-review'))),
-    getDocs(query(collection(db(), 'users'), where('status', '==', 'pending-review'))),
-  ]);
-  const queue: ReviewCompany[] = companies.docs.map((d) => ({ id: d.id, ...d.data() }) as Company);
-  const owners = new Map(accounts.docs.map((d) => [d.id, { uid: d.id, ...d.data() } as Account]));
-  for (const owner of owners.values()) {
-    if (owner.role !== 'recruiter' || queue.some((c) => c.ownerUid === owner.uid)) continue;
-    const id = owner.companyId ?? `review-${owner.uid}`;
-    const snap = await getDoc(companyRef(id));
-    queue.push(
-      snap.exists()
-        ? ({ id, ...snap.data(), needsFix: 'company-status' } as ReviewCompany)
-        : {
-            id,
-            // Never the person's own name: with none given, the Corprax team types the company's when approving
-            name: owner.companySetup?.name?.trim() ?? '',
-            website: owner.companySetup?.website ?? '',
-            ownerUid: owner.uid,
-            ownerName: owner.name,
-            status: 'pending-review',
-            needsFix: 'missing-company',
-          }
-    );
+// Someone still waiting from before the check was removed (2026-12-18) opens their own company themselves
+export async function openOwnCompany(account: Account) {
+  const id = account.companyId ?? `review-${account.uid}`;
+  const batch = writeBatch(db());
+  const snap = await getDoc(companyRef(id));
+  if (snap.exists()) {
+    if (snap.data().status === 'pending-review') batch.update(companyRef(id), { status: 'active' });
+  } else {
+    const setup = account.companySetup;
+    batch.set(companyRef(id), {
+      name: setup?.name?.trim() || `${account.name}'s company`,
+      website: setup?.website ?? '',
+      ...(setup?.sector && { sector: setup.sector }),
+      ownerUid: account.uid,
+      ownerName: account.name,
+      status: 'active',
+      createdAt: serverTimestamp(),
+    });
   }
-  return Promise.all(
-    queue.map(async (c) => ({ ...c, ownerEmail: owners.get(c.ownerUid)?.email ?? (await getDoc(userRef(c.ownerUid))).data()?.email }))
-  );
+  batch.update(userRef(account.uid), { status: 'active', companyId: id });
+  return batch.commit();
 }
 
-// Approving a company with no name asks for one first (askName), so a company is never named after the person
+// Every company on Corprax for the Corprax team (admin panel), newest first, with its owner's email
+export type AdminCompany = Company & { createdAt?: { toDate?: () => Date } };
+export async function allCompanies(): Promise<AdminCompany[]> {
+  const snap = await getDocs(collection(db(), 'companies'));
+  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as AdminCompany);
+  const emails = new Map<string, string | undefined>();
+  await Promise.all(
+    [...new Set(list.map((c) => c.ownerUid).filter(Boolean))].map(async (uid) => emails.set(uid, (await getDoc(userRef(uid)).catch(() => null))?.data()?.email))
+  );
+  return list
+    .map((c) => ({ ...c, ownerEmail: emails.get(c.ownerUid) }))
+    .sort((a, b) => (b.createdAt?.toDate?.()?.getTime() ?? 0) - (a.createdAt?.toDate?.()?.getTime() ?? 0));
+}
+
+export type ReviewCompany = Company & { needsFix?: 'missing-company' | 'company-status' };
+
+// The Corprax team suspends a company (approve false) or opens it again, with its owner's account. A missing record is
+// recreated; with no name it asks for one first (askName), so a company is never named after the person
 export async function decideCompany(company: ReviewCompany, approve: boolean, askName?: () => string | null) {
   if (approve && company.needsFix === 'missing-company' && !company.name.trim()) {
     const name = askName?.()?.trim();

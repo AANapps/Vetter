@@ -70,7 +70,7 @@ import { LeadRow, buildLeadRows, updatedLead } from './lib/leads';
 import { AuthDialog, AuthMode } from './components/AuthDialog';
 import { HireCheckIns, OutcomeSummary } from './components/HireCheckIns';
 import { guestCanTake, guestVersion, peekGuestResult, saveGuestResult, takeGuestResult } from './lib/guestResult';
-import { AccountGate, CompanyReview, TeamRequests } from './components/AccountScreens';
+import { AccountGate, TeamRequests } from './components/AccountScreens';
 import { LoadingScreen, Pulse } from './components/Pulse';
 import { VisitorHome } from './components/VisitorHome';
 import { isJobsIndexPath, jobIdFromPath, jobPageTitle, jobPath } from './lib/jobSeo';
@@ -2702,7 +2702,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {accountGate ?? (
           <>
           {showSectorBar && <SectorBar sector={sector} onChange={setSector} wide={currentTab !== 'learn' && currentTab !== 'upskill'} />}
-          {activeRole === 'admin' && firebaseEnabled && account?.role === 'admin' && <CompanyReview />}
           {activeRole === 'admin' && !testPageTest && <PublicTestReview tests={tests} onOpen={openTestPage} onDecide={decidePublic} />}
           {/* A company's invitation and the training and tests it sent: on Home, and on Tests and Learn too, so they're found
               wherever someone looks for things to do */}

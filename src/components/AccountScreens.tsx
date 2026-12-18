@@ -13,8 +13,7 @@ import {
   Company,
   MemberRequest,
   accountError,
-  companiesInReview,
-  decideCompany,
+  openOwnCompany,
   decideMember,
   finishCompanySetup,
   chooseCompany,
@@ -130,24 +129,29 @@ export const AccountGate: React.FC<{ user: FirebaseUser; account: Account | null
       </Screen>
     );
 
-  if (account.status === 'pending-review')
-    return (
-      <Screen icon={<Clock className="w-6 h-6" />} title="We're checking your company">
-        <p>
-          You signed up without a work email, so Corprax's team checks {company?.name ?? 'your company'} before you can post jobs. This usually takes less
-          than a working day, and this page updates by itself.
-        </p>
-      </Screen>
-    );
+  // Waiting from before the Corprax check was removed (2026-12-18): their company opens now
+  if (account.status === 'pending-review') return <OpenCompany account={account} />;
 
   if (account.status === 'rejected')
     return (
-      <Screen icon={<X className="w-6 h-6" />} title="Your account wasn't approved">
-        <p>If you think this is a mistake, email the Corprax team from your work address and we'll take another look.</p>
+      <Screen icon={<X className="w-6 h-6" />} title="Your company account is on hold">
+        <p>If you think this is a mistake, email the Corprax team and we'll take another look.</p>
       </Screen>
     );
 
   return null;
+};
+
+const OpenCompany: React.FC<{ account: Account }> = ({ account }) => {
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    openOwnCompany(account).catch((err) => setError(accountError(err)));
+  }, [account]);
+  return (
+    <Screen icon={<Clock className="w-6 h-6" />} title="Opening your company">
+      <p>{error ?? 'One moment…'}</p>
+    </Screen>
+  );
 };
 
 const inputClass =
@@ -212,7 +216,6 @@ const ChooseCompany: React.FC<{ account: Account }> = ({ account }) => {
                 <SectorSelect id="c-sector" required value={sector} onChange={setSector} className={inputClass} />
               </div>
             )}
-            <p className="text-[11px] text-slate-500">Corprax's team may check a new company before you can post jobs.</p>
           </>
         )}
       </div>
@@ -346,8 +349,8 @@ const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {
           )}
           {free && (
             <p className="text-[11px] text-slate-800">
-              {user.email} is a personal address, so Corprax's team will check your company before you can post jobs. To skip that, sign in with your work
-              Google account instead.
+              {user.email} is a personal address. Colleagues can't join your company by their email domain; sign in with your work Google account if you
+              have one.
             </p>
           )}
               </>
@@ -470,54 +473,3 @@ export const TeamRequests: React.FC<{
   );
 };
 
-// Shown to the Corprax team: companies that signed up without a work email
-export const CompanyReview: React.FC = () => {
-  const [queue, setQueue] = useState<Company[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = () => companiesInReview().then(setQueue).catch((err) => setError(accountError(err)));
-  useEffect(() => {
-    load();
-  }, []);
-  if (!queue || queue.length === 0) return null;
-  const decide = (c: Company, approve: boolean) =>
-    decideCompany(c, approve, () => window.prompt(`What is the company called? ${c.ownerName} didn't give its name at sign-up.`))
-      .then(load)
-      .catch((err) => setError(accountError(err)));
-  return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
-      <div className="p-4 bg-indigo-50 border border-slate-200 rounded-xl space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-indigo-600" />
-          {queue.length === 1 ? '1 company' : `${queue.length} companies`} to check: signed up without a work email
-        </h2>
-        <ul className="divide-y divide-slate-200">
-          {queue.map((c) => (
-            <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="min-w-0">
-                <span className="font-semibold text-slate-900">{c.name || 'Company name not given'}</span>
-                {c.website && (
-                  <a href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer noopener" className="ml-2 text-indigo-700 hover:underline">
-                    {c.website}
-                  </a>
-                )}
-                <span className="block text-xs text-slate-600">
-                  {c.ownerName} &middot; {c.ownerEmail}
-                </span>
-              </span>
-              <span className="flex gap-2">
-                <button onClick={() => decide(c, true)} className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-700 rounded-lg flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Approve
-                </button>
-                <button onClick={() => decide(c, false)} className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg">
-                  Reject
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-        {error && <p className="text-xs text-slate-800">{error}</p>}
-      </div>
-    </section>
-  );
-};

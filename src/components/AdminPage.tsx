@@ -29,9 +29,9 @@ import { db, firebaseEnabled } from "../lib/firebase";
 import { AssessmentTest, levelName } from "../types";
 import { useAccount } from "../lib/useAccount";
 import {
-  ReviewCompany,
+  AdminCompany,
   accountError,
-  companiesInReview,
+  allCompanies,
   continueWithGoogle,
   decideCompany,
   signIn,
@@ -183,98 +183,84 @@ const NotAdmin: React.FC = () => (
   </div>
 );
 
+// Every company on Corprax (no sign-up check since 2026-12-18): search, see its owner and plan, suspend or reopen it
 const CompaniesQueue: React.FC = () => {
-  const [queue, setQueue] = useState<ReviewCompany[] | null>(null);
+  const [list, setList] = useState<AdminCompany[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [q, setQ] = useState("");
   const load = () => {
     setError(null);
-    companiesInReview()
-      .then(setQueue)
+    allCompanies()
+      .then(setList)
       .catch((err) => setError(accountError(err)));
   };
   useEffect(load, []);
-  const decide = (c: ReviewCompany, approve: boolean) => {
+  const toggle = (c: AdminCompany) => {
+    const open = c.status !== "active";
+    if (!open && !window.confirm(`Suspend ${c.name}? Its owner is signed out of hiring until you reopen it.`)) return;
     setBusyId(c.id);
-    decideCompany(c, approve, () => window.prompt(`What is the company called? ${c.ownerName} didn't give its name at sign-up.`))
+    decideCompany(c, open, () => window.prompt(`What is the company called?`))
       .then(load)
       .catch((err) => setError(accountError(err)))
       .finally(() => setBusyId(null));
   };
+  const text = q.trim().toLowerCase();
+  const shown = (list ?? []).filter((c) => !text || [c.name, c.website, c.domain, c.ownerName, c.ownerEmail, c.id].some((v) => v?.toLowerCase().includes(text)));
+  const when = (c: AdminCompany) => c.createdAt?.toDate?.()?.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   return (
     <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-bold flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-indigo-600" />
-          Companies{queue && queue.length > 0 ? ` (${queue.length})` : ""}
+          Companies{list ? ` (${list.length})` : ""}
         </h3>
-        <button
-          onClick={load}
-          className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1"
-        >
+        <button onClick={load} className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
           <RefreshCw className="w-3.5 h-3.5" />
           Refresh
         </button>
       </div>
-      <p className="text-xs text-slate-500">
-        Signed up without a work email (Gmail, Outlook and so on). Check the
-        website is real and that the person works there before approving.
-      </p>
+      <p className="text-xs text-slate-500">Every company on Corprax, newest first. Companies open as soon as they sign up; suspend one here if needed.</p>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search name, website, owner or email"
+        aria-label="Search companies"
+        className="w-full h-9 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      />
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {!queue && !error && <p className="text-sm text-slate-500">Loading…</p>}
-      {queue && queue.length === 0 && (
-        <p className="text-sm text-slate-600">Nothing to check right now.</p>
-      )}
-      {queue && queue.length > 0 && (
-        <ul className="divide-y divide-slate-100">
-          {queue.map((c) => (
-            <li
-              key={c.id}
-              className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
-            >
+      {!list && !error && <p className="text-sm text-slate-500">Loading…</p>}
+      {list && shown.length === 0 && <p className="text-sm text-slate-600">{list.length ? "No company matches." : "No companies yet."}</p>}
+      {shown.length > 0 && (
+        <ul className="divide-y divide-slate-100 max-h-[32rem] overflow-y-auto">
+          {shown.map((c) => (
+            <li key={c.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
               <span className="min-w-0">
-                <span className="font-semibold">{c.name || 'Company name not given'}</span>
+                <span className="font-semibold">{c.name || "Name not given"}</span>
                 {c.website && (
-                  <a
-                    href={
-                      /^https?:/.test(c.website)
-                        ? c.website
-                        : `https://${c.website}`
-                    }
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="ml-2 text-indigo-700 hover:underline break-all"
-                  >
+                  <a href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer noopener" className="ml-2 text-indigo-700 hover:underline break-all">
                     {c.website}
                   </a>
                 )}
                 <span className="block text-xs text-slate-600">
                   {c.ownerName} · {c.ownerEmail ?? "no email on record"}
+                  {c.domain ? ` · ${c.domain}` : " · no work email"}
                 </span>
-                {c.needsFix && (
-                  <span className="block text-xs text-amber-700">
-                    {c.needsFix === "missing-company"
-                      ? "Their company record is missing; deciding creates it."
-                      : `Their company record says "${c.status}" while they wait; deciding brings both in line.`}
-                  </span>
-                )}
+                <span className="block text-[11px] text-slate-400">
+                  {c.plan ?? "free"} plan{when(c) ? ` · joined ${when(c)}` : ""}
+                </span>
               </span>
-              <span className="flex gap-2">
+              <span className="flex items-center gap-2">
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${c.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
+                  {c.status === "active" ? "Active" : c.status === "rejected" ? "Suspended" : "Waiting"}
+                </span>
                 <button
                   disabled={busyId === c.id}
-                  onClick={() => decide(c, true)}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-50 rounded-lg flex items-center gap-1"
+                  onClick={() => toggle(c)}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 rounded-lg flex items-center gap-1"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Approve
-                </button>
-                <button
-                  disabled={busyId === c.id}
-                  onClick={() => decide(c, false)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 disabled:opacity-50 rounded-lg flex items-center gap-1"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  Reject
+                  {c.status === "active" ? <X className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                  {c.status === "active" ? "Suspend" : "Open"}
                 </button>
               </span>
             </li>

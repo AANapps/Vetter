@@ -113,10 +113,14 @@ service cloud.firestore {
           || (request.resource.data.status == 'pending-approval'
             && exists(/databases/$(database)/documents/companies/$(request.resource.data.companyId))
             && getAfter(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(uid())).data.status == 'pending-approval')
-          // No work email: waiting for the Corprax team
-          || (request.resource.data.status == 'pending-review' && request.resource.data.companyId == 'review-' + uid()
+          // No work email: their own company, open at once (no Corprax check since 2026-12-18)
+          || (request.resource.data.status == 'active' && request.resource.data.companyId == 'review-' + uid()
             && companyAfter('review-' + uid()).ownerUid == uid())
         ))
+        // Still waiting from before the check was removed: they open their own company
+        || (uid() == userId && resource.data.status == 'pending-review' && changed().hasOnly(['status', 'companyId'])
+          && request.resource.data.status == 'active' && request.resource.data.companyId == 'review-' + uid()
+          && companyAfter('review-' + uid()).ownerUid == uid() && companyAfter('review-' + uid()).status == 'active')
         // Leaving a company you don't own, or taking back a request to join one (user, 2026-12-18): back to choosing a
         // company. Its owner can't, so a company is never left ownerless
         || (uid() == userId && resource.data.role == 'recruiter' && resource.data.status in ['active', 'pending-approval']
@@ -578,8 +582,8 @@ service cloud.firestore {
         // A company's id is its email domain, claimed only by a verified address at that domain
         (companyId == emailDomain() && !(emailDomain() in freeDomains())
           && request.resource.data.domain == companyId && request.resource.data.status == 'active')
-        // Without a work email, a company waits for review
-        || (companyId == 'review-' + uid() && request.resource.data.status == 'pending-review')
+        // Without a work email: their own company, open at once (no Corprax check since 2026-12-18)
+        || (companyId == 'review-' + uid() && request.resource.data.status == 'active')
       ))
         // The affiliate whose link it came through (server/affiliates.ts): a real one, and never the sign-up themselves
         && (!('referredBy' in request.resource.data) || (request.resource.data.referredBy is string
@@ -587,6 +591,9 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/affiliateCodes/$(request.resource.data.referredBy)).data.uid != uid()));
 
       allow update: if isAdmin()
+        // An owner still waiting from before the Corprax check was removed (2026-12-18) opens it
+        || (signedIn() && resource.data.ownerUid == uid() && resource.data.status == 'pending-review'
+          && changed().hasOnly(['status']) && request.resource.data.status == 'active')
         || (signedIn() && resource.data.ownerUid == uid()
           && changed().hasOnly(['name', 'website', 'logo', 'industry', 'sector', 'headquarters', 'companySize', 'description', 'techStack', 'hiddenTests']));
       allow delete: if isAdmin();

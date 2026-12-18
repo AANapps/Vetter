@@ -291,20 +291,27 @@ await A.signUp({ role: 'recruiter', name: 'Mo', email: 'mo@gmail.com', password:
 const mo = F.auth().currentUser.uid;
 await verify('mo@gmail.com');
 await check('cannot claim gmail.com as a company', () => setDoc(doc(db, 'companies', 'gmail.com'), { name: 'G', website: '', domain: 'gmail.com', ownerUid: mo, ownerName: 'Mo', ownerEmail: 'mo@gmail.com', status: 'active' }), false);
-await check('goes to review', async () => A.finishCompanySetup(await account(mo)), true);
-console.log('    status:', (await account(mo)).status);
-await check('cannot approve their own review', () => updateDoc(doc(db, 'companies', `review-${mo}`), { status: 'active' }), false);
+await check('opens his company at once', async () => { await A.finishCompanySetup(await account(mo)); if ((await account(mo)).status !== 'active') throw new Error((await account(mo)).status); }, true);
+await check('cannot give his company a plan', () => updateDoc(doc(db, 'companies', `review-${mo}`), { plan: 'scale' }), false);
 await A.signOut();
 
-console.log('No work email, company record lost (nia@outlook.com)');
+console.log('No work email, still waiting from before the check was removed (nia@outlook.com)');
 await A.signUp({ role: 'recruiter', name: 'Nia', email: 'nia@outlook.com', password: 'password123', company: { name: 'Nia Studio', website: 'nia.studio', noWorkEmail: true } });
 const nia = F.auth().currentUser.uid;
 await verify('nia@outlook.com');
 await A.finishCompanySetup(await account(nia));
-await check('cannot recreate a company record as someone else', () => setDoc(doc(db, 'companies', `review-${mo}`), { name: 'X', website: '', ownerUid: nia, ownerName: 'Nia', status: 'pending-review' }), false);
+await check('cannot recreate a company record as someone else', () => setDoc(doc(db, 'companies', `review-${mo}`), { name: 'X', website: '', ownerUid: nia, ownerName: 'Nia', status: 'active' }), false);
+// Her records say she's waiting, as sign-ups before 2026-12-18 did (rule-free emulator access)
+for (const path of [`users/${nia}`, `companies/review-${nia}`])
+  await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/${path}?updateMask.fieldPaths=status`, {
+    method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { status: { stringValue: 'pending-review' } } }),
+  });
+await check('opens her own company', async () => A.openOwnCompany(await account(nia)), true);
+await check('Nia and her company are both active', async () => {
+  const [a, c] = [await account(nia), (await getDoc(doc(db, 'companies', `review-${nia}`))).data()];
+  if (a.status !== 'active' || c?.status !== 'active' || a.companyId !== `review-${nia}`) throw new Error(`${a.status} ${c?.status}`);
+}, true);
 await A.signOut();
-// Her company record goes missing (rule-free emulator access); her account still says she's waiting
-await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/companies/review-${nia}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
 
 console.log('Course sign-ups (signed out)');
 const signup = { courseId: 'data-analysis-bootcamp', courseTitle: 'Data Analysis Bootcamp', price: 5000, name: 'Sam', email: 'sam@example.com', phone: '+44 7700 900123', note: '' };
@@ -320,16 +327,11 @@ await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/do
   method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { role: { stringValue: 'admin' } } }),
 });
 await A.signIn('cara@gmail.com', 'password123');
-const queue = await A.companiesInReview();
-console.log('    review queue:', queue.map((c) => c.name).join(', '));
-await check('admin approves Mo', () => A.decideCompany(queue[0], true), true);
-const niaItem = queue.find((c) => c.ownerUid === nia);
-await check('queue still lists Nia, whose company record is missing', () => { if (niaItem?.needsFix !== 'missing-company' || niaItem.ownerEmail !== 'nia@outlook.com') throw new Error(JSON.stringify(niaItem)); }, true);
-await check('admin approves Nia, recreating her company', () => A.decideCompany(niaItem, true), true);
-await check('Nia and her company are both active', async () => {
-  const [a, c] = [await account(nia), (await getDoc(doc(db, 'companies', `review-${nia}`))).data()];
-  if (a.status !== 'active' || c?.status !== 'active' || a.companyId !== `review-${nia}`) throw new Error(`${a.status} ${c?.status}`);
-}, true);
+const all = await A.allCompanies();
+console.log('    companies:', all.map((c) => c.name).join(', '));
+await check('admin sees every company with its owner', () => { const m = all.find((c) => c.ownerUid === mo); if (!m || m.ownerEmail !== 'mo@gmail.com') throw new Error(JSON.stringify(m)); }, true);
+await check('admin suspends Mo', () => A.decideCompany(all.find((c) => c.ownerUid === mo), false), true);
+await check('and restores him', () => A.decideCompany(all.find((c) => c.ownerUid === mo), true), true);
 await check('admin approves Acme\'s test for the public library', () => updateDoc(doc(db, 'tests', 'test-custom-1'), { publicStatus: 'approved' }), true);
 await check('admin reads course sign-ups', async () => { if ((await getDocs(collection(db, 'courseSignups'))).size !== 1) throw new Error('missing'); }, true);
 console.log('    Mo now:', (await account(mo)).status);
@@ -540,9 +542,9 @@ console.log('Leaving a company');
   await A.signIn('lea@acme.io', 'password123');
   await check('an approved colleague leaves', async () => A.leaveCompany(await account(lea)), true);
   await check('then cannot see who works at Acme', () => getDocs(collection(db, 'companies', 'acme.io', 'members')), false);
-  await check('sets up her own company (checked by the Corprax team)', async () => {
+  await check('sets up her own company (open at once, no Corprax check)', async () => {
     await A.chooseCompany(await account(lea), { name: 'Lea Co', website: '', noWorkEmail: false });
-    if ((await account(lea)).status !== 'pending-review') throw new Error((await account(lea)).status);
+    if ((await account(lea)).status !== 'active') throw new Error((await account(lea)).status);
   }, true);
   await A.signOut();
 }
