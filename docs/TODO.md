@@ -114,12 +114,12 @@ To do, in order:
 - [ ] Legal: ICO registration + number, registered address (LEGAL_DETAILS), lawyer review
 - [x] Profiles split (2026-12-15): public profiles/{uid} = name, photo, target job, proven skills, leaderboard scores (hidden and company-link results left out); everything else in profileDetails/{uid}, read only by the candidate and admins. Companies on a paid plan ('full-reports') get full profiles through /api/candidate-details (server/candidateDetails.ts); free companies get their own applicants' results without integrity. Privacy policy + terms updated. Admin's browser moves old profiles over once the server login works
 - [x] Profiles (final, 2026-12-15): CV public to everyone; scores only to companies (every company via /api/candidate-details; integrity on a paid plan); candidates told "Only companies can see your scores". Server login set, rules published, public profiles rebuilt by the server (POST /api/candidate-details {"sync": true}, after any change to what is public)
-- [ ] Legal fix: "Suspected cheating" auto-archive must be flag-only or human-reviewed (UK GDPR Art. 22)
+- [x] Legal fix (2026-12-18): highly suspicious applications are flagged Needs review and stay in the pipeline; nothing archived or rejected automatically (UK GDPR Art. 22)
 
 **Before charging**
 - [ ] Stripe: live since 2026-12-14 (catalogue, Vercel Secret key, portal, paywalls on). Left: one real-card job pass + refund, decide VAT (Stripe Tax)
-- [ ] Enforce plan limits on the server
-- [x] SITE_URL=https://corprax.app set on Vercel; corprax.app verified in Google Search Console (Domain, DNS TXT) and imported to Bing (2026-12-15). Left: submit sitemap.xml in both, request indexing of the home page
+- [x] Enforce plan limits on the server (2026-12-18, server/planLimits.ts, run by the 15-min cron): open jobs over the limit go back to drafts (planPaused), colleagues over the seats go back to waiting for approval. Applicants per job still only hidden in the browser (needs an application number + rules)
+- [x] SITE_URL=https://corprax.app set on Vercel; corprax.app verified in Google Search Console (Domain, DNS TXT) and imported to Bing (2026-12-15). Sitemap submitted (user, 2026-12-18)
 
 **Affiliates (built 2026-12-07, docs/affiliates.md)**
 - [ ] Deploy rules; check one real referred payment shows on /affiliates and /admin#affiliates

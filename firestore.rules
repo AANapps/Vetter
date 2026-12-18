@@ -698,8 +698,8 @@ service cloud.firestore {
         allow create: if signedIn() && uid() == memberId && verified()
           && (companyId == emailDomain() || get(/databases/$(database)/documents/companies/$(companyId)).data.status == 'active')
           && request.resource.data.status == 'pending-approval';
-        allow update: if signedIn() && (ownsCompany(companyId) || isAdmin())
-          && changed().hasOnly(['status']) && request.resource.data.status in ['active', 'rejected'];
+        allow update: if isAdmin() || (signedIn() && ownsCompany(companyId)
+          && changed().hasOnly(['status']) && request.resource.data.status in ['active', 'rejected']);
         allow delete: if signedIn() && (uid() == memberId || isAdmin());
       }
     }

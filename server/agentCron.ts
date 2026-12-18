@@ -1,4 +1,5 @@
 import { runScheduled } from './agentSim.js';
+import { enforcePlanLimits } from './planLimits.js';
 import { runCall, type Live, type LiveCall } from './agentLive.js';
 import { dueIn, getDoc, listDocs, serverLogin, setDoc, whereEq } from './firestoreRest.js';
 import type { CrmBoardView } from './agentLive.js';
@@ -217,5 +218,7 @@ export async function agentCron(env: Env, authorization: string | undefined): Pr
       }
     })
   );
-  return { status: 200, json: { ran: results.length, results } };
+  // Plan limits, checked on the server every run (server/planLimits.ts)
+  const limits = await enforcePlanLimits(env).catch((e) => ({ error: (e as Error).message }));
+  return { status: 200, json: { ran: results.length, results, limits } };
 }

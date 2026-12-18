@@ -635,6 +635,9 @@ export interface JobPosting {
   applicantCount: number;
   // draft: still being written (by the company, or while a test for it is built with AI); only the company sees it
   status: 'active' | 'paused' | 'filled' | 'draft';
+  // Put back to a draft by the server because the company's plan has no room for it (server/planLimits.ts)
+  planPaused?: boolean;
+  planPausedAt?: string;
   // Invite only: left off the job board, search and Google; only people invited (or sent its link) can open it.
   // Unset is public
   visibility?: 'public' | 'invite';

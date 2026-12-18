@@ -290,6 +290,11 @@ const JobList: React.FC<BusinessJobsProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <span className="text-[10px] font-semibold uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Draft</span>
+                      {job.planPaused && (
+                        <span className="ml-1.5 text-[10px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded" title="Your plan had no room for another open job, so it was taken down. Close a job, buy a job pass or upgrade, then post it again.">
+                          Taken down: over your plan&rsquo;s open jobs
+                        </span>
+                      )}
                       <div className="mt-1 text-base font-bold text-slate-900 truncate">{job.title}</div>
                       <div className="text-xs text-slate-500">
                         {job.location} · {job.workType} · {job.salaryRange}
