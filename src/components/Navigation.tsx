@@ -1,12 +1,11 @@
 import { imageFromFile } from '../lib/imageUpload';
-import { openWorkOnMain } from '../lib/hireHost';
 import React, { useEffect, useRef, useState } from 'react';
 import { AiMark, BrandSparkle, BrandWordmark } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, ExternalLink, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical, Lock } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical, Lock } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -348,45 +347,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                         </button>
                       );
                     })}
-                  </div>
-                )}
-                {/* Two modes: looking for work, and Work (what their teams send them) */}
-                {workspaces && activeRole === 'candidate' && (
-                  <div className="space-y-1">
-                    <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mode</div>
-                    {(
-                      [
-                        { id: 'seek', label: 'Job seeking', blurb: 'Tests, jobs and your profile', icon: Briefcase, active: !inWork, go: 'home' as AppTab },
-                        {
-                          id: 'work',
-                          label: 'Work',
-                          blurb: `${work?.companies?.length ? `${work.companies.join(', ')} · ` : ''}${work && work.open ? `${work.open} to do${work.late ? ` · ${work.late} late` : ''}` : 'Projects, tasks and training'}`,
-                          icon: ListTodo,
-                          active: inWork,
-                          go: 'work' as AppTab,
-                        },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        role="menuitemradio"
-                        aria-checked={m.active}
-                        onClick={() => {
-                          setIsMeOpen(false);
-                          // Work opens in a tab of its own, as the company's workspace does; job seeking comes back here
-                          if (m.id === 'work' && !m.active) { if (!openWorkOnMain()) window.open('/work/', '_blank', 'noopener'); }
-                          else if (!m.active) onTabChange(m.go);
-                        }}
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left border ${m.active ? 'border-indigo-300 bg-indigo-50' : 'border-transparent hover:bg-slate-100'}`}
-                      >
-                        <m.icon className={`w-4 h-4 shrink-0 ${m.active ? 'text-indigo-600' : 'text-slate-400'}`} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-slate-900">{m.label}</span>
-                          <span className={`block text-[11px] ${m.id === 'work' && work?.late ? 'text-rose-600' : 'text-slate-500'}`}>{m.blurb}</span>
-                        </span>
-                        {m.active ? <span className="w-2 h-2 rounded-full bg-indigo-600" /> : m.id === 'work' && <ExternalLink className="w-3.5 h-3.5 text-slate-400" />}
-                      </button>
-                    ))}
                   </div>
                 )}
                 <button
