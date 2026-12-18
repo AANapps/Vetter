@@ -67,7 +67,6 @@ import {
 } from "../types";
 import { testHidden, useLibraryVisibility } from "../lib/libraryVisibility";
 import { Pic } from "./Pic";
-import { InviteToCorprax } from "./InviteToCorprax";
 import { COURSES, Course } from "../data/courses";
 import { RoleChip } from "./WorkRoster";
 import {
@@ -396,12 +395,9 @@ export const TeamPage: React.FC<TeamPageProps> = ({
           )
           .slice(0, 5)
       : [];
-  // The address just invited: the invitation to Corprax shows, ready to email or copy
-  const [justInvited, setJustInvited] = useState<string | null>(null);
   const sendEmail = () => {
     if (!EMAIL.test(invite.trim())) return;
     onInviteEmail(invite.trim().toLowerCase());
-    setJustInvited(invite.trim().toLowerCase());
     setInvite("");
   };
 
@@ -1488,18 +1484,10 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                 )}
               </div>
               <p className="text-xs text-slate-500">
-                Not on Corprax yet? Send them the invitation below: they sign up
-                with that address and the invitation is waiting. Colleagues with
-                a business account join at sign-up with your company's invite
-                link.
+                They see the invitation once they sign in with that address.
+                Colleagues with a business account join at sign-up with your
+                company's invite link.
               </p>
-              {justInvited && (
-                <InviteToCorprax
-                  email={justInvited}
-                  company={business.name}
-                  onClose={() => setJustInvited(null)}
-                />
-              )}
             </section>
           )}
           <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -1532,14 +1520,6 @@ export const TeamPage: React.FC<TeamPageProps> = ({
                       <span className="px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-amber-50 text-amber-700 border-amber-200">
                         Invited
                       </span>
-                      {manages && r.member?.email && !r.member.uid && (
-                        <button
-                          onClick={() => setJustInvited(r.member!.email!)}
-                          className="text-xs font-semibold text-indigo-700 hover:text-indigo-900"
-                        >
-                          Send invitation
-                        </button>
-                      )}
                       {manages && (
                         <button
                           onClick={() =>

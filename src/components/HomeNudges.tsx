@@ -207,7 +207,7 @@ export const HomeNudges: React.FC<{
               <span className="min-w-0 flex-1">
                 <span className="block text-[11px] font-semibold text-violet-700">Team invitation</span>
                 <span className="block text-sm font-bold text-slate-900">{m.companyName} invited you to its team</span>
-                <span className="block text-xs text-slate-500">You'll get its Work, and the training and tests it sends you. Your job search stays private, and your account stays yours, with access to every company on Corprax.</span>
+                <span className="block text-xs text-slate-500">You'll get its Work, and the training and tests it sends you. Your job search stays private and your account stays yours.</span>
               </span>
               <span className="flex gap-2 shrink-0">
                 <button onClick={() => onRespondInvite(m, true)} className="px-4 py-2 rounded-full text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700">
