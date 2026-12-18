@@ -344,67 +344,19 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     'Summarise this week’s new leads',
     'What did the team finish this week?',
   ];
-  // The cards that flow along the bottom: Work's animated cards, prompts to try, and insights, mixed
-  const navCard = (c: (typeof STARTERS)[number]) => (
-    <button onClick={() => onGoTo(c.go)} className="group w-full h-full p-2 rounded-xl bg-white ring-1 ring-slate-200/80 hover:ring-slate-300 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.12)] transition-all flex flex-col gap-1.5 text-left">
-      <div style={{ zoom: 0.72 }}>
-        <StarterArt kind={c.art} />
-      </div>
-      <span className="flex items-start gap-2.5 px-1">
-        <span className={`w-6 h-6 rounded-md bg-gradient-to-br ${c.tone} text-white flex items-center justify-center shadow-sm shrink-0`}>
-          <c.icon className="w-3 h-3" />
-        </span>
-        <span className="min-w-0">
-          <span className="flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:text-indigo-700">
-            {c.title}
-            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </span>
-          <span className="block text-[10.5px] text-slate-500 leading-snug line-clamp-2">{c.body}</span>
-        </span>
-      </span>
-    </button>
-  );
-  const promptCard = (q: string) => (
-    <button onClick={() => ask(q)} className="group w-full h-full p-3.5 rounded-xl bg-white ring-1 ring-slate-200/80 hover:ring-slate-300 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.12)] transition-all flex flex-col text-left">
-      <span className="flex items-center gap-1.5">
-        <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-          <MessageSquareText className="w-3.5 h-3.5" />
-        </span>
-        {/* Corprax "typing", so the card moves like the others */}
-        <span className="inline-flex items-end gap-0.5 h-3" aria-hidden>
-          {[0, 0.15, 0.3].map((d) => (
-            <span key={d} className="w-1 h-1 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: `${d}s` }} />
-          ))}
-        </span>
-      </span>
-      <span className="mt-2.5 text-[13px] font-medium text-slate-900 leading-snug">“{q}”</span>
-      <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
-        Ask Corprax <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-      </span>
-    </button>
-  );
-  const insightCard = (x: (typeof insights)[number]) => (
-    <button onClick={() => ask(x.ask)} className="group w-full h-full p-3.5 rounded-xl bg-white ring-1 ring-slate-200/80 hover:ring-slate-300 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.12)] transition-all flex flex-col text-left">
-      <span className="flex items-start justify-between">
-        <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${x.tone}`}>
-          <x.icon className="w-3.5 h-3.5" />
-        </span>
-        {/* A small chart that grows on a loop */}
-        <span className="flex items-end gap-0.5 h-7" style={{ ['--t' as string]: '5s' }} aria-hidden>
-          {[35, 60, 45, 80, 100].map((h, k) => (
-            <span key={k} className={`sa-a sa-grow w-1.5 rounded-t-sm ${k === 4 ? x.bar : 'bg-slate-200'}`} style={{ height: `${h}%`, ['--d' as string]: `${k * 0.15}s` }} />
-          ))}
-        </span>
-      </span>
-      <span className="mt-2 text-[22px] leading-tight font-semibold tracking-tight tabular-nums text-slate-900">{x.figure}</span>
-      <span className="text-xs text-slate-500 leading-snug">{x.label}</span>
-      <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
-        Ask about it <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-      </span>
+  // One-line tabs flowing right to left just above the chat box (user, 2026-12-18: text only, no images or icons):
+  // places in Work, prompts to try and insights, mixed
+  const pill = (key: string, text: string, onClick: () => void) => (
+    <button key={key} onClick={onClick} className="h-8 px-3.5 rounded-full bg-white/90 backdrop-blur ring-1 ring-slate-200 hover:ring-indigo-300 hover:text-indigo-700 text-xs font-medium text-slate-600 whitespace-nowrap transition-colors">
+      {text}
     </button>
   );
   const cards: React.ReactNode[] = [];
-  const queues = [STARTERS.map(navCard), PROMPTS.map(promptCard), insights.map(insightCard)];
+  const queues = [
+    STARTERS.map((c) => pill(`go:${c.title}`, c.title, () => onGoTo(c.go))),
+    PROMPTS.map((q) => pill(`ask:${q}`, q, () => ask(q))),
+    insights.map((x) => pill(`ins:${x.label}`, `${x.figure} · ${x.label}`, () => ask(x.ask))),
+  ];
   for (let i = 0; queues.some((q) => q.length); i++) {
     const q = queues[i % 3];
     if (q.length) cards.push(q.shift());
@@ -490,13 +442,6 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
             </button>
           )}
         </div>
-        {/* Ideas, prompts and insights, flowing right to left; paused while the pointer is on them */}
-        <section aria-label="Ideas and insights" className="pt-3">
-          <h2 className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-            <Lightbulb className="w-3.5 h-3.5 text-amber-500" /> Ideas and insights
-          </h2>
-          <FlowStrip items={cards} />
-        </section>
 
         {!hasCrm && business && (
           <div className="rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-5 py-4 flex flex-wrap items-center gap-4 text-sm">
@@ -595,6 +540,8 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
               <div ref={endRef} />
             </div>
           )}
+          {/* Ideas, prompts and insights as one-line tabs, flowing right to left; paused while the pointer is on them */}
+          <FlowStrip items={cards} pills />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -721,7 +668,7 @@ const RecordPreview: React.FC<{ change: Change; names: Record<string, string>; a
 // The strip of cards along the bottom: flows right to left on its own, and can be scrolled by hand (wheel, trackpad,
 // drag on touch). It stops while the pointer is on it or someone is scrolling, then carries on from there. The cards
 // are there twice, so it loops without a jump
-const FlowStrip: React.FC<{ items: React.ReactNode[] }> = ({ items }) => {
+const FlowStrip: React.FC<{ items: React.ReactNode[]; pills?: boolean }> = ({ items, pills }) => {
   const ref = useRef<HTMLDivElement>(null);
   const held = useRef(false);
   const idleAt = useRef(0);
@@ -761,11 +708,11 @@ const FlowStrip: React.FC<{ items: React.ReactNode[] }> = ({ items }) => {
       onTouchEnd={() => ((held.current = false), pause())}
       onFocus={() => (held.current = true)}
       onBlur={() => (held.current = false)}
-      className="ai-marquee-mask -mx-4 sm:-mx-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={`ai-marquee-mask overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${pills ? '' : '-mx-4 sm:-mx-6'}`}
     >
       <div className="flex w-max py-1">
         {[...items, ...items].map((c, i) => (
-          <div key={i} className="shrink-0 w-[12.5rem] h-[10.5rem] pl-2.5" inert={i >= items.length || undefined}>
+          <div key={i} className={pills ? 'shrink-0 pl-2' : 'shrink-0 w-[12.5rem] h-[10.5rem] pl-2.5'} inert={i >= items.length || undefined}>
             {c}
           </div>
         ))}

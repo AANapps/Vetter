@@ -1,3 +1,4 @@
+import { HoverRail, RAIL_ROOM, RailItem } from './HoverRail';
 import React, { useState } from 'react';
 import {
   AlertCircle,
@@ -72,13 +73,6 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
   const wide = section === 'boards';
   const [cert, setCert] = useState<CertificateDetails | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
-  const [railOpen, setRailOpen] = useState(false);
-  const railTimer = React.useRef<number | undefined>(undefined);
-  const hoverRail = (open: boolean) => {
-    window.clearTimeout(railTimer.current);
-    railTimer.current = window.setTimeout(() => setRailOpen(open), open ? 120 : 200);
-  };
-  React.useEffect(() => () => window.clearTimeout(railTimer.current), []);
 
   const testOf = (a: Assignment) => tests.find((t) => t.id === a.testId);
   const logoOf = (businessId: string) => businesses.find((b) => b.id === businessId)?.logo;
@@ -474,22 +468,18 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
           </div>
         </div>
       )}
-      <div className={`grid grid-cols-1 gap-6 items-start ${wide ? '' : 'lg:grid-cols-[56px_minmax(0,1fr)]'}`}>
-        {/* Side menu: a strip of pills on phones, and above the boards (which need the width). On wide screens a rail of
-            icons that opens over the page while the pointer is on it, like the main menu (user, 2026-12-18) */}
-        <aside className={wide ? '' : 'lg:sticky lg:top-20 lg:z-30'}>
-        <div
-          onMouseEnter={() => hoverRail(true)}
-          onMouseLeave={() => hoverRail(false)}
-          onFocus={(e) => e.target.matches(':focus-visible') && setRailOpen(true)}
-          onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover') && hoverRail(false)}
-          className={`space-y-3 ${
-            wide
-              ? ''
-              : `lg:absolute lg:top-0 lg:left-0 lg:transition-[width] lg:duration-200 ${railOpen ? 'lg:w-[240px] lg:drop-shadow-2xl' : 'lg:w-14 lg:[&_.rail-hide]:hidden lg:[&_nav_button>span]:hidden lg:[&_nav_button]:justify-center lg:[&_nav_button]:px-0 lg:[&_nav]:p-1.5'}`
-          }`}
-        >
-          <Card className={`rail-hide overflow-hidden hidden ${wide ? '' : 'lg:block'}`}>
+      <div className={`grid grid-cols-1 gap-6 items-start ${wide ? '' : RAIL_ROOM}`}>
+        {/* Wide screens: the menu as a rail beside the main menu, opening on hover like the Company Map's menu */}
+        {!wide && (
+          <HoverRail label="My work" footer={<div>{open.length} open{late.length > 0 && <span className="text-rose-600 font-semibold"> · {late.length} late</span>} · {memberships.length} {memberships.length === 1 ? 'team' : 'teams'}</div>}>
+            {(collapsed, close) =>
+              menu.map((m) => <RailItem key={m.id} collapsed={collapsed} icon={m.icon} label={m.label} active={section === m.id} count={m.count} alert={m.alert} onClick={() => (setSection(m.id), close())} />)
+            }
+          </HoverRail>
+        )}
+        {/* Side menu: a strip of pills on phones, and above the boards (which need the width) */}
+        <aside className={`space-y-3 ${wide ? '' : 'lg:hidden'}`}>
+          <Card className={`overflow-hidden hidden ${wide ? '' : 'lg:block'}`}>
             <div className="h-12" style={{ background: 'linear-gradient(120deg, #312e81 0%, #4f46e5 45%, #7c3aed 100%)' }} />
             <div className="px-4 pb-4 -mt-5 space-y-1">
               <span className="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-indigo-600">
@@ -506,8 +496,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
             {menu.map((m) => (
               <button
                 key={m.id}
-                title={m.label}
-                onClick={() => (setSection(m.id), setRailOpen(false))}
+                onClick={() => setSection(m.id)}
                 aria-current={section === m.id ? 'page' : undefined}
                 className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
                   section === m.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -522,7 +511,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
           </nav>
           {/* Invitations wait here, beside every section, so the page itself never moves */}
           {invitations.length > 0 && section !== 'teams' && (
-            <button onClick={() => setSection('teams')} className="rail-hide w-full p-3 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 text-left flex items-center gap-3">
+            <button onClick={() => setSection('teams')} className="w-full p-3 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 text-left flex items-center gap-3">
               <Building2 className="w-5 h-5 text-indigo-600 shrink-0" />
               <span className="flex-1 min-w-0 text-xs text-slate-800">
                 <span className="font-bold">{invitations.map((i) => i.companyName).join(', ')}</span> invited you
@@ -530,7 +519,6 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
               <span className="text-xs font-semibold text-indigo-700">Review</span>
             </button>
           )}
-        </div>
         </aside>
 
         <main className="min-w-0 space-y-5">

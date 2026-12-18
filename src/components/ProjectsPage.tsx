@@ -4,6 +4,7 @@ import { Business, Project, ProjectTask } from '../types';
 import { BoardPerson, GROUP_COLOURS, ProjectBoard, TASK_STATUS, newProject } from './ProjectBoard';
 import { setupCrm } from '../lib/crm';
 import { WorkspaceSetupDialog } from './WorkspaceSetupDialog';
+import { HoverRail, RAIL_ROOM, RailGroup, RailItem } from './HoverRail';
 
 /**
  * Project Manager → Projects: the company's workspace, laid out like monday CRM. A sidebar lists the CRM's boards
@@ -120,7 +121,6 @@ export const ProjectsPage: React.FC<{
         key={p.id}
         onClick={() => setOpenId(p.id)}
         aria-current={on ? 'page' : undefined}
-        title={p.name}
         className={`w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-left ${on ? 'bg-indigo-50 text-indigo-800 font-semibold' : 'text-slate-700 hover:bg-slate-100'}`}
       >
         <Icon className={`w-4 h-4 shrink-0 ${on ? 'text-indigo-600' : p.kind && CRM_ICON[p.kind] ? 'text-slate-400' : GROUP_COLOURS[i % GROUP_COLOURS.length].text}`} />
@@ -180,20 +180,93 @@ export const ProjectsPage: React.FC<{
 
   // First time in: the set-up pop-up, until the company has workspaces (a team member never sees it)
   const firstRun = projects.length === 0 && !member && !noBoards && !crmOnly;
-  // On wide screens the boards menu is a rail of icons beside the main menu, opening over the page while the pointer is
-  // on it, as the main menu does (user, 2026-12-18); keyboard users open it by tabbing in
-  const [railOpen, setRailOpen] = useState(false);
-  const railTimer = React.useRef<number | undefined>(undefined);
-  const hoverRail = (open: boolean) => {
-    window.clearTimeout(railTimer.current);
-    railTimer.current = window.setTimeout(() => setRailOpen(open), open ? 120 : 200);
-  };
-  React.useEffect(() => () => window.clearTimeout(railTimer.current), []);
-  // Collapsed: only the icons (labels, counts, headings and the search box hidden)
-  const shut = !railOpen && !naming;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[56px_minmax(0,1fr)] gap-6 items-start">
+    <div className={`grid grid-cols-1 gap-6 items-start ${RAIL_ROOM}`}>
+      {/* Wide screens: the boards as a rail beside the main menu, opening on hover like the Company Map's menu */}
+      <HoverRail
+        label="Project manager"
+        hold={naming !== null}
+        footer={
+          <>
+            <div className="font-semibold text-slate-700">{business.name}</div>
+            {header}
+          </>
+        }
+      >
+        {(collapsed, close) => {
+          const pick = (fn: () => void) => () => (fn(), close());
+          return (
+            <>
+              {!noBoards &&
+                (collapsed ? (
+                  <RailItem collapsed icon={Search} label="Search boards" onClick={() => {}} />
+                ) : (
+                  <div className="px-2 pb-1.5">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search boards" aria-label="Search boards" className="w-full h-8 pl-7 pr-2 rounded-md border border-slate-200 bg-white text-[12.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  </div>
+                ))}
+              {myWork && <RailItem collapsed={collapsed} icon={ListTodo} label="My work" active={onMyWork} count={mineOpen.length + (myWork.extraCount ?? 0)} onClick={pick(() => setOpenIdState(MY_WORK))} />}
+              {!noBoards && (
+                <>
+                  <RailGroup collapsed={collapsed} label="Workspaces" />
+                  {[...crm, ...others].filter(match).map((p, i) => (
+                    <RailItem
+                      key={p.id}
+                      collapsed={collapsed}
+                      icon={p.kind && CRM_ICON[p.kind] ? CRM_ICON[p.kind] : FolderKanban}
+                      tone={p.kind && CRM_ICON[p.kind] ? undefined : GROUP_COLOURS[i % GROUP_COLOURS.length].text}
+                      label={p.name}
+                      active={!onMyWork && !openExtra && open?.id === p.id}
+                      count={openCount(p)}
+                      onClick={pick(() => setOpenId(p.id))}
+                    />
+                  ))}
+                  {naming !== null && !collapsed ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (naming.trim()) create({ ...newProject(business.id, naming.trim()), kind: 'project' });
+                      }}
+                      className="px-2 py-1 flex items-center gap-1"
+                    >
+                      <input
+                        autoFocus
+                        value={naming}
+                        onChange={(e) => setNaming(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Escape' && setNaming(null)}
+                        placeholder="Workspace name"
+                        aria-label="Workspace name"
+                        className="flex-1 min-w-0 h-8 px-2 rounded-md border border-slate-300 text-[12.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <button type="button" onClick={() => setNaming(null)} aria-label="Cancel" className="p-1 rounded text-slate-400 hover:text-slate-700">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </form>
+                  ) : (
+                    <RailItem collapsed={collapsed} icon={Plus} label="New workspace" onClick={() => setNaming('')} />
+                  )}
+                  <RailGroup collapsed={collapsed} label="Set up" />
+                  {crm.length === 0 && <RailItem collapsed={collapsed} icon={Handshake} tone="text-indigo-600" label="Set up sales boards" onClick={pick(makeCrm)} />}
+                  <RailItem collapsed={collapsed} icon={FolderKanban} label="Templates" active={showStart} onClick={pick(() => setShowStart((v) => !v))} />
+                  {people.length <= 1 && onInviteTeam && <RailItem collapsed={collapsed} icon={Plus} label="Invite your team" onClick={pick(onInviteTeam)} />}
+                </>
+              )}
+              {extraNav && extraNav.length > 0 && (
+                <>
+                  <RailGroup collapsed={collapsed} label="You" />
+                  {extraNav.map((x) => (
+                    <RailItem key={x.id} collapsed={collapsed} icon={x.icon} label={x.label} active={openId === `extra:${x.id}`} alert={!!x.alert || !!x.badge} count={x.badge || x.count} onClick={pick(() => setOpenIdState(`extra:${x.id}`))} />
+                  ))}
+                </>
+              )}
+            </>
+          );
+        }}
+      </HoverRail>
       {firstRun && (
         <WorkspaceSetupDialog
           businessId={business.id}
@@ -205,24 +278,13 @@ export const ProjectsPage: React.FC<{
         />
       )}
       {/* The workspace: every board in one list */}
-      <aside className="lg:sticky lg:top-6 lg:z-30">
-      <div
-        onMouseEnter={() => hoverRail(true)}
-        onMouseLeave={() => hoverRail(false)}
-        onFocus={(e) => e.target.matches(':focus-visible') && setRailOpen(true)}
-        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover') && hoverRail(false)}
-        onClickCapture={(e) => (e.target as HTMLElement).closest('nav button') && !naming && hoverRail(false)}
-        className={`space-y-4 lg:absolute lg:top-0 lg:left-0 lg:overflow-hidden lg:rounded-xl lg:transition-[width,box-shadow,background-color] lg:duration-200 ${
-          shut
-            ? 'lg:w-14 lg:p-1.5 lg:[&_.rail-hide]:hidden lg:[&_button>span]:hidden lg:[&_button]:justify-center lg:[&_button]:px-0'
-            : 'lg:w-[248px] lg:p-2 lg:bg-white lg:ring-1 lg:ring-slate-200 lg:shadow-2xl lg:shadow-slate-900/15'
-        }`}
-      >
-        <div className="rail-hide">
+      {/* Phones and tablets: the same menu above the board */}
+      <aside className="lg:hidden space-y-4">
+        <div>
           <h1 className="text-lg font-bold text-slate-900 tracking-tight">Project manager</h1>
           {header ?? <p className="text-xs text-slate-500">{business.name}</p>}
         </div>
-        {!noBoards && <div className="relative rail-hide">
+        {!noBoards && <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search boards" aria-label="Search boards" className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>}
@@ -240,7 +302,7 @@ export const ProjectsPage: React.FC<{
           )}
           {!noBoards && (<>
           {<div className="space-y-0.5">
-            <div className="rail-hide px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <FolderKanban className="w-3 h-3" />
               Workspaces
             </div>
@@ -248,8 +310,8 @@ export const ProjectsPage: React.FC<{
             {[...crm, ...others].filter(match).map(boardButton)}
             {naming === null ? (
               <button onClick={() => setNaming('')} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900">
-                <Plus className="w-4 h-4 shrink-0" />
-                <span>New workspace</span>
+                <Plus className="w-4 h-4" />
+                New workspace
               </button>
             ) : (
               <form
@@ -277,18 +339,18 @@ export const ProjectsPage: React.FC<{
           <div className="pt-2 border-t border-slate-200 space-y-0.5">
             {crm.length === 0 && (
               <button onClick={makeCrm} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
-                <Handshake className="w-4 h-4 shrink-0" />
-                <span>Set up sales boards</span>
+                <Handshake className="w-4 h-4" />
+                Set up sales boards
               </button>
             )}
             {<button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
-              <FolderKanban className="w-4 h-4 shrink-0" />
-              <span>Templates</span>
+              <FolderKanban className="w-4 h-4" />
+              Templates
             </button>}
             {people.length <= 1 && onInviteTeam && (
               <button onClick={onInviteTeam} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
-                <Plus className="w-4 h-4 shrink-0" />
-                <span>Invite your team</span>
+                <Plus className="w-4 h-4" />
+                Invite your team
               </button>
             )}
           </div>
@@ -316,7 +378,6 @@ export const ProjectsPage: React.FC<{
             </div>
           )}
         </nav>
-      </div>
       </aside>
 
       <main className="min-w-0">

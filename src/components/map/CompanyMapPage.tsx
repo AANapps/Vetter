@@ -2,6 +2,7 @@
 // (saved per company, roles and permissions enforced by firestore.rules, every change in the audit history); the demo
 // company is there to explore. Later areas say plainly what they will do and which phase brings them.
 // See docs/company-model.md.
+import { HoverRail, RailItem } from '../HoverRail';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { setActingCompany } from '../../lib/connectors';
 import type { AgentCrm } from '../../lib/agentLive';
@@ -14,7 +15,6 @@ import {
   Layers,
   Lightbulb,
   Network,
-  PanelLeftOpen,
   PlugZap,
   Zap,
   Settings,
@@ -181,16 +181,6 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   // What can't work: workflows and agents using a tool with no tested connection (red marks on the map and lists)
   const connections = useCollection<Connection>(store, 'mapConnections');
   const broken = useMemo(() => brokenItems(model, connectedTools(model, connections)), [model, connections]);
-  // The area menu is a rail of icons that opens over the page while the pointer is on it, like the main menu beside it
-  // (user, 2026-12-18); keyboard users open it by tabbing in
-  const [navOpen, setNavOpen] = useState(false);
-  const collapsed = !navOpen;
-  const navTimer = React.useRef<number | undefined>(undefined);
-  const hoverNav = (open: boolean) => {
-    window.clearTimeout(navTimer.current);
-    navTimer.current = window.setTimeout(() => setNavOpen(open), open ? 120 : 200);
-  };
-  useEffect(() => () => window.clearTimeout(navTimer.current), []);
   const [intent, setIntent] = useState<MapIntent | undefined>();
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [onboarding, setOnboarding] = useState<null | 'Departments' | 'Documents'>(null);
@@ -328,55 +318,10 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   return (
     <div className="corprax-map relative flex h-full min-h-0 bg-slate-50 text-slate-800 font-sans">
       {/* Area navigation */}
-      <div className="relative w-12 shrink-0">
-      <nav
-        aria-label="Corprax areas"
-        onMouseEnter={() => hoverNav(true)}
-        onMouseLeave={() => hoverNav(false)}
-        onFocus={(e) => e.target.matches(':focus-visible') && setNavOpen(true)}
-        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover') && hoverNav(false)}
-        className={`absolute inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r border-slate-200 bg-white transition-[width,box-shadow] duration-200 ease-out ${collapsed ? 'w-12' : 'w-52 shadow-2xl shadow-slate-900/15'}`}
-      >
-        <div className={`flex items-center h-11 shrink-0 border-b border-slate-200 ${collapsed ? 'justify-center' : 'px-3'}`}>
-          {collapsed ? <PanelLeftOpen className="w-4 h-4 text-slate-400" aria-hidden /> : <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">Operations</span>}
-        </div>
-        <ul className="flex-1 overflow-y-auto py-1.5">
-          {[...AREAS.filter((a) => !a.more && a.id !== 'settings'), ...(more || AREAS.find((a) => a.id === area)?.more ? AREAS.filter((a) => a.more) : []), AREAS.find((a) => a.id === 'settings')!].map((a, i) => {
-            const Icon = a.icon;
-            const on = a.id === area;
-            return (
-              <li key={a.id}>
-                <button
-                  onClick={() => {
-                    setNavOpen(false);
-                    if (mapOnly && LOCKED[a.id]) onGoTo(LOCKED[a.id]!);
-                    else setArea(a.id);
-                  }}
-                  aria-current={on ? 'page' : undefined}
-                  title={collapsed ? a.label : undefined}
-                  className={`w-full flex items-center gap-2.5 h-8 text-[12.5px] ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {!collapsed && (
-                    <>
-                      <span className="flex-1 text-left truncate">{a.label}</span>
-                      {a.phase > 1 && <span className="text-[9.5px] text-slate-400">P{a.phase}</span>}
-                      {mapOnly && LOCKED[a.id] && <span className="text-[9.5px] text-indigo-600">Soon</span>}
-                    </>
-                  )}
-                </button>
-                {/* "More tools" sits after the core areas */}
-                {i === AREAS.filter((x) => !x.more && x.id !== 'settings').length - 1 && !collapsed && (
-                  <button onClick={() => setMore((m) => !m)} className="w-full flex items-center gap-1.5 h-7 px-3 mt-1 text-[11px] text-slate-400 hover:text-slate-700">
-                    {more ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />} More tools
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {!collapsed && (
-          <div className="p-3 border-t border-slate-200 text-[10.5px] leading-relaxed text-slate-500 space-y-2">
+      <HoverRail
+        inline
+        label="Operations"
+        footer={<>
             {canEdit && !empty && (
               <button onClick={() => setOnboarding('Documents')} className="w-full inline-flex items-center justify-center gap-1.5 h-7 rounded-md border border-slate-200 text-[11.5px] text-slate-700 hover:text-slate-900 hover:bg-slate-100">
                 <FileUp className="w-3.5 h-3.5" /> Add from documents
@@ -392,10 +337,40 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
                 {source.kind === 'local' && <div className="text-amber-700">{teamOnly ? 'A test map kept in this browser: your account has no company of its own.' : 'Kept in this browser only (no accounts on this site).'}</div>}
               </div>
             )}
-          </div>
+          </>}
+      >
+        {(collapsed, close) => (
+          <ul>
+            {[...AREAS.filter((a) => !a.more && a.id !== 'settings'), ...(more || AREAS.find((a) => a.id === area)?.more ? AREAS.filter((a) => a.more) : []), AREAS.find((a) => a.id === 'settings')!].map((a, i) => (
+              <li key={a.id}>
+                <RailItem
+                  collapsed={collapsed}
+                  icon={a.icon}
+                  label={a.label}
+                  active={a.id === area}
+                  note={
+                    <>
+                      {a.phase > 1 && <span className="text-[9.5px] text-slate-400">P{a.phase}</span>}
+                      {mapOnly && LOCKED[a.id] && <span className="text-[9.5px] text-indigo-600">Soon</span>}
+                    </>
+                  }
+                  onClick={() => {
+                    close();
+                    if (mapOnly && LOCKED[a.id]) onGoTo(LOCKED[a.id]!);
+                    else setArea(a.id);
+                  }}
+                />
+                {/* "More tools" sits after the core areas */}
+                {i === AREAS.filter((x) => !x.more && x.id !== 'settings').length - 1 && !collapsed && (
+                  <button onClick={() => setMore((m) => !m)} className="w-full flex items-center gap-1.5 h-7 px-3 mt-1 text-[11px] text-slate-400 hover:text-slate-700 whitespace-nowrap">
+                    {more ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />} More tools
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
-      </nav>
-      </div>
+      </HoverRail>
 
       <div className="flex-1 min-w-0 flex flex-col">
         {state.loading ? (
