@@ -219,6 +219,7 @@ const TAB_PATHS: Record<AppTab, string> = {
   'business-team': '/business/team/',
   'business-projects': '/business/projects/',
   'business-training': '/business/training/',
+  'business-mywork': '/business/my-work/',
   ranked: '/ranked/',
   guides: '/guides/',
 };
@@ -238,7 +239,7 @@ const businessCandidateIdFromPath = () => {
 // The pages each side has; companies is on both
 const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   candidate: ['home', 'tests', 'jobs', 'work', 'ranked', 'learn', 'upskill', 'profile', 'companies', 'guides'],
-  staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-agent-tests', 'business-automations', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-team', 'companies', 'guides'],
+  staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-agent-tests', 'business-automations', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-mywork', 'business-team', 'companies', 'guides', 'learn'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 // Companies open the product they used last: Work (the primary product since 2026-12-02) unless they were last in Hire
@@ -255,7 +256,7 @@ const staffHome = (): AppTab => {
 };
 // The parts of Work open to every company while the rest is closed: its AI chat (Home: everyone in Work has it, user
 // 2026-12-18), the Project manager and the Company Map
-const openInClosedWork = (t: AppTab) => t === 'business-work' || (WORK_CRM_OPEN && t === 'business-projects') || (WORK_MAP_OPEN && t === 'business-map');
+const openInClosedWork = (t: AppTab) => t === 'business-work' || t === 'business-mywork' || (WORK_CRM_OPEN && t === 'business-projects') || (WORK_MAP_OPEN && t === 'business-map');
 const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : staffHome());
 
 // The page the address is for. A test page sits under each side's Tests; a course opened from Upskill keeps Upskill
@@ -312,7 +313,7 @@ export default function App() {
   // Remember which product a company was in (Hire or Work), to open it next time
   useEffect(() => {
     // Team and Training sit in both products, so they leave the last product as it was
-    if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides' || SHARED_TABS.includes(currentTab)) return;
+    if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides' || currentTab === 'learn' || SHARED_TABS.includes(currentTab)) return;
     // Work's coming-soon page isn't somewhere to come back to
     if (workLockedRef.current && isWorkTab(currentTab) && !openInClosedWork(currentTab)) return;
     try {
@@ -2137,9 +2138,30 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const pickSide = (memberId: string | null) => {
     // From the candidate site: the company's side is on corprax.app (asked to sign in there if they aren't yet)
     if (memberId && onHireHost) return void (window.location.href = sideAddress(memberId));
+    if (memberId)
+      try {
+        localStorage.setItem('corprax.lastSide', memberId);
+        // Their company's Work first, on its Home chat
+        localStorage.setItem(PRODUCT_KEY, 'work');
+      } catch {
+        // Private mode
+      }
     side.pick(memberId);
     if (!memberId) navigateTo('/', true);
   };
+  // Work for a job seeker on a company's team is that company's Work screen, the one its people have (user, 2026-12-18):
+  // opening Work (the home card, Me → Work, the /work/ address) puts them on the company's side, the one they used last
+  useEffect(() => {
+    if (!firebaseEnabled || activeRole !== 'candidate' || currentTab !== 'work' || side.status !== 'off' || !myTeams.length) return;
+    let last: string | null = null;
+    try {
+      last = localStorage.getItem('corprax.lastSide');
+    } catch {
+      // Private mode
+    }
+    pickSide(myTeams.find((m) => m.id === last)?.id ?? myTeams[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTab, activeRole, side.status, myTeamsKey]);
   // Leaving a company's team as a job seeker (user, 2026-12-18), from Settings → Account or their Work's Team page
   const leaveTeamOf = async (memberId: string, name: string) => {
     if (side.memberId === memberId) pickSide(null);
@@ -2190,9 +2212,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     updateAssignment(assignment.id, { completedAt, score, durationSeconds, ...(certifies && { certifiedAt: completedAt, certificateScore: score }) });
     if (answers?.length)
       saveSubmission({
-        id: `${test.id}__${candidate.id}__${Date.now()}`,
-        candidateId: candidate.id,
-        candidateName: candidate.name,
+        id: `${test.id}__${account?.uid ?? candidate.id}__${Date.now()}`,
+        candidateId: account?.uid ?? candidate.id,
+        candidateName: activeRole === 'candidate' ? candidate.name : staffUser.name,
         businessId: assignment.businessId,
         testId: test.id,
         testTitle: test.title,
@@ -3255,6 +3277,29 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               </React.Suspense>
             </div>
           )}
+
+          {/* My work in Work: what the company sent this person (training, tests, documents, certificates), for everyone at
+              it, job seekers on its team included (user, 2026-12-18) */}
+          {!detailPage && activeRole !== 'candidate' && currentTab === 'business-mywork' && (() => {
+            const myUid = account?.uid ?? staffUser.id;
+            const mine = team.filter((m) => m.status === 'active' && m.uid === myUid);
+            return (
+              <WorkPage
+                invitations={[]}
+                memberships={mine}
+                assignments={assignments.filter((a) => a.uid === myUid && (!recruiterBusiness || a.businessId === recruiterBusiness.id))}
+                tests={tests}
+                businesses={businesses}
+                personName={staffUser.name}
+                onRespond={respondToTeam}
+                onLeave={(m: TeamMember) => leaveTeamOf(m.id, m.companyName).catch(reportCloudError)}
+                onStart={(assignment: Assignment, test: AssessmentTest) => setAssignmentRun({ assignment, test })}
+                onFindTests={() => goToTab('business-tests')}
+                onOpenCourse={openCoursePage}
+                myUid={myUid}
+              />
+            );
+          })()}
 
           {!detailPage && activeRole !== 'candidate' && currentTab === 'business-training' && (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">

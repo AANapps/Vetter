@@ -29,6 +29,7 @@ export type AppTab =
   | 'business-team'
   | 'business-projects'
   | 'business-training'
+  | 'business-mywork'
   | 'ranked'
   | 'guides';
 
@@ -66,6 +67,8 @@ const YOUR_TEAM_TABS = NAV_TABS.recruiter.filter((t) => t.group === 'Your team')
 // Corprax Work: running the company. Its own chat home, the Project manager (projects and CRM), AI agents and the map
 export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
   { id: 'business-work', label: 'Home', icon: House },
+  // What the company sent you: training, tests, documents to sign, certificates (user, 2026-12-18)
+  { id: 'business-mywork', label: 'My work', icon: ListTodo },
   { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
   { id: 'business-automations', label: 'Automations', icon: Zap },
   { id: 'business-agents', label: 'Agents', icon: Bot },
@@ -92,6 +95,7 @@ const inWorkMenu = (t: AppTab) => {
 const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
   // Work's AI chat, for everyone in Work (user, 2026-12-18)
   { id: 'business-work', label: 'Home', icon: House },
+  { id: 'business-mywork', label: 'My work', icon: ListTodo },
   // Called Project manager, as in the full Work menu (user, 2026-12-14); it holds the CRM
   { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
   // Open to every company since 2026-12-14: drafted from its job descriptions, the way into the rest of Work

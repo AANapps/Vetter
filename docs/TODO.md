@@ -358,7 +358,7 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 - [x] Rules: atCompany (colleague or on the team) for assignments, training bookings, Company Map, mapRoles, members, managing people; job notifications need Hire; rule tests added
 - [ ] Deploy firestore.rules
 - [ ] Try live: job seeker joins a team → Switch to → Work; owner gives Hire → Hire opens; leave the team → back to job seeking
-- [ ] On a company's side they don't see the work/training sent to them: that stays under Job seeking → Work
+- [x] On a company's side: My work in the Work menu (training, tests, documents, certificates), for everyone at the company (2026-12-18)
 
 ## Leaving a company (asked 2026-12-18, built 2026-12-18)
 - [x] Settings → Account → "Your organisations": Leave (asked twice). Job seekers leave a company's team (membership deleted; off its side straight away). Business colleagues leave their company: account goes back to "Choose your company" (join another or set one up; a new company under the domain they left goes to the Corprax team's check). Owners can't leave (close the company by deleting the account)
@@ -368,5 +368,6 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 
 ## AI chat for everyone in Work (asked 2026-12-18, built 2026-12-18)
 - [x] Work's Home (the AI chat, WorkHome) open to every company and everyone in it while the rest of Work is closed: first in the Work menu, Work opens on it, Create with AI shown in Work. Members' new boards refused politely (managers and up make boards)
-- [ ] Job seekers' old Work page (Me → Work, /work/) has no chat: it only comes with Switch to → the company. Proposed: send every Work button to the company's side
+- [x] Work for a job seeker on a team always opens the company's Work screen (last company used), no Switch to needed (2026-12-18). Old job-seeker Work page only for people not on a team (invitations)
+- [ ] Try live: job seeker on a team → Me → Work → company's Home chat; My work → start sent training, open a sent course, sign a document
 
