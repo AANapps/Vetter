@@ -364,6 +364,10 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 Companies without a work email open at once; anyone still waiting opens automatically on next sign-in. Admin → Approvals → Companies lists every company (search, owner, plan, joined, Suspend/Open).
 - [ ] Deploy firestore.rules (sign-up opens the company; waiting owners open their own)
 
+## Inviting people to Corprax (asked 2026-12-18, built 2026-12-18)
+Team → Invites: inviting an address shows the invitation to send (Email it via the mail app, or Copy), with a sign-up link; it says their account gives access to every company on Corprax. "Send invitation" on each emailed invite. The join card says it too.
+- [ ] Send the email from Corprax itself (needs an email service, e.g. Resend); today it opens the company's mail app
+
 ## Editing jobs (asked 2026-12-18, built 2026-12-18)
 "Edit job" on a job's page: title, department, location, work type, employment type, experience, salary, closing/start dates, description and the four lists. Tests/visibility stay where they were.
 
