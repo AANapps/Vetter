@@ -294,18 +294,18 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const taskRow = (t: ProjectTask, tone: 'late' | 'soon') => {
     const b = boardOf(t.projectId);
     return (
-      <li key={t.id} className="group flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50">
-        <button onClick={() => complete(t)} aria-label={`Mark "${t.title}" done`} className="w-5 h-5 shrink-0 rounded-full border-2 border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex items-center justify-center">
+      <li key={t.id} className="group flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50/80 transition-colors">
+        <button onClick={() => complete(t)} aria-label={`Mark "${t.title}" done`} className="w-[18px] h-[18px] shrink-0 rounded-full border-[1.5px] border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 flex items-center justify-center transition-colors">
           <Check className="w-3 h-3 text-emerald-600 opacity-0 group-hover:opacity-100" />
         </button>
         <button onClick={() => onGoTo('business-projects')} className="flex-1 min-w-0 text-left">
-          <span className="block text-sm text-slate-900 truncate">{t.title}</span>
+          <span className="block text-sm font-medium text-slate-900 truncate">{t.title}</span>
           <span className="block text-[11px] text-slate-500 truncate">
             {b?.name}
             {scope === 'all' && t.ownerUids.length > 0 && ` · ${t.ownerUids.map((u) => names[u] ?? 'someone').join(', ')}`}
           </span>
         </button>
-        <span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${tone === 'late' ? 'bg-rose-50 text-rose-700' : t.dueDate === today ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>
+        <span className={`shrink-0 text-[11px] font-medium tabular-nums px-2 py-0.5 rounded-md ring-1 ring-inset ${tone === 'late' ? 'bg-rose-50 text-rose-700 ring-rose-100' : t.dueDate === today ? 'bg-amber-50 text-amber-700 ring-amber-100' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>
           {dueLabel(t.dueDate!, today)}
         </span>
       </li>
@@ -346,7 +346,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   ];
   // The cards that flow along the bottom: Work's animated cards, prompts to try, and insights, mixed
   const navCard = (c: (typeof STARTERS)[number]) => (
-    <button onClick={() => onGoTo(c.go)} className="group w-full h-full p-2 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col gap-1.5 text-left">
+    <button onClick={() => onGoTo(c.go)} className="group w-full h-full p-2 rounded-xl bg-white ring-1 ring-slate-200/80 hover:ring-slate-300 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.12)] transition-all flex flex-col gap-1.5 text-left">
       <div style={{ zoom: 0.72 }}>
         <StarterArt kind={c.art} />
       </div>
@@ -365,9 +365,11 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     </button>
   );
   const promptCard = (q: string) => (
-    <button onClick={() => ask(q)} className="group w-full h-full p-3 rounded-xl border border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
+    <button onClick={() => ask(q)} className="group w-full h-full p-3.5 rounded-xl bg-white ring-1 ring-slate-200/80 hover:ring-slate-300 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.12)] transition-all flex flex-col text-left">
       <span className="flex items-center gap-1.5">
-        <MessageSquareText className="w-4 h-4 text-indigo-500" />
+        <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <MessageSquareText className="w-3.5 h-3.5" />
+        </span>
         {/* Corprax "typing", so the card moves like the others */}
         <span className="inline-flex items-end gap-0.5 h-3" aria-hidden>
           {[0, 0.15, 0.3].map((d) => (
@@ -375,14 +377,14 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           ))}
         </span>
       </span>
-      <span className="mt-2 text-[13px] font-semibold text-slate-900 leading-snug">“{q}”</span>
+      <span className="mt-2.5 text-[13px] font-medium text-slate-900 leading-snug">“{q}”</span>
       <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
         Ask Corprax <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
     </button>
   );
   const insightCard = (x: (typeof insights)[number]) => (
-    <button onClick={() => ask(x.ask)} className="group w-full h-full p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col text-left">
+    <button onClick={() => ask(x.ask)} className="group w-full h-full p-3.5 rounded-xl bg-white ring-1 ring-slate-200/80 hover:ring-slate-300 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.12)] transition-all flex flex-col text-left">
       <span className="flex items-start justify-between">
         <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${x.tone}`}>
           <x.icon className="w-3.5 h-3.5" />
@@ -394,7 +396,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           ))}
         </span>
       </span>
-      <span className="mt-2 text-xl font-bold tabular-nums text-slate-900">{x.figure}</span>
+      <span className="mt-2 text-[22px] leading-tight font-semibold tracking-tight tabular-nums text-slate-900">{x.figure}</span>
       <span className="text-xs text-slate-500 leading-snug">{x.label}</span>
       <span className="mt-auto text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
         Ask about it <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -408,69 +410,76 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     if (q.length) cards.push(q.shift());
   }
 
+  // The numbers, each with its share of the open work as a thin bar (done: of what was finished or is still open)
+  const openCount = open.length;
   const stats = [
-    { label: 'Overdue', n: overdue.length, tone: 'text-rose-600' },
-    { label: 'Due today', n: dueToday.length, tone: 'text-amber-600' },
-    { label: 'Next 7 days', n: upcoming.length, tone: 'text-indigo-600' },
-    { label: 'Done this week', n: doneWeek.length, tone: 'text-emerald-600' },
+    { label: 'Overdue', n: overdue.length, of: openCount, dot: 'bg-rose-500', bar: 'bg-rose-500', note: 'past their date' },
+    { label: 'Due today', n: dueToday.length, of: openCount, dot: 'bg-amber-500', bar: 'bg-amber-500', note: 'to finish today' },
+    { label: 'Next 7 days', n: upcoming.length, of: openCount, dot: 'bg-indigo-500', bar: 'bg-indigo-500', note: 'coming up' },
+    { label: 'Done this week', n: doneWeek.length, of: doneWeek.length + openCount, dot: 'bg-emerald-500', bar: 'bg-emerald-500', note: `of ${doneWeek.length + openCount} tasks` },
   ];
+  const dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <div className="relative h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto bg-slate-50">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-64 space-y-6">
+    <div className="relative h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto bg-[#f7f8fa]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-64 space-y-5">
         {/* Hello, and the joke of the day */}
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        <header className="flex flex-wrap items-end justify-between gap-4 pb-1">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{dateLine}</p>
+            <h1 className="mt-1.5 text-[26px] sm:text-[30px] leading-tight font-semibold tracking-[-0.02em] text-slate-900">
               {hello}, {first}
             </h1>
             <p className="mt-1 text-sm text-slate-500">{quip}</p>
           </div>
-          <div role="radiogroup" aria-label="Whose tasks" className="grid grid-cols-2 p-0.5 rounded-lg bg-slate-200/70 text-xs font-semibold">
+          <div role="radiogroup" aria-label="Whose tasks" className="inline-flex p-[3px] rounded-[10px] bg-white ring-1 ring-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-xs font-medium">
             {(['mine', 'all'] as const).map((s) => (
-              <button key={s} role="radio" aria-checked={scope === s} onClick={() => setScope(s)} className={`h-7 px-3 rounded-md ${scope === s ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>
+              <button
+                key={s}
+                role="radio"
+                aria-checked={scope === s}
+                onClick={() => setScope(s)}
+                className={`h-7 px-3.5 rounded-[7px] transition-colors ${scope === s ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'}`}
+              >
                 {s === 'mine' ? 'My tasks' : 'Everyone'}
               </button>
             ))}
           </div>
         </header>
 
-        {/* The numbers */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {/* The numbers: one panel, four cells, each with its share of the work as a thin bar */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden divide-slate-100 [&>*]:border-slate-100 [&>*:nth-child(odd)]:border-r sm:[&>*]:border-r sm:[&>*:last-child]:border-r-0 [&>*:nth-child(-n+2)]:border-b sm:[&>*:nth-child(-n+2)]:border-b-0">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-xl bg-white border border-slate-200 px-4 py-3">
-              <div className={`text-2xl font-bold tabular-nums ${s.n ? s.tone : 'text-slate-300'}`}>{s.n}</div>
-              <div className="text-xs text-slate-500">{s.label}</div>
+            <div key={s.label} className="px-5 py-4">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span className={`w-1.5 h-1.5 rounded-full ${s.n ? s.dot : 'bg-slate-300'}`} />
+                {s.label}
+              </div>
+              <div className={`mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums ${s.n ? 'text-slate-900' : 'text-slate-300'}`}>{s.n}</div>
+              <div className="mt-3 h-1 rounded-full bg-slate-100 overflow-hidden">
+                <div className={`h-full rounded-full ${s.bar} transition-[width] duration-500`} style={{ width: `${s.of ? Math.round((s.n / s.of) * 100) : 0}%` }} />
+              </div>
+              <div className="mt-1.5 text-[11px] text-slate-400">{s.note}</div>
             </div>
           ))}
         </div>
 
         {/* Overdue, and what's coming up */}
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
-            <h2 className="px-4 py-3 border-b border-slate-100 text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-500" /> Overdue
-              <span className="ml-auto text-xs font-normal text-slate-400">{overdue.length}</span>
-            </h2>
+          <Panel icon={AlertTriangle} iconTone="text-rose-600 bg-rose-50" title="Overdue" count={overdue.length} sub="past their due date">
             {overdue.length ? (
               <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">{overdue.map((t) => taskRow(t, 'late'))}</ul>
             ) : (
-              <p className="px-4 py-6 text-sm text-slate-500 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Nothing late. Lovely.
-              </p>
+              <EmptyState icon={CheckCircle2} tone="text-emerald-600 bg-emerald-50" title="Nothing late" text="Every task is on time. Lovely." />
             )}
-          </section>
-          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
-            <h2 className="px-4 py-3 border-b border-slate-100 text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <CalendarClock className="w-4 h-4 text-indigo-500" /> Coming up
-              <span className="ml-auto text-xs font-normal text-slate-400">today and the next 7 days</span>
-            </h2>
+          </Panel>
+          <Panel icon={CalendarClock} iconTone="text-indigo-600 bg-indigo-50" title="Coming up" count={dueToday.length + upcoming.length} sub="today and the next 7 days">
             {dueToday.length + upcoming.length ? (
               <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">{[...dueToday, ...upcoming].map((t) => taskRow(t, 'soon'))}</ul>
             ) : (
-              <p className="px-4 py-6 text-sm text-slate-500">Nothing due this week. Ask below to add a task.</p>
+              <EmptyState icon={CalendarClock} tone="text-slate-500 bg-slate-100" title="A clear week" text="Nothing due in the next 7 days. Tell the chat below to add a task." />
             )}
-          </section>
+          </Panel>
         </div>
 
         {/* What has no date */}
@@ -482,17 +491,23 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           )}
         </div>
         {/* Ideas, prompts and insights, flowing right to left; paused while the pointer is on them */}
-        <section aria-label="Ideas and insights" className="pt-2">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <Lightbulb className="w-4 h-4 text-amber-500" /> Ideas and insights
+        <section aria-label="Ideas and insights" className="pt-3">
+          <h2 className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <Lightbulb className="w-3.5 h-3.5 text-amber-500" /> Ideas and insights
           </h2>
           <FlowStrip items={cards} />
         </section>
 
         {!hasCrm && business && (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 flex flex-wrap items-center gap-3 text-sm">
-            <span className="flex-1 text-slate-600">No sales boards in Project manager yet. Set them up so the chat can add clients, leads and deals for you.</span>
-            <button onClick={() => setupCrm(business.id).forEach(onSaveProject)} className="h-8 px-3 rounded-lg bg-slate-900 text-white text-xs font-semibold">
+          <div className="rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-5 py-4 flex flex-wrap items-center gap-4 text-sm">
+            <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-4 h-4" />
+            </span>
+            <span className="flex-1 min-w-[14rem]">
+              <span className="block font-semibold text-slate-900">Add your sales boards</span>
+              <span className="block text-xs text-slate-500 mt-0.5">Leads, contacts, accounts and deals in Project manager, so the chat can add clients and deals for you.</span>
+            </span>
+            <button onClick={() => setupCrm(business.id).forEach(onSaveProject)} className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
               Set up sales boards
             </button>
           </div>
@@ -612,6 +627,31 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     </div>
   );
 };
+
+// A panel on Home: an icon chip, the title with its count, a note on the right, then its list
+const Panel: React.FC<{ icon: React.ComponentType<{ className?: string }>; iconTone: string; title: string; count: number; sub: string; children: React.ReactNode }> = ({ icon: Icon, iconTone, title, count, sub, children }) => (
+  <section className="rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+    <h2 className="px-4 py-3 border-b border-slate-100 flex items-center gap-2.5">
+      <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${iconTone}`}>
+        <Icon className="w-3.5 h-3.5" />
+      </span>
+      <span className="text-sm font-semibold text-slate-900">{title}</span>
+      <span className="min-w-[1.375rem] h-5 px-1.5 rounded-md bg-slate-100 text-[11px] font-semibold tabular-nums text-slate-600 flex items-center justify-center">{count}</span>
+      <span className="ml-auto text-[11px] text-slate-400">{sub}</span>
+    </h2>
+    {children}
+  </section>
+);
+
+const EmptyState: React.FC<{ icon: React.ComponentType<{ className?: string }>; tone: string; title: string; text: string }> = ({ icon: Icon, tone, title, text }) => (
+  <div className="px-4 py-8 flex flex-col items-center text-center">
+    <span className={`w-10 h-10 rounded-full flex items-center justify-center ${tone}`}>
+      <Icon className="w-5 h-5" />
+    </span>
+    <p className="mt-3 text-sm font-semibold text-slate-900">{title}</p>
+    <p className="mt-0.5 text-xs text-slate-500 max-w-[16rem]">{text}</p>
+  </div>
+);
 
 // One record as it lands: where it goes (board › group), the board's headers, and the row, with changed cells marked
 const RecordPreview: React.FC<{ change: Change; names: Record<string, string>; all: ProjectTask[]; undone?: boolean }> = ({ change, names, all, undone }) => {
