@@ -56,7 +56,7 @@ import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { companyHub } from './lib/companyHub';
 import { loadProfile, publicView, saveProfile } from './lib/profiles';
-import { Account, Company, MemberRequest, accountError, watchMemberRequests, setHiddenTests, signOut, syncAccountEmail, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
+import { Account, Company, MemberRequest, accountError, leaveCompany, watchMemberRequests, setHiddenTests, signOut, syncAccountEmail, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
 import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
@@ -118,7 +118,7 @@ import type { ChatState, TestPlan as AgreedPlan } from './lib/testChat';
 import { jobBrief } from './lib/testGeneration';
 import { FOCUS_SECTOR, SectorId, jobInSector, loadSector, roleInSector, saveSector, sectorLabel, testInSector } from './lib/sectors';
 import { SectorBar } from './components/SectorPicker';
-import { useCompanySide } from './lib/companySide';
+import { leaveTeam, useCompanySide } from './lib/companySide';
 
 const CANDIDATE_SECTIONS: Partial<Record<AppTab, CandidateSection>> = {
   profile: 'profile',
@@ -2137,6 +2137,22 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     side.pick(memberId);
     if (!memberId) navigateTo('/', true);
   };
+  // Leaving a company's team as a job seeker (user, 2026-12-18), from Settings → Account or their Work's Team page
+  const leaveTeamOf = async (memberId: string, name: string) => {
+    if (side.memberId === memberId) pickSide(null);
+    await leaveTeam(memberId);
+    setTeam((prev) => prev.filter((x) => x.id !== memberId));
+    if (account) {
+      const next = { uid: account.uid, teams: knownTeams.filter((t) => t.id !== memberId) };
+      setKnownTeams(next);
+      try {
+        localStorage.setItem('corprax.myTeams', JSON.stringify(next));
+      } catch {
+        // Private mode
+      }
+    }
+    showToast(`You've left ${name}'s team.`);
+  };
   useEffect(() => {
     if (side.ended) showToast(`You’re no longer on ${side.ended}’s team, so you’re back on your own side.`, 7000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2674,7 +2690,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 businesses,
                 personName: candidate.name,
                 onRespond: respondToTeam,
-                onLeave: (m: TeamMember) => (setTeam((prev) => prev.filter((x) => x.id !== m.id)), showToast(`You've left ${m.companyName}'s team.`)),
+                onLeave: (m: TeamMember) => (firebaseEnabled ? leaveTeamOf(m.id, m.companyName).catch(reportCloudError) : (setTeam((prev) => prev.filter((x) => x.id !== m.id)), showToast(`You've left ${m.companyName}'s team.`))),
                 onStart: (assignment: Assignment, test: AssessmentTest) => setAssignmentRun({ assignment, test }),
                 onFindTests: () => goToTab('tests'),
                 onOpenCourse: openCoursePage,
@@ -3952,11 +3968,11 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           accountKind={
             account?.role === 'admin'
               ? { title: 'Corprax team account', detail: 'You manage Corprax itself.' }
-              : activeRole === 'candidate'
+              : activeRole === 'candidate' || account?.role === 'candidate'
                 ? {
                     title: 'Job seeker account',
-                    detail: myTeams.length
-                      ? `On ${[...new Set(myTeams.map((m) => m.companyName))].join(', ')}’s team: you see its boards and work, without hiring. Your account stays yours.`
+                    detail: (myTeams.length ? myTeams.map((m) => m.companyName) : knownTeams.map((t) => t.name)).length
+                      ? `On ${[...new Set(myTeams.length ? myTeams.map((m) => m.companyName) : knownTeams.map((t) => t.name))].join(', ')}’s team: you see its boards and work, without hiring. Your account stays yours.`
                       : 'Yours alone. You can join a company’s team without it becoming a business account.',
                   }
                 : {
@@ -3967,6 +3983,35 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                         : `A colleague at ${company.name}. Deleting it removes only you; the company stays.`
                       : 'For hiring and running a company.',
                   }
+          }
+          organisations={
+            !firebaseEnabled || !account
+              ? undefined
+              : account.role === 'candidate'
+                ? (side.status === 'on' || !myTeams.length ? knownTeams : myTeams.map((m) => ({ id: m.id, name: m.companyName }))).map((t) => ({
+                    id: t.id,
+                    name: t.name,
+                    detail: 'On its team: you see its Work and what it sends you. Your job-seeker account stays yours.',
+                    onLeave: () => leaveTeamOf(t.id, t.name),
+                  }))
+                : account.role === 'recruiter' && account.companyId && ownCompany
+                  ? [
+                      {
+                        id: ownCompany.id,
+                        name: ownCompany.name,
+                        detail: 'Your business account works here. If you leave, you can join another company or set one up.',
+                        ...(ownCompany.ownerUid === account.uid
+                          ? { blocked: `You own ${ownCompany.name}, so you can't leave it. To close it, delete this account below.` }
+                          : {
+                              onLeave: () =>
+                                leaveCompany(account).then(() => {
+                                  setAccountSettingsOpen(false);
+                                  navigateTo('/', true);
+                                }),
+                            }),
+                      },
+                    ]
+                  : undefined
           }
           {...(activeRole === 'candidate' && {
             profession: activeProfileOf(candidate).title,

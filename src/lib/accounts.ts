@@ -291,6 +291,26 @@ export async function decideMember(companyId: string, uid: string, approve: bool
   return batch.commit();
 }
 
+// Leaving a company as a colleague, or taking back a request to join one (user, 2026-12-18). The owner can't: a company
+// is never left ownerless (they close it by deleting their account). The account stays a business account and goes
+// back to choosing a company (AccountScreens' ChooseCompany); the company keeps everything they made there
+export async function leaveCompany(account: Account) {
+  if (!account.companyId) return;
+  const batch = writeBatch(db());
+  batch.delete(memberRef(account.companyId, account.uid));
+  batch.update(userRef(account.uid), { status: 'setup', companyId: deleteField(), companySetup: deleteField() });
+  return batch.commit();
+}
+
+// After leaving: join another company or set one up. A new company under a work domain whose company they just left
+// can't take the domain, so it goes to the Corprax team's check like a sign-up without a work email
+export async function chooseCompany(account: Account, setup: CompanySetup) {
+  let next = setup;
+  if (!setup.joinCompanyId && !setup.noWorkEmail && !isFreeEmail(account.email) && (await getDoc(companyRef(domainOf(account.email)))).exists())
+    next = { ...setup, noWorkEmail: true };
+  return finishCompanySetup({ ...account, companySetup: next });
+}
+
 // The Corprax team's queue: companies that signed up without a work email. Taken from both sides, so nobody waiting is
 // missed: companies marked for review, and accounts marked for review whatever state their company record is in
 // (missing, or out of step). `needsFix` says which record the approval has to repair

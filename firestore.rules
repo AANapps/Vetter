@@ -117,6 +117,14 @@ service cloud.firestore {
           || (request.resource.data.status == 'pending-review' && request.resource.data.companyId == 'review-' + uid()
             && companyAfter('review-' + uid()).ownerUid == uid())
         ))
+        // Leaving a company you don't own, or taking back a request to join one (user, 2026-12-18): back to choosing a
+        // company. Its owner can't, so a company is never left ownerless
+        || (uid() == userId && resource.data.role == 'recruiter' && resource.data.status in ['active', 'pending-approval']
+          && resource.data.get('companyId', null) != null
+          && !(exists(/databases/$(database)/documents/companies/$(resource.data.companyId)) && ownsCompany(resource.data.companyId))
+          && changed().hasOnly(['status', 'companyId', 'companySetup'])
+          && request.resource.data.status == 'setup'
+          && !('companyId' in request.resource.data) && !('companySetup' in request.resource.data))
         // A company owner approving or turning down a colleague
         || (resource.data.status == 'pending-approval' && changed().hasOnly(['status'])
           && request.resource.data.status in ['active', 'rejected'] && ownsCompany(resource.data.companyId))

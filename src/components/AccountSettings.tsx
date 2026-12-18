@@ -52,6 +52,58 @@ const Header: React.FC<{ title: string; sub: string }> = ({ title, sub }) => (
   </div>
 );
 
+export type Organisation = { id: string; name: string; detail: string; onLeave?: () => Promise<unknown>; blocked?: string };
+
+// One company they're part of, with Leave asked twice
+const OrganisationRow: React.FC<{ org: Organisation }> = ({ org }) => {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <li className="p-3 rounded-lg border border-slate-200 space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900 truncate">{org.name}</p>
+          <p className="text-xs text-slate-600">{org.blocked ?? org.detail}</p>
+        </div>
+        {org.onLeave && !org.blocked && !asking && (
+          <button type="button" onClick={() => setAsking(true)} className="shrink-0 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Leave
+          </button>
+        )}
+      </div>
+      {asking && (
+        <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 space-y-2">
+          <p className="text-xs text-rose-900">
+            Leave {org.name}? You lose access to its Work straight away and it can't send you work any more. What you did there stays with the company. To come back, ask to join again.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                setError(null);
+                org.onLeave!()
+                  .then(() => setAsking(false))
+                  .catch((err) => setError(accountError(err)))
+                  .finally(() => setBusy(false));
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-xs font-semibold text-white"
+            >
+              {busy ? 'Leaving…' : `Leave ${org.name}`}
+            </button>
+            <button type="button" onClick={() => setAsking(false)} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {error && <p className="text-xs text-rose-700">{error}</p>}
+    </li>
+  );
+};
+
 export const AccountSettings: React.FC<{
   name: string;
   email: string;
@@ -72,7 +124,9 @@ export const AccountSettings: React.FC<{
   onEditPart?: (part: ProfilePart) => void;
   // What kind of account this is, said plainly: a business account stays one; a job seeker can be on company teams
   accountKind?: { title: string; detail: string };
-}> = ({ accountKind, name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
+  // The companies they're part of, each with Leave (user, 2026-12-18); blocked says why they can't (the owner)
+  organisations?: Organisation[];
+}> = ({ organisations, accountKind, name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
   const user = firebaseEnabled ? auth().currentUser : null;
   const usesPassword = !!user && hasPassword(user);
   const usesGoogle = !!user && isGoogleSignIn(user);
@@ -336,6 +390,16 @@ export const AccountSettings: React.FC<{
                         Signed in as <b className="font-semibold text-slate-700">{email}</b> with {usesGoogle && usesPassword ? 'Google or a password' : usesGoogle ? 'Google' : 'a password'}
                       </p>
                     </div>
+                  </div>
+                )}
+                {organisations && organisations.length > 0 && (
+                  <div className="mb-8">
+                    <Header title="Your organisations" sub="The companies you're part of on Corprax." />
+                    <ul className="max-w-sm space-y-2">
+                      {organisations.map((o) => (
+                        <OrganisationRow key={o.id} org={o} />
+                      ))}
+                    </ul>
                   </div>
                 )}
                 <Header title="Email address" sub="The address you sign in with and where we send updates." />

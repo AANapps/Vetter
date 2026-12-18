@@ -359,3 +359,10 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 - [ ] Deploy firestore.rules
 - [ ] Try live: job seeker joins a team → Switch to → Work; owner gives Hire → Hire opens; leave the team → back to job seeking
 - [ ] On a company's side they don't see the work/training sent to them: that stays under Job seeking → Work
+
+## Leaving a company (asked 2026-12-18, built 2026-12-18)
+- [x] Settings → Account → "Your organisations": Leave (asked twice). Job seekers leave a company's team (membership deleted; off its side straight away). Business colleagues leave their company: account goes back to "Choose your company" (join another or set one up; a new company under the domain they left goes to the Corprax team's check). Owners can't leave (close the company by deleting the account)
+- [x] Waiting to join: "Choose another company" takes the request back
+- [x] Rules: users update for leaving (not the owner) + rule tests
+- [ ] Deploy firestore.rules
+

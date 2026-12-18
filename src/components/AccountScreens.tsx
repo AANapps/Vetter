@@ -17,6 +17,8 @@ import {
   decideCompany,
   decideMember,
   finishCompanySetup,
+  chooseCompany,
+  leaveCompany,
   createAccount,
   refreshVerification,
   resendVerification,
@@ -47,7 +49,9 @@ export const AccountGate: React.FC<{ user: FirebaseUser; account: Account | null
   const [message, setMessage] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
-  const needsSetup = user.emailVerified && account?.role === 'recruiter' && account.status === 'setup';
+  // A sign-up's company details are used straight away; without them (they left a company) they choose one first
+  const needsSetup = user.emailVerified && account?.role === 'recruiter' && account.status === 'setup' && !!account.companySetup;
+  const choosing = user.emailVerified && account?.role === 'recruiter' && account.status === 'setup' && !account.companySetup;
 
   // Once a company sign-up's email is verified, create or join their company
   useEffect(() => {
@@ -99,6 +103,8 @@ export const AccountGate: React.FC<{ user: FirebaseUser; account: Account | null
   // Signed in with Google for the first time: say whether they're looking for work or hiring
   if (!account && signedInWithGoogle(user)) return <FinishGoogleSignUp user={user} />;
 
+  if (account && choosing) return <ChooseCompany account={account} />;
+
   if (!account || needsSetup)
     return (
       <div className="flex flex-col items-center py-16">
@@ -114,6 +120,13 @@ export const AccountGate: React.FC<{ user: FirebaseUser; account: Account | null
           {company?.name ?? 'Your company'} is already on Corprax. We've asked {company?.ownerName ?? 'its account owner'} to approve you, and you'll be in as
           soon as they do.
         </p>
+        <button
+          onClick={() => window.confirm(`Take back your request to join ${company?.name ?? 'this company'}?`) && leaveCompany(account).catch((err) => setMessage(accountError(err)))}
+          className="text-xs font-semibold text-slate-500 hover:text-slate-900"
+        >
+          Choose another company
+        </button>
+        {message && <p className="text-xs text-slate-500">{message}</p>}
       </Screen>
     );
 
@@ -139,6 +152,80 @@ export const AccountGate: React.FC<{ user: FirebaseUser; account: Account | null
 
 const inputClass =
   'w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
+
+// A business account that isn't part of a company (they left one): join another or set one up (user, 2026-12-18)
+const ChooseCompany: React.FC<{ account: Account }> = ({ account }) => {
+  const [joining, setJoining] = useState(true);
+  const [joinCompany, setJoinCompany] = useState<JoinChoice>(null);
+  const [name, setName] = useState('');
+  const [website, setWebsite] = useState('');
+  const [sector, setSector] = useState<SectorId | ''>(FOCUS_SECTOR ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (joining && !joinCompany) return setError('Pick your company from the list, or set up a new company.');
+    setBusy(true);
+    setError(null);
+    try {
+      await chooseCompany(
+        account,
+        joining && joinCompany
+          ? { name: joinCompany.name, website: '', noWorkEmail: false, joinCompanyId: joinCompany.id }
+          : { name: name.trim(), website: website.trim(), noWorkEmail: isFreeEmail(account.email), ...(sector && { sector }) }
+      );
+    } catch (err) {
+      setError(accountError(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="max-w-md mx-auto px-4 py-12 space-y-5">
+      <div className="text-center space-y-1">
+        <h1 className="text-xl font-bold text-slate-900">Choose your company</h1>
+        <p className="text-sm text-slate-600">You aren't part of a company on Corprax right now. Ask to join one, or set up your own.</p>
+      </div>
+      <div className="p-4 bg-slate-50 rounded-xl space-y-3">
+        <CompanyModeSwitch joining={joining} onChange={setJoining} />
+        {joining ? (
+          <CompanyJoinPicker id="c-join" value={joinCompany} onChange={setJoinCompany} inputClass={inputClass} />
+        ) : (
+          <>
+            <div>
+              <label htmlFor="c-company" className="block text-xs font-semibold text-slate-700 mb-1">
+                Company name
+              </label>
+              <input id="c-company" required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+              <SameNameNotice name={name} onJoin={(c) => { setJoining(true); setJoinCompany(c); }} />
+            </div>
+            <div>
+              <label htmlFor="c-website" className="block text-xs font-semibold text-slate-700 mb-1">
+                Company website
+              </label>
+              <input id="c-website" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="yourcompany.com" className={inputClass} />
+            </div>
+            {!FOCUS_SECTOR && (
+              <div>
+                <label htmlFor="c-sector" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Sector you hire in
+                </label>
+                <SectorSelect id="c-sector" required value={sector} onChange={setSector} className={inputClass} />
+              </div>
+            )}
+            <p className="text-[11px] text-slate-500">Corprax's team may check a new company before you can post jobs.</p>
+          </>
+        )}
+      </div>
+      {error && <p className="text-xs font-semibold text-slate-800">{error}</p>}
+      <button type="submit" disabled={busy} className="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg">
+        {busy ? 'One moment…' : 'Continue'}
+      </button>
+      <button type="button" onClick={() => signOut()} className="block mx-auto text-xs font-semibold text-slate-500 hover:text-slate-900">
+        Sign out
+      </button>
+    </form>
+  );
+};
 
 // The one question Google can't answer: are they looking for work or hiring (and if hiring, for which company)
 const FinishGoogleSignUp: React.FC<{ user: FirebaseUser }> = ({ user }) => {

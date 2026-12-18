@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { deleteDoc, doc, onSnapshot } from 'firebase/firestore';
 import { db, firebaseEnabled } from './firebase';
 import type { Company } from './accounts';
 
@@ -21,6 +21,10 @@ export const SIDE_PARAM = 'side';
 let current: string | null = null;
 export const companySideId = () => current;
 export const companySideHeaders = (): Record<string, string> => (current ? { 'X-Corprax-Company': current } : {});
+
+// Leaving a company's team (user, 2026-12-18): their membership goes, so the company can't send them work or see their
+// progress any more; their job-seeker account, and what they did there, stay
+export const leaveTeam = (memberId: string) => deleteDoc(doc(db(), 'teamMembers', memberId));
 
 const companyOfMember = (memberId: string) => memberId.split('__')[0];
 

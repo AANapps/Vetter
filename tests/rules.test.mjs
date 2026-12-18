@@ -519,6 +519,34 @@ console.log('Job assessments from the map');
   await A.signOut();
 }
 
+console.log('Leaving a company');
+{
+  await A.signUp({ role: 'recruiter', name: 'Lea', email: 'lea@acme.io', password: 'password123', company: { name: 'Acme', website: 'acme.io', noWorkEmail: false } });
+  const lea = F.auth().currentUser.uid;
+  await verify('lea@acme.io');
+  await A.finishCompanySetup(await account(lea));
+  await check('a colleague cannot drop the company but stay active', () => updateDoc(doc(db, 'users', lea), { companyId: 'other.io' }), false);
+  await check('takes back her request to join', async () => A.leaveCompany(await account(lea)), true);
+  await check('is back to choosing a company', async () => {
+    const a = await account(lea);
+    if (a.status !== 'setup' || a.companyId || a.companySetup) throw new Error(`${a.status} ${a.companyId}`);
+  }, true);
+  await check('asks to join Acme again', async () => A.chooseCompany(await account(lea), { name: 'Acme', website: '', noWorkEmail: false, joinCompanyId: 'acme.io' }), true);
+  await A.signOut();
+  await A.signIn('alice@acme.io', 'password123');
+  await A.decideMember('acme.io', lea, true);
+  await check('the owner cannot leave her own company', async () => A.leaveCompany(await account(alice)), false);
+  await A.signOut();
+  await A.signIn('lea@acme.io', 'password123');
+  await check('an approved colleague leaves', async () => A.leaveCompany(await account(lea)), true);
+  await check('then cannot see who works at Acme', () => getDocs(collection(db, 'companies', 'acme.io', 'members')), false);
+  await check('sets up her own company (checked by the Corprax team)', async () => {
+    await A.chooseCompany(await account(lea), { name: 'Lea Co', website: '', noWorkEmail: false });
+    if ((await account(lea)).status !== 'pending-review') throw new Error((await account(lea)).status);
+  }, true);
+  await A.signOut();
+}
+
 console.log('Deleting accounts');
 {
   const exists = async (path) => { await A.signIn('cara@gmail.com', 'password123'); const there = (await getDoc(doc(db, path))).exists(); await A.signOut(); return there; };
