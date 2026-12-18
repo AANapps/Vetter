@@ -1107,10 +1107,12 @@ const StaffNav: React.FC<{
       {/* Wide screens: always there, down the left */}
       {/* Wide screens: a rail of icons down the left; it slides open to the full menu, over the page, on hover */}
       <aside
+        // Opens only while the pointer is on it (user, 2026-12-18): a click leaves focus behind, which no longer holds it
+        // open; moving the pointer away closes it, account menu and all. Keyboard users still open it by tabbing in
         onMouseEnter={openRail}
-        onMouseLeave={() => !isMeOpen && closeRail()}
-        onFocus={() => setRailOpen(true)}
-        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && !isMeOpen && closeRail()}
+        onMouseLeave={closeRail}
+        onFocus={(e) => e.target.matches(':focus-visible') && setRailOpen(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover') && closeRail()}
         className={`hidden lg:block fixed inset-y-0 left-0 z-40 overflow-hidden transition-[width,box-shadow] duration-200 ease-out ${
           railOpen ? 'w-64 shadow-2xl shadow-slate-900/15' : 'w-16'
         }`}
