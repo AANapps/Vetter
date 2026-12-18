@@ -9,7 +9,7 @@ import { distanceMiles } from '../lib/geo';
 import { Award, CheckCircle2, ChevronDown, AlertTriangle, FileText, MinusCircle, ShieldAlert } from 'lucide-react';
 import { IntegrityBadge } from './IntegrityBadge';
 import { ResultsReview } from './ResultsReview';
-import { isAutoRejected, jobSittings } from '../lib/integrity';
+import { needsReview, jobSittings } from '../lib/integrity';
 
 interface JobCandidatesProps {
   job: JobPosting;
@@ -106,11 +106,11 @@ export const JobCandidates: React.FC<JobCandidatesProps> = ({ job, allCandidates
   const applicants = ranked.filter((c) => hasApplied(c.candidateId)).length;
   const filtered = ranked.filter((c) => (!appliedOnly || hasApplied(c.candidateId)) && (!meetsRequiredOnly || c.meetsAllHardRequirements));
   const sittings = new Map(filtered.map((c) => [c.candidateId, sittingsFor(people.get(c.candidateId)!, job, testTitles)]));
-  // Applications rated highly suspicious are set aside automatically, out of the ranking, for a person to review
-  const isSetAside = (id: string) => hasApplied(id) && isAutoRejected(sittings.get(id) ?? []);
-  const visible = filtered.filter((c) => !isSetAside(c.candidateId));
-  const setAside = filtered.filter((c) => isSetAside(c.candidateId));
-  const [showSetAside, setShowSetAside] = useState(false);
+  // Applications rated highly suspicious stay in the ranking, flagged for a person to review: nothing is decided for
+  // the company (UK GDPR Art. 22, user 2026-12-18)
+  const isFlagged = (id: string) => hasApplied(id) && needsReview(sittings.get(id) ?? []);
+  const visible = filtered;
+  const flaggedCount = filtered.filter((c) => isFlagged(c.candidateId)).length;
 
   const renderRow = (c: CandidateJobMatch, idx: number) => {
           const person = people.get(c.candidateId)!;
@@ -148,6 +148,12 @@ export const JobCandidates: React.FC<JobCandidatesProps> = ({ job, allCandidates
                     {applied && (
                       <span className="text-[10px] font-mono uppercase font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
                         Applied
+                      </span>
+                    )}
+                    {isFlagged(c.candidateId) && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded" title="The integrity checks saw a lot on this application. Nothing has been decided: review it before you decide.">
+                        <ShieldAlert className="w-3 h-3" />
+                        Needs review
                       </span>
                     )}
                   </div>
@@ -305,6 +311,13 @@ export const JobCandidates: React.FC<JobCandidatesProps> = ({ job, allCandidates
 
       {visible.length === 0 && <p className="text-xs text-slate-500 py-4">No candidates match these filters.</p>}
 
+      {flaggedCount > 0 && (
+        <p className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
+          {flaggedCount} {flaggedCount === 1 ? 'application is' : 'applications are'} flagged <b className="font-semibold">Needs review</b>: the integrity checks saw a lot. Nothing has been decided for you; open them and look at the details before you decide.
+        </p>
+      )}
+
       <ul className="border border-slate-200 rounded-xl divide-y divide-slate-200 overflow-hidden bg-white">
         {visible.slice(0, shown).map((c, idx) => renderRow(c, idx))}
       </ul>
@@ -318,24 +331,6 @@ export const JobCandidates: React.FC<JobCandidatesProps> = ({ job, allCandidates
         </button>
       )}
 
-      {setAside.length > 0 && (
-        <div className="border border-slate-200 rounded-xl bg-indigo-50">
-          <button
-            onClick={() => setShowSetAside((v) => !v)}
-            aria-expanded={showSetAside}
-            className="w-full flex items-center gap-2 px-4 py-3 text-left text-xs font-semibold text-slate-800"
-          >
-            <ShieldAlert className="w-4 h-4 text-indigo-600 shrink-0" />
-            <span className="flex-1">
-              Set aside for suspected cheating ({setAside.length}). Rejected automatically and not told; review before you decide.
-            </span>
-            <ChevronDown className={`w-4 h-4 text-indigo-600 shrink-0 transition-transform ${showSetAside ? 'rotate-180' : ''}`} />
-          </button>
-          {showSetAside && (
-            <ul className="border-t border-slate-200 divide-y divide-slate-200 bg-white rounded-b-xl overflow-hidden">{setAside.map((c, idx) => renderRow(c, idx))}</ul>
-          )}
-        </div>
-      )}
     </div>
   );
 };

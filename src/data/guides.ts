@@ -143,7 +143,7 @@ export const GUIDES: Guide[] = [
       { title: 'What isn’t counted against them', text: 'Pasting something they copied inside the test, such as moving cells around a spreadsheet, is recorded but not treated as suspicious.' },
       { title: 'The label', text: 'Everything is weighed into one label: Clean, Low, Some, Suspicious or Highly suspicious. Where a candidate took several tests, the worst one counts as well as the total.' },
       { title: 'Read the detail', text: 'Open the label to see every count and a timeline showing which question was on screen when each thing happened.' },
-      { title: 'Highly suspicious applications', text: 'An application labelled highly suspicious is set aside automatically, without telling the candidate. You can still open it.' },
+      { title: 'Highly suspicious applications', text: 'An application labelled highly suspicious is flagged Needs review. It stays in your pipeline: look at what the checks saw before you decide.' },
     ],
     tips: [
       'The label is for a person to judge. A single tab switch is normal; a long paste into a coding answer is not.',

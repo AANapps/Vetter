@@ -282,9 +282,10 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
           <IntegrityBadge sittings={r.integrity} />
         </div>
       )}
-      {(r.lead?.tags?.length || r.archiveReason) && (
+      {(r.lead?.tags?.length || r.archiveReason || r.flagged) && (
         <div className="flex flex-wrap gap-1">
-          {r.archiveReason && <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-slate-800 text-[10px] font-medium">{r.autoRejected ? 'Suspected cheating · set aside automatically' : r.archiveReason}</span>}
+          {r.flagged && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 text-[10px] font-semibold">Needs review · integrity</span>}
+          {r.archiveReason && <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-slate-800 text-[10px] font-medium">{r.archiveReason}</span>}
           {r.lead?.tags?.map((t) => (
             <span key={t} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">
               {t}
@@ -774,7 +775,7 @@ const LeadPanel: React.FC<{
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <IntegrityBadge sittings={row.integrity} size="md" />
-              {row.autoRejected && <span className="text-[11px] text-slate-800">Rejected automatically for suspected cheating. The candidate isn’t told.</span>}
+              {row.flagged && <span className="text-[11px] text-amber-800">Flagged for review: the integrity checks saw a lot. Nothing has been decided; look at the details, and the candidate’s side if they give it, before you move them on.</span>}
             </div>
           </div>
           <button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-900">

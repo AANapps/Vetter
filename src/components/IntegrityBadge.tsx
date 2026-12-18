@@ -213,7 +213,7 @@ const IntegrityDetails: React.FC<{ sittings: IntegritySitting[]; onClose: () => 
 
           <p className="text-[11px] text-slate-500 leading-relaxed border-t border-slate-200 pt-4">
             These signals come from the candidate&rsquo;s browser. Some have innocent explanations, such as a laptop plugged into a monitor or a
-            notification stealing focus. Applications rated Highly suspicious are set aside automatically; review them before you decide.
+            notification stealing focus. Applications rated Highly suspicious are flagged for you to review; nothing is decided automatically.
           </p>
         </div>
       </div>

@@ -22,7 +22,7 @@ export const INTEGRITY_RULES = [
 
 // Shown before and during every test
 export const CHEATING_WARNING =
-  'Cheating applications are automatically rejected. They are quietly set aside with no feedback, and the company may blacklist you.';
+  'Suspected cheating is flagged to the company, which sees what the checks recorded and may reject the application.';
 
 const SLIDES = [
   { title: 'Information', icon: FileText },

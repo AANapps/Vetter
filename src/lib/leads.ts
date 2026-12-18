@@ -1,4 +1,4 @@
-import { IntegritySitting, isAutoRejected, jobSittings } from './integrity';
+import { IntegritySitting, needsReview, jobSittings } from './integrity';
 import { ArchiveReason, CareerStage, JobPosting, Lead, LeadStage, User } from '../types';
 import { JobTestProgress, jobTestProgress } from './jobTests';
 import { calculateCandidateJobMatch } from './matchingAlgorithm';
@@ -53,10 +53,11 @@ export interface LeadRow {
   testStatus: LeadTestStatus;
   fit: number;
   tier: string;
-  // What the integrity monitor saw on the job's tests, and whether that set the application aside automatically
+  // What the integrity monitor saw on the job's tests, and whether that flags the application for a person to review
+  // (it's never moved or rejected automatically)
   integrity: IntegritySitting[];
-  autoRejected: boolean;
-  // The archive reason, the company's own or 'Suspected cheating' for one set aside automatically
+  flagged: boolean;
+  // The company's own archive reason
   archiveReason?: ArchiveReason;
 }
 
@@ -82,8 +83,8 @@ export function buildLeadRows(jobs: JobPosting[], candidates: User[], leads: Lea
       const progress = jobTestProgress(job, candidate);
       const match = calculateCandidateJobMatch(candidate, job);
       const integrity = jobSittings(candidate.testResults, job, testTitles);
-      // Applications that look highly suspicious go straight to Archived, until the company moves them itself
-      const autoRejected = applied && !lead && isAutoRejected(integrity);
+      // Applications that look highly suspicious are flagged for review, wherever they are; the company decides
+      const flagged = applied && needsReview(integrity);
       const addedAt = lead?.history[0]?.at ?? invitation?.invitedAt ?? job.postedDate;
       const lastActivity = [lead?.updatedAt, progress.lastActivity, invitation?.startedAt, invitation?.openedAt, addedAt]
         .filter((d): d is string => !!d)
@@ -95,7 +96,7 @@ export function buildLeadRows(jobs: JobPosting[], candidates: User[], leads: Lea
           job,
           candidate,
           lead,
-          stage: lead?.stage ?? (autoRejected ? 'archived' : applied ? 'applied' : 'invited'),
+          stage: lead?.stage ?? (applied ? 'applied' : 'invited'),
           source: applied ? 'applied' : invitation?.via ?? 'invite',
           applied,
           addedAt,
@@ -105,8 +106,8 @@ export function buildLeadRows(jobs: JobPosting[], candidates: User[], leads: Lea
           fit: match.overallFitPercentage,
           tier: match.matchTier,
           integrity,
-          autoRejected,
-          archiveReason: lead?.archiveReason ?? (autoRejected ? 'Suspected cheating' : undefined),
+          flagged,
+          archiveReason: lead?.archiveReason,
         },
       ];
     });

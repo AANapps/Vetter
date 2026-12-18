@@ -76,7 +76,7 @@ export const PRIVACY: LegalPage = {
       heading: 'Automated marking and integrity flags',
       paragraphs: [
         'Tests are marked automatically. Some written answers are marked by AI against a marking guide. Companies see your score and your work, and decide who to take forward.',
-        'Integrity monitoring gives each attempt a label from "clean" to "highly suspicious". An application labelled highly suspicious is set aside automatically and the company sees why. You have the right to ask for a person to review any decision made this way, to give your side, and to challenge it: email us and we will review it and tell the company the outcome.',
+        'Integrity monitoring gives each attempt a label from "clean" to "highly suspicious". An application labelled highly suspicious is flagged for a person at the company to review; it is never rejected automatically. You can give your side and ask us to look at a label: email us and we will review it and tell the company the outcome.',
       ],
     },
     {
@@ -271,7 +271,7 @@ export const CANDIDATE_DATA: LegalPage = {
       heading: 'Fair decisions',
       list: [
         'Use scores and reports as one part of your decision, alongside your own judgement.',
-        'Integrity labels flag things for a person to look at. Review any application set aside for suspected cheating before you reject it, and consider the candidate\'s side if they give it.',
+        'Integrity labels flag things for a person to look at. Corprax never rejects anyone automatically: applications labelled highly suspicious are flagged for you to review. Look at the details before you decide, and consider the candidate\'s side if they give it.',
         'Make reasonable adjustments for candidates who need them, and make decisions in line with equality and anti-discrimination law where you hire.',
       ],
     },

@@ -477,8 +477,9 @@ export function integrityOf(sittings: IntegritySitting[]) {
   return { combined, score, level: levelFor(score) };
 }
 
-// An application is rejected automatically, set aside without telling the candidate, when it looks highly suspicious
-export const isAutoRejected = (sittings: IntegritySitting[]) => sittings.length > 0 && integrityOf(sittings).level === 'high';
+// An application that looks highly suspicious is flagged for a person at the company to review. Nothing is decided
+// automatically (UK GDPR Art. 22, user 2026-12-18): it stays where it is in the pipeline, marked
+export const needsReview = (sittings: IntegritySitting[]) => sittings.length > 0 && integrityOf(sittings).level === 'high';
 
 // ---------- Demo data ----------
 
