@@ -47,7 +47,7 @@ User: "automation filter, routers, agent creation mode, should be same as automa
 Full plan, phases and rules: docs/company-model.md.
 - [x] Phase 1: Company Map (business-map): graph, demo company, inspectors, search, filters, views, grouping, agent directory and adapter catalogue
 - [x] Phase 2 (2026-11-30): saved per company, editing, history/undo, audit log, roles enforced by rules, onboarding wizard, AI document extraction (free in beta)
-- [ ] Deploy firestore.rules (map rules) so saving works live
+- [x] Deploy firestore.rules (map rules) so saving works live
 - [x] Phases 3–5 built 2026-11-30 (see docs/company-model.md)
 - [ ] Set CONNECTION_SECRET_KEY on Vercel (32 random bytes, base64) so connection credentials can be stored
 - [ ] Not built: live agent running, database connectors, inbound agent gateway (needs a server Firestore credential), internal app generation
@@ -182,7 +182,7 @@ The user confirmed on 2026-11-24 that the Firestore rules are deployed (latest) 
 - **Payments: finish the live test (paused 2026-11-23, see docs/payments.md "Test run 2026-11-23").** Done: rules deployed, Stripe test key in `.env.local`, customer portal on, 16/16 automatic checks (`scripts/stripe-check.ts`), real Checkout for Starter, job pass and £10 top-up all correct, two credit bugs fixed, Plan and billing added to the company name menu. Next: (1) cancel in the billing portal on test company `checkout-test-1` (not registered yet: `status` still shows cancelsAtEnd false), (2) ~~confirm Vercel vars~~ done 2026-11-23 (key re-saved and redeployed; https://vetter-three.vercel.app/api/billing answers 401 sign-in, so Stripe is on), (3) ~~live-site run~~ done 2026-11-23: Starter paid and cancelled on vetter-three.vercel.app with a non-admin company (needed the server's Firebase project id fix). Was: name menu → Plan and billing → Starter (4242…), lands back on Corprax on Starter, Manage billing → cancel. Then switch to `sk_live_`. Still to decide: branding on tests for Scale (sold, not built), VAT (Stripe Tax). Later, with the Firebase admin key: enforce job/applicant/seat limits on the server too.
 - **Free CRM with a Claude/ChatGPT connector, paid dashboards and AI (agreed 2026-11-23, not built).** Plan in `docs/pricing.md` "Free CRM, paid dashboards and AI". Needs first: Firebase admin key, workspaces finished, OAuth sign-in for the connector, privacy policy update. Then: read-only connector, write tools with a 30-day bin, saved dashboards drawn from a description, weekly summaries on a schedule, "Hire for this" from boards. Set the free caps.
 - **Workspaces manager (workspaces in beta since 2026-11-22).** Projects & CRM and candidates' Work mode on the company's boards are hidden from everyone but the Corprax team (`WORKSPACES_OPEN` in src/lib/features.ts). Companies keep Your team (Team, Training); candidates reach their team's invitations, work, training and certificates from Home (the team page, no boards). Build a workspaces manager, then set the flag to true.
-- **Deploy the Firestore rules (2026-11-22).** Team members' access to their company's boards (Work mode) needs `firebase deploy --only firestore:rules --project vetter-7b06f`; the CLI here needs `firebase login --reauth` first.
+- **~~Deploy the Firestore rules (2026-11-22)~~ done (rules deployed 2026-12-18).** Team members' access to their company's boards (Work mode) needs `firebase deploy --only firestore:rules --project vetter-7b06f`; the CLI here needs `firebase login --reauth` first.
 - **Bug: menu opens white blank pages** (reported 2026-11-18). Clicking items in the company menu sometimes shows a blank white page. Not reproduced yet: find which items and whether it's the live site (Firebase on), then fix.
 - **Board permissions (Projects & CRM).** Each board gets who can see and edit it: everyone in the company and on the team by default, or invite only (pick people). Today the company's staff see every board and team members see nothing but tasks they own.
 
@@ -331,7 +331,7 @@ From a code read-through of both flows (not clicked through live).
 
 ## Account deletion (built 2026-12-11)
 Candidates and colleagues: account menu → Delete account (type DELETE + password/Google), deleted at once. Company owners: same menu asks the Corprax team to close the company (admin panel → Accounts, within 30 days). Admins: Accounts tab finds anyone by email/uid and deletes them or closes their company (Stripe subscriptions cancelled, invoices kept). Code: src/lib/accountDeletion.ts; privacy/terms updated in src/data/legal.ts.
-- [ ] Deploy firestore.rules: deletion doesn't work live until then (`firebase deploy --only firestore:rules`)
+- [x] Deploy firestore.rules: deletion doesn't work live until then (`firebase deploy --only firestore:rules`)
 - [ ] Admin-deleted sign-ins: removed the next time they're used, or by hand in Firebase Authentication (no admin key on the server)
 - [ ] Lawyer review: candidate deletion also wipes their applications/notes held for companies (companies told in candidate-data page)
 - [ ] Not covered: a pending/rejected company sign-up whose account owns a review-* company must ask (owner rule); data export (still by email)
@@ -344,7 +344,7 @@ Candidates and colleagues: account menu → Delete account (type DELETE + passwo
 - [x] Team: each person's tests, training and documents (Assigned column + Done ring, last column); expanded row lists all three with status; Onboarding tab: company documents (handbook, policy, contract, form; link or text), onboarding pack, send to people with a sign-by date, who signed; people sign in My work (type their name) (2026-12-17; not clicked through with real team members)
 - [x] Team ↔ Company Map (2026-12-17): everyone at the company synced onto the map in the background; Department dropdown in People edits the map; Invite on map people not on Corprax (linked by address on join). Not tried live
 - [ ] Onboarding pack sent automatically when someone joins (today: "Send the pack to N" button)
-- [ ] Deploy firestore.rules (assignments take courseId; trainingRequests; companyDocs + docSigns)
+- [x] Deploy firestore.rules (assignments take courseId; trainingRequests; companyDocs + docSigns)
 - [ ] Notify the Corprax team (email) when a training call is requested; today it only shows in the admin panel
 - [x] Team tabs Departments (from the Company Map, filter People by department), Skills (grid of proven skills + gaps → Train the team), Activity (joins, invites, tests sent/started/finished, certificates, role changes) (2026-12-17; not clicked through with real data)
 - [ ] Business colleagues can't be sent tests or courses (assignments go to team members only): decide whether they should
@@ -356,7 +356,7 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 - [x] The company's data loads for them (viewer acts as the company's; without Hire, no applicants/leads/drafts/trials/candidate results are loaded, for colleagues too)
 - [x] Server: requests carry X-Corprax-Company; whoIsAsking accepts an active team member as that company; candidate results and buying credit need Hire (canHire)
 - [x] Rules: atCompany (colleague or on the team) for assignments, training bookings, Company Map, mapRoles, members, managing people; job notifications need Hire; rule tests added
-- [ ] Deploy firestore.rules
+- [x] Deploy firestore.rules
 - [ ] Try live: job seeker joins a team → Switch to → Work; owner gives Hire → Hire opens; leave the team → back to job seeking
 - [x] On a company's side: My work in the Work menu (training, tests, documents, certificates), for everyone at the company (2026-12-18)
 
@@ -364,7 +364,8 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 - [x] Settings → Account → "Your organisations": Leave (asked twice). Job seekers leave a company's team (membership deleted; off its side straight away). Business colleagues leave their company: account goes back to "Choose your company" (join another or set one up; a new company under the domain they left goes to the Corprax team's check). Owners can't leave (close the company by deleting the account)
 - [x] Waiting to join: "Choose another company" takes the request back
 - [x] Rules: users update for leaving (not the owner) + rule tests
-- [ ] Deploy firestore.rules
+- [x] Deploy firestore.rules (user, 2026-12-18)
+- [ ] Deploy firestore.rules again: admin may update member records (plan-limits sweep, 2026-12-18)
 
 ## AI chat for everyone in Work (asked 2026-12-18, built 2026-12-18)
 - [x] Work's Home (the AI chat, WorkHome) open to every company and everyone in it while the rest of Work is closed: first in the Work menu, Work opens on it, Create with AI shown in Work. Members' new boards refused politely (managers and up make boards)
