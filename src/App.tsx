@@ -3007,6 +3007,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   jobs={jobs}
                   sector={sector}
                   teamInvites={myTeamInvites}
+                  onRespondInvite={respondToTeam}
                   teamWork={myAssignments}
                   teams={[...new Map(myTeams.map((m) => [m.businessId, { name: m.companyName, logo: businesses.find((b) => b.id === m.businessId)?.logo }])).values()]}
                   onOpenTest={openTestPage}
@@ -3055,6 +3056,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   jobs={jobs}
                   sector={sector}
                   teamInvites={myTeamInvites}
+                  onRespondInvite={respondToTeam}
                   teamWork={myAssignments}
                   teams={[...new Map(myTeams.map((m) => [m.businessId, { name: m.companyName, logo: businesses.find((b) => b.id === m.businessId)?.logo }])).values()]}
                   onOpenTest={openTestPage}

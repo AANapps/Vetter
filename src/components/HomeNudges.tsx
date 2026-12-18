@@ -46,7 +46,9 @@ export const HomeNudges: React.FC<{
   onStartJobTest?: (test: AssessmentTest, jobId: string) => void;
   // The companies whose team they're on: a card to their Work above What to do next, job invitations below (user, 2026-12-17)
   teams?: { name: string; logo?: string }[];
-}> = ({ candidate, tests, jobs, sector, teamInvites, teamWork, onOpenTest, onOpenJob, onGoTo, allTests = tests, onStartJobTest, teams }) => {
+  // Joining or declining a company's team invitation, right here (user, 2026-12-18: Review went straight to Work)
+  onRespondInvite?: (member: TeamMember, accept: boolean) => void;
+}> = ({ candidate, tests, jobs, sector, teamInvites, teamWork, onOpenTest, onOpenJob, onGoTo, allTests = tests, onStartJobTest, teams, onRespondInvite }) => {
   const profile = activeProfileOf(candidate);
   const openWork = teamWork.filter((a) => !a.completedAt).length;
   const progress = useProfileProgress({ candidate, shown: { title: profile.title ?? '', bio: profile.bio ?? '' }, activeProfile: profile, tests, jobs, sector });
@@ -72,8 +74,8 @@ export const HomeNudges: React.FC<{
     onClick: () => onOpenJob(job.id),
   }));
 
-  // 2. Their team: invitations, then open work
-  teamInvites.forEach((m) =>
+  // 2. Their team: invitations (answered in their own card above, when it can), then open work
+  if (!onRespondInvite) teamInvites.forEach((m) =>
     todos.push({
       key: `invite-${m.id}`,
       icon: Building2,
@@ -135,7 +137,7 @@ export const HomeNudges: React.FC<{
   const jobCount = invited.length + started.length;
 
   // Brand new: nothing taken and nothing waiting. One thing to do: pick the job they want, then take its first test
-  if (!teams?.length && candidate.testResults.length === 0 && invited.length === 0 && todos.every((t) => t.key === 'next-test' || t.key === 'job-sim')) {
+  if (!teams?.length && !teamInvites.length && candidate.testResults.length === 0 && invited.length === 0 && todos.every((t) => t.key === 'next-test' || t.key === 'job-sim')) {
     const m = progress.nextModule;
     return (
       <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -195,6 +197,30 @@ export const HomeNudges: React.FC<{
               : 'Nothing waiting. Take a test to build your profile.'}
         </p>
       </div>
+      {onRespondInvite && teamInvites.length > 0 && (
+        <div className="px-5 sm:px-6 pt-4 space-y-2">
+          {teamInvites.map((m) => (
+            <div key={m.id} className="p-4 rounded-xl border border-violet-200 bg-violet-50/50 flex flex-col sm:flex-row sm:items-center gap-3">
+              <span className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold text-violet-700">Team invitation</span>
+                <span className="block text-sm font-bold text-slate-900">{m.companyName} invited you to its team</span>
+                <span className="block text-xs text-slate-500">You'll get its Work, and the training and tests it sends you. Your job search stays private and your account stays yours.</span>
+              </span>
+              <span className="flex gap-2 shrink-0">
+                <button onClick={() => onRespondInvite(m, true)} className="px-4 py-2 rounded-full text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700">
+                  Join the team
+                </button>
+                <button onClick={() => onRespondInvite(m, false)} className="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:border-slate-300">
+                  Decline
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {teams?.length ? (
         <div className="px-5 sm:px-6 pt-4">
           <button onClick={() => onGoTo('work')} className="group w-full p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-4 text-left">
