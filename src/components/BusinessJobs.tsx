@@ -77,6 +77,8 @@ interface BusinessJobsProps {
   onUpdateJobVisibility?: (jobId: string, visibility: 'public' | 'invite') => void;
   // Editing the job's details (title, description, pay…), for the company that posted it
   onUpdateJob?: (job: JobPosting) => void;
+  // A candidate's ⋯ menu in the pipeline: invite them onto the company's team
+  onInviteToTeam?: (candidate: User) => void;
   // The sector the company hires in, which new jobs start in; only its owner can change it
   onUpdateCompanySector?: (sector: SectorId) => void;
   onEmail: (jobId: string, emails: string[]) => void;
@@ -552,6 +554,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   onUpdateJobSector,
   onUpdateJobVisibility,
   onUpdateJob,
+  onInviteToTeam,
   onEmail,
   onInvite,
   onOpenPerson: openFullPage,
@@ -836,6 +839,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
           onUpdateLead={onUpdateLead}
           onOpenPerson={onOpenPerson}
           tests={tests}
+          onInviteToTeam={onInviteToTeam}
         />
       </section>
 

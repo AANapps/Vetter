@@ -2006,14 +2006,19 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const mapBoardOwners = useMemo(() => JSON.parse(mapOwnersKey) as Record<string, string[]>, [mapOwnersKey]);
 
   const ourAssignments = recruiterBusiness ? assignments.filter((a) => a.businessId === recruiterBusiness.id) : [];
-  const inviteToTeam = (invitee: { uid: string; name: string } | { email: string }) => {
-    if (!recruiterBusiness) return showToast('Your company needs to be set up before you can invite your team.');
+  // From a candidates table's ⋯ menu (user, 2026-12-18): invited, then a pop-up says what they'll get
+  const [teamInvited, setTeamInvited] = useState<{ name: string; company: string } | null>(null);
+  const inviteCandidateToTeam = (c: User) => {
+    if (inviteToTeam({ uid: c.id, name: c.name }, true) && recruiterBusiness) setTeamInvited({ name: c.name, company: recruiterBusiness.name });
+  };
+  const inviteToTeam = (invitee: { uid: string; name: string } | { email: string }, quiet = false): boolean => {
+    if (!recruiterBusiness) return (showToast('Your company needs to be set up before you can invite your team.'), false);
     // An email is kept in lower case, as the invited person's sign-in is looked up (and checked by the rules) that way
     if ('email' in invitee) invitee = { email: invitee.email.trim().toLowerCase() };
     const key = 'uid' in invitee ? invitee.uid : invitee.email;
     const id = `${recruiterBusiness.id}__${key}`;
     const existing = team.find((m) => m.id === id);
-    if (existing && existing.status !== 'declined') return showToast(existing.status === 'active' ? 'They’re already on your team.' : 'They’ve already been invited.');
+    if (existing && existing.status !== 'declined') return (showToast(existing.status === 'active' ? 'They’re already on your team.' : 'They’ve already been invited.'), false);
     const member: TeamMember = {
       id,
       businessId: recruiterBusiness.id,
@@ -2025,11 +2030,13 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     // Asked again after declining: a fresh invitation
     if (existing && firebaseEnabled) syncTeam([existing], [], reportCloudError).then(() => setTeam((prev) => [...prev.filter((m) => m.id !== id), member]));
     else setTeam((prev) => [...prev.filter((m) => m.id !== id), member]);
-    showToast(
-      'email' in invitee
-        ? `Invited ${invitee.email}. They'll see it on their Corprax home and in their notifications once they sign in with that address.`
-        : `Invited ${member.name}. They'll see it on their Corprax home and in their notifications.`
-    );
+    if (!quiet)
+      showToast(
+        'email' in invitee
+          ? `Invited ${invitee.email}. They'll see it on their Corprax home and in their notifications once they sign in with that address.`
+          : `Invited ${member.name}. They'll see it on their Corprax home and in their notifications.`
+      );
+    return true;
   };
   const assignWork = (members: TeamMember[], test: AssessmentTest, dueDate?: string, note?: string, courseId?: string) => {
     if (!recruiterBusiness) return;
@@ -3414,6 +3421,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onEditTest={(jobId, testId) => editOwnTest(testId, jobId)}
               onUpdateJobRequirements={handleUpdateJobRequirements}
               onUpdateJobSector={handleUpdateJobSector}
+              onInviteToTeam={recruiterBusiness && activeRole === 'recruiter' ? inviteCandidateToTeam : undefined}
               onUpdateJob={
                 activeRole === 'recruiter' || activeRole === 'admin'
                   ? (next) => {
@@ -3547,6 +3555,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onOpenPerson={openPerson}
                   onOpenJobLeads={openJobLeads}
                   tests={tests}
+                  onInviteToTeam={recruiterBusiness && activeRole === 'recruiter' ? inviteCandidateToTeam : undefined}
                 />
               }
             />
@@ -3660,6 +3669,31 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           }}
           onBack={() => setPlanOpen(false)}
         />
+      )}
+
+      {teamInvited && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => setTeamInvited(null)}>
+          <div role="dialog" aria-label="Invited to your team" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4 text-center">
+            <span className="mx-auto w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center">
+              <CheckCircle2 className="w-6 h-6" />
+            </span>
+            <div className="space-y-1.5">
+              <h3 className="text-base font-bold text-slate-900">{teamInvited.name} is invited to your team</h3>
+              <p className="text-sm text-slate-600">
+                Once they accept, {teamInvited.name} will have access to {teamInvited.company}'s company page on Corprax: your Work, and the training, tests and tasks you send them.
+              </p>
+              <p className="text-xs text-slate-500">They'll see the invitation on their Corprax home. Manage your team under Team.</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => (setTeamInvited(null), goToTab('business-team'))} className="flex-1 h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Go to Team
+              </button>
+              <button onClick={() => setTeamInvited(null)} className="flex-1 h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {jobFormDraftId && !generator && allJobs.find((j) => j.id === jobFormDraftId) && (

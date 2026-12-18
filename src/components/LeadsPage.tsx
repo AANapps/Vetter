@@ -13,10 +13,11 @@ interface LeadsPageProps {
   // Opens a job's page, on its own leads
   onOpenJobLeads: (jobId: string) => void;
   tests?: AssessmentTest[];
+  onInviteToTeam?: (candidate: LeadRow['candidate']) => void;
 }
 
 // Shown in the Candidates tab: every lead across a company's jobs
-export const LeadsPage: React.FC<LeadsPageProps> = ({ business, jobs, rows, onUpdateLead, onOpenPerson, onOpenJobLeads, tests }) => {
+export const LeadsPage: React.FC<LeadsPageProps> = ({ business, jobs, rows, onUpdateLead, onOpenPerson, onOpenJobLeads, tests, onInviteToTeam }) => {
   return (
     <div className="space-y-8">
       <div className="space-y-1">
@@ -27,7 +28,7 @@ export const LeadsPage: React.FC<LeadsPageProps> = ({ business, jobs, rows, onUp
         </p>
       </div>
 
-      <LeadsView rows={rows} jobs={jobs} onUpdateLead={onUpdateLead} onOpenPerson={onOpenPerson} onOpenJobLeads={onOpenJobLeads} tests={tests} />
+      <LeadsView rows={rows} jobs={jobs} onUpdateLead={onUpdateLead} onOpenPerson={onOpenPerson} onOpenJobLeads={onOpenJobLeads} tests={tests} onInviteToTeam={onInviteToTeam} />
     </div>
   );
 };
