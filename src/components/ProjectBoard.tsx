@@ -18,6 +18,8 @@ import {
   Sparkles,
   ArrowRightLeft,
   Undo2,
+  Redo2,
+  History,
   EyeOff,
   GanttChart,
   Plus,
@@ -1244,6 +1246,79 @@ const AskAi: React.FC<{
 
 type Sort = 'manual' | 'due' | 'priority' | 'status' | 'name';
 
+// ---------- The board's activity: every change on its items, newest first, from each item's log
+const BoardActivity: React.FC<{ title: string; tasks: ProjectTask[]; onClose: () => void; onOpen: (taskId: string) => void; canUndo: boolean; onUndo: () => void }> = ({ title, tasks, onClose, onOpen, canUndo, onUndo }) => {
+  const [who, setWho] = useState('all');
+  const rows = tasks
+    .flatMap((t) => (t.log ?? []).map((l, i) => ({ key: `${t.id}:${i}`, task: t, ...l })))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  const people = [...new Set(rows.map((r) => r.by))];
+  const shown = rows.filter((r) => who === 'all' || r.by === who).slice(0, 200);
+  const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] bg-slate-900/20" onClick={onClose}>
+      <aside role="dialog" aria-label="Board activity" onClick={(e) => e.stopPropagation()} className="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-start gap-3">
+          <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <History className="w-4 h-4" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-base font-bold text-slate-900">Activity</h2>
+            <p className="text-xs text-slate-500 truncate">Every change on {title}, newest first</p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="p-1 rounded text-slate-400 hover:text-slate-900">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
+          <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Who" className="h-8 px-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-700">
+            <option value="all">Everyone</option>
+            {people.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <span className="text-[11px] text-slate-400">{shown.length} {shown.length === 1 ? 'change' : 'changes'}</span>
+          <button onClick={onUndo} disabled={!canUndo} className="ml-auto h-8 px-3 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-300 inline-flex items-center gap-1.5">
+            <Undo2 className="w-3.5 h-3.5" /> Undo my last change
+          </button>
+        </div>
+        <ol className="flex-1 overflow-y-auto px-5 py-3">
+          {shown.length === 0 && <li className="py-10 text-center text-sm text-slate-500">No changes yet. Everything done on this board shows here.</li>}
+          {shown.map((r, i) => {
+            const newDay = i === 0 || day(shown[i - 1].at) !== day(r.at);
+            return (
+              <li key={r.key}>
+                {newDay && <div className="pt-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{day(r.at)}</div>}
+                <button onClick={() => onOpen(r.task.id)} className="w-full -mx-2 px-2 py-2 rounded-lg flex items-start gap-3 text-left hover:bg-slate-50">
+                  <span className="mt-0.5 w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0">
+                    {r.by
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((w) => w[0]?.toUpperCase())
+                      .join('')}
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm text-slate-700">
+                    <span className="font-semibold text-slate-900">{r.by}</span> {r.text} on <span className="font-medium text-slate-900">{r.task.title}</span>
+                  </span>
+                  <span className="text-[11px] tabular-nums text-slate-400 shrink-0">{time(r.at)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </aside>
+    </div>
+  );
+};
+
 export const ProjectBoard: React.FC<{
   project: Project;
   tasks: ProjectTask[];
@@ -1262,7 +1337,86 @@ export const ProjectBoard: React.FC<{
   // An item to open as the board opens (from a link on another board)
   openTaskId?: string;
   company?: string;
-}> = ({ project, tasks, people, me, onSaveProject, onDeleteProject, onSaveTask, onDeleteTask, boards = [project], allTasks = tasks, onOpenItem, openTaskId, company }) => {
+}> = ({ project, tasks, people, me, onSaveProject: rawSaveProject, onDeleteProject, onSaveTask: rawSaveTask, onDeleteTask: rawDeleteTask, boards = [project], allTasks = tasks, onOpenItem, openTaskId, company }) => {
+  // ---- Undo and redo (user, 2026-12-18): every change made on the board is a step, the saves of one click (and the
+  // automations they set off) together. Undo puts each record back as it was; redo makes the change again
+  type Step = { undo: () => void; redo: () => void; at: string; size: number };
+  const [past, setPast] = useState<Step[]>([]);
+  const [future, setFuture] = useState<Step[]>([]);
+  const pending = useRef<{ undo: (() => void)[]; redo: (() => void)[] } | null>(null);
+  const replaying = useRef(false);
+  const record = (undo: () => void, redo: () => void) => {
+    if (replaying.current) return;
+    if (!pending.current) {
+      pending.current = { undo: [], redo: [] };
+      setTimeout(() => {
+        const step = pending.current!;
+        pending.current = null;
+        setPast((p) => [...p.slice(-49), { undo: () => [...step.undo].reverse().forEach((f) => f()), redo: () => step.redo.forEach((f) => f()), at: new Date().toISOString(), size: step.redo.length }]);
+        setFuture([]);
+      }, 0);
+    }
+    pending.current.undo.push(undo);
+    pending.current.redo.push(redo);
+  };
+  const latest = (id: string) => allTasks.find((x) => x.id === id) ?? tasks.find((x) => x.id === id);
+  const onSaveTask = (t: ProjectTask) => {
+    const before = latest(t.id);
+    record(() => (before ? rawSaveTask(before) : rawDeleteTask(t)), () => rawSaveTask(t));
+    rawSaveTask(t);
+  };
+  const onDeleteTask = (t: ProjectTask) => {
+    record(() => rawSaveTask(t), () => rawDeleteTask(t));
+    rawDeleteTask(t);
+  };
+  const onSaveProject = (p: Project) => {
+    const before = p.id === project.id ? project : boards.find((b) => b.id === p.id);
+    if (before) record(() => rawSaveProject(before), () => rawSaveProject(p));
+    rawSaveProject(p);
+  };
+  const replay = (step: Step, how: 'undo' | 'redo') => {
+    replaying.current = true;
+    try {
+      step[how]();
+    } finally {
+      replaying.current = false;
+    }
+  };
+  const undo = () => {
+    const step = past.at(-1);
+    if (!step) return;
+    replay(step, 'undo');
+    setPast((p) => p.slice(0, -1));
+    setFuture((f) => [...f, step]);
+  };
+  const redo = () => {
+    const step = future.at(-1);
+    if (!step) return;
+    replay(step, 'redo');
+    setFuture((f) => f.slice(0, -1));
+    setPast((p) => [...p, step]);
+  };
+  // Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z (or Ctrl+Y), unless typing in a field
+  const keys = useRef({ undo, redo });
+  keys.current = { undo, redo };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) (e.preventDefault(), keys.current.undo());
+      else if ((k === 'z' && e.shiftKey) || k === 'y') (e.preventDefault(), keys.current.redo());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  // Steps belong to the board they were made on
+  useEffect(() => {
+    setPast([]);
+    setFuture([]);
+  }, [project.id]);
+  const [showActivity, setShowActivity] = useState(false);
   const views = project.views?.length ? project.views : DEFAULT_VIEWS;
   const viewKey = `vetter.projectView.${project.id}`;
   const [viewId, setViewIdState] = useState(() => store.get(viewKey) ?? views[0].id);
@@ -1303,7 +1457,7 @@ export const ProjectBoard: React.FC<{
 
   // Dates that passed while the board was shut: run the overdue automations once
   useEffect(() => {
-    overdueChanges(project, tasks, names).forEach(onSaveTask);
+    overdueChanges(project, tasks, names).forEach(rawSaveTask);
     // Once per project opened, and when tasks are added or removed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, tasks.length, project.automations?.length]);
@@ -1828,6 +1982,16 @@ export const ProjectBoard: React.FC<{
 
   return (
     <div className="space-y-4 pb-16">
+      {showActivity && (
+        <BoardActivity
+          title={project.name}
+          tasks={tasks}
+          onClose={() => setShowActivity(false)}
+          onOpen={(id) => (setShowActivity(false), setOpenId(id))}
+          canUndo={past.length > 0}
+          onUndo={undo}
+        />
+      )}
       {/* The project's name, how far along it is, and its automations */}
       <div className="flex flex-wrap items-center gap-3">
         <InlineText
@@ -1843,6 +2007,18 @@ export const ProjectBoard: React.FC<{
             {Math.round((done / tasks.length) * 100)}% done
           </span>
         )}
+        <span className="inline-flex rounded-lg border border-slate-200 bg-white overflow-hidden">
+          <button onClick={undo} disabled={!past.length} title={past.length ? 'Undo the last change (Ctrl+Z)' : 'Nothing to undo'} aria-label="Undo" className="h-9 w-9 grid place-items-center text-slate-600 hover:bg-slate-50 disabled:text-slate-300 disabled:hover:bg-white">
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button onClick={redo} disabled={!future.length} title={future.length ? 'Redo (Ctrl+Shift+Z)' : 'Nothing to redo'} aria-label="Redo" className="h-9 w-9 grid place-items-center border-l border-slate-200 text-slate-600 hover:bg-slate-50 disabled:text-slate-300 disabled:hover:bg-white">
+            <Redo2 className="w-4 h-4" />
+          </button>
+        </span>
+        <button onClick={() => setShowActivity(true)} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5">
+          <History className="w-4 h-4 text-indigo-500" />
+          Activity
+        </button>
         <button onClick={() => setAutomating(true)} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5">
           <Zap className="w-4 h-4 text-amber-500" />
           Automate
