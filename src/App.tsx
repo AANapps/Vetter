@@ -3414,6 +3414,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onEditTest={(jobId, testId) => editOwnTest(testId, jobId)}
               onUpdateJobRequirements={handleUpdateJobRequirements}
               onUpdateJobSector={handleUpdateJobSector}
+              onUpdateJob={
+                activeRole === 'recruiter' || activeRole === 'admin'
+                  ? (next) => {
+                      setJobs((prev) => prev.map((j) => (j.id === next.id ? next : j)));
+                      showToast('Job updated.');
+                    }
+                  : undefined
+              }
               onUpdateJobVisibility={(jobId, visibility) => {
                 setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, visibility } : j)));
                 showToast(visibility === 'invite' ? 'Invite only: off the job board. Only people you invite or send the link to can open it.' : 'On the job board for everyone.');

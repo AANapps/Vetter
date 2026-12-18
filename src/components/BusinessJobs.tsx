@@ -36,6 +36,7 @@ import {
 } from '../lib/audience';
 import { formatDuration } from './TestLeaderboard';
 import { JobForm } from './JobForm';
+import { EditJobDialog } from './EditJobDialog';
 import { JobCandidates } from './JobCandidates';
 import { ResultsReview } from './ResultsReview';
 import { LeadChange, LeadsView } from './LeadsView';
@@ -74,6 +75,8 @@ interface BusinessJobsProps {
   onContinueTestDraft?: (draft: TestDraft) => void;
   // Public on the job board, or invite only
   onUpdateJobVisibility?: (jobId: string, visibility: 'public' | 'invite') => void;
+  // Editing the job's details (title, description, pay…), for the company that posted it
+  onUpdateJob?: (job: JobPosting) => void;
   // The sector the company hires in, which new jobs start in; only its owner can change it
   onUpdateCompanySector?: (sector: SectorId) => void;
   onEmail: (jobId: string, emails: string[]) => void;
@@ -548,6 +551,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   onUpdateJobRequirements,
   onUpdateJobSector,
   onUpdateJobVisibility,
+  onUpdateJob,
   onEmail,
   onInvite,
   onOpenPerson: openFullPage,
@@ -572,6 +576,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   // The hiring steps (tests, link, who applied) in a pop-up from Share tests
   const [showSteps, setShowSteps] = useState(false);
   const [showJob, setShowJob] = useState(false);
+  const [editing, setEditing] = useState(false);
   // Just posted, or sent here to share: the sharing opens straight away
   useEffect(() => {
     if (shareJobId && shareJobId === job.id) {
@@ -629,7 +634,23 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
                 See full job
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
+              {onUpdateJob && (
+                <button onClick={() => setEditing(true)} className="px-3 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-full inline-flex items-center gap-1">
+                  <Pencil className="w-3 h-3" />
+                  Edit job
+                </button>
+              )}
             </div>
+            {editing && onUpdateJob && (
+              <EditJobDialog
+                job={job}
+                onClose={() => setEditing(false)}
+                onSave={(next) => {
+                  onUpdateJob(next);
+                  setEditing(false);
+                }}
+              />
+            )}
             <JobAuthor job={job} className="block text-xs" />
           </div>
           <div className="flex items-center gap-2 shrink-0">

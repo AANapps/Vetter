@@ -360,6 +360,13 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 - [ ] Try live: job seeker joins a team → Switch to → Work; owner gives Hire → Hire opens; leave the team → back to job seeking
 - [x] On a company's side: My work in the Work menu (training, tests, documents, certificates), for everyone at the company (2026-12-18)
 
+## No sign-up check for companies (asked 2026-12-18, built 2026-12-18)
+Companies without a work email open at once; anyone still waiting opens automatically on next sign-in. Admin → Approvals → Companies lists every company (search, owner, plan, joined, Suspend/Open).
+- [ ] Deploy firestore.rules (sign-up opens the company; waiting owners open their own)
+
+## Editing jobs (asked 2026-12-18, built 2026-12-18)
+"Edit job" on a job's page: title, department, location, work type, employment type, experience, salary, closing/start dates, description and the four lists. Tests/visibility stay where they were.
+
 ## Leaving a company (asked 2026-12-18, built 2026-12-18)
 - [x] Settings → Account → "Your organisations": Leave (asked twice). Job seekers leave a company's team (membership deleted; off its side straight away). Business colleagues leave their company: account goes back to "Choose your company" (join another or set one up; a new company under the domain they left goes to the Corprax team's check). Owners can't leave (close the company by deleting the account)
 - [x] Waiting to join: "Choose another company" takes the request back

@@ -14,6 +14,7 @@ import {
   updateDoc,
   where,
   writeBatch,
+  deleteField,
 } from 'firebase/firestore';
 import { AppNotification, Assignment, Project, ProjectTask, AssessmentTest, Business, TeamMember, FeedComment, FeedPost, JobInvitation, JobPosting, Lead, SocialState, TestDraft, TrialResult, User } from '../types';
 import { db } from './firebase';
@@ -316,6 +317,7 @@ const run = (writes: Promise<unknown>[], onError: (err: unknown, what?: string) 
     onError(err, what);
   });
 
+const EDITABLE_JOB_FIELDS = ['experienceLevel', 'closingDate', 'startDate', 'responsibilities', 'qualifications', 'niceToHave', 'benefits'];
 // Jobs: new ones and changed details, who they were sent to, and the addresses they were emailed to
 export function syncJobs(prev: JobPosting[], next: JobPosting[], onError: (err: unknown, what?: string) => void) {
   const d = db();
@@ -328,9 +330,11 @@ export function syncJobs(prev: JobPosting[], next: JobPosting[], onError: (err: 
     if (!old) writes.push(setDoc(doc(d, 'jobs', job.id), listing));
     else {
       const { invitations: _i, invitedEmails: _e, ...oldListing } = old;
-      const changed = Object.fromEntries(
+      const changed: Record<string, unknown> = Object.fromEntries(
         Object.entries(listing).filter(([k, v]) => !same(v, oldListing[k as keyof typeof oldListing]))
       );
+      // A detail cleared when the job is edited (EditJobDialog) is removed from the record too
+      for (const k of EDITABLE_JOB_FIELDS) if (k in oldListing && !(k in listing)) changed[k] = deleteField();
       if (Object.keys(changed).length) writes.push(updateDoc(doc(d, 'jobs', job.id), changed));
     }
     for (const inv of invitations) {

@@ -443,20 +443,6 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
           )}
         </div>
 
-        {!hasCrm && business && (
-          <div className="rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-5 py-4 flex flex-wrap items-center gap-4 text-sm">
-            <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-4 h-4" />
-            </span>
-            <span className="flex-1 min-w-[14rem]">
-              <span className="block font-semibold text-slate-900">Add your sales boards</span>
-              <span className="block text-xs text-slate-500 mt-0.5">Leads, contacts, accounts and deals in Project manager, so the chat can add clients and deals for you.</span>
-            </span>
-            <button onClick={() => setupCrm(business.id).forEach(onSaveProject)} className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
-              Set up sales boards
-            </button>
-          </div>
-        )}
       </div>
 
       {/* The floating chat: what was said and done above the box */}
