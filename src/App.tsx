@@ -247,12 +247,15 @@ const staffHome = (): AppTab => {
     const last = localStorage.getItem(PRODUCT_KEY);
     // While Work is closed, Hire unless they were last in Work (only the Corprax team can be)
     // Work first for everyone (user, 2026-12-17); Hire only if that's where they were last
-    if (!WORK_OPEN) return last === 'hire' || !WORK_CRM_OPEN ? 'business-home' : 'business-projects';
+    if (!WORK_OPEN) return last === 'hire' ? 'business-home' : 'business-work';
     return last !== 'hire' ? 'business-work' : 'business-home';
   } catch {
-    return WORK_OPEN ? 'business-work' : WORK_CRM_OPEN ? 'business-projects' : 'business-home';
+    return 'business-work';
   }
 };
+// The parts of Work open to every company while the rest is closed: its AI chat (Home: everyone in Work has it, user
+// 2026-12-18), the Project manager and the Company Map
+const openInClosedWork = (t: AppTab) => t === 'business-work' || (WORK_CRM_OPEN && t === 'business-projects') || (WORK_MAP_OPEN && t === 'business-map');
 const sideHome = (role: UserRole): AppTab => (role === 'candidate' ? 'home' : staffHome());
 
 // The page the address is for. A test page sits under each side's Tests; a course opened from Upskill keeps Upskill
@@ -311,7 +314,7 @@ export default function App() {
     // Team and Training sit in both products, so they leave the last product as it was
     if (!SIDE_TABS.staff.includes(currentTab) || currentTab === 'companies' || currentTab === 'guides' || SHARED_TABS.includes(currentTab)) return;
     // Work's coming-soon page isn't somewhere to come back to
-    if (workLockedRef.current && isWorkTab(currentTab) && !(WORK_CRM_OPEN && currentTab === 'business-projects') && !(WORK_MAP_OPEN && currentTab === 'business-map')) return;
+    if (workLockedRef.current && isWorkTab(currentTab) && !openInClosedWork(currentTab)) return;
     try {
       localStorage.setItem(PRODUCT_KEY, isWorkTab(currentTab) ? 'work' : 'hire');
     } catch {
@@ -1246,7 +1249,7 @@ export default function App() {
   workLockedRef.current = workLocked;
   // ...except its CRM, open to every company
   const workCrmOnly = workLocked && WORK_CRM_OPEN;
-  const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab) && !(workCrmOnly && currentTab === 'business-projects') && !(WORK_MAP_OPEN && currentTab === 'business-map');
+  const workClosedHere = workLocked && activeRole !== 'candidate' && isWorkTab(currentTab) && !openInClosedWork(currentTab);
   // Home's way to their team: the workspace in a new tab, or (in beta) the team page here
   const openWork = () => (openWorkOnMain() ? undefined : memberWorkOn ? window.open('/work/', '_blank', 'noopener') : goToTab('work'));
   // Companies' Project manager (projects and CRM) is open to every company since 2026-12-02; candidates' Work mode
@@ -1630,7 +1633,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const onHirePage = (['business-home', 'business-jobs', 'business-candidates', 'business-tests'] as AppTab[]).includes(currentTab);
   useEffect(() => {
     if (!hireLocked || !onHirePage) return;
-    goToTab(WORK_OPEN ? 'business-work' : 'business-projects', true);
+    goToTab('business-work', true);
     showToast('Hire is off for you. The owner or an admin can turn it on for you on the Team page.', 7000);
   }, [hireLocked, onHirePage]);
   // The owner's company: people who asked to join and are waiting on them. A count on Team, a toast when one arrives
@@ -3189,7 +3192,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               people={boardPeople()}
               projects={recruiterBusiness ? projects.filter((pr) => pr.businessId === recruiterBusiness.id) : []}
               tasks={recruiterBusiness ? projectTasks.filter((t) => t.businessId === recruiterBusiness.id) : []}
-              onSaveProject={saveBoard}
+              // Everyone in Work has the chat; making a new board stays with managers and up (src/lib/workRoles.ts)
+              onSaveProject={(pr) =>
+                canManageBoards(myWorkRole) || projects.some((x) => x.id === pr.id) ? saveBoard(pr) : showToast('Only managers and up can make new boards. Ask one on your team.', 6000)
+              }
               onSaveTask={saveBoardTask}
               onDeleteTask={deleteBoardTask}
               onGoTo={goToTab}

@@ -366,3 +366,7 @@ User decided: everyone at a company gets the owner's Work | Hire screen, Work by
 - [x] Rules: users update for leaving (not the owner) + rule tests
 - [ ] Deploy firestore.rules
 
+## AI chat for everyone in Work (asked 2026-12-18, built 2026-12-18)
+- [x] Work's Home (the AI chat, WorkHome) open to every company and everyone in it while the rest of Work is closed: first in the Work menu, Work opens on it, Create with AI shown in Work. Members' new boards refused politely (managers and up make boards)
+- [ ] Job seekers' old Work page (Me → Work, /work/) has no chat: it only comes with Switch to → the company. Proposed: send every Work button to the company's side
+

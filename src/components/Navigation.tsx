@@ -90,6 +90,8 @@ const inWorkMenu = (t: AppTab) => {
 // While the rest of Work is being built, companies get only its CRM (the Project manager page in CRM-only mode)
 // The rest of Work shows too, each opening its coming-soon page with a demo to try (user, 2026-12-12)
 const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string }[] = [
+  // Work's AI chat, for everyone in Work (user, 2026-12-18)
+  { id: 'business-work', label: 'Home', icon: House },
   // Called Project manager, as in the full Work menu (user, 2026-12-14); it holds the CRM
   { id: 'business-projects', label: 'Project manager', icon: FolderKanban },
   // Open to every company since 2026-12-14: drafted from its job descriptions, the way into the rest of Work
@@ -98,7 +100,6 @@ const WORK_CRM_TABS: { id: AppTab; label: string; icon: TabIcon; group?: string 
   { id: 'business-automations', label: 'Automations', icon: Zap, group: 'Coming soon' },
   { id: 'business-agents', label: 'Agents', icon: Bot, group: 'Coming soon' },
   { id: 'business-agent-tests', label: 'Agent tests', icon: FlaskConical, group: 'Coming soon' },
-  { id: 'business-work', label: 'Work chat', icon: House, group: 'Coming soon' },
 ];
 
 // A candidate's other pages, under More: still a click away, never in the way
@@ -885,7 +886,7 @@ const StaffNav: React.FC<{
   crmOnly?: boolean;
   alerts?: Partial<Record<AppTab, number>>;
   onHireLocked?: () => void;
-}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work, crmOnly, alerts, onHireLocked }) => {
+}> = ({ tabs, currentTab, onTabChange, onNewChat, renderSearch, userAvatar, userName, userTitle, meMenu, isMeOpen, setIsMeOpen, meRef, work, alerts, onHireLocked }) => {
   const anyAlert = Object.values(alerts ?? {}).some((n) => (n ?? 0) > 0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Wide screens: a rail of icons that slides open over the page while the pointer (or keyboard focus) is on it
@@ -934,7 +935,7 @@ const StaffNav: React.FC<{
   // slides to the one you're in. Folded, the same 40px row shows the current product and a click switches
   const switcher = (collapsed: boolean) => {
     const products = [
-      { id: 'work', label: 'Work', icon: Network, home: (crmOnly ? 'business-projects' : 'business-work') as AppTab, on: !!work },
+      { id: 'work', label: 'Work', icon: Network, home: 'business-work' as AppTab, on: !!work },
       { id: 'hire', label: 'Hire', icon: Briefcase, home: 'business-home' as AppTab, on: !work },
     ];
     if (collapsed) {
@@ -1023,7 +1024,7 @@ const StaffNav: React.FC<{
         {switcher(collapsed)}
         {collapsed ? (
           <>
-            {!(work && crmOnly) && <button
+            {<button
               onClick={() => {
                 if (!work) onNewChat?.();
                 go(chatTab);
@@ -1040,7 +1041,7 @@ const StaffNav: React.FC<{
           </>
         ) : (
           <>
-            {!(work && crmOnly) && <button
+            {<button
               onClick={() => {
                 if (!work) onNewChat?.();
                 go(chatTab);
