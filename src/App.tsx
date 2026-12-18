@@ -243,7 +243,24 @@ const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
 // Companies open the product they used last: Work (the primary product since 2026-12-02) unless they were last in Hire
+// A page to open once, when a job seeker lands on a company's side: a notification for work it sent them goes to My work.
+// From the candidate site it comes in the address (?sidetab=my-work), tidied away here
+let sideTabOnce: AppTab | null = null;
+if (typeof window !== 'undefined') {
+  const q = new URLSearchParams(window.location.search);
+  if (q.get('sidetab') === 'my-work') sideTabOnce = 'business-mywork';
+  if (q.has('sidetab')) {
+    q.delete('sidetab');
+    const rest = q.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+  }
+}
 const staffHome = (): AppTab => {
+  if (sideTabOnce) {
+    const t = sideTabOnce;
+    sideTabOnce = null;
+    return t;
+  }
   try {
     const last = localStorage.getItem(PRODUCT_KEY);
     // While Work is closed, Hire unless they were last in Work (only the Corprax team can be)
@@ -1582,7 +1599,15 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   const openNotification = (id: string) => {
-    // A team invitation or team work: they're answered and started from the home page
+    // Work a team sent: My work on that company's side, where it's started (user, 2026-12-18)
+    const sent = id.startsWith('team:') ? myAssignments.find((a) => `team:${a.id}` === id) : undefined;
+    if (sent && firebaseEnabled) {
+      if (onHireHost) return void (window.location.href = `${sideAddress(sent.memberId)}&sidetab=my-work`);
+      sideTabOnce = 'business-mywork';
+      if (side.memberId === sent.memberId) return goToTab('business-mywork');
+      return pickSide(sent.memberId);
+    }
+    // A team invitation: answered from the home page
     if (id.startsWith('team:')) {
       goToTab('home');
       window.scrollTo(0, 0);
