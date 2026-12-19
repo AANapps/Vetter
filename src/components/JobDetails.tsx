@@ -1,5 +1,6 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import { LinkSteps, SubmittedCard } from './LinkSteps';
+import { JobDescription } from './JobDescription';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pic } from './Pic';
 import { BackButton } from './BackButton';
@@ -23,7 +24,7 @@ const daysFromToday = (iso: string) => {
   return Math.round((new Date(`${iso}T00:00:00`).getTime() - today.getTime()) / DAY_MS);
 };
 
-const postedAgo = (iso: string) => {
+export const postedAgo = (iso: string) => {
   const days = -daysFromToday(iso);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
@@ -51,7 +52,7 @@ export const BulletList: React.FC<{ title: string; items?: string[] }> = ({ titl
   items && items.length > 0 ? (
     <div className="space-y-2">
       <h4 className="text-sm font-bold text-slate-900">{title}</h4>
-      <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-700 leading-relaxed marker:text-slate-400">
+      <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-700 leading-relaxed marker:text-slate-400">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -184,6 +185,8 @@ interface JobDetailsProps {
   // One of the job's tests: finishing them all can send the application
   onStartJobTest: (test: AssessmentTest) => void;
   onOpenTest: (testId: string) => void;
+  // One column, for a narrow pane beside the job list
+  stacked?: boolean;
 }
 
 export const JobDetails: React.FC<JobDetailsProps> = ({
@@ -196,6 +199,7 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
   onApply,
   onStartJobTest,
   onOpenTest,
+  stacked,
 }) => {
   const jobTests = getJobTests(job, candidate, tests);
   // Every one of the job's tests taken: the candidate can apply from right here
@@ -219,12 +223,12 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3">
+    <div className={stacked ? 'grid grid-cols-1' : 'grid grid-cols-1 lg:grid-cols-3'}>
       {/* Left: the full description */}
-      <div className="lg:col-span-2 p-6 space-y-7 lg:border-r border-slate-200">
+      <div className={stacked ? 'p-6 space-y-7' : 'lg:col-span-2 p-6 space-y-7 lg:border-r border-slate-200'}>
         <div className="space-y-2">
-          <h4 className="text-sm font-bold text-slate-900">Full job description</h4>
-          <p className="text-xs text-slate-700 leading-relaxed">{job.description}</p>
+          <h4 className="text-base font-bold text-slate-900">Full job description</h4>
+          <JobDescription text={job.description} />
         </div>
 
         <BulletList title="What you'll do" items={job.responsibilities} />
@@ -234,10 +238,10 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
         {job.benefits && job.benefits.length > 0 && (
           <div className="space-y-2">
             <h4 className="text-sm font-bold text-slate-900">Benefits</h4>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-slate-700">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-slate-700">
               {job.benefits.map((b) => (
                 <li key={b} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-px" />
+                  <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                   <span>{b}</span>
                 </li>
               ))}
@@ -248,7 +252,7 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
         {business && (
           <div className="space-y-2">
             <h4 className="text-sm font-bold text-slate-900">About {business.name}</h4>
-            <p className="text-xs text-slate-700 leading-relaxed">{business.description}</p>
+            <JobDescription text={business.description} />
             <div className="text-[11px] text-slate-500">
               {business.industry} &middot; {business.companySize} &middot; HQ {business.headquarters}
             </div>
@@ -264,7 +268,7 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
       </div>
 
       {/* Right: job details, dates, then the tests for this job */}
-      <aside className="p-6 border-t lg:border-t-0 border-slate-200 text-xs space-y-5">
+      <aside className={`p-6 border-t border-slate-200 text-xs space-y-5 ${stacked ? '' : 'lg:border-t-0'}`}>
           <div>
             <h4 className="text-sm font-bold text-slate-900 mb-1">Job details</h4>
             <dl className="divide-y divide-slate-100">
@@ -374,7 +378,7 @@ const TestRow: React.FC<{
 };
 
 // Company, title, pay and fit: the top of both the pop-up and the job page
-const JobHeader: React.FC<{
+export const JobHeader: React.FC<{
   job: JobPosting;
   match: CandidateJobMatch;
   titleAs: 'h1' | 'h2';

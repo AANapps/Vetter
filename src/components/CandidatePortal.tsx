@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProfilePart } from './AccountSettings';
 import { backOr } from '../lib/back';
 import { Pic } from './Pic';
@@ -10,14 +10,13 @@ import { rankJobsForCandidate, calculateCandidateJobMatch } from '../lib/matchin
 import {
   CheckCircle2,
   MapPin,
-  DollarSign,
   Search,
-  Send,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { JobApplicationModal } from './JobApplicationModal';
-import { JobDetailsModal, JobPage, JobTests, fitKnown, getJobTests } from './JobDetails';
+import { JobDetails, JobDetailsModal, JobHeader, JobPage, JobTests, fitKnown, getJobTests, postedAgo } from './JobDetails';
+import { jobTeaser } from './JobDescription';
 import { JobProfileEditor } from './JobProfileEditor';
 import { Studies, StudiesEditor } from './StudiesEditor';
 import { ExperienceDetails, ExperienceEditor } from './ExperienceEditor';
@@ -173,6 +172,17 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
 
   const openJob = openJobId ? jobs.find((j) => j.id === openJobId) : undefined;
   const closeJob = useCallback(() => setOpenJobId(null), []);
+  // The job open beside the list on wide screens: the one picked, or the first
+  const [paneJobId, setPaneJobId] = useState<string | null>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const pickJob = (id: string) => {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      setPaneJobId(id);
+      paneRef.current?.scrollTo({ top: 0 });
+    } else setOpenJobId(id);
+  };
+  const paneJobMatchId = boardJobs.some((m) => m.jobId === paneJobId) ? paneJobId : boardJobs[0]?.jobId;
+  const paneJob = paneJobMatchId ? jobs.find((j) => j.id === paneJobMatchId) : undefined;
   const jobPage = jobPageId ? jobs.find((j) => j.id === jobPageId) : undefined;
   // On a job page the sections give way to the job
   const view = jobPage ? 'job' : section;
@@ -392,121 +402,110 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
             </div>
           )}
 
-          <div className="space-y-4">
-            {boardJobs.map((match) => {
-              const job = jobs.find((j) => j.id === match.jobId)!;
-              const isApplied = candidate.appliedJobIds?.includes(match.jobId);
-
-              return (
-                <div
-                  key={match.jobId}
-                  className="bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-indigo-300 transition-colors shadow-xs"
-                >
-                  <div className="p-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      {/* Company & Role Details */}
-                      <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
-                          <Pic
-                            src={job.companyLogo}
-                            alt={match.companyName}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
+          {/* Seek-style (user, 2026-12-19): the list on the left, the picked job open beside it on wide screens; on
+              smaller screens a card opens the job in a pop-up */}
+          {boardJobs.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-5 items-start">
+              <ul className="space-y-3">
+                {boardJobs.map((match) => {
+                  const job = jobs.find((j) => j.id === match.jobId)!;
+                  const isApplied = candidate.appliedJobIds?.includes(match.jobId);
+                  const on = paneJob?.id === job.id;
+                  const highlights = (job.benefits?.length ? job.benefits : job.responsibilities ?? []).slice(0, 3);
+                  return (
+                    <li key={match.jobId}>
+                      <article
+                        role="link"
+                        tabIndex={0}
+                        aria-current={on ? 'true' : undefined}
+                        onClick={() => pickJob(job.id)}
+                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pickJob(job.id))}
+                        className={`group relative p-5 rounded-2xl bg-white border cursor-pointer transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                          on ? 'border-slate-200 lg:border-2 lg:p-[19px] lg:border-indigo-600' : 'border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <h3 className="text-lg font-bold text-slate-900 leading-snug group-hover:underline">{match.jobTitle}</h3>
+                            <div className="mt-0.5 text-sm text-slate-700">{match.companyName}</div>
+                          </div>
+                          <Pic src={job.companyLogo} alt="" referrerPolicy="no-referrer" className="w-12 h-12 rounded-lg object-contain bg-white border border-slate-200 shrink-0" />
                         </div>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-slate-500 font-medium">{match.companyName}</span>
-                            <span aria-hidden="true">&middot;</span>
-                            <span className="text-xs text-slate-500">{job.department}</span>
-                            <span aria-hidden="true">&middot;</span>
-                            <span className="text-xs text-slate-500">Posted {job.postedDate}</span>
+                        <div className="mt-3 space-y-1 text-sm text-slate-700">
+                          <div>
+                            {job.location}
+                            <span className="text-slate-400"> · </span>
+                            {job.workType}
+                            {job.employmentType && (
+                              <>
+                                <span className="text-slate-400"> · </span>
+                                {job.employmentType}
+                              </>
+                            )}
                           </div>
-                          <h3 className="text-base font-bold text-slate-900 tracking-tight">
-                            <button
-                              onClick={() => setOpenJobId(match.jobId)}
-                              className="text-left hover:text-indigo-700 hover:underline transition-colors"
-                            >
-                              {match.jobTitle}
-                            </button>
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                            <span className="flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-slate-400" />
-                              {job.location} ({job.workType})
-                            </span>
-                            <span aria-hidden="true">&middot;</span>
-                            <span className="flex items-center gap-1 font-mono text-slate-700 font-medium">
-                              <DollarSign className="w-3 h-3 text-indigo-600" />
-                              {job.salaryRange}
-                            </span>
-                            <span aria-hidden="true">&middot;</span>
-                            <span>{job.applicantCount} applicants</span>
-                          </div>
+                          {job.salaryRange && <div className="font-medium text-slate-900">{job.salaryRange}</div>}
+                          <div className="text-slate-500">{job.department}</div>
                         </div>
-                      </div>
-
-                      {/* Match Fit Score & Apply CTA */}
-                      <div className="flex items-center gap-4 shrink-0 justify-between md:justify-end border-t md:border-t-0 pt-4 md:pt-0 border-slate-200">
-                        {fitKnown(job, candidate) ? (
-                        <div className="text-right">
-                          <div className="text-[11px] text-slate-500 font-medium">Your Fit</div>
-                          <div
-                            className={`text-2xl font-extrabold font-mono tabular-nums ${
-                              match.overallFitPercentage >= 85
-                                ? 'text-indigo-600'
-                                : match.overallFitPercentage >= 70
-                                ? 'text-violet-600'
-                                : 'text-amber-600'
-                            }`}
-                          >
-                            {match.overallFitPercentage}%
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-medium">{match.matchTier}</div>
-                        </div>
-                        ) : (
-                          <div className="text-right">
-                            <div className="text-sm font-semibold text-slate-900">
-                              Take {job.testIds.length} {job.testIds.length === 1 ? 'test' : 'tests'}
-                            </div>
-                            <div className="text-[11px] text-slate-500">about {totalMinutes(job, tests)} min, to apply</div>
-                          </div>
+                        {highlights.length > 0 && (
+                          <ul className="mt-3 list-disc pl-5 space-y-0.5 text-sm text-slate-700 marker:text-slate-400">
+                            {highlights.map((h) => (
+                              <li key={h}>{h}</li>
+                            ))}
+                          </ul>
                         )}
+                        <p className="mt-3 text-sm text-slate-600 line-clamp-2">{jobTeaser(job.description)}</p>
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="text-slate-500">
+                            {postedAgo(job.postedDate)}
+                            {job.testIds.length > 0 && (
+                              <>
+                                <span className="text-slate-300"> · </span>
+                                {fitKnown(job, candidate)
+                                  ? `${match.overallFitPercentage}% fit`
+                                  : `${job.testIds.length} ${job.testIds.length === 1 ? 'test' : 'tests'}, about ${totalMinutes(job, tests)} min`}
+                              </>
+                            )}
+                          </span>
+                          {isApplied && (
+                            <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
+                              Applied
+                            </span>
+                          )}
+                        </div>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
 
-                        {isApplied ? (
-                          <div className="px-4 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-1.5 shadow-2xs">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Applied</span>
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => openApplication(job)}
-                            className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                            <span>Apply</span>
-                          </button>
-                        )}
-
-                        <button
-                          onClick={() => setOpenJobId(match.jobId)}
-                          className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg transition-colors"
-                        >
-                          View job
-                        </button>
+              {/* The picked job, beside the list */}
+              {paneJob && (
+                <div ref={paneRef} className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white">
+                  <div className="p-6 border-b border-slate-200">
+                    <JobHeader
+                      job={paneJob}
+                      match={calculateCandidateJobMatch(candidate, paneJob)}
+                      titleAs="h2"
+                      isApplied={!!candidate.appliedJobIds?.includes(paneJob.id)}
+                      onApply={() => openApplication(paneJob)}
+                      showFit={fitKnown(paneJob, candidate)}
+                    >
+                      <button onClick={() => onOpenJob(paneJob.id)} className="text-xs font-semibold text-indigo-700 hover:underline">
+                        Open job page &rarr;
+                      </button>
+                    </JobHeader>
+                    {paneJob.testIds.length > 0 && (
+                      <div className="mt-5">
+                        <JobTests items={getJobTests(paneJob, candidate, tests)} onStart={visitor ? undefined : (test) => (onStartJobTest ? onStartJobTest(test, paneJob.id) : onStartTest(test))} />
                       </div>
-                    </div>
-
-                    {/* The job's tests: each to do, or your result */}
-                    <div className="mt-4 pt-4 border-t border-slate-200/80">
-                      <JobTests items={getJobTests(job, candidate, tests)} onStart={visitor ? undefined : (test) => (onStartJobTest ? onStartJobTest(test, job.id) : onStartTest(test))} />
-                    </div>
+                    )}
                   </div>
-
+                  <JobDetails {...jobDetailsProps(paneJob)} stacked />
                 </div>
-              );
-            })}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

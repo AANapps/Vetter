@@ -1,3 +1,4 @@
+import { JobDescription } from './JobDescription';
 import React, { useEffect, useState } from 'react';
 import { Pic } from './Pic';
 import { JobAuthor } from './JobAuthor';
@@ -1751,7 +1752,7 @@ const JobDescriptionDialog: React.FC<{ job: JobPosting; onClose: () => void }> =
         <div className="p-6 space-y-5">
           <div className="space-y-2">
             <h4 className="text-sm font-bold text-slate-900">Full job description</h4>
-            <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{job.description}</p>
+            <JobDescription text={job.description} />
           </div>
           <BulletList title="What you'll do" items={job.responsibilities} />
           <BulletList title="What you'll need" items={job.qualifications} />
