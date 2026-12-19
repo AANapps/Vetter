@@ -1797,6 +1797,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         headquarters: info.headquarters,
         companySize: info.companySize,
         description: info.description,
+        techStack: info.techStack,
       })
         .then(() => showToast('Company info saved.'))
         .catch(reportCloudError);
@@ -2650,7 +2651,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         }
         userAvatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
         onAccountSettings={isVisitor ? undefined : () => setAccountSettingsOpen('account')}
-        {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true) })}
+        {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true), onEditProfile: () => setAccountSettingsOpen('profile') })}
+        {...(activeRole !== 'candidate' && recruiterBusiness && canEditBusiness(recruiterBusiness) && { onEditCompany: () => setCompanyInfoOpen(true) })}
         {...(AFFILIATES_OPEN && isAffiliate ? { affiliatePortal: `${mainOrigin()}/affiliates` } : {})}
         userName={activeRole === 'candidate' ? candidate.name : staffUser.name}
         userTitle={

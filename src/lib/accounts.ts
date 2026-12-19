@@ -386,7 +386,7 @@ export const syncAccountEmail = (uid: string, email: string) => updateDoc(userRe
 export const updateAccountPhoto = (uid: string, photo: string | null) => updateDoc(userRef(uid), { photo: photo ?? deleteField() });
 
 // A company's public details, changed by its owner or the Corprax team. The plan and status are never touched here
-export type CompanyInfo = Pick<Company, 'name' | 'website'> & { logo: string; industry: string; headquarters: string; companySize: string; description: string };
+export type CompanyInfo = Pick<Company, 'name' | 'website'> & { logo: string; industry: string; headquarters: string; companySize: string; description: string; techStack?: string[] };
 export const updateCompanyInfo = (companyId: string, info: CompanyInfo) => updateDoc(companyRef(companyId), { ...info });
 // Corprax's tests the company took off its own lists
 export const setHiddenTests = (companyId: string, ids: string[]) => updateDoc(companyRef(companyId), { hiddenTests: ids });

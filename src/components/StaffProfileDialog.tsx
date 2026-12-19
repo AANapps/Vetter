@@ -73,7 +73,7 @@ export const StaffProfileDialog: React.FC<{
         )}
         {onEditCompany ? (
           <button type="button" onClick={onEditCompany} className="w-full h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
-            Edit company profile
+            Edit company
           </button>
         ) : (
           <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">

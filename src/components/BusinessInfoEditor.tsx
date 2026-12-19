@@ -4,15 +4,18 @@ import { imageFromFile, isRealImage } from '../lib/imageUpload';
 import { Business } from '../types';
 import { Pic } from './Pic';
 
-const inputClass =
-  'w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500';
+const inputClass = 'w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500';
 
-export type BusinessInfo = Pick<Business, 'name' | 'logo' | 'industry' | 'headquarters' | 'companySize' | 'websiteUrl' | 'description'>;
+export type BusinessInfo = Pick<Business, 'name' | 'logo' | 'industry' | 'headquarters' | 'companySize' | 'websiteUrl' | 'description' | 'techStack'>;
 
 const SIZES = ['1–10', '11–50', '51–200', '201–500', '501–1,000', '1,001–5,000', '5,000+'];
 
 // A company's public details: what candidates see on its page and its jobs. Its owner or the Corprax team changes them
-export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: BusinessInfo) => void; onClose: () => void }> = ({ business, onSave, onClose }) => {
+export const BusinessInfoEditor: React.FC<{
+  business: Business;
+  onSave: (info: BusinessInfo) => void;
+  onClose: () => void;
+}> = ({ business, onSave, onClose }) => {
   const [info, setInfo] = useState<BusinessInfo>({
     name: business.name,
     logo: business.logo,
@@ -21,7 +24,10 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
     companySize: business.companySize,
     websiteUrl: business.websiteUrl,
     description: business.description,
+    techStack: business.techStack ?? [],
   });
+  // The tools it works with, typed comma-separated and kept as a list
+  const [tools, setTools] = useState((business.techStack ?? []).join(', '));
   const [uploading, setUploading] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
   const set = (k: keyof BusinessInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setInfo((p) => ({ ...p, [k]: e.target.value }));
@@ -42,7 +48,20 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
         onSubmit={(e) => {
           e.preventDefault();
           if (!info.name.trim()) return;
-          onSave({ ...info, name: info.name.trim(), websiteUrl: info.websiteUrl.trim(), logo: isRealImage(info.logo.trim()) ? info.logo.trim() : '' });
+          onSave({
+            ...info,
+            techStack: [
+              ...new Set(
+                tools
+                  .split(',')
+                  .map((t) => t.trim())
+                  .filter(Boolean),
+              ),
+            ].slice(0, 30),
+            name: info.name.trim(),
+            websiteUrl: info.websiteUrl.trim(),
+            logo: isRealImage(info.logo.trim()) ? info.logo.trim() : '',
+          });
         }}
         className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto"
       >
@@ -51,10 +70,14 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
         </button>
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center">
-            {info.logo ? <Pic src={info.logo} alt="" referrerPolicy="no-referrer" className={`w-full h-full ${isRealImage(info.logo) ? 'object-contain bg-white' : 'object-cover'}`} /> : <Building2 className="w-5 h-5 text-slate-400" />}
+            {info.logo ? (
+              <Pic src={info.logo} alt="" referrerPolicy="no-referrer" className={`w-full h-full ${isRealImage(info.logo) ? 'object-contain bg-white' : 'object-cover'}`} />
+            ) : (
+              <Building2 className="w-5 h-5 text-slate-400" />
+            )}
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Company info</h2>
+            <h2 className="text-lg font-bold text-slate-900">Edit company</h2>
             <p className="text-xs text-slate-500">Shown on your company page and on every job you post.</p>
           </div>
         </div>
@@ -86,7 +109,10 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
                     setUploading(true);
                     setLogoError(null);
                     try {
-                      const logo = await imageFromFile(file, { size: 512, square: false });
+                      const logo = await imageFromFile(file, {
+                        size: 512,
+                        square: false,
+                      });
                       setInfo((prev) => ({ ...prev, logo }));
                     } catch (err) {
                       setLogoError(err instanceof Error ? err.message : 'That image couldn’t be added.');
@@ -96,7 +122,12 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
                   }}
                 />
               </label>
-              <input value={info.logo.startsWith('data:') ? '' : info.logo} onChange={set('logo')} placeholder={info.logo.startsWith('data:') && isRealImage(info.logo) ? 'Uploaded ✓ (or paste a link)' : 'or paste an image link'} className={inputClass} />
+              <input
+                value={info.logo.startsWith('data:') ? '' : info.logo}
+                onChange={set('logo')}
+                placeholder={info.logo.startsWith('data:') && isRealImage(info.logo) ? 'Uploaded ✓ (or paste a link)' : 'or paste an image link'}
+                className={inputClass}
+              />
             </div>
             {logoError && <span className="block text-[11px] text-rose-700">{logoError}</span>}
             <span className="block text-[11px] text-slate-500">Also the desktop wallpaper in your job simulations.</span>
@@ -124,6 +155,11 @@ export const BusinessInfoEditor: React.FC<{ business: Business; onSave: (info: B
         <label className="block space-y-1">
           <span className="text-xs font-semibold text-slate-700">About the company</span>
           <textarea value={info.description} onChange={set('description')} rows={4} className={inputClass} placeholder="What you do, who for, and what it's like to work there." />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-semibold text-slate-700">Tools and tech you use</span>
+          <input value={tools} onChange={(e) => setTools(e.target.value)} placeholder="e.g. Excel, Salesforce, Python" className={inputClass} />
+          <span className="block text-[11px] text-slate-500">Separate with commas. Shown on your company page and jobs.</span>
         </label>
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-slate-700 rounded-lg hover:bg-slate-100">

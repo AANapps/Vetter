@@ -5,7 +5,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical, Lock } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical, Lock, Pencil } from 'lucide-react';
 
 export type AppTab =
   | 'home'
@@ -153,6 +153,10 @@ interface NavigationProps {
   hasPhoto?: boolean;
   // Company staff: open the company profile (the owner edits it; everyone sets their own photo)
   onOpenProfile?: () => void;
+  // The company owner (and the Corprax team): open the company's editor, every detail of it (user, 2026-12-19)
+  onEditCompany?: () => void;
+  // Company staff: open Settings on their own profile (name, photo)
+  onEditProfile?: () => void;
   // Affiliates (src/lib/affiliates.ts): their affiliate portal's address
   affiliatePortal?: string;
   // The signed-in candidate's notifications, newest first
@@ -201,6 +205,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   onPhoto,
   hasPhoto,
   onOpenProfile,
+  onEditCompany,
+  onEditProfile,
   affiliatePortal,
   userName,
   userTitle,
@@ -304,6 +310,38 @@ export const Navigation: React.FC<NavigationProps> = ({
                   >
                     Company profile
                   </button>
+                )}
+                {activeRole !== 'candidate' && (onEditCompany || onEditProfile) && (
+                  <div className="flex gap-1.5">
+                    {onEditCompany && (
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setIsMeOpen(false);
+                          onEditCompany();
+                        }}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-slate-700 bg-white rounded-full"
+                        data-ref="edit-company"
+                      >
+                        <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                        Edit company
+                      </button>
+                    )}
+                    {onEditProfile && (
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setIsMeOpen(false);
+                          onEditProfile();
+                        }}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-slate-700 bg-white rounded-full"
+                        data-ref="edit-profile"
+                      >
+                        <Pencil className="w-3.5 h-3.5 text-indigo-600" />
+                        Edit profile
+                      </button>
+                    )}
+                  </div>
                 )}
                 {activeRole === 'candidate' && (
                   <button
