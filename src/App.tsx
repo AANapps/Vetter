@@ -26,12 +26,16 @@ import { RecruiterPortal, BusinessSection } from './components/RecruiterPortal';
 import { BusinessesView } from './components/BusinessesView';
 import { TestRunner } from './components/TestRunner';
 import { TestPage } from './components/TestPage';
+import { DiscoverFeed } from './components/DiscoverFeed';
+import { TopPerformers } from './components/TopPerformers';
 import { RankedPage } from './components/RankedPage';
+import { FollowSuggestions } from './components/DiscoverSidebar';
 import { TestField } from './lib/testRoles';
 import { GlobalSearch } from './components/GlobalSearch';
 import { PersonProfileModal } from './components/PersonProfileModal';
 import { backOr, pushPage, replacePage } from './lib/back';
 import { CandidateProfilePage } from './components/CandidateProfilePage';
+import { HomeNudges } from './components/HomeNudges';
 import { takeSignUpRole } from './lib/signUpRole';
 import { PRACTICE_SIM } from './data/practiceSim';
 import { MemberBoards } from './components/MemberBoards';
@@ -46,7 +50,7 @@ import { JobForm } from './components/JobForm';
 import { CustomIdea } from './lib/testAdvisor';
 import { TestBuilder } from './components/TestBuilder';
 import { attemptsAt, jobTestProgress, simHasAi, withAttemptFinished, withAttemptStarted, withInvitation, withJobAi } from './lib/jobTests';
-import { CandidateDashboard } from './components/CandidateDashboard';
+import { CandidateHome } from './components/CandidateHome';
 import { Award, CheckCircle2, GraduationCap, Settings, Users } from 'lucide-react';
 import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
@@ -99,6 +103,7 @@ import { AccountSettings, ProfilePart, SettingsTab } from './components/AccountS
 import { JoinTeamDialog } from './components/JoinTeamDialog';
 import { WorkRole, canManageBoards, canManagePeople, canSendWork, watchMyWorkRole, watchColleagues } from './lib/workRoles';
 import { AttachToJobDialog } from './components/AttachToJobDialog';
+import { NewJobs } from './components/NewJobs';
 import { activeProfileOf, profilesOf } from './lib/jobProfiles';
 import { PlansDialog } from './components/PlansDialog';
 import { PaidCelebration } from './components/PaidCelebration';
@@ -748,8 +753,6 @@ export default function App() {
   // Opened from search
   const [profilePersonId, setProfilePersonId] = useState<string | null>(null);
   const [companiesQuery, setCompaniesQuery] = useState('');
-  // A job search typed on Home, handed to the job board
-  const [jobSearch, setJobSearch] = useState<{ q: string; n: number } | undefined>();
 
   // The Corprax team in the company view picks a real company to see it as (the demo company isn't one on the live
   // site), kept on this device
@@ -2919,7 +2922,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             <CandidatePortal
               testsForBusiness={isVisitor && !onHireHost}
               section={candidateSection}
-              jobSearch={jobSearch}
               onNavigate={(section) => goToTab(section)}
               candidate={candidate}
               allCandidates={allCandidates}
@@ -3000,36 +3002,99 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onOpenGuide={(slug) => navigateTo(slug ? `/guides/${slug}/` : '/guides/')}
             />
           )}
-          {/* A candidate's home: one dashboard for their job search (user, 2026-12-19) */}
+          {/* A candidate's home. What to do next comes first (on phones above everything), with the feed, leaderboards and
+              people to follow from the start (user, 2026-12-12) */}
           {!detailPage && !isVisitor && !hiringHome && activeRole === 'candidate' && currentTab === 'home' && (
-            <CandidateDashboard
-              candidate={candidate}
-              tests={sectorTests}
-              allTests={tests}
-              jobs={jobs}
-              sectorJobs={sectorJobs}
-              businesses={businesses}
-              sector={sector}
-              teamInvites={myTeamInvites}
-              teams={myTeams}
-              teamWork={myAssignments}
-              teamRequestCount={myTeamRequests.length}
-              onRespondInvite={respondToTeam}
-              onJoinTeam={() => setJoinTeamOpen(true)}
-              onOpenTest={openTestPage}
-              onOpenJob={openJobPage}
-              onStartJobTest={startJobTest}
-              onSearchJobs={(q) => {
-                setJobSearch({ q, n: Date.now() });
-                goToTab('jobs');
-                window.scrollTo(0, 0);
-              }}
-              onGoTo={(tab) => {
-                if (tab === 'work') return openWork();
-                goToTab(tab);
-                window.scrollTo(0, 0);
-              }}
-            />
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+              <div className="lg:hidden">
+                <HomeNudges
+                  candidate={candidate}
+                  tests={sectorTests}
+                  jobs={jobs}
+                  sector={sector}
+                  teamInvites={myTeamInvites}
+                  onRespondInvite={respondToTeam}
+                  teamWork={myAssignments}
+                  teams={[...new Map(myTeams.map((m) => [m.businessId, { name: m.companyName, logo: businesses.find((b) => b.id === m.businessId)?.logo }])).values()]}
+                  onOpenTest={openTestPage}
+                  onOpenJob={openJobPage}
+                  onGoTo={(tab) => (tab === 'work' ? openWork() : goToTab(tab))}
+                  allTests={tests}
+                  onStartJobTest={startJobTest}
+                />
+              </div>
+              <div
+                // All three columns from day one, before any test (user, 2026-12-12)
+                className="grid grid-cols-1 gap-6 items-start lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,280px)]"
+              >
+              <CandidateHome
+                candidate={candidate}
+                jobs={jobs}
+                tests={sectorTests}
+                businesses={businesses}
+                onOpenJob={openJobPage}
+                onStartTest={startTest}
+                onOpenTest={openTestPage}
+                onGoTo={(tab) => (tab === 'work' ? openWork() : goToTab(tab))}
+                visitor={isVisitor ? { onJoin: () => setAuthDialog({ mode: 'sign-up' }), onSignIn: () => setAuthDialog({ mode: 'sign-in' }) } : undefined}
+                sector={sector}
+                work={myTeams.length ? { companies: [...new Set(myTeams.map((m) => m.companyName))], open: myAssignments.filter((a) => !a.completedAt).length } : undefined}
+                onJoinTeam={isVisitor ? undefined : () => setJoinTeamOpen(true)}
+                teamRequestCount={myTeamRequests.length}
+              />
+              {(
+              <div className="space-y-4 order-last lg:order-none lg:col-start-3 lg:row-start-1">
+                <TopPerformers tests={sectorTests} allCandidates={allCandidates} onOpenTest={openTestPage} onOpenRanked={() => goToTab('ranked')} />
+                <FollowSuggestions
+                  viewer={candidate}
+                  allCandidates={allCandidates}
+                  following={social.following}
+                  onToggleFollow={(id) => requireAccount('Join Corprax to follow people and companies.', () => toggleFollow(id))}
+                  onOpenPerson={setProfilePersonId}
+                />
+              </div>
+              )}
+              <div className="min-w-0 space-y-4">
+                <div className="hidden lg:block">
+                <HomeNudges
+                  candidate={candidate}
+                  tests={sectorTests}
+                  jobs={jobs}
+                  sector={sector}
+                  teamInvites={myTeamInvites}
+                  onRespondInvite={respondToTeam}
+                  teamWork={myAssignments}
+                  teams={[...new Map(myTeams.map((m) => [m.businessId, { name: m.companyName, logo: businesses.find((b) => b.id === m.businessId)?.logo }])).values()]}
+                  onOpenTest={openTestPage}
+                  onOpenJob={openJobPage}
+                  onGoTo={(tab) => (tab === 'work' ? openWork() : goToTab(tab))}
+                  allTests={tests}
+                  onStartJobTest={startJobTest}
+                />
+                </div>
+                <NewJobs candidate={candidate} jobs={sectorJobs} tests={tests} onOpenJob={openJobPage} onStart={startJobTest} onSeeAll={() => goToTab('jobs')} />
+                {(
+              <DiscoverFeed
+                candidate={candidate}
+                allCandidates={allCandidates}
+                tests={sectorTests}
+                jobs={sectorJobs}
+                businesses={businesses}
+                social={social}
+                onSocialChange={setSocial}
+                onOpenTest={openTestPage}
+                onOpenJob={openJobPage}
+                onJoin={isVisitor ? () => setAuthDialog({ mode: 'sign-up', reason: 'Join Corprax to post, comment and follow people.' }) : undefined}
+                onOpenField={(field) => {
+                  setTestField(field);
+                  goToTab('tests');
+                  window.scrollTo(0, 0);
+                }}
+              />
+                )}
+              </div>
+              </div>
+            </div>
           )}
 
           {!detailPage && currentTab === 'companies' && (
