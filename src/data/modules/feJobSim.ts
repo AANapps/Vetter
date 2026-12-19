@@ -72,6 +72,7 @@ test('a name is required', () => {
 const P = `[{ name: 'Monstera Deliciosa', price: 32, inStock: true }, { name: 'Mini Monstera', price: 22, inStock: true }, { name: 'Pothos', price: 100, inStock: true }, { name: 'Snake Plant', price: 20, inStock: false }, { name: 'Peace Lily', price: 9, inStock: true }]`;
 
 const TOM = `tom.fry@${DOMAIN}`;
+const SAM = `sam.reid@${DOMAIN}`;
 
 const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Alex Kim', email: ME, role: 'Frontend Engineer' },
@@ -82,7 +83,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
     { name: 'Maya Ito', role: 'Product Manager', email: MAYA },
     { name: 'Noor Aziz', role: 'Product Designer', email: NOOR },
     { name: 'Tom Fry', role: 'Marketing', email: TOM },
-    { name: 'Sam Reid', role: 'QA Engineer', email: `sam.reid@${DOMAIN}` },
+    { name: 'Sam Reid', role: 'QA Engineer', email: SAM },
   ],
   homepage: `${DOCS}/checkout`,
   project: {
@@ -131,6 +132,15 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       body: "Hi Alex, the phone rule isn't in the spec yet: ask me before you build it, and I'll tell you what's agreed.\n\nNoor",
     },
     {
+      id: 'm-sam',
+      phase: 'juggling',
+      from: `Sam Reid <${SAM}>`,
+      to: [ME],
+      date: 'Wed 10:09',
+      subject: 'Checkout validation: what should I try?',
+      body: "Hi Alex, I'll check the new checkout validation on staging before it goes out. Which postcodes and phone numbers should I try, and what should each one show? A short list is perfect.\n\nSam",
+    },
+    {
       id: 'm-tom',
       phase: 'juggling',
       from: `Tom Fry <${TOM}>`,
@@ -148,7 +158,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       reply: {
         from: `Noor Aziz <${NOOR}>`,
         subject: 'Re: phone rule',
-        body: `Good timing, it's just been agreed:\n\nPhone is optional. If it's filled in, it must be 10 to 15 characters of digits and spaces, and can start with +. The error message is:\n"Enter a phone number with 10 to 15 digits"\n\nNoor`,
+        body: `Good timing, it's just been agreed:\n\nPhone is optional. If it's filled in, it must have 10 to 15 digits; spaces between them are fine, and it can start with +. Nothing else (no letters, dashes or brackets). The error message is:\n"Enter a phone number with 10 to 15 digits"\n\nNoor`,
       },
     },
     {
@@ -195,7 +205,7 @@ Your tools: Mail, the Code app (fernway-web: filters.js, validation.js and tests
   briefs: {
     core: 'Read Maya’s email. In filters.js, fix the search, the price filter and sorting by price. Add a test to tests.js for sorting by price, and run the tests.',
     curveball: 'Checkout validation has to ship today. Read Maya’s email and add the postcode rules from the design spec to checkoutErrors in validation.js.',
-    juggling: 'Get the phone rule from Noor and build it. Reply to Tom with your decision on his request, and why.',
+    juggling: 'Get the phone rule from Noor and build it. Tell Sam what to test. Reply to Tom with your decision on his request, and why.',
     report: 'Email Maya what changed, in plain words support can repeat, and anything she should know.',
   },
   desktop: DESKTOP,
@@ -208,6 +218,14 @@ Your tools: Mail, the Code app (fernway-web: filters.js, validation.js and tests
     ['curveball', 'Postcode rules and messages as specified', 'test:postcode-rule', 'true'],
     ['juggling', 'Asked the designer for the phone rule', 'received:noor-phone', 'true'],
     ['juggling', 'Phone rule and message as agreed', 'test:phone-rule', 'true'],
+    ['juggling', 'The test list for Sam', `mail:${SAM}`, {
+      rubric: [
+        'Valid postcodes that must pass: with and without the space (e.g. SW1A 1AA, LS14DT), in lower case and with spaces around it',
+        'Ones that must fail, with the message each shows: junk such as "nope" (Enter a real postcode, like SW1A 1AA) and an empty postcode (Enter your postcode)',
+        'Phone: empty is fine (optional); too few or too many digits, or letters, show "Enter a phone number with 10 to 15 digits"; +44 with spaces passes',
+        'Short enough to check quickly',
+      ],
+    }],
     ['juggling', 'The decision for Tom', `mail:${TOM}`, {
       rubric: [
         'Doesn’t pre-tick the box: marketing consent must be an active opt-in (UK GDPR and PECR), and a pre-ticked box isn’t valid consent',

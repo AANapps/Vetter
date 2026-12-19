@@ -68,7 +68,7 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
       blurb: 'Python and pandas, statistics, features, modelling and evaluation.',
       testIds: ['test-da-python', 'test-py-02', 'test-stats-01', 'test-feat-01', 'test-ml-01', 'test-eval-01'],
     },
-    { id: 'project', label: 'Final Project', blurb: 'A churn model, its accuracy explained, and a flawed A/B test.', testIds: ['test-sim-ds-01'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning as a fitness app’s data scientist on a full desktop: an A/B test, a tracking fault and a write-up.', testIds: ['test-sim-ds-01'] },
   ],
   'SOC Analyst': [
     {
@@ -77,7 +77,7 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
       blurb: 'Networks, Linux and Windows, logs, triage, phishing, reporting, and identity and cloud.',
       testIds: ['test-net-01', 'test-os-01', 'test-logs-01', 'test-triage-01', 'test-phish-01', 'test-ir-01', 'test-idcloud-01'],
     },
-    { id: 'project', label: 'Final Project', blurb: 'Work a queue of alerts, find the real attack and write the report.', testIds: ['test-sim-soc-01'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning on a SOC desk on a full desktop: the alert queue, the logs, a compromised account and the report.', testIds: ['test-sim-soc-01'] },
   ],
   'AI Engineer': [
     {
@@ -86,7 +86,7 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
       blurb: 'Python, LLM APIs, prompts, RAG, agents, evaluation, guardrails and production.',
       testIds: ['test-pyeng-01', 'test-llmapi-01', 'test-prompt-01', 'test-rag-01', 'test-agents-01', 'test-llmeval-01', 'test-guard-01', 'test-llmops-01'],
     },
-    { id: 'project', label: 'Final Project', blurb: 'Fix a RAG chatbot that answers wrongly, then add evals and guardrails.', testIds: ['test-sim-aie-01'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A day on a help assistant on a full desktop: retrieval, the prompt, a prompt injection and redaction.', testIds: ['test-sim-aie-01'] },
   ],
   'AI Consultant': [
     {

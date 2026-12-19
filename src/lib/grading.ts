@@ -1,6 +1,6 @@
 import { splitScore } from './capabilities';
 import { checkDesktop, parseDesktop } from './desktop';
-import { runDeskTests } from './deskCode';
+import { deskTestsPassed } from './deskCode';
 import { AssessmentTest, Question } from '../types';
 import { executeSqlQuery, openTaskDatabase, queryRows, runSchemaChecks, SqlExecutionResult, SqlTable } from './sqlEngine';
 import { parseDatabaseWork } from './databaseWork';
@@ -116,8 +116,7 @@ async function gradeDesktopQuestion(q: Question, answer: string): Promise<Questi
   const project = q.desktop?.project;
   if (project && q.testCases.some((tc) => tc.input.startsWith('test:'))) {
     const state = parseDesktop(answer, q.desktop!);
-    const run = await runDeskTests(project, state.code ?? {}, 'checks').catch(() => ({ results: [] as { name: string; pass: boolean }[] }));
-    testsPassed = Object.fromEntries(run.results.map((r) => [r.name, r.pass]));
+    testsPassed = await deskTestsPassed(project, state.code ?? {}).catch(() => ({}));
   }
   const testCaseResults = checkDesktop(q, answer, testsPassed);
   // The job's own checks make the score; the AI overlay's are scored apart (src/lib/capabilities.ts)

@@ -17,6 +17,10 @@ import { SUPPORT_MODULE_TESTS } from './supportModules';
 import { COMBINED_TESTS } from './combined';
 import { DA_MODULE_TESTS } from './daModules';
 import { DA_JOB_SIM } from './daJobSim';
+import { SOC_JOB_SIM } from './socJobSim';
+import { DS_JOB_SIM } from './dsJobSim';
+import { AIE_JOB_SIM } from './aieJobSim';
+import { QA_JOB_SIM } from './qaJobSim';
 import { DATA_FUNDAMENTALS_TEST, DATA_FUNDAMENTALS_MODULE } from './dataFundamentals';
 
 // Tests for the 2026 role tracks (data analyst, SOC analyst, AI engineer, AI consultant, software developer, data
@@ -24,12 +28,16 @@ import { DATA_FUNDAMENTALS_TEST, DATA_FUNDAMENTALS_MODULE } from './dataFundamen
 // skill, that test is tagged with the role below instead of a second one being written.
 
 export const ROLE_TRACK_TESTS: AssessmentTest[] = [
-  ...DATA_SCIENCE_TESTS,
+  ...DATA_SCIENCE_TESTS.filter((t) => t.id !== DS_JOB_SIM.id),
+  DS_JOB_SIM,
   // The old final project's id is now the desktop job simulation's
   ...SOFTWARE_DEV_TESTS.filter((t) => t.id !== SD_JOB_SIM.id),
   SD_JOB_SIM,
-  ...SECURITY_TESTS,
-  ...AI_ENGINEERING_TESTS,
+  // The SOC final project's id is now the desktop job simulation's, as with software development
+  ...SECURITY_TESTS.filter((t) => t.id !== SOC_JOB_SIM.id),
+  SOC_JOB_SIM,
+  ...AI_ENGINEERING_TESTS.filter((t) => t.id !== AIE_JOB_SIM.id),
+  AIE_JOB_SIM,
   ...AI_STRATEGY_TESTS,
   ...SUPPORT_MODULE_TESTS,
   CS_JOB_SIM,
@@ -39,6 +47,7 @@ export const ROLE_TRACK_TESTS: AssessmentTest[] = [
   DATA_FUNDAMENTALS_TEST,
   ...DA_MODULE_TESTS,
   DA_JOB_SIM,
+  QA_JOB_SIM,
 ];
 
 // Every test's hands-on simulation, as its own area from Junior up (kept at Professional and Senior, since nothing harder
@@ -49,7 +58,7 @@ const withSim = (m: ModuleSkeleton): ModuleSkeleton => {
   return sim ? { ...m, aspects: [...m.aspects, sim.aspect], bank: [...m.bank, ...tagged(sim.aspect.id, J, ...sim.questions)] } : m;
 };
 
-export const ROLE_TRACK_MODULES = [...DATA_SCIENCE_MODULES, ...SOFTWARE_DEV_MODULES.filter((m) => m.familyId !== SD_JOB_SIM.id), ...SECURITY_MODULES, ...AI_ENGINEERING_MODULES, ...AI_STRATEGY_MODULES, DATA_FUNDAMENTALS_MODULE].map(withSim);
+export const ROLE_TRACK_MODULES = [...DATA_SCIENCE_MODULES.filter((m) => m.familyId !== DS_JOB_SIM.id), ...SOFTWARE_DEV_MODULES.filter((m) => m.familyId !== SD_JOB_SIM.id), ...SECURITY_MODULES.filter((m) => m.familyId !== SOC_JOB_SIM.id), ...AI_ENGINEERING_MODULES.filter((m) => m.familyId !== AIE_JOB_SIM.id), ...AI_STRATEGY_MODULES, DATA_FUNDAMENTALS_MODULE].map(withSim);
 
 // Existing tests that already cover one of a role's core skills
 const ROLE_ADDITIONS: Record<string, TestRole[]> = {

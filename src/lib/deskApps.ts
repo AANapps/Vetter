@@ -561,6 +561,9 @@ export function chartData(ch: BiChart, ds: Dataset | undefined): { labels: strin
  *                                    note (with the decision), notes (everything they told it), flags, flagnotes, asked,
  *                                    handled (rejected, sent back, or approved only clean work: for a judgement call),
  *                                    output (what its latest run handed back, for a rubric)
+ *   tagged:<ticket>:<tag>             whether the ticket carries that tag, among others
+ *   newitems:<board>[:<type>]        the items the candidate added to a board (title, description, comments), for a rubric;
+ *                                    newitemcount:<board>[:<type>] how many
  *   agentflag:<task>:<pitfall id>    whether they flagged a line where the agent fell into that blind spot
  *   agentcaught:<task>               the first run's planted mistakes caught, "n/total" (partial credit, less for false
  *                                    alarms)
@@ -621,6 +624,23 @@ export function deskAppValue(
       const v =
         field === 'reply' ? pub[pub.length - 1]?.body ?? '' : field === 'note' ? notes[notes.length - 1]?.body ?? '' : field === 'replies' ? pub.length : field === 'tags' ? (t.tags ?? []).join(', ') : (t as unknown as Record<string, unknown>)[field] ?? t.fields?.[field];
       return { known: true, value: v };
+    }
+    case 'tagged': {
+      // Whether a ticket carries a tag (among any others)
+      const [id, tag] = parts;
+      const t = apps.helpdesk && ticketsNow(apps.helpdesk, work.helpdesk, ctx.reached).find((x) => lower(x.id) === lower(id));
+      const norm = (v: string) => lower(v).replace(/[\s-]+/g, '_');
+      return { known: true, value: !!t && (t.tags ?? []).some((g) => norm(g) === norm(tag ?? '')) };
+    }
+    case 'newitems':
+    case 'newitemcount': {
+      // The items the candidate added to a board (of one type, if given): their text for a rubric, or how many
+      const [bid, type] = parts;
+      const b = apps.board?.boards.find((x) => x.id === bid);
+      const ids = new Set((b?.items ?? []).map((i) => i.id));
+      const mine = b ? boardItems(b, work.board, ctx.reached).filter((i) => !ids.has(i.id) && (!type || lower(i.type ?? '') === lower(type))) : [];
+      if (kind === 'newitemcount') return { known: true, value: mine.length };
+      return { known: true, value: mine.map((i) => [`${i.title}${i.priority ? ` (priority ${i.priority})` : ''}`, i.description ?? '', ...(i.comments ?? []).map((c) => c.text)].filter(Boolean).join('\n')).join('\n\n') };
     }
     case 'tickets':
       return { known: true, value: apps.helpdesk ? ticketsNow(apps.helpdesk, work.helpdesk, ctx.reached).filter((t) => t.status === rest).length : 0 };
