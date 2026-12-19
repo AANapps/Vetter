@@ -36,6 +36,8 @@ export type CandidateSection = 'profile' | 'jobs' | 'tests';
 
 interface CandidatePortalProps {
   section: CandidateSection;
+  // A search typed on Home: fills the job board's search box
+  jobSearch?: { q: string; n: number };
   onNavigate: (section: CandidateSection) => void;
   candidate: User;
   allCandidates: User[];
@@ -86,6 +88,7 @@ interface CandidatePortalProps {
 
 export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   section,
+  jobSearch,
   onNavigate,
   candidate,
   allCandidates,
@@ -124,7 +127,10 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   const [selectedJobForApplication, setSelectedJobForApplication] = useState<JobPosting | null>(null);
   // Radius searches start from where the candidate lives, when we can place it
   const homeCity = CITIES[candidate.location] ? candidate.location : 'San Francisco, CA';
-  const [jobFilters, setJobFilters] = useState<JobFilterState>(() => defaultJobFilters(homeCity));
+  const [jobFilters, setJobFilters] = useState<JobFilterState>(() => ({ ...defaultJobFilters(homeCity), keyword: jobSearch?.q ?? '' }));
+  useEffect(() => {
+    if (jobSearch) setJobFilters((f) => ({ ...f, keyword: jobSearch.q }));
+  }, [jobSearch]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [jobSort, setJobSort] = useState<'newest' | 'fit'>('newest');
   // The job profile being edited or created

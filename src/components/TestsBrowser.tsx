@@ -422,8 +422,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
           </>
         ) : (
           <>
-            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">What job do you want?</h1>
-            <p className="text-slate-600">Pick a role and take its tests in order. Each score goes on your profile, which is what companies hire on.</p>
+            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">Search by job</h1>
           </>
         )}
         <div className="tl-glass !rounded-full relative max-w-lg mx-auto">
@@ -431,7 +430,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search a job, category or skill, e.g. Data Analyst, Excel, SQL"
+            placeholder={forBusiness ? 'Search a job, category or skill, e.g. Data Analyst, Excel, SQL' : 'Search a job, e.g. Data Analyst, Customer Support, Developer'}
             className="w-full h-12 pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none"
           />
           {q && (
