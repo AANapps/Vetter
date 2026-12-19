@@ -1203,24 +1203,26 @@ const HireSteps: React.FC<{ job: JobPosting; testCount: number; onAddTests: () =
     { n: 3, title: 'See who applied', body: `${job.applicantCount} so far, with their scores, below`, done: job.applicantCount > 0 },
   ];
   return (
-    <section aria-label="Hire for this job" className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5 sm:p-6 space-y-4">
+    <section aria-label="Hire for this job" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
       <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {steps.map((st) => (
-          <li key={st.n} className={`p-3.5 rounded-xl border flex items-start gap-3 bg-white ${st.done ? 'border-emerald-200' : 'border-slate-200'}`}>
-            <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${st.done ? 'bg-emerald-500 text-white' : 'bg-indigo-600 text-white'}`}>
-              {st.done ? <CheckCircle2 className="w-4 h-4" /> : st.n}
-            </span>
+          <li key={st.n} className={`pt-3 border-t-2 flex items-start gap-3 ${st.done ? 'border-indigo-200' : 'border-indigo-600'}`}>
+            {st.done ? (
+              <CheckCircle2 className="w-6 h-6 text-indigo-600 shrink-0" />
+            ) : (
+              <span className="w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold bg-indigo-600 text-white">{st.n}</span>
+            )}
             <span className="min-w-0">
-              <span className="block text-sm font-bold text-slate-900">{st.title}</span>
+              <span className="block text-sm font-semibold text-slate-900">{st.title}</span>
               <span className="block text-xs text-slate-500">{st.body}</span>
             </span>
           </li>
         ))}
       </ol>
       {testCount === 0 ? (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-white border border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-4 border-t border-slate-100">
           <p className="flex-1 text-sm text-slate-700">Attach at least one test before you send the link, so candidates have something to take.</p>
-          <button onClick={onAddTests} className="px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-1.5">
+          <button onClick={onAddTests} className="h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap">
             <Plus className="w-4 h-4" />
             Add tests
           </button>

@@ -134,7 +134,7 @@ export const ProjectsPage: React.FC<{
   const start = (
     <section className="p-6 rounded-2xl border border-slate-200 bg-white space-y-6">
       {crm.length === 0 && (
-        <div className="p-5 rounded-xl bg-gradient-to-br from-indigo-50 via-white to-violet-50 border border-indigo-100 flex flex-col md:flex-row md:items-center gap-4">
+        <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center gap-4">
           <div className="flex -space-x-2">
             {CRM_ORDER.map((k) => {
               const Icon = CRM_ICON[k];

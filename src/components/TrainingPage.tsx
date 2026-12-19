@@ -189,7 +189,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
 
       {/* Made to order: what they need, in their words */}
       {canSend && (
-        <section className="p-4 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-violet-50/60 space-y-2.5">
+        <section className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
           <label htmlFor="training-brief" className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-indigo-600" />
             Explain what your team needs to learn

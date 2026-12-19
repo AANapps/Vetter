@@ -302,18 +302,18 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
           {testRows}
           {allTaken && onApply &&
             (isApplied ? (
-              <div className="px-4 py-2.5 font-semibold text-emerald-800 bg-emerald-50 rounded-lg flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="pt-3 border-t border-slate-100 font-semibold text-slate-900 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-indigo-600" />
                 <span>Applied with these scores</span>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-indigo-50 rounded-lg">
-                <span className="text-indigo-900 font-medium">You've taken every test for this job</span>
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                <span className="text-slate-900 font-medium">You've taken every test for this job</span>
                 <button
                   onClick={onApply}
-                  className="shrink-0 px-3 py-1.5 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-md transition-colors flex items-center gap-1"
+                  className="shrink-0 h-9 px-4 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-full transition-colors inline-flex items-center gap-2 whitespace-nowrap"
                 >
-                  <Send className="w-3 h-3" />
+                  <Send className="w-3.5 h-3.5" />
                   <span>Apply</span>
                 </button>
               </div>
@@ -328,8 +328,8 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
 // Each of a job's tests: Start, or Completed once it's done (user, 2026-12-12)
 const StartOrDone: React.FC<{ done: boolean; attemptsLeft?: number; onStart?: () => void }> = ({ done, attemptsLeft, onStart }) =>
   done ? (
-    <span className="inline-flex items-center gap-1 px-2.5 h-7 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-semibold" data-ref="job-test-completed">
-      <CheckCircle2 className="w-3.5 h-3.5" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 whitespace-nowrap" data-ref="job-test-completed">
+      <CheckCircle2 className="w-4 h-4 text-indigo-600" />
       Completed
     </span>
   ) : attemptsLeft === 0 ? (
@@ -338,7 +338,7 @@ const StartOrDone: React.FC<{ done: boolean; attemptsLeft?: number; onStart?: ()
     <button
       onClick={onStart}
       title={attemptsLeft !== undefined ? `${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left` : undefined}
-      className="inline-flex items-center gap-1 px-3 h-7 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold"
+      className="inline-flex items-center gap-2 h-8 pl-3.5 pr-4 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap"
       data-ref="job-test-start"
     >
       <Play className="w-3 h-3 fill-current" />
@@ -404,8 +404,8 @@ const JobHeader: React.FC<{
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           {!onApply ? null : isApplied ? (
-            <span className="px-4 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 rounded-lg flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-indigo-600" />
               <span>Applied</span>
             </span>
           ) : (
@@ -515,7 +515,7 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
     { n: 3, title: sent ? 'Applied' : 'Send your application', body: `${job.companyName} sees your results${sent ? '' : ' once you apply'}` },
   ];
   return (
-    <section aria-label="How to apply" className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5 sm:p-6 space-y-4">
+    <section aria-label="How to apply" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900">How to apply</h2>
@@ -526,48 +526,46 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
         {/* The one thing to do now */}
         {at === 1 && visitor && (
           <div className="flex items-center gap-2 shrink-0">
-            <button onClick={visitor.onJoin} className="px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+            <button onClick={visitor.onJoin} className="h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
               Create account
             </button>
-            <button onClick={visitor.onSignIn} className="px-4 py-2.5 rounded-full text-sm font-semibold text-slate-700 hover:bg-white">
+            <button onClick={visitor.onSignIn} className="h-11 px-5 rounded-full text-sm font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap">
               Sign in
             </button>
           </div>
         )}
         {at === 2 && next && (
-          <button onClick={() => onStartJobTest(next.test)} className="shrink-0 px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm inline-flex items-center gap-2">
-            <Play className="w-4 h-4 fill-current" />
-            {done === 0 ? 'Start the first test' : 'Start the next test'}
+          <button onClick={() => onStartJobTest(next.test)} className="shrink-0 h-11 pl-5 pr-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2.5 whitespace-nowrap">
+            <Play className="w-3.5 h-3.5 fill-current" />
+            {done === 0 ? 'Start test 1' : `Continue with test ${done + 1}`}
           </button>
         )}
         {at === 3 && (
-          <button onClick={onApply} className="shrink-0 px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm inline-flex items-center gap-2">
+          <button onClick={onApply} className="shrink-0 h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2.5 whitespace-nowrap">
             <Send className="w-4 h-4" />
             Send application
           </button>
         )}
         {at === 4 && (
-          <span className="shrink-0 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4" />
+          <span className="shrink-0 text-sm font-semibold text-slate-900 inline-flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-indigo-600" />
             Application sent
           </span>
         )}
       </div>
-      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {steps.map((st) => {
           const complete = at > st.n;
           const current = at === st.n;
           return (
-            <li key={st.n} className={`p-3.5 rounded-xl border flex items-start gap-3 ${current ? 'bg-white border-indigo-300 shadow-sm' : complete ? 'bg-white/70 border-emerald-200' : 'bg-white/50 border-slate-200'}`}>
-              <span
-                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                  complete ? 'bg-emerald-500 text-white' : current ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                {complete ? <CheckCircle2 className="w-4 h-4" /> : st.n}
-              </span>
+            <li key={st.n} className={`pt-3 border-t-2 flex items-start gap-3 ${current ? 'border-indigo-600' : complete ? 'border-indigo-200' : 'border-slate-200'}`}>
+              {complete ? (
+                <CheckCircle2 className="w-6 h-6 text-indigo-600 shrink-0" />
+              ) : (
+                <span className={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${current ? 'bg-indigo-600 text-white' : 'border border-slate-300 text-slate-400'}`}>{st.n}</span>
+              )}
               <span className="min-w-0">
-                <span className={`block text-sm font-bold ${current ? 'text-slate-900' : 'text-slate-700'}`}>{st.title}</span>
+                <span className={`block text-sm font-semibold ${current ? 'text-slate-900' : complete ? 'text-slate-500' : 'text-slate-600'}`}>{st.title}</span>
                 <span className="block text-xs text-slate-500">{st.body}</span>
               </span>
             </li>

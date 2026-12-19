@@ -25,18 +25,18 @@ export const LinkSteps: React.FC<{
           <p className="text-xs text-slate-500">Three steps, and you&rsquo;re done.</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <button onClick={onSignIn} className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+          <button onClick={onSignIn} className="h-10 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
             Sign in
           </button>
-          <button onClick={onJoin} className="h-9 px-4 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold">
+          <button onClick={onJoin} className="h-10 px-5 rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold whitespace-nowrap">
             Create account
           </button>
         </div>
       </div>
       <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {steps.map((st) => (
-          <li key={st.n} className={`p-3 rounded-xl border flex items-start gap-3 ${st.n === 1 ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200'}`}>
-            <span className={`w-7 h-7 rounded-full grid place-items-center shrink-0 text-xs font-bold ${st.n === 1 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{st.n}</span>
+          <li key={st.n} className={`pt-3 border-t-2 flex items-start gap-3 ${st.n === 1 ? 'border-indigo-600' : 'border-slate-200'}`}>
+            <span className={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${st.n === 1 ? 'bg-indigo-600 text-white' : 'border border-slate-300 text-slate-400'}`}>{st.n}</span>
             <span className="min-w-0">
               <span className="block text-sm font-bold text-slate-900">{st.title}</span>
               <span className="block text-xs text-slate-500">{st.body}</span>
@@ -49,13 +49,11 @@ export const LinkSteps: React.FC<{
 };
 
 export const SubmittedCard: React.FC<{ company?: string; when?: string; what?: string }> = ({ company, when, what = 'Your test' }) => (
-  <section className="rounded-2xl bg-emerald-600 text-white p-5 flex items-center gap-4" data-ref="link-submitted">
-    <span className="w-10 h-10 rounded-full bg-white/20 grid place-items-center shrink-0">
-      <CheckCircle2 className="w-6 h-6" />
-    </span>
+  <section className="rounded-2xl border border-slate-200 bg-white p-5 flex items-center gap-4" data-ref="link-submitted">
+    <CheckCircle2 className="w-8 h-8 text-indigo-600 shrink-0" />
     <span className="min-w-0">
-      <span className="block text-base font-bold">Submitted</span>
-      <span className="block text-sm text-emerald-50">
+      <span className="block text-base font-bold text-slate-900">Submitted</span>
+      <span className="block text-sm text-slate-500">
         {what} {what.endsWith('s') && what !== 'Your test' ? 'were' : 'was'} submitted{when ? ` on ${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}.{' '}
         {company ? `${company} has your results.` : 'Your result is saved.'}
       </span>

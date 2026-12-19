@@ -141,7 +141,7 @@ export const HomeNudges: React.FC<{
     const m = progress.nextModule;
     return (
       <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-        <div className="px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-br from-indigo-50 via-white to-violet-50 border-b border-slate-100">
+        <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-slate-100">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Start here</div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">Welcome, {first}. What job do you want?</h1>
           <p className="text-sm text-slate-600">Pick one and we'll show you the first test for it. Your score goes on your profile for companies to see.</p>
@@ -171,7 +171,7 @@ export const HomeNudges: React.FC<{
               <button
                 onClick={() => onOpenTest(m.test.id)}
                 disabled={!progress.rolePicked}
-                className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-semibold inline-flex items-center gap-2 ${progress.rolePicked ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}`}
+                className={`shrink-0 h-11 pl-5 pr-6 rounded-full text-sm font-semibold inline-flex items-center gap-2.5 whitespace-nowrap ${progress.rolePicked ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}`}
               >
                 <Play className="w-4 h-4 fill-current" />
                 {progress.rolePicked ? 'Start' : 'Pick a job first'}
@@ -185,7 +185,7 @@ export const HomeNudges: React.FC<{
 
   return (
     <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-      <div className="px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-br from-indigo-50 via-white to-violet-50 border-b border-slate-100">
+      <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-slate-100">
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">
           {greeting()}, {first}
         </h1>
@@ -265,7 +265,7 @@ export const HomeNudges: React.FC<{
                     <span className="block text-xs text-slate-500 truncate">{t.body}</span>
                   </span>
                   <span
-                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${
+                    className={`shrink-0 h-9 px-4 rounded-full text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap ${
                       i === 0 ? 'bg-indigo-600 text-white group-hover:bg-indigo-700' : 'border border-slate-300 text-slate-700 group-hover:bg-slate-50'
                     }`}
                   >
@@ -289,21 +289,23 @@ export const HomeNudges: React.FC<{
             const daysLeft = job.closingDate ? Math.ceil((new Date(job.closingDate).getTime() - Date.now()) / 86400000) : undefined;
             const minutes = totalMinutes(job, allTests);
             return (
-              <article key={job.id} className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 via-white to-white p-4 sm:p-5 space-y-3">
-                <div className="flex items-start gap-3">
-                  <Pic src={job.companyLogo} alt="" className="w-11 h-11 rounded-xl object-cover bg-white border border-slate-200 shrink-0" />
+              <article key={job.id} className="rounded-2xl border border-slate-200 bg-white">
+                <div className="p-5 flex items-start gap-4">
+                  <Pic src={job.companyLogo} alt="" className="w-12 h-12 rounded-xl object-cover bg-white border border-slate-200 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-semibold text-indigo-700">{job.companyName} invited you to apply</div>
-                    <h3 className="text-lg font-bold text-slate-900 leading-tight">{job.title}</h3>
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <div className="text-xs text-slate-500">
+                      <span className="font-semibold text-slate-700">{job.companyName}</span> invited you to apply
+                    </div>
+                    <h3 className="mt-0.5 text-lg font-bold text-slate-900 leading-snug">{job.title}</h3>
+                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate-500">
                       {job.salaryRange && (
-                        <span className="inline-flex items-center gap-1">
-                          <Wallet className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="inline-flex items-center gap-1.5">
+                          <Wallet className="w-3.5 h-3.5" />
                           {job.salaryRange}
                         </span>
                       )}
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5" />
                         {job.location} · {job.workType}
                         {job.employmentType && ` · ${job.employmentType}`}
                       </span>
@@ -311,54 +313,66 @@ export const HomeNudges: React.FC<{
                   </div>
                 </div>
                 {/* What it asks of them: the tests, how long, and by when */}
-                <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <div className="px-5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]">
                     <span className="font-semibold text-slate-900">
                       {p.done > 0 ? `${p.done} of ${p.total} tests done` : `${p.total} ${p.total === 1 ? 'test' : 'tests'} to apply`}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-slate-600">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      about {minutes} min in all
-                    </span>
-                    {daysLeft !== undefined && (
-                      <span className={`inline-flex items-center gap-1 ${daysLeft <= 3 ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
-                        <CalendarClock className="w-3.5 h-3.5" />
-                        {daysLeft < 0 ? 'Closed' : daysLeft === 0 ? 'Closes today' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}
+                    <span className="inline-flex items-center gap-4 text-slate-500">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5" />
+                        About {minutes} min
                       </span>
-                    )}
+                      {daysLeft !== undefined && (
+                        <span className={`inline-flex items-center gap-1.5 ${daysLeft <= 3 ? 'text-rose-600 font-semibold' : ''}`}>
+                          <CalendarClock className="w-3.5 h-3.5" />
+                          {daysLeft < 0 ? 'Closed' : daysLeft === 0 ? 'Closes today' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}
+                        </span>
+                      )}
+                    </span>
                   </div>
-                  <ol className="flex flex-wrap gap-1.5">
+                  <div className="mt-2 h-1 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-full rounded-full bg-indigo-600" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
+                  </div>
+                  <ol className="mt-1 divide-y divide-slate-100">
                     {jobTests.map((t, i) => {
-                      const score = p.scores[t.id];
+                      const done = p.scores[t.id] !== undefined;
+                      const isNext = !done && t.id === next?.id;
                       return (
-                        <li
-                          key={t.id}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-medium border ${
-                            score !== undefined ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : t.id === next?.id ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'bg-slate-50 border-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {score !== undefined && <CheckCircle2 className="inline w-3 h-3 mr-1 -mt-0.5" />}
-                          {i + 1}. {t.title} · {t.estimatedMinutes} min
+                        <li key={t.id} className="py-2.5 flex items-center gap-3">
+                          {done ? (
+                            <CheckCircle2 className="w-5 h-5 text-indigo-600 shrink-0" />
+                          ) : (
+                            <span
+                              className={`w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold shrink-0 ${
+                                isNext ? 'border-2 border-indigo-600 text-indigo-700' : 'border border-slate-300 text-slate-400'
+                              }`}
+                            >
+                              {i + 1}
+                            </span>
+                          )}
+                          <span className={`min-w-0 flex-1 truncate text-sm ${done ? 'text-slate-400' : isNext ? 'font-semibold text-slate-900' : 'text-slate-600'}`}>{t.title}</span>
+                          {isNext && <span className="text-[11px] font-semibold text-indigo-600 shrink-0">Up next</span>}
+                          <span className="text-xs text-slate-400 tabular-nums shrink-0">{done ? 'Done' : `${t.estimatedMinutes} min`}</span>
                         </li>
                       );
                     })}
                   </ol>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="px-5 py-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
+                  <button onClick={() => onOpenJob(job.id)} className="h-11 px-5 rounded-full text-sm font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap">
+                    See the job
+                  </button>
                   {next && (
                     <button
                       onClick={() => (onStartJobTest ? onStartJobTest(next, job.id) : onOpenJob(job.id))}
                       disabled={daysLeft !== undefined && daysLeft < 0}
-                      className="h-10 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2"
+                      className="h-11 pl-5 pr-6 rounded-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2.5 whitespace-nowrap"
                     >
-                      <Play className="w-4 h-4 fill-current" />
-                      {p.done > 0 ? `Continue: ${next.title}` : 'Start the first test'}
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      {p.done > 0 ? `Continue with test ${jobTests.indexOf(next) + 1}` : 'Start test 1'}
                     </button>
                   )}
-                  <button onClick={() => onOpenJob(job.id)} className="h-10 px-4 rounded-full border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1">
-                    See the job
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
                 </div>
               </article>
             );
