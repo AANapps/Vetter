@@ -405,41 +405,45 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
   // The job simulations, the one for the job they're after first
   const sims = library.filter(isJobSim).sort((a, b) => Number(!!b.roles?.includes(candidate.targetRole as TestRole)) - Number(!!a.roles?.includes(candidate.targetRole as TestRole)));
   const everything = library.filter(matches).sort((a, b) => easiest(a) - easiest(b));
+  const searchBar = (
+    <div className={`tl-glass !rounded-full relative ${forBusiness ? 'max-w-lg mx-auto' : 'max-w-2xl mx-auto'}`}>
+      <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Search tests"
+        placeholder={forBusiness ? 'Search a job, category or skill, e.g. Data Analyst, Excel, SQL' : 'Search a job, e.g. Data Analyst, Customer Support, Developer'}
+        className="w-full h-12 pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none"
+      />
+      {q && (
+        <button onClick={() => setQ('')} aria-label="Clear search" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
   return (
-    <div className="tl-aurora space-y-10">
-      <section className="text-center max-w-2xl mx-auto pt-6 space-y-5">
-        <span className="tl-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium text-slate-600">
-          <BrandSparkle className="w-3.5 h-3.5" />
-          {forBusiness ? 'Ready to send · marked automatically · free to start' : 'Free · marked in seconds · retake any time'}
-        </span>
-        {forBusiness ? (
-          <>
-            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">See who can do the job, before you hire</h1>
-            <p className="text-slate-600">
-              Send candidates a job simulation, a real working day in the role, or a short skills test. Every answer is marked for you, so you
-              compare everyone on the same work instead of their CVs.
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">Search by job</h1>
-          </>
-        )}
-        <div className="tl-glass !rounded-full relative max-w-lg mx-auto">
-          <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={forBusiness ? 'Search a job, category or skill, e.g. Data Analyst, Excel, SQL' : 'Search a job, e.g. Data Analyst, Customer Support, Developer'}
-            className="w-full h-12 pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none"
-          />
-          {q && (
-            <button onClick={() => setQ('')} aria-label="Clear search" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </section>
+    <div className={`tl-aurora ${forBusiness ? "space-y-10" : "space-y-6"}`}>
+      {forBusiness ? (
+        <section className="text-center max-w-2xl mx-auto pt-6 space-y-5">
+          <span className="tl-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium text-slate-600">
+            <BrandSparkle className="w-3.5 h-3.5" />
+            Ready to send · marked automatically · free to start
+          </span>
+          <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">See who can do the job, before you hire</h1>
+          <p className="text-slate-600">
+            Send candidates a job simulation, a real working day in the role, or a short skills test. Every answer is marked for you, so you
+            compare everyone on the same work instead of their CVs.
+          </p>
+          {searchBar}
+        </section>
+      ) : (
+        // Candidates: just the search bar, at the top of the page (user, 2026-12-19)
+        <section>
+          <h1 className="sr-only">Tests</h1>
+          {searchBar}
+        </section>
+      )}
 
       {searching ? (
         <section className="space-y-4">
