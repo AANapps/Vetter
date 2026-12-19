@@ -57,7 +57,7 @@ import { useAccount } from './lib/useAccount';
 import { companyHub } from './lib/companyHub';
 import { loadProfile, publicView, saveProfile } from './lib/profiles';
 import { Account, Company, MemberRequest, accountError, leaveCompany, watchMemberRequests, setHiddenTests, signOut, syncAccountEmail, updateAccountName, updateAccountPhoto, updateCompanyInfo, updateCompanySector } from './lib/accounts';
-import { BusinessInfo, BusinessInfoEditor } from './components/BusinessInfoEditor';
+import { BusinessInfo } from './components/BusinessInfoEditor';
 import { StaffProfileDialog } from './components/StaffProfileDialog';
 import { watchAffiliate } from './lib/affiliates';
 import { readJobAd } from './lib/jobAdClassifier';
@@ -1371,7 +1371,7 @@ export default function App() {
       signOut();
       return goToTab('home');
     }
-    if (action === 'company' && recruiterBusiness && company?.ownerUid === account?.uid) return setCompanyInfoOpen(true);
+    if (action === 'company' && recruiterBusiness && company?.ownerUid === account?.uid) return setAccountSettingsOpen('company');
     setStaffProfileOpen(true);
   };
   useEffect(() => {
@@ -1651,7 +1651,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   }, [user?.uid]);
   // The company profile (Company profile in the account menu), and the company's info editor opened from it
   const [staffProfileOpen, setStaffProfileOpen] = useState(false);
-  const [companyInfoOpen, setCompanyInfoOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState<false | SettingsTab>(false);
   // Hire's pages, closed to someone without Hire access: they're taken to Work and told how to get it
@@ -2651,8 +2650,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         }
         userAvatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
         onAccountSettings={isVisitor ? undefined : () => setAccountSettingsOpen('account')}
-        {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true), onEditProfile: () => setAccountSettingsOpen('profile') })}
-        {...(activeRole !== 'candidate' && recruiterBusiness && canEditBusiness(recruiterBusiness) && { onEditCompany: () => setCompanyInfoOpen(true) })}
+        {...(activeRole !== 'candidate' && account && { onPhoto: setStaffPhoto, hasPhoto: !!account.photo, onOpenProfile: () => setStaffProfileOpen(true) })}
         {...(AFFILIATES_OPEN && isAffiliate ? { affiliatePortal: `${mainOrigin()}/affiliates` } : {})}
         userName={activeRole === 'candidate' ? candidate.name : staffUser.name}
         userTitle={
@@ -4057,7 +4055,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           onPhoto={setStaffPhoto}
           onEditCompany={canEditBusiness(recruiterBusiness) ? () => {
             setStaffProfileOpen(false);
-            setCompanyInfoOpen(true);
+            setAccountSettingsOpen('company');
           } : undefined}
           inviteLink={company && company.ownerUid === account.uid && company.status === 'active' ? inviteLink(company.id) : undefined}
           onClose={() => setStaffProfileOpen(false)}
@@ -4163,6 +4161,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 }
               : undefined
           }
+          {...(activeRole !== 'candidate' && recruiterBusiness && canEditBusiness(recruiterBusiness) && {
+            company: { business: recruiterBusiness, onSave: (info: BusinessInfo) => editBusiness(recruiterBusiness.id, info) },
+          })}
           onClose={() => setAccountSettingsOpen(false)}
         />
       )}
@@ -4176,16 +4177,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             setDeleteAccountOpen(false);
             goToTab('home');
             showToast(text);
-          }}
-        />
-      )}
-      {companyInfoOpen && recruiterBusiness && (
-        <BusinessInfoEditor
-          business={recruiterBusiness}
-          onClose={() => setCompanyInfoOpen(false)}
-          onSave={(info) => {
-            editBusiness(recruiterBusiness.id, info);
-            setCompanyInfoOpen(false);
           }}
         />
       )}

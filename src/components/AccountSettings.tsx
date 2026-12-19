@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { AlertTriangle, Briefcase, Camera, Check, CheckCircle2, ChevronRight, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import { AlertTriangle, Briefcase, Building2, Camera, Check, CheckCircle2, ChevronRight, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
@@ -7,14 +7,16 @@ import { auth, firebaseEnabled } from '../lib/firebase';
 import { confirmItsYou, hasPassword, isGoogleSignIn } from '../lib/accountDeletion';
 import { accountError } from '../lib/accounts';
 import { imageFromFile, isRealImage } from '../lib/imageUpload';
+import { Business } from '../types';
+import { BusinessInfo, BusinessInfoEditor } from './BusinessInfoEditor';
 
 /**
  * Settings (user, 2026-12-17): two tabs. Profile (photo, name, profession, the job they're after, about, and links to
  * the rest of the CV), opened by the one pencil on their profile; Account (email, password, delete account), opened by
- * Account settings in the top-right menu.
+ * Account settings in the top-right menu. Company owners also get a Company tab: every company detail (2026-12-19).
  */
 
-export type SettingsTab = 'profile' | 'account';
+export type SettingsTab = 'profile' | 'account' | 'company';
 // The parts of the CV edited in their own editors, opened from the Profile tab
 export type ProfilePart = 'experience' | 'education' | 'studies' | 'cv';
 type Note = { ok: boolean; text: string } | null;
@@ -126,11 +128,13 @@ export const AccountSettings: React.FC<{
   accountKind?: { title: string; detail: string };
   // The companies they're part of, each with Leave (user, 2026-12-18); blocked says why they can't (the owner)
   organisations?: Organisation[];
-}> = ({ organisations, accountKind, name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
+  // The company owner (and the Corprax team): the Company tab, to edit the company's details
+  company?: { business: Business; onSave: (info: BusinessInfo) => void };
+}> = ({ company, organisations, accountKind, name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
   const user = firebaseEnabled ? auth().currentUser : null;
   const usesPassword = !!user && hasPassword(user);
   const usesGoogle = !!user && isGoogleSignIn(user);
-  const [section, setSection] = useState<SettingsTab>(tab ?? 'account');
+  const [section, setSection] = useState<SettingsTab>(tab === 'company' && !company ? 'account' : (tab ?? 'account'));
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Profile
@@ -234,6 +238,7 @@ export const AccountSettings: React.FC<{
   const nav: { id: SettingsTab; label: string; Icon: typeof UserRound }[] = [
     { id: 'profile', label: 'Profile', Icon: UserRound },
     { id: 'account', label: 'Account', Icon: ShieldCheck },
+    ...(company ? [{ id: 'company' as const, label: 'Company', Icon: Building2 }] : []),
   ];
 
   return (
@@ -375,6 +380,13 @@ export const AccountSettings: React.FC<{
                     </div>
                   )}
                 </div>
+              </>
+            )}
+
+            {section === 'company' && company && (
+              <>
+                <Header title="Company" sub="Shown on your company page and on every job you post." />
+                <BusinessInfoEditor key={company.business.id} embedded business={company.business} onSave={company.onSave} onClose={onClose} />
               </>
             )}
 
