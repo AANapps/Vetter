@@ -333,6 +333,8 @@ await check('admin sees every company with its owner', () => { const m = all.fin
 await check('admin suspends Mo', () => A.decideCompany(all.find((c) => c.ownerUid === mo), false), true);
 await check('and restores him', () => A.decideCompany(all.find((c) => c.ownerUid === mo), true), true);
 await check('admin approves Acme\'s test for the public library', () => updateDoc(doc(db, 'tests', 'test-custom-1'), { publicStatus: 'approved' }), true);
+await check('admin gives Bob Hire access at Acme (Team page)', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob), { role: 'employee', hire: true, name: 'Bob', setBy: cara, at: '2026-12-19' }), true);
+await check('and takes it away again', () => deleteDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob)), true);
 await check('admin reads course sign-ups', async () => { if ((await getDocs(collection(db, 'courseSignups'))).size !== 1) throw new Error('missing'); }, true);
 console.log('    Mo now:', (await account(mo)).status);
 await A.signOut();

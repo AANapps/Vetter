@@ -692,7 +692,9 @@ service cloud.firestore {
       match /mapRoles/{memberId} {
         // Everyone at the company sees everyone's role (job seekers on its team too), and you always see your own
         allow read: if isAdmin() || atCompany(companyId) || (signedIn() && memberId == uid());
-        allow create, update: if mapAdmin() && memberId != uid()
+        // The owner and admins set roles and Hire; so does the Corprax team (admin accounts act as owner everywhere, so
+        // they could switch the toggle but not save it: user, 2026-12-19)
+        allow create, update: if (mapAdmin() || isAdmin()) && memberId != uid()
           && request.resource.data.role in ['admin', 'manager', 'employee', 'developer'];
         allow delete: if (mapAdmin() && memberId != uid()) || isAdmin() || (signedIn() && memberId == uid());
       }
