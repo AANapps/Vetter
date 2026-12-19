@@ -7,6 +7,7 @@ import { firstWorkApp, taskDesktop, taskSlot } from '../lib/taskDesktop';
 import type { DeskCtx } from './desk/shared';
 import { Pic } from './Pic';
 import { BrandWordmark } from './Brand';
+import { PhoneBlock } from './PhoneBlock';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AnswerRecord, answerRecords } from '../lib/submissions';
 import { BackButton } from './BackButton';
@@ -39,7 +40,6 @@ import {
   Check,
   ChevronDown,
   Info,
-  Monitor,
 } from 'lucide-react';
 import { ChartPreview, parseChartSpec } from './ChartPreview';
 import { AnswerInput } from './AnswerInputs';
@@ -278,11 +278,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // Leaving the tab covers the test too, as for a candidate
   const watchAway = (!preview || !!instant) && !training && !unwatched;
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
-  // On a phone the test is meant for a computer (user, 2026-12-14): a job simulation can't be started there; other tests
-  // say so first and can still go ahead
-  const onPhone = useMemo(() => !training && isPhone(), [training]);
+  // Tests can't be taken on a phone (user, 2026-12-19): a branded page says to use a computer. A company's own preview
+  // and guided training still open
+  const onPhone = useMemo(() => !training && (!preview || !!practice || !!instant) && isPhone(), [training, preview, practice, instant]);
   const isJobSimTest = test.questions.some((q) => q.type === 'desktop');
-  const [phoneOk, setPhoneOk] = useState(false);
   // Leaving the test always leaves full screen too, straight from the click (user, 2026-12-12): the page goes back to the
   // normal browser window, whatever opened the test
   const onClose = () => {
@@ -817,31 +816,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     </>
   );
 
-  if (onPhone && !phoneOk && !hasStarted) {
-    return (
-      <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
-        <div role="dialog" aria-modal="true" aria-labelledby="phone-title" className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-          <Monitor className="w-8 h-8 text-indigo-600" />
-          <h2 id="phone-title" className="text-lg font-bold text-slate-900">Use a computer for this {isJobSimTest ? 'job simulation' : 'test'}</h2>
-          <p className="text-sm text-slate-700">
-            {isJobSimTest
-              ? 'Job simulations run on a full desktop (mail, spreadsheets, files) and can’t be taken on a phone. Open this link on a laptop or desktop computer to start. Nothing has been used up.'
-              : 'This test is made for a laptop or desktop computer, where it runs full screen. On a phone some tasks are hard to do and can’t run full screen. Nothing has been used up yet.'}
-          </p>
-          <div className="flex gap-2">
-            {!isJobSimTest && (
-              <button onClick={() => setPhoneOk(true)} className="flex-1 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold">
-                Continue anyway
-              </button>
-            )}
-            <button onClick={onClose} autoFocus className="flex-1 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
-              OK, close
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (onPhone && !hasStarted) return <PhoneBlock what={isJobSimTest ? 'job simulation' : 'test'} onClose={onClose} />;
   if (!hasStarted && practice) {
     return (
       <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">

@@ -6,6 +6,8 @@ import { Check, Clock, Loader2 } from 'lucide-react';
 import { firebaseEnabled } from '../lib/firebase';
 import { loadSession, submit, type AssessmentSession } from '../lib/assessments';
 import { BrandWordmark } from './Brand';
+import { PhoneBlock } from './PhoneBlock';
+import { isPhone } from '../lib/device';
 
 const DONE_KEY = (t: string) => `corprax-assessment-done:${t}`;
 
@@ -128,6 +130,7 @@ export function AssessmentPage({ token }: { token: string }) {
       .then((session) => setState({ loading: false, session }))
       .catch(() => setState({ loading: false, error: 'This assessment couldn’t be loaded.' }));
   }, [token]);
+  if (isPhone()) return <PhoneBlock what="assessment" />;
   return (
     <div className="min-h-screen bg-white">
       <div className="border-b border-slate-200 px-6 h-14 flex items-center">
