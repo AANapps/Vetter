@@ -342,8 +342,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   const seenRef = useRef(new Set<string>());
   const [sawAll, setSawAll] = useState(false);
   const [sawAllNotice, setSawAllNotice] = useState(false);
+  // A job simulation's day is one screen but shows its work part by part: it's only all seen once the last part
+  // (Report back) has started, not when the desktop opens
+  const deskQ = groups[groupIndex]?.questions.find((q) => q.type === 'desktop' && q.desktop?.phases?.length);
+  const deskPhase = deskQ ? (deskPhases?.at ?? 0) : -1;
   useEffect(() => {
     if (!hasStarted || sawAll) return;
+    if (deskQ && (!deskPhases || deskPhase < deskPhases.phases.length - 1)) return;
     seenRef.current.add(`${groupIndex}:${onSlide}`);
     const total = slidesPerGroup.reduce((n, c) => n + c, 0);
     if (seenRef.current.size >= total) {
@@ -351,7 +356,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
       onSawAll?.();
       if (retakeDays && !preview && !training) setSawAllNotice(true);
     }
-  }, [hasStarted, groupIndex, onSlide, slidesPerGroup, sawAll]);
+  }, [hasStarted, groupIndex, onSlide, slidesPerGroup, sawAll, deskPhase, deskPhases]);
 
   // Cases are read, not answered, so only questions are numbered
   const numberOf = (q: Question) => ordered.filter((x) => x.type !== 'case').indexOf(q) + 1;
@@ -1024,7 +1029,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
             <span className="font-medium">
-              You&rsquo;ve now seen every question. If you quit now, you can&rsquo;t retake this test for another {retakeDays} days: finish and submit it.
+              {deskQ ? 'You’ve now reached the last part of the day.' : 'You’ve now seen every question.'} If you quit now, you can&rsquo;t retake this test for another {retakeDays} days: finish and submit it.
             </span>
           </div>
           <button onClick={() => setSawAllNotice(false)} className="shrink-0 text-amber-800 hover:text-amber-950 underline font-mono text-[11px]">

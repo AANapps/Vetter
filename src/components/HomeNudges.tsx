@@ -8,6 +8,7 @@ import { useProfileProgress } from '../lib/profileProgress';
 import { getBestTestScore } from '../lib/matchingAlgorithm';
 import { attemptsAt, invitesFor, jobTestProgress, jobTestsOf, totalMinutes } from '../lib/jobTests';
 import { isOverdue } from '../lib/work';
+import { RETAKE_DAYS } from '../lib/results';
 
 /**
  * The top of a candidate's home: one list of what to do next, most important first. Jobs waiting on their tests, then
@@ -166,7 +167,7 @@ export const HomeNudges: React.FC<{
               <span className="min-w-0 flex-1">
                 <span className={`block text-[11px] font-semibold uppercase tracking-wide ${progress.rolePicked ? 'text-indigo-300' : 'text-slate-400'}`}>Your first test{progress.rolePicked ? ` for ${progress.role}` : ''}</span>
                 <span className={`block text-base font-bold ${progress.rolePicked ? 'text-white' : 'text-slate-700'}`}>{m.sec.label}</span>
-                <span className="block text-xs opacity-80">About {m.test.estimatedMinutes} min · free · retake any time</span>
+                <span className="block text-xs opacity-80">About {m.test.estimatedMinutes} min · free · retake every {RETAKE_DAYS} days</span>
               </span>
               <button
                 onClick={() => onOpenTest(m.test.id)}

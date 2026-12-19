@@ -17,7 +17,7 @@ export const INTEGRITY_RULES = [
   'Work alone. No help from other people, and no AI assistants, code generators or web searches.',
   'Your data is your own: the numbers in the tasks are different for every candidate, so someone else’s answers won’t fit yours.',
   'Don’t screenshot, copy or share the questions, during or after the test. One attempt at a time, on your own account.',
-  `Starting is recorded as an attempt. On a Corprax test, once you’ve opened every question, quitting without submitting means you can’t retake it for ${RETAKE_DAYS} days.`,
+  `Starting is recorded as an attempt. On a Corprax test, once you’ve opened every question (on a job simulation, reached its last part), quitting without submitting means you can’t retake it for ${RETAKE_DAYS} days.`,
 ];
 
 // Shown before and during every test
