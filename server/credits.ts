@@ -27,6 +27,10 @@ const USD_TO_GBP = 0.8;
 const STRIPE = 'https://api.stripe.com/v1';
 
 export const billingOn = (env: Env) => !!env.STRIPE_SECRET_KEY;
+// VAT through Stripe Tax: off until the company is VAT registered and Stripe → Settings → Tax has the registration.
+// STRIPE_TAX=on in Vercel adds VAT (or the reverse-charge note) to every checkout and subscription change
+export const taxOn = (env: Env) => env.STRIPE_TAX === 'on';
+export const taxFields = (env: Env): Record<string, string> => (taxOn(env) ? { 'automatic_tax[enabled]': 'true' } : {});
 
 // --- Who's asking ---
 
@@ -333,6 +337,9 @@ export async function startTopUp(env: Env, companyId: string, pence: number, ori
     'metadata[corpraxCredit]': 'true',
     'metadata[companyId]': companyId,
     'payment_intent_data[metadata][companyId]': companyId,
+    allow_promotion_codes: 'true',
+    ...(taxOn(env) && { billing_address_collection: 'required', 'tax_id_collection[enabled]': 'true', 'customer_update[name]': 'auto', 'customer_update[address]': 'auto' }),
+    ...taxFields(env),
     success_url: `${back}/?credits=paid&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${back}/?credits=cancelled`,
   });

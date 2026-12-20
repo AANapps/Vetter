@@ -45,7 +45,7 @@ as before for now.
   subscription.
 - **Only AI spending is enforced on the server.** Job, candidate, seat and feature limits are only checked in the
   browser, because Firestore can't see Stripe. Server enforcement needs the Firebase admin key (anti-cheat step 1).
-- **Not built yet:** branding on tests (which Scale advertises), the Project Manager add-on, VAT through Stripe Tax, and
+- **Not built yet:** branding on tests (which Scale advertises), the Project Manager add-on, VAT (built behind STRIPE_TAX, see below), and
   an admin control for setting a company's plan.
 
 ## To switch it on
@@ -97,3 +97,23 @@ company account; then `sk_live_`.
 
 ## Live Stripe catalogue (2026-12-14)
 The test-mode sandbox has every plan; the live account starts empty. The site makes each price on its first sale, but to fill the live catalogue ahead of launch run `scripts/stripe-catalog.ts` with the live key (instructions at the top of the file). It is safe to re-run: it reuses prices whose amount still matches. Then put the sk_live key in Vercel as STRIPE_SECRET_KEY and set up the live billing portal.
+
+## VAT (Stripe Tax)
+
+Built, off until VAT registered. With `STRIPE_TAX=on` in Vercel every Checkout (plans, job passes, AI credit) and plan
+change has `automatic_tax[enabled]`; Stripe works out UK VAT at 20%, reverse charge for overseas businesses (company tax
+IDs are collected at Checkout) and puts it on the invoices. To switch on:
+1. Stripe → Settings → Tax: business address, add the UK registration (VAT number, start date). Default product tax
+   code: Software as a service (SaaS) – business use. Prices: exclusive of tax (shown as "+ VAT").
+2. Stripe → Settings → Business → Public details: VAT number shown on invoices.
+3. Vercel: `STRIPE_TAX=on`, redeploy.
+4. Subscriptions that already exist keep no tax until changed: in Stripe, open each and turn on "Collect tax
+   automatically" (or it starts on their next plan change).
+5. Pricing page and paywalls: say "+ VAT".
+
+## Testing a real payment cheaply
+
+Promotion codes are allowed on every Checkout (plans, job passes, AI credit). Stripe → Product catalogue → Coupons:
+make a coupon (amount off, GBP, once, max 1–2 redemptions) that leaves £1 (Stripe's minimum charge is 30p; a 100% coupon
+takes no card payment, so it tests nothing). Give it a promotion code, use it at Checkout, refund from Stripe → Payments,
+then archive the code.

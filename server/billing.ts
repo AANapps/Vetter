@@ -1,5 +1,5 @@
 import { isMember, MEMBERSHIP_PLAN } from './affiliates.js';
-import { Env, allowanceUsed, balanceFor, billingOn, catalogProduct, ledger, stripe } from './credits.js';
+import { Env, allowanceUsed, balanceFor, billingOn, catalogProduct, ledger, stripe, taxFields } from './credits.js';
 import { Interval, PASS_DAYS, PLANS, PlanId, PlanStatus, RANK, SUBSCRIPTIONS, TierSettings, applyTiers, hasFeature, higher, planFromRecord, pricePence } from './plans.js';
 
 /**
@@ -261,6 +261,7 @@ export async function subscribe(env: Env, companyId: string, b: Billing, plan: P
       // Choosing a plan undoes a cancellation, whichever way it was made (Stripe takes only one of the two at once)
       ...(b.subscription.cancel_at ? { cancel_at: '' } : { cancel_at_period_end: 'false' }),
       'metadata[plan]': plan,
+      ...taxFields(env),
     });
     forget(companyId);
     return { switched: true };
@@ -279,6 +280,7 @@ export async function subscribe(env: Env, companyId: string, b: Billing, plan: P
     'tax_id_collection[enabled]': 'true',
     'customer_update[name]': 'auto',
     'customer_update[address]': 'auto',
+    ...taxFields(env),
     success_url: `${back}/?billing=paid&plan=${plan}`,
     cancel_url: `${back}/?billing=cancelled`,
   });
@@ -297,6 +299,8 @@ export async function buyPass(env: Env, companyId: string, b: Billing, origin: s
     'metadata[corpraxPass]': 'true',
     'metadata[companyId]': companyId,
     'invoice_creation[enabled]': 'true',
+    allow_promotion_codes: 'true',
+    ...taxFields(env),
     billing_address_collection: 'required',
     'tax_id_collection[enabled]': 'true',
     'customer_update[name]': 'auto',
