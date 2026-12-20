@@ -5,7 +5,9 @@
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
 import { openTab, routeFor } from '../lib/crossRoute';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Undo2, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Search, SquarePen, Undo2, X } from 'lucide-react';
+import { ChatSearch } from './ChatSearch';
+import { SavedChat, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrentAs, today as chatToday, workChatSlot } from '../lib/chatHistory';
 import { Business, Project, ProjectColumn, ProjectTask } from '../types';
 import { AiMark } from './Brand';
 import { StarterArt, StarterArtKind } from './StarterArt';
@@ -161,6 +163,15 @@ type Turn = {
   solutions?: Solution[];
 };
 
+// A turn as kept on this device: the records it changed become lines of text, and undo / waiting deletes aren't kept
+type SavedWorkTurn = Pick<Turn, 'role' | 'text' | 'go' | 'notes' | 'skipped' | 'solutions'>;
+const slimWork = (turns: Turn[]): SavedWorkTurn[] =>
+  turns.slice(-40).map((t) => {
+    const changed = (t.changes ?? []).map((c) => `${!c.before ? 'Added to' : !c.after ? 'Deleted from' : 'Updated on'} ${c.board.name}: ${(c.after ?? c.before)?.title ?? ''}`);
+    const notes = [...changed, ...(t.notes ?? [])];
+    return { role: t.role, text: t.text, ...(t.go && { go: t.go }), ...(t.solutions?.length && { solutions: t.solutions }), ...(notes.length && { notes }), ...(t.skipped?.length && { skipped: t.skipped }) };
+  });
+
 export const WorkHome: React.FC<Props> = ({ business, me, people, projects, tasks, onSaveProject, onSaveTask, onDeleteTask, onGoTo, onSolve }) => {
   const today = iso(new Date());
   const week = addDays(7);
@@ -201,6 +212,47 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const [shown, setShown] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
   const scrollEnd = () => setTimeout(() => endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 50);
+
+  // The chat is kept on this device, each person's own (src/lib/chatHistory.ts): each day opens on a new chat, and
+  // Search chats finds, opens and deletes earlier ones. Saving is declared before loading, so the empty first render
+  // never overwrites what was kept
+  const slot = business ? workChatSlot(business.id, me.uid) : null;
+  const loaded = useRef<string | null>(null);
+  const chat = useRef({ id: '', day: '' });
+  const [history, setHistory] = useState<SavedChat<SavedWorkTurn>[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    if (slot && loaded.current === slot) saveCurrentAs(slot, chat.current.id, slimWork(turns));
+  }, [turns, slot]);
+  useEffect(() => {
+    if (!slot || loaded.current === slot) return;
+    loaded.current = slot;
+    const current = loadCurrent<SavedWorkTurn>(slot);
+    chat.current = { id: current.id, day: current.day };
+    setTurns(current.turns);
+    // A kept chat waits behind the box (no blur on arrival) until they click into it
+    setShown(false);
+    setHistory(loadHistory<SavedWorkTurn>(slot));
+  }, [slot]);
+  // The chat on screen goes into the history, and an earlier one (or a new one) takes its place
+  const switchChat = (to?: SavedChat<SavedWorkTurn>) => {
+    if (busy) return;
+    setError('');
+    setShown(true);
+    setSearchOpen(false);
+    if (!slot) return setTurns(to?.turns ?? []);
+    archive(slot, { id: chat.current.id, title: '', day: chat.current.day || chatToday(), updated: Date.now(), turns: slimWork(turns) });
+    if (to) removeFromHistory(slot, to.id);
+    chat.current = { id: to?.id ?? newChatId(), day: chatToday() };
+    setTurns(to?.turns ?? []);
+    setHistory(loadHistory<SavedWorkTurn>(slot));
+    if (to) scrollEnd();
+  };
+  const deleteChat = (id: string) => {
+    if (!slot) return;
+    removeFromHistory(slot, id);
+    setHistory(loadHistory<SavedWorkTurn>(slot));
+  };
 
   const ctx = (save: { saveProject: (p: Project) => void; saveTask: (t: ProjectTask) => void; deleteTask: (t: ProjectTask) => void }) => ({
     boards: projects,
@@ -372,6 +424,9 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   ];
   const dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
+  // While the conversation is open, the page behind it is blurred; a click on it puts the conversation away
+  const chatOpen = shown && (turns.length > 0 || busy || !!error);
+
   return (
     <div className="relative h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto bg-[#f7f8fa]">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-64 space-y-5">
@@ -444,6 +499,9 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
         </div>
 
       </div>
+
+      {chatOpen && <div onClick={() => setShown(false)} aria-hidden className="fixed inset-0 top-14 lg:top-0 lg:left-16 z-20 bg-slate-100/40 backdrop-blur-md" />}
+      {searchOpen && <ChatSearch chats={history} onOpen={(c) => switchChat(c)} onDelete={deleteChat} onClose={() => setSearchOpen(false)} />}
 
       {/* The floating chat: what was said and done above the box */}
       <div className="fixed bottom-0 left-0 right-0 lg:left-16 z-30 px-4 pb-4 sm:pb-6 pointer-events-none">
@@ -551,6 +609,16 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
               aria-label="Tell Corprax what happened or what to do"
               className="flex-1 resize-none bg-transparent px-1 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none max-h-32"
             />
+            {slot && (
+              <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search chats" title="Search chats" className="w-9 h-9 shrink-0 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center">
+                <Search className="w-4 h-4" />
+              </button>
+            )}
+            {turns.length > 0 && (
+              <button type="button" onClick={() => switchChat()} disabled={busy} aria-label="New chat" title="New chat" className="w-9 h-9 shrink-0 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center disabled:opacity-30">
+                <SquarePen className="w-4 h-4" />
+              </button>
+            )}
             <button type="submit" disabled={!input.trim() || busy} aria-label="Send" className="w-9 h-9 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center disabled:opacity-30">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUp className="w-4 h-4" />}
             </button>
