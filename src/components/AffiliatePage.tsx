@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
-import { DoneMark } from './icons';
+import { DoneMark, DoneMarkPlain } from './icons';
 import { firebaseEnabled } from '../lib/firebase';
 import { useAccount } from '../lib/useAccount';
 import { Account, accountError, continueWithGoogle, createAffiliateAccount, finishCompanySetup, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
@@ -432,7 +432,7 @@ const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'commissions', label: 'Commissions', icon: Receipt },
   { id: 'payouts', label: 'Payouts', icon: Wallet },
-  { id: 'membership', label: 'Membership', icon: DoneMark },
+  { id: 'membership', label: 'Membership', icon: DoneMarkPlain },
   { id: 'team', label: 'Your affiliates', icon: Users },
   { id: 'details', label: 'Payment details', icon: Landmark },
   { id: 'terms', label: 'Terms', icon: FileText },

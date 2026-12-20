@@ -2571,8 +2571,8 @@ const FormulaEditor: React.FC<{
             placeholder="e.g. days until it's due, or Overdue if the due date has passed and it isn't done"
             className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs"
           />
-          <button onClick={write} disabled={!describe.trim() || busy} className="h-9 px-3 rounded-lg bg-indigo-600 text-white text-xs font-semibold disabled:opacity-50 flex items-center gap-1.5">
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />}
+          <button onClick={write} disabled={!describe.trim() || busy} className="h-9 px-3 rounded-lg bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 text-white text-xs font-semibold disabled:opacity-50 flex items-center gap-1.5">
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark plain className="w-3.5 h-3.5" />}
             {busy ? 'Writing' : 'Write it'}
           </button>
         </div>

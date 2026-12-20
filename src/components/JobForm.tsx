@@ -471,7 +471,7 @@ export const JobForm: React.FC<JobFormProps> = ({
                 }}
                 className="w-full h-10 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 inline-flex items-center justify-center gap-1.5"
               >
-                <AiSpark className="w-4 h-4" />
+                <AiSpark plain className="w-4 h-4" />
                 Build a test for this job with AI
               </button>
             )}

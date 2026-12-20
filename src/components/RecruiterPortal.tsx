@@ -1123,8 +1123,8 @@ const DraftCard: React.FC<{
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {onContinue && (
-          <button onClick={onContinue} className="px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-1.5">
-            <AiSpark className="w-3.5 h-3.5" />
+          <button onClick={onContinue} className="px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 rounded-lg flex items-center gap-1.5">
+            <AiSpark plain className="w-3.5 h-3.5" />
             Continue with AI
           </button>
         )}

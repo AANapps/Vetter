@@ -43,7 +43,7 @@ export const AgentsApp: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig }> = ({ ctx, 
       <aside className="w-64 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto">
         <div className="px-3 h-11 flex items-center gap-2 font-semibold border-b border-slate-200">
           <span className="w-6 h-6 rounded-md bg-violet-600 text-white grid place-items-center">
-            <AiSpark className="w-3.5 h-3.5" />
+            <AiSpark plain className="w-3.5 h-3.5" />
           </span>
           {cfg.name ?? 'AI agents'}
         </div>
@@ -51,7 +51,7 @@ export const AgentsApp: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig }> = ({ ctx, 
         <ul className="px-2 space-y-1">
           {cfg.agents.map((a) => (
             <li key={a.id} className="flex items-start gap-2 px-1.5 py-1.5 rounded-md">
-              <span className="w-7 h-7 rounded-full bg-violet-100 text-violet-700 grid place-items-center shrink-0">
+              <span className="w-7 h-7 rounded-full ai-pastel grid place-items-center shrink-0">
                 <Bot className="w-4 h-4" />
               </span>
               <span className="min-w-0">

@@ -125,7 +125,7 @@ export const TestPlanDialog: React.FC<TestPlanDialogProps> = ({ plan, tests, has
                         <p className="text-xs text-slate-600 mt-1">{started ? 'Started but not saved. Build it again to add it.' : idea.why}</p>
                       </div>
                       <div className="flex items-center gap-1 self-start sm:self-auto shrink-0">
-                        <button onClick={() => onBuild(idea)} className="px-3 py-1.5 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg flex items-center gap-1.5">
+                        <button onClick={() => onBuild(idea)} className="px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 rounded-lg flex items-center gap-1.5">
                           <Wand2 className="w-3.5 h-3.5" />
                           Create with AI
                         </button>

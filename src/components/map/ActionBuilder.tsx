@@ -193,8 +193,8 @@ export function ActionBuilder({ model, store, companyName, ownerId, editId, onCl
           }}
         >
           <input className={`${inputCls} h-9`} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Or just type it, e.g. “Email everyone in the Clients sheet when their invoice is overdue”" autoFocus />
-          <button className={`${primaryBtn} h-9 inline-flex items-center gap-1`} disabled={!prompt.trim() || !!busy}>
-            {busy === 'fill' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />} Fill in
+          <button className={`${primaryBtn} bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 h-9 inline-flex items-center gap-1`} disabled={!prompt.trim() || !!busy}>
+            {busy === 'fill' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark plain className="w-3.5 h-3.5" />} Fill in
           </button>
         </form>
         {note && <p className="text-[12px] text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5">{note}</p>}

@@ -392,9 +392,9 @@ export const WorkflowExplorer: React.FC<Props> = ({
           </button>
           <button
             onClick={() => setWho(suggested)}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${onUse || onChange ? 'border border-slate-200 text-slate-700 hover:border-slate-300' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${onUse || onChange ? 'ai-pastel' : 'bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white hover:opacity-90'}`}
           >
-            <AiSpark className="w-3.5 h-3.5" /> Suggested automation
+            <AiSpark plain={!(onUse || onChange)} className="w-3.5 h-3.5" /> Suggested automation
           </button>
           {onUse && (
             <button onClick={() => onUse(flow, who, { when, days, time, weekdays })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">

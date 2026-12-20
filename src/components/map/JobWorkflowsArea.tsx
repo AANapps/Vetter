@@ -179,8 +179,8 @@ export function JobWorkflowsArea({ model, store, canEdit, companyName, sims, com
                 {busy === `show:${t.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Network className="w-3.5 h-3.5" />} {wf ? 'Show workflow' : noMap ? 'Draft my map from this' : 'Add to map'}
               </button>
               {canEdit && (
-                <button onClick={() => void analyse(t)} disabled={!!busy} className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50">
-                  {busy === `analyse:${t.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />} {a ? 'Analyse again' : 'Agent analysis'}
+                <button onClick={() => void analyse(t)} disabled={!!busy} className="h-8 px-3 rounded-lg bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50">
+                  {busy === `analyse:${t.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark plain className="w-3.5 h-3.5" />} {a ? 'Analyse again' : 'Agent analysis'}
                 </button>
               )}
             </div>

@@ -111,9 +111,9 @@ export const WorkspaceSetupDialog: React.FC<{ businessId: string; companyName?: 
                 type="button"
                 onClick={designIt}
                 disabled={busy}
-                className="h-10 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60"
+                className="h-10 px-5 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 text-white text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60"
               >
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <AiSpark className="w-4 h-4" />}
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <AiSpark plain className="w-4 h-4" />}
                 {busy ? 'Designing your workspaces…' : text.trim() ? 'Build my workspaces' : 'Next'}
               </button>
             </div>

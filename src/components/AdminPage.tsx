@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AppWindow, ArrowRight, CreditCard, FlaskConical, Globe, GraduationCap, Handshake, Library, LogOut, Phone, RefreshCw, ShieldCheck, UserX, X } from 'lucide-react';
-import { DoneMark } from './icons';
+import { DoneMark, DoneMarkPlain } from './icons';
 import {
   collection,
   deleteField,
@@ -466,7 +466,7 @@ const CourseSignups: React.FC = () => {
 // The panel's sections, one tab each. Every tab stays mounted (just hidden) so switching never loses unsaved work;
 // the open tab is kept in the address (/admin#plans) so a refresh or shared link lands on it
 const TABS = [
-  { id: "approvals", label: "Approvals", icon: DoneMark },
+  { id: "approvals", label: "Approvals", icon: DoneMarkPlain },
   { id: "testlab", label: "Test lab", icon: FlaskConical },
   { id: "apps", label: "App editor", icon: AppWindow },
   { id: "plans", label: "Plans and billing", icon: CreditCard },

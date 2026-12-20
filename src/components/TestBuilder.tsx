@@ -176,7 +176,7 @@ export const TestBuilder: React.FC<TestBuilderProps> = ({ business, initial, dra
             <button
               onClick={() => onEnhance({ ...build(), title: title.trim() || 'Untitled test', questions, totalQuestions: questions.length })}
               title="Improve this test by asking Corprax; your changes here go with it"
-              className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:border-indigo-400 rounded-lg flex items-center gap-1.5"
+              className="px-3 py-1.5 text-xs font-semibold ai-pastel rounded-lg flex items-center gap-1.5"
             >
               <AiSpark className="w-3.5 h-3.5" />
               Enhance with AI
@@ -229,7 +229,7 @@ export const TestBuilder: React.FC<TestBuilderProps> = ({ business, initial, dra
                     <span className="block text-[10px] text-slate-500 truncate">
                       {QUESTION_STYLES.find((s) => s.type === q.type)?.label ?? q.type} &middot; {share(q)}%
                       {q.aspect && ` · ${aspects?.find((a) => a.id === q.aspect)?.name ?? q.aspect}${q.tier ? `, ${q.tier}` : ''}`}
-                      {q.aiAllowed && <span className="ml-1 px-1 rounded bg-indigo-50 text-indigo-700 font-semibold">AI allowed</span>}
+                      {q.aiAllowed && <span className="ml-1 px-1.5 rounded ai-pastel font-semibold">AI allowed</span>}
                     </span>
                   </span>
                 </OutlineButton>

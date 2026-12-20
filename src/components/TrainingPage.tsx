@@ -208,9 +208,9 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
             <button
               onClick={create}
               disabled={aiAllowed && brief.trim().length < 8}
-              className="sm:self-stretch px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+              className="sm:self-stretch px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 disabled:bg-slate-300 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
             >
-              {aiAllowed ? <AiSpark className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5" />}
+              {aiAllowed ? <AiSpark plain className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5" />}
               Draft the training
             </button>
           </div>

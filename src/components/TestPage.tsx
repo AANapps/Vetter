@@ -228,7 +228,7 @@ export const TestPage: React.FC<TestPageProps> = ({
             <button
               onClick={onEditWithAI}
               title="Change this test by telling Corprax what to change"
-              className="px-4 py-2.5 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 hover:border-indigo-400 rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start"
+              className="px-4 py-2.5 text-xs font-semibold ai-pastel rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start"
             >
               <AiSpark className="w-3.5 h-3.5" />
               <span>Edit with AI</span>

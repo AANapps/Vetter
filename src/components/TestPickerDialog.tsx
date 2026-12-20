@@ -130,7 +130,7 @@ export const TestPickerDialog: React.FC<{
               <p className="text-sm text-slate-500">No tests match{q.trim() ? ` "${q.trim()}"` : ''}.</p>
               {onBuildWithAI && (
                 <button onClick={onBuildWithAI} className="h-9 px-4 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 inline-flex items-center gap-1.5">
-                  <AiSpark className="w-4 h-4" />
+                  <AiSpark plain className="w-4 h-4" />
                   Build one for this job with AI
                 </button>
               )}
@@ -179,7 +179,7 @@ export const TestPickerDialog: React.FC<{
           </span>
           {onBuildWithAI && (
             <button onClick={onBuildWithAI} className="ml-auto h-9 px-4 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 inline-flex items-center gap-1.5">
-              <AiSpark className="w-4 h-4" />
+              <AiSpark plain className="w-4 h-4" />
               Build with AI
             </button>
           )}

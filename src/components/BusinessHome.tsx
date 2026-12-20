@@ -3,9 +3,10 @@ import { TRAINING, asksForTraining, searchTraining } from '../data/trainingCatal
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AiMark, BrandWordmark, ChatMark } from './Brand';
-import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, MessageSquare, Monitor, Pencil, Plus, Search, Send, Square, Trash2, UserSearch, Wand2, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, Briefcase, Check, ChevronDown, Circle, ExternalLink, Eye, Loader2, Lock, MessageSquare, Monitor, Pencil, Plus, Search, Send, Square, Trash2, UserSearch, X } from 'lucide-react';
 import { SavedChat } from '../lib/chatHistory';
 import { ChatSearch } from './ChatSearch';
+import { AiSpark } from './icons';
 import { AssessmentTest, Business, JobPosting, QuestionType, TestKind, User, isJobSim, levelName } from '../types';
 import { Pic } from './Pic';
 import { StarterArt, StarterArtKind } from './StarterArt';
@@ -786,9 +787,9 @@ const AdvisorReply: React.FC<{
             {turn.created.testId && (
               <button
                 onClick={() => onEditWithAI(turn.created!.testId!)}
-                className="px-3 py-2 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 hover:border-indigo-400 rounded-lg inline-flex items-center gap-1.5"
+                className="px-3 py-2 text-xs font-semibold ai-pastel rounded-lg inline-flex items-center gap-1.5"
               >
-                <Wand2 className="w-3.5 h-3.5" />
+                <AiSpark className="w-3.5 h-3.5" />
                 Edit in AI test builder
               </button>
             )}
@@ -1068,8 +1069,8 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
       {day && <AiLayerSwitch on={plan.aiLayer !== false} editable={canBuild} onChange={(aiLayer) => onChange({ ...plan, aiLayer })} />}
       {/* Always there, so the builder can be opened again (after a refresh too): open, its draft, or a build */}
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-        <button onClick={onBuild} disabled={busy} className="px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 rounded-lg inline-flex items-center gap-1.5">
-          <Wand2 className="w-4 h-4" />
+        <button onClick={onBuild} disabled={busy} className="px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 disabled:opacity-40 rounded-lg inline-flex items-center gap-1.5">
+          <AiSpark plain className="w-4 h-4" />
           {state === 'open' ? 'Open AI test builder' : state === 'draft' ? 'Open draft in AI test builder' : 'Build in AI test builder'}
           <ArrowRight className="w-4 h-4" />
         </button>
@@ -1456,7 +1457,7 @@ const PersonRow: React.FC<{
               title={aiAllowed ? 'Create a test for their gaps with AI' : 'Creating tests with AI needs a subscription'}
               className="create-border h-8 px-3 rounded-lg text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-1.5 text-xs font-semibold"
             >
-              {aiAllowed ? <Wand2 className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+              {aiAllowed ? <AiSpark className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
               Create test with AI
             </button>
           </div>

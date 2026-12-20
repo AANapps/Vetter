@@ -200,7 +200,7 @@ export const AdminAppEditor: React.FC = () => {
                 <span className="block text-sm font-semibold text-slate-900 truncate">{e.label}</span>
                 <span className="block text-[11px] text-slate-500 truncate">{e.detail}</span>
               </span>
-              <button onClick={() => setPicked(e)} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-1.5">
+              <button onClick={() => setPicked(e)} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 inline-flex items-center gap-1.5">
                 <Bot className="w-3.5 h-3.5" />
                 Edit with AI
               </button>

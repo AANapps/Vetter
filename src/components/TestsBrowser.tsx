@@ -351,7 +351,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
       <div className="tl-aurora space-y-6">
         {back}
         <section className="tl-glass p-6 sm:p-8 space-y-3">
-          <span className="tl-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium text-violet-700">
+          <span className="ai-pastel inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-semibold">
             <AiSpark className="w-3.5 h-3.5" />
             For every job
           </span>

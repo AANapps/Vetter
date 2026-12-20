@@ -654,8 +654,8 @@ function EmptyMap({ canEdit, companyName, about, onBuild, onSteps, onUpload, onD
         />
         {note && <p className="mt-2 text-[12.5px] text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5">{note}</p>}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <button className={`${primaryBtn} h-9 inline-flex items-center gap-1.5`} disabled={busy || !text.trim()}>
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />} {busy ? 'Drawing your map…' : 'Build my map'}
+          <button className={`${primaryBtn} bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 h-9 inline-flex items-center gap-1.5`} disabled={busy || !text.trim()}>
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark plain className="w-3.5 h-3.5" />} {busy ? 'Drawing your map…' : 'Build my map'}
           </button>
           <button type="button" className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={onUpload}>
             <FileUp className="w-3.5 h-3.5" /> Upload documents

@@ -240,7 +240,7 @@ function useReveal(text: string, on: boolean, onStep?: () => void) {
 
 const Avatar = () => (
   <div className="w-7 h-7 shrink-0 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
-    <AiSpark className="w-3.5 h-3.5" />
+    <AiSpark plain className="w-3.5 h-3.5" />
   </div>
 );
 
