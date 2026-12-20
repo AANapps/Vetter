@@ -5,7 +5,7 @@
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
 import { openTab, routeFor } from '../lib/crossRoute';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, ChevronRight, FolderKanban, Loader2, Network, Search, SquarePen, Undo2, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, ChevronRight, FolderKanban, Loader2, Network, Search, SquarePen, Undo2 } from 'lucide-react';
 import { DoneMark } from './icons';
 import { ChatSearch } from './ChatSearch';
 import { SavedChat, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrentAs, today as chatToday, workChatSlot } from '../lib/chatHistory';
@@ -210,7 +210,6 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [shown, setShown] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
   const scrollEnd = () => setTimeout(() => endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 50);
 
@@ -231,15 +230,12 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     const current = loadCurrent<SavedWorkTurn>(slot);
     chat.current = { id: current.id, day: current.day };
     setTurns(current.turns);
-    // A kept chat waits behind the box (no blur on arrival) until they click into it
-    setShown(false);
     setHistory(loadHistory<SavedWorkTurn>(slot));
   }, [slot]);
   // The chat on screen goes into the history, and an earlier one (or a new one) takes its place
   const switchChat = (to?: SavedChat<SavedWorkTurn>) => {
     if (busy) return;
     setError('');
-    setShown(true);
     setSearchOpen(false);
     if (!slot) return setTurns(to?.turns ?? []);
     archive(slot, { id: chat.current.id, title: '', day: chat.current.day || chatToday(), updated: Date.now(), turns: slimWork(turns) });
@@ -293,7 +289,6 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     if (!q.trim() || busy) return;
     const next: Turn[] = [...turns, { role: 'user', text: q.trim() }];
     setInput('');
-    setShown(true);
     // Asking to hire, make a test or train the team: shown the way to Hire, without asking the AI
     const route = routeFor(q, 'work');
     if (route) {
@@ -425,11 +420,87 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   ];
   const dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  // While the conversation is open, the page behind it is blurred; a click on it puts the conversation away
-  const chatOpen = shown && (turns.length > 0 || busy || !!error);
+  // Once a conversation starts the dashboard goes and the conversation takes the page, as in Hire's chat (user,
+  // 2026-12-20); a new chat brings the dashboard back
+  const talking = turns.length > 0 || busy || !!error;
 
   return (
     <div className="relative h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto bg-[#f7f8fa] work-home">
+      {talking ? (
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-48 space-y-4">
+          {turns.map((t, i) =>
+            t.role === 'user' ? (
+              <div key={i} className="flex justify-end">
+                <p className="max-w-[85%] px-4 py-2.5 bg-indigo-600 text-white text-sm rounded-2xl rounded-br-md whitespace-pre-wrap shadow-md shadow-indigo-200/60">{t.text}</p>
+              </div>
+            ) : (
+              <div key={i} className="space-y-2">
+                <div className="flex gap-2.5">
+                  <span className="w-6 h-6 shrink-0 rounded-lg bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-center">
+                    <AiMark bare className="w-3.5 h-3.5" />
+                  </span>
+                  <div className="flex-1 min-w-0 pt-0.5">
+                    <ReplyText text={t.text} struck={t.undone} />
+                  </div>
+                </div>
+                {t.go && (
+                  <div className="ml-8">
+                    <button onClick={() => openTab(t.go!.tab)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800" data-ref="cross-route">
+                      {t.go.label} <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+                {t.solutions && (
+                  <div className="ml-8 flex flex-wrap gap-2">
+                    {t.solutions.map((s, k) => (
+                      <button
+                        key={s.label}
+                        onClick={() => (onSolve ? onSolve(s) : onGoTo('business-map'))}
+                        title={s.prompt}
+                        className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold ${k === 0 ? 'bg-slate-900 text-white hover:bg-slate-800' : 'border border-slate-200 text-slate-700 hover:border-slate-300'}`}
+                      >
+                        {s.label} <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {t.changes?.map((c, k) => <RecordPreview key={k} change={c} names={names} all={tasks} undone={t.undone} />)}
+                {t.notes?.map((n) => (
+                  <p key={n} className="text-xs text-slate-600 pl-8">• {n}</p>
+                ))}
+                {t.skipped && t.skipped.length > 0 && <p className="text-xs text-amber-700 pl-8">Couldn’t do: {t.skipped.join('; ')}</p>}
+                {t.pending && (
+                  <div className="ml-8 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 space-y-2">
+                    {t.pending.map((a) => (
+                      <div key={describeAction(a)}>{describeAction(a)}</div>
+                    ))}
+                    <div className="flex gap-2">
+                      <button onClick={() => confirmPending(i)} className="h-7 px-3 rounded-md bg-rose-600 text-white font-semibold">
+                        Yes, do it
+                      </button>
+                      <button onClick={() => setTurns(turns.map((x, j) => (j === i ? { ...x, pending: undefined } : x)))} className="h-7 px-3 rounded-md bg-white border border-rose-200 font-semibold">
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {t.undo && !t.undone && (t.changes?.length || t.notes?.length) ? (
+                  <button onClick={() => undo(i)} className="ml-8 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900">
+                    <Undo2 className="w-3.5 h-3.5" /> Undo
+                  </button>
+                ) : null}
+              </div>
+            )
+          )}
+          {busy && (
+            <p className="text-sm text-slate-500 flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" /> Working on it…
+            </p>
+          )}
+          {error && <p className="text-sm text-rose-600">{error}</p>}
+          <div ref={endRef} />
+        </div>
+      ) : (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-64 space-y-5">
         {/* Hello, and the joke of the day */}
         <header className="flex flex-wrap items-end justify-between gap-4 pb-1">
@@ -500,93 +571,15 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
         </div>
 
       </div>
+      )}
 
-      {chatOpen && <div onClick={() => setShown(false)} aria-hidden className="fixed inset-0 top-14 lg:top-0 lg:left-16 z-20 work-chat-veil backdrop-blur-md" />}
       {searchOpen && <ChatSearch chats={history} onOpen={(c) => switchChat(c)} onDelete={deleteChat} onClose={() => setSearchOpen(false)} />}
 
-      {/* The floating chat: what was said and done above the box */}
-      <div className="fixed bottom-0 left-0 right-0 lg:left-16 z-30 px-4 pb-4 sm:pb-6 pointer-events-none">
-        <div className="max-w-2xl mx-auto space-y-2 pointer-events-auto">
-          {shown && (turns.length > 0 || busy || error) && (
-            <div className="relative rounded-2xl bg-white/95 backdrop-blur border border-slate-200 shadow-xl max-h-[55vh] work-chat-panel overflow-y-auto p-4 space-y-3">
-              <button onClick={() => setShown(false)} aria-label="Hide the conversation" className="sticky top-0 float-right p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                <X className="w-4 h-4" />
-              </button>
-              {turns.map((t, i) =>
-                t.role === 'user' ? (
-                  <div key={i} className="flex justify-end">
-                    <p className="max-w-[85%] px-3 py-2 bg-indigo-600 text-white text-sm rounded-2xl rounded-br-md whitespace-pre-wrap">{t.text}</p>
-                  </div>
-                ) : (
-                  <div key={i} className="space-y-2">
-                    <div className="flex gap-2.5">
-                      <span className="w-6 h-6 shrink-0 rounded-lg bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-center">
-                        <AiMark bare className="w-3.5 h-3.5" />
-                      </span>
-                      <div className="flex-1 min-w-0 pt-0.5">
-                        <ReplyText text={t.text} struck={t.undone} />
-                      </div>
-                    </div>
-                    {t.go && (
-                      <div className="ml-8">
-                        <button onClick={() => openTab(t.go!.tab)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800" data-ref="cross-route">
-                          {t.go.label} <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                    {t.solutions && (
-                      <div className="ml-8 flex flex-wrap gap-2">
-                        {t.solutions.map((s, k) => (
-                          <button
-                            key={s.label}
-                            onClick={() => (onSolve ? onSolve(s) : onGoTo('business-map'))}
-                            title={s.prompt}
-                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold ${k === 0 ? 'bg-slate-900 text-white hover:bg-slate-800' : 'border border-slate-200 text-slate-700 hover:border-slate-300'}`}
-                          >
-                            {s.label} <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {t.changes?.map((c, k) => <RecordPreview key={k} change={c} names={names} all={tasks} undone={t.undone} />)}
-                    {t.notes?.map((n) => (
-                      <p key={n} className="text-xs text-slate-600 pl-8">• {n}</p>
-                    ))}
-                    {t.skipped && t.skipped.length > 0 && <p className="text-xs text-amber-700 pl-8">Couldn’t do: {t.skipped.join('; ')}</p>}
-                    {t.pending && (
-                      <div className="ml-8 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 space-y-2">
-                        {t.pending.map((a) => (
-                          <div key={describeAction(a)}>{describeAction(a)}</div>
-                        ))}
-                        <div className="flex gap-2">
-                          <button onClick={() => confirmPending(i)} className="h-7 px-3 rounded-md bg-rose-600 text-white font-semibold">
-                            Yes, do it
-                          </button>
-                          <button onClick={() => setTurns(turns.map((x, j) => (j === i ? { ...x, pending: undefined } : x)))} className="h-7 px-3 rounded-md bg-white border border-rose-200 font-semibold">
-                            Keep it
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    {t.undo && !t.undone && (t.changes?.length || t.notes?.length) ? (
-                      <button onClick={() => undo(i)} className="ml-8 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900">
-                        <Undo2 className="w-3.5 h-3.5" /> Undo
-                      </button>
-                    ) : null}
-                  </div>
-                )
-              )}
-              {busy && (
-                <p className="text-sm text-slate-500 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Working on it…
-                </p>
-              )}
-              {error && <p className="text-sm text-rose-600">{error}</p>}
-              <div ref={endRef} />
-            </div>
-          )}
+      {/* The chat box, at the foot of the page */}
+      <div className="fixed bottom-0 left-0 right-0 lg:left-16 z-30 px-4 pb-4 sm:pb-6 pt-6 pointer-events-none work-chat-foot">
+        <div className={`${talking ? 'max-w-3xl' : 'max-w-2xl'} mx-auto space-y-2 pointer-events-auto`}>
           {/* Ideas, prompts and insights as one-line tabs, flowing right to left; paused while the pointer is on them */}
-          <FlowStrip items={cards} pills />
+          {!talking && <FlowStrip items={cards} pills />}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -598,7 +591,6 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onFocus={() => setShown(true)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
