@@ -1777,10 +1777,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                 const work = tasks.flatMap((q) => (questionFeedback[q.id] ?? []).slice(0, 2).map((t) => ({ q, t: plain(t) }))).filter((x) => x.t).slice(0, 8);
                 return (
                   <div className="space-y-3">
-                    <div className="p-3.5 rounded-lg bg-emerald-600 text-white">
-                      <div className="text-xs font-bold mb-1.5">What went well</div>
+                    <div className="p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-100">
+                      <div className="text-xs font-bold mb-1.5 text-emerald-800">What went well</div>
                       {well.length ? (
-                        <ul className="space-y-1 text-[12px] text-white list-disc pl-4 marker:text-emerald-200">
+                        <ul className="space-y-1 text-[12px] text-slate-700 list-disc pl-4 marker:text-emerald-400">
                           {well.map((x, i) => (
                             <li key={i}>
                               <span className="font-semibold">{x.q.title}:</span> {x.t}
@@ -1788,13 +1788,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-[12px] text-white">You finished it: that’s the first step. The points below are the ones to work on.</p>
+                        <p className="text-[12px] text-slate-700">You finished it: that’s the first step. The points below are the ones to work on.</p>
                       )}
                     </div>
-                    <div className="p-3.5 rounded-lg bg-amber-400 text-amber-950">
-                      <div className="text-xs font-bold mb-1.5">What to work on</div>
+                    <div className="p-3.5 rounded-lg bg-amber-50/70 border border-amber-100">
+                      <div className="text-xs font-bold mb-1.5 text-amber-800">What to work on</div>
                       {work.length ? (
-                        <ul className="space-y-1 text-[12px] text-amber-950 list-disc pl-4 marker:text-amber-800">
+                        <ul className="space-y-1 text-[12px] text-slate-700 list-disc pl-4 marker:text-amber-400">
                           {work.map((x, i) => (
                             <li key={i}>
                               <span className="font-semibold">{x.q.title}:</span> {x.t}
@@ -1802,7 +1802,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-[12px] text-amber-950">Nothing stood out: every task met what was asked.</p>
+                        <p className="text-[12px] text-slate-700">Nothing stood out: every task met what was asked.</p>
                       )}
                     </div>
                   </div>
