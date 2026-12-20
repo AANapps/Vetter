@@ -1,4 +1,5 @@
 import { JobDescription } from './JobDescription';
+import { useSessionState } from '../lib/sessionState';
 import React, { useEffect, useState } from 'react';
 import { Pic } from './Pic';
 import { JobAuthor } from './JobAuthor';
@@ -139,7 +140,7 @@ export const BusinessJobs: React.FC<BusinessJobsProps> = (props) => {
   const jobs = business ? allJobs.filter((j) => j.businessId === business.id) : allJobs;
   const selected = selectedJobId ? jobs.find((j) => j.id === selectedJobId) : undefined;
   // A company sees its own jobs, and in a second tab every job listed on Corprax
-  const [view, setView] = useState<'yours' | 'all'>('yours');
+  const [view, setView] = useSessionState<'yours' | 'all'>('jobsView', 'yours');
   if (selected) return <JobDetail {...props} job={selected} />;
   if (!business) return <JobList {...props} jobs={jobs} />;
   const listings = allJobs.filter((j) => j.status === 'active' && (j.visibility !== 'invite' || j.businessId === business.id));

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useSessionState } from '../lib/sessionState';
 import { Activity, Award, Building2, Check, ChevronDown, ChevronRight, GraduationCap, Mail, Network, Plus, Search, ShieldCheck, Trash2, TrendingUp, FileSignature, FileText, ClipboardCheck, Pencil, Link2, UserPlus, Users, X } from 'lucide-react';
 import { AiSpark } from './icons';
 import {
@@ -189,7 +190,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
   const manages = canManagePeople(myRole);
   const [open, setOpen] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
-  const [tab, setTab] = useState<TeamTab>("people");
+  const [tab, setTab] = useSessionState<TeamTab>("teamTab", "people");
   // The Company Map's model, for departments; and the department the People table is filtered to
   const [model, setModel] = useState<CompanyModel | null>(null);
   // The map's store, when you can change the map (to set someone's department, or note who was invited)

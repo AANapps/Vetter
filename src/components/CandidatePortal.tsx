@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSessionState } from '../lib/sessionState';
 import type { ProfilePart } from './AccountSettings';
 import { backOr } from '../lib/back';
 import { Pic } from './Pic';
@@ -167,8 +168,8 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
 
   const openJob = openJobId ? jobs.find((j) => j.id === openJobId) : undefined;
   const closeJob = useCallback(() => setOpenJobId(null), []);
-  // The job open beside the list on wide screens: the one picked, or the first
-  const [paneJobId, setPaneJobId] = useState<string | null>(null);
+  // The job open beside the list on wide screens: the one picked (kept after a refresh), or the first
+  const [paneJobId, setPaneJobId] = useSessionState<string>('jobsPane', '');
   const paneRef = useRef<HTMLDivElement>(null);
   const pickJob = (id: string) => {
     if (window.matchMedia('(min-width: 1024px)').matches) {

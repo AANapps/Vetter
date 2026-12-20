@@ -1384,10 +1384,11 @@ export default function App() {
   // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens). Tests they can
   // browse, every list and test page, but starting one asks them to sign up first (startTest; user, 2026-12-08)
   useEffect(() => {
-    if (!isVisitor) return;
+    // Not while the sign-in is still being read: a signed-in refresh on Jobs would be sent home
+    if (!isVisitor || accountLoading) return;
     if (currentTab === 'jobs' && !jobPageId) goToTab('home', true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVisitor, currentTab, jobPageId, testPageId]);
+  }, [isVisitor, accountLoading, currentTab, jobPageId, testPageId]);
 
   // One of a company's jobs, or the list of them
   // Companies open a candidate's profile as a page of its own; candidates see each other's in a pop-up

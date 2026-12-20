@@ -429,7 +429,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const chatOpen = shown && (turns.length > 0 || busy || !!error);
 
   return (
-    <div className="relative h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto bg-[#f7f8fa]">
+    <div className="relative h-[calc(100dvh-3.5rem-1px)] lg:h-[100dvh] overflow-y-auto bg-[#f7f8fa] work-home">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-64 space-y-5">
         {/* Hello, and the joke of the day */}
         <header className="flex flex-wrap items-end justify-between gap-4 pb-1">
@@ -501,14 +501,14 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
 
       </div>
 
-      {chatOpen && <div onClick={() => setShown(false)} aria-hidden className="fixed inset-0 top-14 lg:top-0 lg:left-16 z-20 bg-slate-100/40 backdrop-blur-md" />}
+      {chatOpen && <div onClick={() => setShown(false)} aria-hidden className="fixed inset-0 top-14 lg:top-0 lg:left-16 z-20 work-chat-veil backdrop-blur-md" />}
       {searchOpen && <ChatSearch chats={history} onOpen={(c) => switchChat(c)} onDelete={deleteChat} onClose={() => setSearchOpen(false)} />}
 
       {/* The floating chat: what was said and done above the box */}
       <div className="fixed bottom-0 left-0 right-0 lg:left-16 z-30 px-4 pb-4 sm:pb-6 pointer-events-none">
         <div className="max-w-2xl mx-auto space-y-2 pointer-events-auto">
           {shown && (turns.length > 0 || busy || error) && (
-            <div className="relative rounded-2xl bg-white/95 backdrop-blur border border-slate-200 shadow-xl max-h-[55vh] overflow-y-auto p-4 space-y-3">
+            <div className="relative rounded-2xl bg-white/95 backdrop-blur border border-slate-200 shadow-xl max-h-[55vh] work-chat-panel overflow-y-auto p-4 space-y-3">
               <button onClick={() => setShown(false)} aria-label="Hide the conversation" className="sticky top-0 float-right p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100">
                 <X className="w-4 h-4" />
               </button>
@@ -592,7 +592,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
               e.preventDefault();
               ask(input);
             }}
-            className="flex items-end gap-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-900/10"
+            className="flex items-end gap-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-900/10 work-chat-box"
           >
             <AiMark bare className="w-5 h-5 shrink-0 mb-2 ml-1" />
             <textarea

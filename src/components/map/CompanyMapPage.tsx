@@ -3,6 +3,7 @@
 // company is there to explore. Later areas say plainly what they will do and which phase brings them.
 // See docs/company-model.md.
 import { HoverRail, RailItem } from '../HoverRail';
+import { useSessionState } from '../../lib/sessionState';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { setActingCompany } from '../../lib/connectors';
 import type { AgentCrm } from '../../lib/agentLive';
@@ -158,7 +159,7 @@ export const CompanyMapPage: React.FC<Props> = ({ source: given, colleagues, onG
   const store = showDemo ? demo : own;
   const state = useMapStore(store);
   const model = state.model;
-  const [area, setArea] = useState<Area>(initialArea);
+  const [area, setArea] = useSessionState<Area>(`mapArea.${initialArea}`, initialArea);
   // What can't work: workflows and agents using a tool with no tested connection (red marks on the map and lists)
   const connections = useCollection<Connection>(store, 'mapConnections');
   const broken = useMemo(() => brokenItems(model, connectedTools(model, connections)), [model, connections]);

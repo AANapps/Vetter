@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSessionState } from '../lib/sessionState';
 import { Award, BookOpen, Eye, GraduationCap, Lock, Pencil, Search, Send, Users, Video } from 'lucide-react';
 import { AiSpark } from './icons';
 import { Assignment, AssessmentTest, Business, TeamMember, TestDraft, User } from '../types';
@@ -73,7 +74,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
   sendTo,
   onClearSendTo,
 }) => {
-  const [tab, setTab] = useState<Tab>(showLive ? 'live' : 'courses');
+  const [tab, setTab] = useSessionState<Tab>('trainingTab', showLive ? 'live' : 'courses');
   useEffect(() => {
     if (showLive) setTab('live');
   }, [showLive]);
