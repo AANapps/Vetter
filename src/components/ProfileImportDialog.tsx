@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, FileUp, Loader2, Sparkles, X } from 'lucide-react';
+import { Check, FileUp, Loader2, X } from 'lucide-react';
+import { AiSpark } from './icons';
 import { User } from '../types';
 import { ProfilePatch, mergeProfile, readCv } from '../lib/cvImport';
 import { CertificationList, EducationList, ExperienceList } from './ExperienceList';
@@ -45,7 +46,7 @@ export const ProfileImportDialog: React.FC<{ candidate: User; onSave: (change: P
             <X className="w-5 h-5" />
           </button>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight inline-flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-indigo-600" />
+            <AiSpark className="w-5 h-5 text-indigo-600" />
             Fill in your profile from your CV
           </h2>
           <p className="text-xs text-slate-500">Corprax reads your CV and fills in your experience, education and certifications. You check it before anything is saved.</p>

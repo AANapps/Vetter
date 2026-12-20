@@ -1,21 +1,6 @@
 import React, { useEffect, useState } from "react";
-import {
-  AppWindow,
-  ArrowRight,
-  CheckCircle2,
-  CreditCard,
-  FlaskConical,
-  Globe,
-  GraduationCap,
-  Handshake,
-  Library,
-  LogOut,
-  Phone,
-  RefreshCw,
-  ShieldCheck,
-  UserX,
-  X,
-} from "lucide-react";
+import { AppWindow, ArrowRight, CreditCard, FlaskConical, Globe, GraduationCap, Handshake, Library, LogOut, Phone, RefreshCw, ShieldCheck, UserX, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import {
   collection,
   deleteField,
@@ -259,7 +244,7 @@ const CompaniesQueue: React.FC = () => {
                   onClick={() => toggle(c)}
                   className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 rounded-lg flex items-center gap-1"
                 >
-                  {c.status === "active" ? <X className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                  {c.status === "active" ? <X className="w-3.5 h-3.5" /> : <DoneMark className="w-3.5 h-3.5" />}
                   {c.status === "active" ? "Suspend" : "Open"}
                 </button>
               </span>
@@ -372,7 +357,7 @@ const TestsQueue: React.FC = () => {
                     onClick={() => decide(t, true)}
                     className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-50 rounded-lg flex items-center gap-1"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <DoneMark className="w-3.5 h-3.5" />
                     Approve
                   </button>
                   <button
@@ -481,7 +466,7 @@ const CourseSignups: React.FC = () => {
 // The panel's sections, one tab each. Every tab stays mounted (just hidden) so switching never loses unsaved work;
 // the open tab is kept in the address (/admin#plans) so a refresh or shared link lands on it
 const TABS = [
-  { id: "approvals", label: "Approvals", icon: CheckCircle2 },
+  { id: "approvals", label: "Approvals", icon: DoneMark },
   { id: "testlab", label: "Test lab", icon: FlaskConical },
   { id: "apps", label: "App editor", icon: AppWindow },
   { id: "plans", label: "Plans and billing", icon: CreditCard },

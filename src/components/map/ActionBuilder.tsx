@@ -1,7 +1,8 @@
 // Add an action (src/lib/actions.ts): who it belongs to, what it does, a short form, or just type it and the AI fills
 // the form. A preview shows exactly what it would do before anything is saved.
 import React, { useMemo, useState } from 'react';
-import { Loader2, Mail, Sparkles } from 'lucide-react';
+import { Loader2, Mail } from 'lucide-react';
+import { AiSpark } from '../icons';
 import type { CompanyModel } from '../../lib/companyModel';
 import type { ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
@@ -193,7 +194,7 @@ export function ActionBuilder({ model, store, companyName, ownerId, editId, onCl
         >
           <input className={`${inputCls} h-9`} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Or just type it, e.g. “Email everyone in the Clients sheet when their invoice is overdue”" autoFocus />
           <button className={`${primaryBtn} h-9 inline-flex items-center gap-1`} disabled={!prompt.trim() || !!busy}>
-            {busy === 'fill' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Fill in
+            {busy === 'fill' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />} Fill in
           </button>
         </form>
         {note && <p className="text-[12px] text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5">{note}</p>}

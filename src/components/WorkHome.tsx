@@ -5,7 +5,8 @@
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
 import { openTab, routeFor } from '../lib/crossRoute';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, CheckCircle2, ChevronRight, FolderKanban, Loader2, Network, Search, SquarePen, Undo2, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, ChevronRight, FolderKanban, Loader2, Network, Search, SquarePen, Undo2, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { ChatSearch } from './ChatSearch';
 import { SavedChat, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrentAs, today as chatToday, workChatSlot } from '../lib/chatHistory';
 import { Business, Project, ProjectColumn, ProjectTask } from '../types';
@@ -477,7 +478,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
             {overdue.length ? (
               <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">{overdue.map((t) => taskRow(t, 'late'))}</ul>
             ) : (
-              <EmptyState icon={CheckCircle2} tone="text-emerald-600 bg-emerald-50" title="Nothing late" text="Every task is on time. Lovely." />
+              <EmptyState icon={DoneMark} tone="text-emerald-600 bg-emerald-50" title="Nothing late" text="Every task is on time. Lovely." />
             )}
           </Panel>
           <Panel icon={CalendarClock} iconTone="text-indigo-600 bg-indigo-50" title="Coming up" count={dueToday.length + upcoming.length} sub="today and the next 7 days">

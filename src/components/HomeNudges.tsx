@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowRight, Briefcase, Building2, CalendarClock, CheckCircle2, Clock, ListTodo, MapPin, Monitor, Play, Sparkles, Wallet } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2, CalendarClock, Clock, ListTodo, MapPin, Monitor, Play, Wallet } from 'lucide-react';
+import { AiSpark, DoneMark } from './icons';
 import { Pic } from './Pic';
 import { Assignment, AssessmentTest, JobPosting, TeamMember, User, isJobSim, isPublic } from '../types';
 import { activeProfileOf } from '../lib/jobProfiles';
@@ -109,7 +110,7 @@ export const HomeNudges: React.FC<{
     const m = progress.nextModule;
     todos.push({
       key: 'next-test',
-      icon: Sparkles,
+      icon: AiSpark,
       tone: 'bg-slate-900 text-white',
       kicker: `Build your profile · ${progress.role} path ${progress.takenModules.length}/${progress.path.length}`,
       title: m.sec.label,
@@ -248,7 +249,7 @@ export const HomeNudges: React.FC<{
         <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">What to do next</h2>
         {todos.length === 0 ? (
           <p className="py-3 text-sm text-slate-500 inline-flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <DoneMark className="w-4 h-4 text-emerald-600" />
             You're all caught up.
           </p>
         ) : (
@@ -342,7 +343,7 @@ export const HomeNudges: React.FC<{
                       return (
                         <li key={t.id} className="py-2.5 flex items-center gap-3">
                           {done ? (
-                            <CheckCircle2 className="w-5 h-5 text-indigo-600 shrink-0" />
+                            <DoneMark className="w-5 h-5 text-indigo-600 shrink-0" />
                           ) : (
                             <span
                               className={`w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold shrink-0 ${

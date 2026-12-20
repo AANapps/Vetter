@@ -1,38 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { openTab, routeFor } from '../lib/crossRoute';
-import {
-  BarChart3,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Columns3,
-  Copy,
-  ExternalLink,
-  Mail,
-  Phone,
-  PhoneCall,
-  StickyNote,
-  Users as UsersIcon,
-  Send,
-  Loader2,
-  Sparkles,
-  ArrowRightLeft,
-  Undo2,
-  Redo2,
-  History,
-  EyeOff,
-  GanttChart,
-  Plus,
-  Search,
-  SquareKanban,
-  Table2,
-  Trash2,
-  UserRound,
-  X,
-  Zap,
-  Network,
-  ArrowRight,
-} from 'lucide-react';
+import { BarChart3, CalendarDays, Check, ChevronDown, Columns3, Copy, ExternalLink, Mail, Phone, PhoneCall, StickyNote, Users as UsersIcon, Send, Loader2, ArrowRightLeft, Undo2, Redo2, History, EyeOff, GanttChart, Plus, Search, SquareKanban, Table2, Trash2, UserRound, X, Zap, Network, ArrowRight } from 'lucide-react';
+import { AiSpark } from './icons';
 import {
   Project,
   ProjectAutomation,
@@ -2591,7 +2560,7 @@ const FormulaEditor: React.FC<{
       {/* Say it */}
       <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 space-y-2">
         <label htmlFor="formula-describe" className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
-          <Sparkles className="w-3.5 h-3.5" /> Describe what this column should show
+          <AiSpark className="w-3.5 h-3.5" /> Describe what this column should show
         </label>
         <div className="flex gap-2">
           <input
@@ -2603,7 +2572,7 @@ const FormulaEditor: React.FC<{
             className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs"
           />
           <button onClick={write} disabled={!describe.trim() || busy} className="h-9 px-3 rounded-lg bg-indigo-600 text-white text-xs font-semibold disabled:opacity-50 flex items-center gap-1.5">
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />}
             {busy ? 'Writing' : 'Write it'}
           </button>
         </div>

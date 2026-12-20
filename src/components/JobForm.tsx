@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { AssessmentTest, Business, JobPosting, isPublic, levelName } from '../types';
 import { CITIES } from '../lib/geo';
 import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, formatSalaryRange, parseSalaryRange } from '../lib/jobFilters';
-import { Loader2, Plus, Sparkles, X } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
+import { AiSpark } from './icons';
 import { SectorSelect } from './SectorPicker';
 import { FOCUS_SECTOR, SectorId, inCompanySector } from '../lib/sectors';
 import { isMainVersion, levelsOf, versionTitle, newestFirst } from '../lib/testLevels';
@@ -470,7 +471,7 @@ export const JobForm: React.FC<JobFormProps> = ({
                 }}
                 className="w-full h-10 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 inline-flex items-center justify-center gap-1.5"
               >
-                <Sparkles className="w-4 h-4" />
+                <AiSpark className="w-4 h-4" />
                 Build a test for this job with AI
               </button>
             )}
@@ -505,7 +506,7 @@ export const JobForm: React.FC<JobFormProps> = ({
             // Corprax's suggestions from the job description: the company decides whether they go on the job
             <div className="p-3 border border-indigo-200 bg-indigo-50 rounded-xl space-y-2.5" role="dialog" aria-label="Suggested tests">
               <div className="flex items-start gap-2">
-                <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                <AiSpark className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <p className="text-xs text-slate-800">
                   <span className="font-semibold">Corprax read your job description and suggests {suggested.length === 1 ? 'this test' : 'these tests'}.</span>{' '}
                   Do you want to include {suggested.length === 1 ? 'it' : 'them'}?

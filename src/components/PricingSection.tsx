@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Check, Minus, Sparkles } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
+import { TopMark } from './icons';
 import { useCurrency } from '../lib/currency';
 import { CurrencyPicker } from './CurrencyPicker';
 import { Feature, PASS_DAYS, PLANS as PRICES, PlanId, hasFeature } from '../../server/plans';
@@ -236,7 +237,7 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
             >
               {plan.popular && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-semibold whitespace-nowrap">
-                  <Sparkles className="w-3 h-3" /> Most popular
+                  <TopMark className="w-3 h-3" /> Most popular
                 </span>
               )}
               <h2 className="text-base font-bold text-slate-900">{plan.name}</h2>

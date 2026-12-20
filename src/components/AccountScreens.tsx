@@ -6,7 +6,8 @@ import React, { useEffect, useState } from 'react';
 import type { TeamMember } from '../types';
 import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, SameNameNotice, useInvite } from './CompanyJoinPicker';
 import { User as FirebaseUser } from 'firebase/auth';
-import { Briefcase, CheckCircle2, Clock, Mail, Search, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { Briefcase, Clock, Mail, Search, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { isFreeEmail } from '../lib/emailDomains';
 import {
   Account,
@@ -461,7 +462,7 @@ export const TeamRequests: React.FC<{
                 Decline
               </button>
               <button onClick={r.yes} className="h-9 px-4 rounded-full text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-1.5 shadow-sm">
-                <CheckCircle2 className="w-4 h-4" />
+                <DoneMark className="w-4 h-4" />
                 Approve
               </button>
             </span>

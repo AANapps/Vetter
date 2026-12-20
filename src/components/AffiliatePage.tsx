@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
+import { ArrowRight, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
+import { DoneMark } from './icons';
 import { firebaseEnabled } from '../lib/firebase';
 import { useAccount } from '../lib/useAccount';
 import { Account, accountError, continueWithGoogle, createAffiliateAccount, finishCompanySetup, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
@@ -431,7 +432,7 @@ const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'commissions', label: 'Commissions', icon: Receipt },
   { id: 'payouts', label: 'Payouts', icon: Wallet },
-  { id: 'membership', label: 'Membership', icon: BadgeCheck },
+  { id: 'membership', label: 'Membership', icon: DoneMark },
   { id: 'team', label: 'Your affiliates', icon: Users },
   { id: 'details', label: 'Payment details', icon: Landmark },
   { id: 'terms', label: 'Terms', icon: FileText },
@@ -646,7 +647,7 @@ const StartMembership: React.FC<{ name: string }> = ({ name }) => {
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="max-w-lg mx-auto bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-center">
-      <BadgeCheck className="w-8 h-8 text-slate-900 mx-auto" />
+      <DoneMark className="w-8 h-8 text-slate-900 mx-auto" />
       <h1 className="text-xl font-semibold">Start your {TRIAL_DAYS}-day free trial</h1>
       <p className="text-sm text-slate-600">
         {name.split(' ')[0]}, your affiliate account is ready. Try membership free for {TRIAL_DAYS} days, then it's <strong>{MEMBERSHIP_PRICE} a month</strong>. It includes Corprax on the Starter plan, opens your portal and links,

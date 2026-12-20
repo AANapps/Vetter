@@ -1,29 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Activity,
-  Award,
-  Building2,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  GraduationCap,
-  Mail,
-  Network,
-  Plus,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  TrendingUp,
-  FileSignature,
-  FileText,
-  ClipboardCheck,
-  Pencil,
-  Link2,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
+import { Activity, Award, Building2, Check, ChevronDown, ChevronRight, GraduationCap, Mail, Network, Plus, Search, ShieldCheck, Trash2, TrendingUp, FileSignature, FileText, ClipboardCheck, Pencil, Link2, UserPlus, Users, X } from 'lucide-react';
+import { AiSpark } from './icons';
 import {
   CompanyDoc,
   DOC_KINDS,
@@ -701,7 +678,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
       icon: Building2,
       count: departments.length || undefined,
     },
-    { id: "skills", label: "Skills", icon: Sparkles },
+    { id: "skills", label: "Skills", icon: AiSpark },
     { id: "activity", label: "Activity", icon: Activity },
     { id: "roles", label: "Roles", icon: ShieldCheck },
   ];
@@ -3250,7 +3227,7 @@ const UpskillDialog: React.FC<{
                 onClick={onCustom}
                 className="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-left"
               >
-                <Sparkles className="w-4 h-4 text-violet-600" />
+                <AiSpark className="w-4 h-4 text-violet-600" />
                 <span className="block mt-1 text-sm font-semibold text-slate-900">
                   Made-to-order training
                 </span>

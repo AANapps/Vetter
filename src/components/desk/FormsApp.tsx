@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ClipboardList } from 'lucide-react';
+import { ClipboardList } from 'lucide-react';
+import { DoneMark } from '../icons';
 import { DeskForm, FormEntry, FormsConfig } from '../../lib/deskApps';
 import { recordsToGrid } from '../../lib/deskData';
 import { DataGrid, DeskCtx, TableActions, accent, btn, input, primary } from './shared';
@@ -81,7 +82,7 @@ const FormFill: React.FC<{ form: DeskForm; onSubmit: (v: Record<string, string>)
   if (sent)
     return (
       <div className="max-w-xl mx-auto p-8 text-center space-y-3">
-        <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-600" />
+        <DoneMark className="w-10 h-10 mx-auto text-emerald-600" />
         <p className="font-semibold text-slate-900">Your response has been recorded.</p>
         <button className={btn} onClick={() => (setSent(false), setV({}))}>
           Submit another response

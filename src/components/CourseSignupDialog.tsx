@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useCurrency } from '../lib/currency';
-import { CheckCircle2, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { Course, coursePriceLabel } from '../data/courses';
 import { submitCourseSignup, validEmail, validPhone } from '../lib/courseSignups';
 import { User } from '../types';
@@ -59,7 +60,7 @@ export const CourseSignupDialog: React.FC<{ course: Course; candidate?: User; ui
         {done ? (
           <div className="mt-4 space-y-4">
             <p className="flex gap-2 text-sm text-slate-600">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <DoneMark className="w-5 h-5 text-emerald-600 shrink-0" />
               Thanks, {name.trim().split(/\s+/)[0]}. Someone from the Corprax team will call or email you to talk through the course, start dates and payment.
             </p>
             <button onClick={onClose} className="w-full py-2.5 rounded-full bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, BookOpen, Eye, GraduationCap, Lock, Pencil, Search, Send, Sparkles, Users, Video } from 'lucide-react';
+import { Award, BookOpen, Eye, GraduationCap, Lock, Pencil, Search, Send, Users, Video } from 'lucide-react';
+import { AiSpark } from './icons';
 import { Assignment, AssessmentTest, Business, TeamMember, TestDraft, User } from '../types';
 import { AssignDialog, scoreTone } from './TeamPage';
 import { CertificateDetails, CertificateDialog } from './Certificate';
@@ -191,7 +192,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
       {canSend && (
         <section className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
           <label htmlFor="training-brief" className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-indigo-600" />
+            <AiSpark className="w-4 h-4 text-indigo-600" />
             Explain what your team needs to learn
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -209,7 +210,7 @@ export const TrainingPage: React.FC<TrainingPageProps> = ({
               disabled={aiAllowed && brief.trim().length < 8}
               className="sm:self-stretch px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
             >
-              {aiAllowed ? <Sparkles className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5" />}
+              {aiAllowed ? <AiSpark className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5" />}
               Draft the training
             </button>
           </div>

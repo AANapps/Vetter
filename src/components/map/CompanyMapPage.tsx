@@ -6,27 +6,8 @@ import { HoverRail, RailItem } from '../HoverRail';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { setActingCompany } from '../../lib/connectors';
 import type { AgentCrm } from '../../lib/agentLive';
-import {
-  Bot,
-  ChartColumn,
-  ClipboardCheck,
-  FileChartColumn,
-  FlaskConical,
-  Layers,
-  Lightbulb,
-  Network,
-  PlugZap,
-  Zap,
-  Settings,
-  TrendingUp,
-  Workflow,
-  FileUp,
-  Loader2,
-  Sparkles,
-  ChevronDown,
-  ChevronRight,
-  Briefcase,
-} from 'lucide-react';
+import { Bot, ChartColumn, ClipboardCheck, FileChartColumn, FlaskConical, Layers, Lightbulb, Network, PlugZap, Zap, Settings, TrendingUp, Workflow, FileUp, Loader2, ChevronDown, ChevronRight, Briefcase } from 'lucide-react';
+import { AiSpark } from '../icons';
 import { CONNECTION_LABELS, EDITING_ROLES, MAP_ROLES, nodeById, structuralFindings, type CompanyModel, type MapRole, type MapView } from '../../lib/companyModel';
 import { addEdgeOp, addNodeOp, createEdge, createNode, makeChangeSet, revertChangeSet, type ChangeOp } from '../../lib/modelChanges';
 import { SimulationsArea, useCollection } from './SimulationsArea';
@@ -674,7 +655,7 @@ function EmptyMap({ canEdit, companyName, about, onBuild, onSteps, onUpload, onD
         {note && <p className="mt-2 text-[12.5px] text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5">{note}</p>}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <button className={`${primaryBtn} h-9 inline-flex items-center gap-1.5`} disabled={busy || !text.trim()}>
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} {busy ? 'Drawing your map…' : 'Build my map'}
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />} {busy ? 'Drawing your map…' : 'Build my map'}
           </button>
           <button type="button" className={`${ghostBtn} inline-flex items-center gap-1.5`} onClick={onUpload}>
             <FileUp className="w-3.5 h-3.5" /> Upload documents

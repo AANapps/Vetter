@@ -36,7 +36,8 @@ import { ChatMessages } from './AiChat';
 import { AppWindow } from './AppWindow';
 import { CodeField } from './CodeField';
 import { DeskProject, TestRun, runDeskTests } from '../lib/deskCode';
-import { BarChart3, ChevronLeft, ChevronRight, GripHorizontal, BookOpen, CalendarDays, ClipboardList, Contact, FileType2, Headphones, KanbanSquare, MessagesSquare, Sparkles, Users, Wrench, Zap } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, GripHorizontal, BookOpen, CalendarDays, ClipboardList, Contact, FileType2, Headphones, KanbanSquare, MessagesSquare, Users, Wrench, Zap } from 'lucide-react';
+import { AiSpark } from './icons';
 import { PeopleApp } from './desk/PeopleApp';
 import { Avatar as DeskAvatar, DeskCtx } from './desk/shared';
 import { FilesApp, Folder } from './desk/FilesApp';
@@ -85,7 +86,7 @@ const APPS: Record<DeskApp, { label: string; Icon: React.ComponentType<{ classNa
   calendar: { label: 'Calendar', Icon: CalendarDays, tint: 'bg-sky-700' },
   kb: { label: 'Knowledge base', Icon: BookOpen, tint: 'bg-teal-700' },
   board: { label: 'Projects', Icon: KanbanSquare, tint: 'bg-rose-500' },
-  agents: { label: 'Agents', Icon: Sparkles, tint: 'bg-violet-700' },
+  agents: { label: 'Agents', Icon: AiSpark, tint: 'bg-violet-700' },
   automations: { label: 'Automations', Icon: Zap, tint: 'bg-orange-600' },
   api: { label: 'API console', Icon: Send, tint: 'bg-[#ff6c37]' },
   mcp: { label: 'AI Tools', Icon: Wrench, tint: 'bg-teal-700' },

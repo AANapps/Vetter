@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { AiSpark } from './icons';
 import { ResultBreakdown } from '../types';
 import { AI_MODES, CAPABILITIES } from '../lib/capabilities';
 
@@ -11,7 +11,7 @@ export const AiScorePanel: React.FC<{ ai: NonNullable<ResultBreakdown['ai']>; co
     <div className={`rounded-lg border border-violet-200 bg-violet-50/40 ${compact ? 'px-3 py-2' : 'p-3'} text-xs`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-bold text-violet-900 inline-flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
+          <AiSpark className="w-3.5 h-3.5" />
           Working with AI
           {ai.mode && <span className="font-medium text-violet-700">· {AI_MODES[ai.mode].label}</span>}
         </span>

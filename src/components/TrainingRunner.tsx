@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, CheckCircle2, GraduationCap, Lightbulb, MousePointerClick, SkipForward, X } from 'lucide-react';
+import { ArrowRight, Check, GraduationCap, Lightbulb, MousePointerClick, SkipForward, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, TrainingStep } from '../types';
 import { appDocument, matchesExpected, readAppMessage, readPath } from '../lib/appSimulation';
 
@@ -152,7 +153,7 @@ export const TrainingRunner: React.FC<TrainingRunnerProps> = ({ test, onClose, o
         <aside className="lg:w-[22rem] shrink-0 max-h-[45vh] lg:max-h-none overflow-y-auto bg-white border-t lg:border-t-0 lg:border-r border-slate-200 p-5 space-y-4">
           {finished || !current ? (
             <div className="space-y-4">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+              <DoneMark className="w-10 h-10 text-emerald-600" />
               <h2 className="text-lg font-bold text-slate-900">{finished ? 'Training complete' : 'That’s every step'}</h2>
               <p className="text-sm text-slate-700 leading-relaxed">{guide.wrapUp}</p>
               {skipped.size > 0 && <p className="text-xs text-slate-500">You skipped {skipped.size} step{skipped.size === 1 ? '' : 's'}. You can go back over the app any time before closing.</p>}
@@ -226,7 +227,7 @@ export const TrainingRunner: React.FC<TrainingRunnerProps> = ({ test, onClose, o
                   const all = l.steps.every((s) => done.has(s.id) || skipped.has(s.id));
                   return (
                     <li key={l.id} className={`flex items-center gap-2 text-xs ${l.id === lesson.id ? 'font-semibold text-slate-900' : all ? 'text-emerald-700' : 'text-slate-500'}`}>
-                      {all ? <CheckCircle2 className="w-3.5 h-3.5" /> : <span className="w-3.5 text-center tabular-nums">{i + 1}</span>}
+                      {all ? <DoneMark className="w-3.5 h-3.5" /> : <span className="w-3.5 text-center tabular-nums">{i + 1}</span>}
                       {l.title}
                     </li>
                   );

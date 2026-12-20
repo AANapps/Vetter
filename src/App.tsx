@@ -51,7 +51,8 @@ import { CustomIdea } from './lib/testAdvisor';
 import { TestBuilder } from './components/TestBuilder';
 import { attemptsAt, jobTestProgress, simHasAi, withAttemptFinished, withAttemptStarted, withInvitation, withJobAi } from './lib/jobTests';
 import { CandidateHome } from './components/CandidateHome';
-import { Award, CheckCircle2, GraduationCap, Settings, Users } from 'lucide-react';
+import { Award, GraduationCap, Settings, Users } from 'lucide-react';
+import { DoneMark } from './components/icons';
 import { firebaseEnabled } from './lib/firebase';
 import { useAccount } from './lib/useAccount';
 import { companyHub } from './lib/companyHub';
@@ -3675,7 +3676,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => setTeamInvited(null)}>
           <div role="dialog" aria-label="Invited to your team" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 space-y-4 text-center">
             <span className="mx-auto w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center">
-              <CheckCircle2 className="w-6 h-6" />
+              <DoneMark className="w-6 h-6" />
             </span>
             <div className="space-y-1.5">
               <h3 className="text-base font-bold text-slate-900">{teamInvited.name} is invited to your team</h3>
@@ -4243,7 +4244,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
       {toast && (
         <div className={`fixed bottom-6 right-6 left-6 sm:left-auto z-[240] p-4 bg-slate-900 border border-slate-800 text-white rounded-xl shadow-2xl flex items-center gap-3 max-w-md`}>
-          <CheckCircle2 className="w-5 h-5 text-indigo-400 shrink-0" />
+          <DoneMark className="w-5 h-5 text-indigo-400 shrink-0" />
           <div className="text-xs font-medium">{toast}</div>
         </div>
       )}

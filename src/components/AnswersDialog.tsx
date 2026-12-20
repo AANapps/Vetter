@@ -1,7 +1,8 @@
 import { interviewQuestions } from '../lib/interviewQuestions';
 import { RichText } from './RichText';
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, Loader2, Monitor, X, XCircle } from 'lucide-react';
+import { AlertCircle, ChevronDown, Loader2, Monitor, X, XCircle } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, Question } from '../types';
 import { hydrateTest } from '../lib/appRefs';
 import { Desktop } from './Desktop';
@@ -237,7 +238,7 @@ const Answer: React.FC<{ a: AnswerRecord; onOpenDesktop?: () => void }> = ({ a, 
             {a.checks.map((c, i) => (
               <li key={i} className={`rounded-lg border px-3 py-2 text-xs ${c.skipped ? 'border-slate-200 bg-slate-50 text-slate-500' : c.passed ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'}`}>
                 <div className="flex items-start gap-1.5 font-semibold text-slate-800">
-                  {c.passed ? <CheckCircle2 className="w-3.5 h-3.5 mt-px shrink-0 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" />}
+                  {c.passed ? <DoneMark className="w-3.5 h-3.5 mt-px shrink-0 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" />}
                   {c.description}
                 </div>
                 {c.skipped && <div className="mt-0.5 pl-5 text-[11px]">Not counted: AI was optional here and they did it without it.</div>}

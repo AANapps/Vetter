@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
 import { motion } from 'motion/react';
 import { Pic } from './Pic';
-import { ArrowRight, BadgeCheck, Briefcase, Check, ChevronDown, ClipboardCheck, Clock, Trophy } from 'lucide-react';
+import { ArrowRight, Briefcase, Check, ChevronDown, ClipboardCheck, Clock, Trophy } from 'lucide-react';
+import { DoneMark } from './icons';
 import { Reveal, ScrollLine, ScrollProgress, WordsIn, useParallax } from './Motion';
 import { AiMarkingDemo, SkillsMarquee } from './AiDemos';
 import { BrandSparkle } from './Brand';
@@ -33,7 +34,7 @@ interface VisitorHomeProps {
 const STEPS = [
   { icon: ClipboardCheck, title: 'Take a free test', text: 'Short tests and job simulations, 10 to 25 minutes, in the skills jobs actually ask for.' },
   { icon: BrandSparkle, title: 'AI marks every answer', text: 'Code and SQL are run and checked; written answers are marked by AI with partial credit and feedback. Typos don’t cost marks.' },
-  { icon: BadgeCheck, title: 'Get a score', text: 'Your score and rank go on your profile, so you never have to prove the same skill twice.' },
+  { icon: DoneMark, title: 'Get a score', text: 'Your score and rank go on your profile, so you never have to prove the same skill twice.' },
   { icon: Briefcase, title: 'Apply with it', text: 'Companies on Corprax hire on test results. Your score goes with every application.' },
 ];
 

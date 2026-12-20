@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowDown, ArrowUp, Check, Eye, FileText, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, Check, Eye, FileText, Plus, Trash2, X } from 'lucide-react';
+import { AiSpark } from './icons';
 import { AssessmentTest, Business, Question, QuestionType, SkillCategory, TEST_DIFFICULTIES, TestRole, madeWithAI, levelName } from '../types';
 import { SKILL_IDS } from '../data/seedCandidates';
 import { ROLE_GROUPS } from '../lib/testRoles';
@@ -177,7 +178,7 @@ export const TestBuilder: React.FC<TestBuilderProps> = ({ business, initial, dra
               title="Improve this test by asking Corprax; your changes here go with it"
               className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:border-indigo-400 rounded-lg flex items-center gap-1.5"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <AiSpark className="w-3.5 h-3.5" />
               Enhance with AI
             </button>
           )}

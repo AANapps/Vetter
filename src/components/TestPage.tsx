@@ -2,7 +2,8 @@ import { CANDIDATE_SCORES } from '../lib/features';
 import { LinkSteps, SubmittedCard } from './LinkSteps';
 import React from 'react';
 import { BackButton } from './BackButton';
-import { Bot, Eye, GitFork, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, Sparkles, UsersRound } from 'lucide-react';
+import { Bot, Eye, GitFork, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, UsersRound } from 'lucide-react';
+import { AiSpark } from './icons';
 import { hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
@@ -229,7 +230,7 @@ export const TestPage: React.FC<TestPageProps> = ({
               title="Change this test by telling Corprax what to change"
               className="px-4 py-2.5 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 hover:border-indigo-400 rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <AiSpark className="w-3.5 h-3.5" />
               <span>Edit with AI</span>
             </button>
           )}

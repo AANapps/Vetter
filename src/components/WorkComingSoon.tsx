@@ -2,7 +2,8 @@
 // landing page on each Work page (Home, Project manager, Agents, Company Map) showing what's coming there, with the
 // same made-up demos as the public page, links to the other Work pages and a way to Hire, which is ready now.
 import React from 'react';
-import { ArrowRight, Bot, CheckCircle2, FlaskConical, FolderKanban, House, Network, Zap } from 'lucide-react';
+import { ArrowRight, Bot, FlaskConical, FolderKanban, House, Network, Zap } from 'lucide-react';
+import { DoneMark } from './icons';
 import { SampleAgentReport } from './AgentTestsPage';
 import type { AppTab } from './Navigation';
 import { TryAgent, TryAutomation, TryWorkChat } from './WorkTryDemos';
@@ -105,7 +106,7 @@ export function WorkComingSoon({ page, onGoTo, onHire }: { page: WorkPage; onGoT
       <ul className="mt-5 space-y-2.5 text-[14px] text-slate-700">
         {p.points.map((t) => (
           <li key={t} className="flex gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
+            <DoneMark className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
           </li>
         ))}
       </ul>

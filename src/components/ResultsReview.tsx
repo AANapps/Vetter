@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, MousePointerClick, X, XCircle } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, MousePointerClick, X, XCircle } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, Question } from '../types';
 import { hydrateTest } from '../lib/appRefs';
 import { AnswerRecord, Submission, loadSubmissions } from '../lib/submissions';
@@ -221,7 +222,7 @@ export const ResultsReview: React.FC<{
                                 }`}
                               >
                                 <span className="flex items-start gap-1.5 font-semibold text-slate-800">
-                                  {c.passed ? <CheckCircle2 className="w-3.5 h-3.5 mt-px shrink-0 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" />}
+                                  {c.passed ? <DoneMark className="w-3.5 h-3.5 mt-px shrink-0 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 mt-px shrink-0 text-rose-600" />}
                                   <span className="flex-1">{c.description}</span>
                                   {jumps && <ChevronRight className="w-3.5 h-3.5 mt-px shrink-0 text-slate-400" />}
                                 </span>

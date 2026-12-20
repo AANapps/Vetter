@@ -3,14 +3,8 @@ import React, { useState } from 'react';
 import { User, JobPosting, AssessmentTest, JobProfile } from '../types';
 import { attemptsAt, jobTestProgress, jobTestsOf } from '../lib/jobTests';
 import { bestProfileFor } from '../lib/jobProfiles';
-import {
-  X,
-  Play,
-  CheckCircle2,
-  Award,
-  ArrowRight,
-  Check
-} from 'lucide-react';
+import { X, Play, Award, ArrowRight, Check } from 'lucide-react';
+import { DoneMark } from './icons';
 
 interface JobApplicationModalProps {
   isOpen: boolean;
@@ -173,7 +167,7 @@ export const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
             {/* Where the candidate stands */}
             {finished ? (
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-xs text-emerald-900">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <DoneMark className="w-4 h-4 text-emerald-600 shrink-0" />
                 <div>
                   {CANDIDATE_SCORES ? (
                     <>

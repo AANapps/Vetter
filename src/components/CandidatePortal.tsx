@@ -7,13 +7,8 @@ import { activeProfileOf, asProfile, profilesOf } from '../lib/jobProfiles';
 import { TestField } from '../lib/testRoles';
 import { SectorId, jobInSector, sectorLabel } from '../lib/sectors';
 import { rankJobsForCandidate, calculateCandidateJobMatch } from '../lib/matchingAlgorithm';
-import {
-  CheckCircle2,
-  MapPin,
-  Search,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { JobApplicationModal } from './JobApplicationModal';
 import { JobDetails, JobDetailsModal, JobHeader, JobPage, JobTests, fitKnown, getJobTests, postedAgo } from './JobDetails';
 import { jobTeaser } from './JobDescription';
@@ -232,7 +227,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
       {/* Toast Notification */}
       {appliedNotification && (
         <div className="fixed bottom-6 right-6 z-50 p-4 bg-slate-900 border border-slate-800 text-white rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
-          <CheckCircle2 className="w-5 h-5 text-indigo-400 shrink-0" />
+          <DoneMark className="w-5 h-5 text-indigo-400 shrink-0" />
           <div className="text-xs font-medium">{appliedNotification}</div>
         </div>
       )}
@@ -468,7 +463,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
                           </span>
                           {isApplied && (
                             <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
+                              <DoneMark className="w-3.5 h-3.5 text-indigo-600" />
                               Applied
                             </span>
                           )}

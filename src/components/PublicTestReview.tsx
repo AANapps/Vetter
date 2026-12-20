@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Globe } from 'lucide-react';
+import { Globe } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, levelName } from '../types';
 
 // Shown to the Corprax team: companies' tests asking to join the public library. Each can be opened to read and try,
@@ -35,7 +36,7 @@ export const PublicTestReview: React.FC<{
                 </button>
                 <span className="flex gap-2">
                   <button onClick={() => onDecide(t.id, true)} className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-700 rounded-lg flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <DoneMark className="w-3.5 h-3.5" />
                     Approve
                   </button>
                   <button

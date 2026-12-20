@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Check, ChevronDown, Copy, Flag, Loader2, MessageSquare, Play, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import { Bot, Check, ChevronDown, Copy, Flag, Loader2, MessageSquare, Play, RotateCcw, Send, X } from 'lucide-react';
+import { AiSpark } from '../icons';
 import { AgentRun, AgentTask, AgentTaskWork, AgentsConfig, agentLines, agentRunShowing, agentTasksNow } from '../../lib/deskApps';
 import { signedInHeaders } from '../../lib/aiRequest';
 import { DeskCtx, btn, primary } from './shared';
@@ -42,7 +43,7 @@ export const AgentsApp: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig }> = ({ ctx, 
       <aside className="w-64 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto">
         <div className="px-3 h-11 flex items-center gap-2 font-semibold border-b border-slate-200">
           <span className="w-6 h-6 rounded-md bg-violet-600 text-white grid place-items-center">
-            <Sparkles className="w-3.5 h-3.5" />
+            <AiSpark className="w-3.5 h-3.5" />
           </span>
           {cfg.name ?? 'AI agents'}
         </div>

@@ -4,7 +4,8 @@
 // it straight into the builder, where it is checked and saved. Every save is a normal map change (audited, undoable),
 // so automations and their agents show on the Company Map.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2, Plus, Sparkles } from 'lucide-react';
+import { Check, Loader2, Plus } from 'lucide-react';
+import { AiSpark } from '../icons';
 import type { CompanyModel } from '../../lib/companyModel';
 import { addedIds, askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, type ChangeOp } from '../../lib/modelChanges';
@@ -129,7 +130,7 @@ export function AutomationsArea({ model, store, canEdit, demo, companyName, comm
           >
             <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Describe an automation" placeholder="Or describe it: when a form is sent, add the lead to HubSpot; if it’s over £5k, tell sales…" className="flex-1 h-9 px-3 rounded-md border border-slate-200 bg-white text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400" />
             <button className={`${ghostBtn} h-9 inline-flex items-center gap-1.5`} disabled={busy || !text.trim()}>
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {busy ? 'Drafting…' : 'Draft it'}
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <AiSpark className="w-4 h-4" />} {busy ? 'Drafting…' : 'Draft it'}
             </button>
           </form>
         )}

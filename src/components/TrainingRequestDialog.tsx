@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarClock, CheckCircle2, GraduationCap, Loader2, Phone, Send, X } from 'lucide-react';
+import { CalendarClock, GraduationCap, Loader2, Phone, Send, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { Business } from '../types';
 import { stopAiRun } from '../lib/aiRequest';
 import { TrainingPlan, planTraining } from '../lib/trainingBuild';
@@ -114,7 +115,7 @@ export const TrainingRequestDialog: React.FC<{
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {sent ? (
             <div className="p-6 text-center space-y-2">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+              <DoneMark className="w-10 h-10 text-emerald-600 mx-auto" />
               <p className="text-base font-bold text-slate-900">Call requested</p>
               <p className="text-sm text-slate-600 max-w-md mx-auto">
                 The Corprax team will call you within two working days to go through “{plan?.title}” and make it for {business.name}. You'll find it under Training, Made for you.

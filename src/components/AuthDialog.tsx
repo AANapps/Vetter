@@ -6,7 +6,8 @@ import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
 import React, { useEffect, useState } from 'react';
 import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, SameNameNotice, useInvite } from './CompanyJoinPicker';
-import { AlertCircle, Briefcase, CheckCircle2, Search, X } from 'lucide-react';
+import { AlertCircle, Briefcase, Search, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { accountError, continueWithGoogle, createAccount, resetPassword, signIn, signUp } from '../lib/accounts';
 import { domainOf, domainsMatch, isFreeEmail } from '../lib/emailDomains';
 
@@ -411,7 +412,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
           )}
           {notice && (
             <p className="text-xs text-emerald-800 flex items-start gap-1.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <DoneMark className="w-4 h-4 shrink-0 text-emerald-600" />
               {notice}
             </p>
           )}

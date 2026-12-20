@@ -1,21 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  Bot,
-  Briefcase,
-  Cable,
-  LineChart,
-  MessageSquareText,
-  Network,
-  PlayCircle,
-  Wand2,
-  CheckCircle2,
-  ChevronDown,
-  ClipboardCheck,
-  Eye,
-  ShieldCheck,
-  Trophy,
-} from 'lucide-react';
+import { ArrowRight, Bot, Briefcase, Cable, LineChart, MessageSquareText, Network, PlayCircle, Wand2, ChevronDown, ClipboardCheck, Eye, ShieldCheck, Trophy } from 'lucide-react';
+import { DoneMark } from './icons';
 import { TestTypeCards } from './TestTypeCards';
 import { PricingSection } from './PricingSection';
 import { Reveal, ScrollLine, WordsIn, motion } from './Motion';
@@ -268,7 +253,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               <ul className="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-slate-500">
                 {['No card needed', 'First job free', 'Free for candidates'].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-slate-900" /> {t}
+                    <DoneMark className="w-4 h-4 text-slate-900" /> {t}
                   </li>
                 ))}
               </ul>
@@ -304,7 +289,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               <ul className="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-slate-500">
                 {['No card needed', 'Free in beta', 'Read-only connections'].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-slate-900" /> {t}
+                    <DoneMark className="w-4 h-4 text-slate-900" /> {t}
                   </li>
                 ))}
               </ul>
@@ -403,7 +388,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
               'Download results as a CSV for your team or your own system',
             ].map((t) => (
               <li key={t} className="flex gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
+                <DoneMark className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
               </li>
             ))}
           </ul>
@@ -574,7 +559,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
           <ul className="mt-6 space-y-3 text-sm text-slate-700">
             {['“New client came in” adds them to Clients', '“The website copy is done” ticks off the task', 'Overdue and coming-up tasks on one dashboard', 'Boards, kanban, automations and a sales pipeline in one Project manager'].map((t) => (
               <li key={t} className="flex gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
+                <DoneMark className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
               </li>
             ))}
           </ul>
@@ -622,7 +607,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
                 'Agent Studio: instructions, tools, permissions, escalation, approval before use',
               ].map((t) => (
                 <li key={t} className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
+                  <DoneMark className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> {t}
                 </li>
               ))}
             </ul>

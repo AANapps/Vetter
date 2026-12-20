@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Download, FileText, Inbox, Lock, Paperclip, Sparkles, X } from 'lucide-react';
+import { Bot, Download, FileText, Inbox, Lock, Paperclip, X } from 'lucide-react';
+import { AiSpark } from './icons';
 import { ChatMessages, Composer, useStickToBottom } from './AiChat';
 import { CaseFile, EmailMessage } from '../types';
 import { parseAddress } from '../lib/emailTasks';
@@ -236,7 +237,7 @@ export const AiPanel: React.FC<{ task: string; company?: string; chat: AiTurn[];
   return (
     <div className="h-full flex flex-col bg-white">
       <div className="h-11 px-4 flex items-center gap-2 border-b border-slate-100 shrink-0">
-        <Sparkles className="w-4 h-4 text-violet-600" />
+        <AiSpark className="w-4 h-4 text-violet-600" />
         <span className="text-sm font-semibold text-slate-800">Assistant</span>
         <span className={`ml-auto text-[11px] ${left <= 3 ? 'text-amber-700 font-semibold' : 'text-slate-400'}`}>{left} messages left</span>
       </div>

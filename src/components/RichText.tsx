@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { DoneMark } from './icons';
 import { TestCase } from '../types';
 import { isNumeric, splitTables } from '../lib/textTables';
 
@@ -114,7 +114,7 @@ export const TaskPrompt: React.FC<{ text: string; checks?: TestCase[]; className
               <ul className="pt-3 border-t border-slate-100 space-y-1.5" aria-label={`What's marked in question ${p.n}`}>
                 {[...new Set(marked.map((c) => c.description.slice(`Q${p.n} · `.length)))].map((d) => (
                   <li key={d} className="flex items-start gap-2 text-xs text-slate-600">
-                    <CheckCircle2 className="w-3.5 h-3.5 mt-px shrink-0 text-slate-300" aria-hidden="true" />
+                    <DoneMark className="w-3.5 h-3.5 mt-px shrink-0 text-slate-300" aria-hidden="true" />
                     <span>{d}</span>
                   </li>
                 ))}

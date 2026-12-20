@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'motion/react';
-import { ArrowRight, ArrowUp, Bot, Check, MessageSquareText, RotateCcw, Sparkles, Undo2, User, UserCheck, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUp, Bot, Check, MessageSquareText, RotateCcw, Undo2, User, UserCheck, Zap } from 'lucide-react';
+import { AiSpark } from './icons';
 import { Change, Reply, When, interpret, whenText } from '../lib/workflowTalk';
 
 // A big, hands-on workflow view: pick a workflow (small to large), watch a case flow through it lane by lane, change
@@ -393,7 +394,7 @@ export const WorkflowExplorer: React.FC<Props> = ({
             onClick={() => setWho(suggested)}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${onUse || onChange ? 'border border-slate-200 text-slate-700 hover:border-slate-300' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
           >
-            <Sparkles className="w-3.5 h-3.5" /> Suggested automation
+            <AiSpark className="w-3.5 h-3.5" /> Suggested automation
           </button>
           {onUse && (
             <button onClick={() => onUse(flow, who, { when, days, time, weekdays })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">

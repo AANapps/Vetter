@@ -19,28 +19,8 @@ import { makeVariant, newVariantSeed } from '../lib/variants';
 import { AiMark, aiMarks } from '../lib/aiMarking';
 import { aiScoreOf, capabilityScores } from '../lib/capabilities';
 import { Pulse } from './Pulse';
-import {
-  Play,
-  RotateCcw,
-  CheckCircle,
-  AlertTriangle,
-  Clock,
-  Eye,
-  CheckCircle2,
-  ShieldAlert,
-  ArrowRight,
-  Crown,
-  Award,
-  ChevronLeft,
-  ChevronRight,
-  Maximize2,
-  Minimize2,
-  Minus,
-  FileText,
-  Check,
-  ChevronDown,
-  Info,
-} from 'lucide-react';
+import { Play, RotateCcw, AlertTriangle, Clock, Eye, ShieldAlert, ArrowRight, Award, ChevronLeft, ChevronRight, Maximize2, Minimize2, Minus, FileText, Check, ChevronDown, Info } from 'lucide-react';
+import { DoneMark } from './icons';
 import { ChartPreview, parseChartSpec } from './ChartPreview';
 import { AnswerInput } from './AnswerInputs';
 import { groupQuestions, hasAnswer, isAnswerType, isWorkspaceType } from '../lib/questionTypes';
@@ -782,7 +762,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                           <ul className="space-y-1.5">
                             {currentQ.testCases.map((tc) => (
                               <li key={tc.id} className="flex items-start gap-2 text-xs text-slate-700">
-                                <CheckCircle2 className="w-3.5 h-3.5 mt-px shrink-0 text-slate-300" />
+                                <DoneMark className="w-3.5 h-3.5 mt-px shrink-0 text-slate-300" />
                                 <span>{tc.description}</span>
                               </li>
                             ))}
@@ -810,7 +790,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                           </span>
                           {q.title}
                         </h3>
-                        {isDone(q) && <CheckCircle className="w-3.5 h-3.5 mt-1 shrink-0 text-emerald-600" />}
+                        {isDone(q) && <DoneMark className="w-3.5 h-3.5 mt-1 shrink-0 text-emerald-600" />}
                       </div>
                       <RichText text={q.prompt} className="text-sm leading-relaxed text-slate-800" />
                       <AnswerInput question={q} answer={userCodes[q.id] ?? ''} onChange={(val) => setAnswer(q.id, val)} company={test.scenario?.company ?? test.companyName} />
@@ -1589,7 +1569,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
             className="px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg flex items-center gap-1.5 shadow-xs"
           >
             {isSubmitting ? 'Marking…' : answeredCount < questionCount ? `Submit (${questionCount - answeredCount} unanswered)` : 'Submit test'}
-            <CheckCircle2 className="w-4 h-4" />
+            <DoneMark className="w-4 h-4" />
           </button>
         ) : (
           <button
@@ -1732,7 +1712,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
         <div className="fixed inset-0 z-[210] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-center">
             <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-              <CheckCircle2 className="w-7 h-7" />
+              <DoneMark className="w-7 h-7" />
             </div>
             <h3 className="text-lg font-bold text-slate-900">Your test is marked</h3>
             <p className="text-sm text-slate-600">
@@ -1760,7 +1740,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
             <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6 space-y-5 shadow-2xl">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center text-white shadow-sm">
-                  <CheckCircle2 className="w-6 h-6" />
+                  <DoneMark className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">{instant ? 'Test run finished' : practice ? 'Practice done' : preview ? 'Preview finished' : training ? 'Training complete' : 'Test complete!'}</h3>
@@ -1888,7 +1868,7 @@ const MarkingProgress: React.FC<{ aiStep: boolean }> = ({ aiStep }) => {
           const current = !st.done && (st.on || (i === 1 && !aiStep));
           return (
             <li key={st.label} className={`flex items-center gap-2 ${st.done ? 'text-emerald-700' : current ? 'text-slate-900 font-semibold' : 'text-slate-400'}`}>
-              {st.done ? <CheckCircle2 className="w-4 h-4" /> : <span className={`w-4 h-4 rounded-full border-2 ${current ? 'border-indigo-600 border-t-transparent animate-spin' : 'border-slate-300'}`} />}
+              {st.done ? <DoneMark className="w-4 h-4" /> : <span className={`w-4 h-4 rounded-full border-2 ${current ? 'border-indigo-600 border-t-transparent animate-spin' : 'border-slate-300'}`} />}
               {st.label}
             </li>
           );

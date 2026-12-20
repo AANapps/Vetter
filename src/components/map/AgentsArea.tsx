@@ -5,7 +5,8 @@
 // Agents run in practice mode (server/agentSim.ts): they read sample data and every change waits here, nothing reaches a
 // live app. Chats, tasks and approvals are kept in this browser until agents run live.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Plug, Check, CheckCircle2, ClipboardList, Inbox, Sparkles, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
+import { ArrowUp, Plug, Check, ClipboardList, Inbox, Eye, Loader2, MapPin, MessageSquare, Pencil, Plus, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
+import { AiSpark, DoneMark } from '../icons';
 import { nodeById, type CompanyModel, type CompanyNode, type MapView } from '../../lib/companyModel';
 import { askMap, replyToOps } from '../../lib/mapAgent';
 import { applyOps, deleteNodeOps, updateNodeOp, type ChangeOp } from '../../lib/modelChanges';
@@ -516,7 +517,7 @@ function Everything({ agents, msgs, tasks, onOpen }: { agents: CompanyNode[]; ms
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'chat', label: 'Chat', icon: MessageSquare },
   { id: 'tasks', label: 'Tasks', icon: ClipboardList },
-  { id: 'make', label: 'Make', icon: Sparkles },
+  { id: 'make', label: 'Make', icon: AiSpark },
   // Its apps on a tab of their own, and the cog with the other tabs (user, 2026-12-14)
   { id: 'connectors', label: 'Connectors', icon: Plug },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -921,7 +922,7 @@ function AskCard({ ask, decide }: { ask: Ask; decide: (id: string, s: Ask['state
       ) : (
         <>
           <div className={`mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold ${ask.state === 'approved' ? (ask.failed ? 'text-rose-700' : 'text-emerald-700') : 'text-slate-500'}`}>
-            {ask.running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : ask.state === 'approved' && !ask.failed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+            {ask.running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : ask.state === 'approved' && !ask.failed ? <DoneMark className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
             {ask.state === 'declined' ? 'Declined' : ask.running ? 'Running…' : ask.failed ? (ask.auto ? 'Tried automatically, but it failed' : 'Approved, but it failed') : ask.auto ? 'Added automatically (scheduled run)' : ask.call ? 'Approved and done' : `Nothing was saved: ${ask.system} isn’t connected (practice). Connect it in the Connectors tab to make real changes`}
           </div>
           {ask.result && <ResultLine text={ask.result} failed={ask.failed} />}

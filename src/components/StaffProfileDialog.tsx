@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Camera, Check, Copy, Crown, X } from 'lucide-react';
+import { Building2, Camera, Check, Copy, X } from 'lucide-react';
+import { OwnerMark } from './icons';
 import { Pic } from './Pic';
 import { Business } from '../types';
 import { imageFromFile, isRealImage } from '../lib/imageUpload';
@@ -55,7 +56,7 @@ export const StaffProfileDialog: React.FC<{
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-slate-900 truncate">{business.name}</h2>
             <p className="text-xs text-slate-500 flex items-center gap-1">
-              <Crown className="w-3.5 h-3.5 text-amber-500" />
+              <OwnerMark className="w-3.5 h-3.5 text-amber-500" />
               Owner: {isOwner ? 'you' : ownerName || 'the person who set it up'}
             </p>
           </div>

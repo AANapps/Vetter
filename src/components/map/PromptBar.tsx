@@ -2,7 +2,8 @@
 // change, automate a workflow (a proposal, simulated against the current flow, its new agents tested or replayed on
 // real records), test an agent, or answer. One click to confirm ("Looks right") or undo. src/lib/mapAgent.ts.
 import React, { useState } from 'react';
-import { ArrowUp, Check, FlaskConical, Loader2, Map as MapIcon, Plus, RotateCcw, Sparkles, X, Zap } from 'lucide-react';
+import { ArrowUp, Check, FlaskConical, Loader2, Map as MapIcon, Plus, RotateCcw, X, Zap } from 'lucide-react';
+import { AiSpark } from '../icons';
 import { nodeById, type CompanyModel } from '../../lib/companyModel';
 import { applyOps, invertOps, updateNodeOp, verifyOps, type ChangeOp } from '../../lib/modelChanges';
 import type { MapStore } from '../../lib/modelStore';
@@ -262,7 +263,7 @@ export function PromptBar({ model, store, canEdit, companyName, commit, onAddAct
               <Plus className="w-3.5 h-3.5" /> Action
             </button>
           )}
-          <Sparkles className="w-4 h-4 ml-1 text-indigo-500 shrink-0" />
+          <AiSpark className="w-4 h-4 ml-1 text-indigo-500 shrink-0" />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}

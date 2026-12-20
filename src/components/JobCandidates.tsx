@@ -6,7 +6,8 @@ import { AssessmentTest, CandidateJobMatch, JobPosting, User } from '../types';
 import { rankCandidatesForJob } from '../lib/matchingAlgorithm';
 import { applicationProfileOf } from '../lib/jobProfiles';
 import { distanceMiles } from '../lib/geo';
-import { Award, CheckCircle2, ChevronDown, AlertTriangle, FileText, MinusCircle, ShieldAlert } from 'lucide-react';
+import { Award, ChevronDown, AlertTriangle, FileText, MinusCircle, ShieldAlert } from 'lucide-react';
+import { DoneMark } from './icons';
 import { IntegrityBadge } from './IntegrityBadge';
 import { ResultsReview } from './ResultsReview';
 import { needsReview, jobSittings } from '../lib/integrity';
@@ -77,7 +78,7 @@ function suitabilityPoints(match: CandidateJobMatch, person: User, job: JobPosti
 
 const PointIcon: React.FC<{ tone: Point['tone'] }> = ({ tone }) =>
   tone === 'good' ? (
-    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-px" />
+    <DoneMark className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-px" />
   ) : tone === 'gap' ? (
     <AlertTriangle className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-px" />
   ) : (

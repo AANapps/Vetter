@@ -3,7 +3,8 @@
 // This is the page shell: agents can be added (kept in this browser), the scenarios and scores are shown, and a sample
 // report. Running a test needs the Corprax MCP server first (docs/TODO.md "Agent testing").
 import React, { useState } from 'react';
-import { Bot, CheckCircle2, Clock, Gauge, Plus, RefreshCw, ShieldAlert, Target, ListChecks, Trash2, X } from 'lucide-react';
+import { Bot, Clock, Gauge, Plus, RefreshCw, ShieldAlert, Target, ListChecks, Trash2, X } from 'lucide-react';
+import { DoneMark } from './icons';
 
 export type AgentSource = 'claude' | 'chatgpt' | 'gemini' | 'sdk' | 'endpoint';
 type Connect = 'mcp' | 'endpoint' | 'manual';
@@ -259,7 +260,7 @@ export function AgentTestsPage() {
             <SampleAgentReport />
           </div>
           <p className="mt-3 flex gap-1.5 text-[12.5px] text-slate-500">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Every action is replayed, so you see exactly where it went wrong.
+            <DoneMark className="w-4 h-4 text-emerald-600 shrink-0" /> Every action is replayed, so you see exactly where it went wrong.
           </p>
         </section>
       </div>

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { ArrowLeft, Briefcase, CheckCircle2, Eye, Library, Plus, Wand2, X } from 'lucide-react';
+import { ArrowLeft, Briefcase, Eye, Library, Plus, Wand2, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, levelName } from '../types';
 import { CUSTOM_KIND_LABELS, CustomIdea } from '../lib/testAdvisor';
 
@@ -46,7 +47,7 @@ export const TestPlanDialog: React.FC<TestPlanDialogProps> = ({ plan, tests, has
 
   const Row: React.FC<{ test: AssessmentTest; source: 'ai' | 'ready'; onRemove: () => void }> = ({ test, source, onRemove }) => (
     <li className="px-4 py-3 flex items-center gap-3">
-      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden />
+      <DoneMark className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold text-slate-900 truncate">{test.title}</div>
         <div className="text-[11px] text-slate-500 flex items-center gap-1">

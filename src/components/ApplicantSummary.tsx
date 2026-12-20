@@ -1,5 +1,6 @@
 import React from 'react';
-import { BadgeCheck, CheckCircle2, ChevronRight, Send } from 'lucide-react';
+import { ChevronRight, Send } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, User } from '../types';
 import { LeadRow, stageInfo } from '../lib/leads';
 import { getLeaderboard } from '../lib/leaderboard';
@@ -86,7 +87,7 @@ export const ApplicantSummary: React.FC<{
                                 {best === undefined ? (
                                   <span className="w-5 h-5 rounded-full border-2 border-dashed border-slate-300 shrink-0" />
                                 ) : (
-                                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                                  <DoneMark className="w-5 h-5 text-emerald-600 shrink-0" />
                                 )}
                                 <span className="min-w-0 flex-1">
                                   <span className="block text-sm font-semibold text-slate-900 truncate">{t.title}</span>
@@ -124,7 +125,7 @@ export const ApplicantSummary: React.FC<{
               {/* 2. What their profile has already proven that this job needs */}
               <div className="space-y-2">
                 <h3 className="text-xs font-bold text-slate-800 inline-flex items-center gap-1.5">
-                  <BadgeCheck className="w-3.5 h-3.5 text-indigo-600" />
+                  <DoneMark className="w-3.5 h-3.5 text-indigo-600" />
                   Other Corprax test scores
                 </h3>
                 {proven.length === 0 ? (

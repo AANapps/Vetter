@@ -2,7 +2,8 @@
 // track; Corprax designs the workspaces (server/workspaceSetup.ts) for it to check, then makes them. Ticking alone
 // uses ready templates (no AI). Tasks and Clients are always made; skipping makes just those two.
 import React, { useState } from 'react';
-import { ArrowLeft, Check, Loader2, Lock, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Lock } from 'lucide-react';
+import { AiSpark } from './icons';
 import { Project } from '../types';
 import { AiMark } from './Brand';
 import { aiFetch } from '../lib/aiRequest';
@@ -112,7 +113,7 @@ export const WorkspaceSetupDialog: React.FC<{ businessId: string; companyName?: 
                 disabled={busy}
                 className="h-10 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60"
               >
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <AiSpark className="w-4 h-4" />}
                 {busy ? 'Designing your workspaces…' : text.trim() ? 'Build my workspaces' : 'Next'}
               </button>
             </div>

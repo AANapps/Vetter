@@ -1,22 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
-import {
-  ArrowRight,
-  Briefcase,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  Eye,
-  GraduationCap,
-  Lock,
-  MapPin,
-  Pencil,
-  Play,
-  Plus,
-  FileUp,
-} from 'lucide-react';
+import { ArrowRight, Briefcase, Check, ChevronDown, ChevronRight, Clock, Eye, GraduationCap, Lock, MapPin, Pencil, Play, Plus, FileUp } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, Business, CandidateJobMatch, JobPosting, JobProfile, TestRole, User } from '../types';
 import { Pic } from './Pic';
 import { CertificationList, EducationList, ExperienceList, ProfileLinks } from './ExperienceList';
@@ -666,7 +651,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 border border-slate-200">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <DoneMark className="w-3.5 h-3.5" />
                     Applied
                   </span>
                 </li>

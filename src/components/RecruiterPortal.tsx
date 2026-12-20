@@ -8,7 +8,8 @@ import { ROLE_GROUPS } from '../lib/testRoles';
 import { companySector, inCompanySector, industriesFor, sectorRoles } from '../lib/sectors';
 import { getTestStats } from '../lib/leaderboard';
 import { JobCandidates } from './JobCandidates';
-import { CheckCircle2, FileText, Monitor, Pencil, Plus, Search, Send, Sparkles, Trash2 } from 'lucide-react';
+import { FileText, Monitor, Pencil, Plus, Search, Send, Trash2 } from 'lucide-react';
+import { AiSpark, DoneMark } from './icons';
 import { TestBuilder } from './TestBuilder';
 import { roleHidden, testHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 
@@ -377,7 +378,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
             </div>
             {kindTab === 'sims' ? (
               <button onClick={() => onGenerateTest('I want to create a job simulation.')} className="create-border self-start px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900 rounded-lg flex items-center gap-2">
-                <Sparkles className="w-4 h-4" />
+                <AiSpark className="w-4 h-4" />
                 Create a job simulation
               </button>
             ) : (
@@ -554,7 +555,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
 
           {savedMessage && (
             <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center gap-3 shadow-xs">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <DoneMark className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="font-medium">{savedMessage}</span>
             </div>
           )}
@@ -607,7 +608,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 inline-flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-violet-600" />
+                    <AiSpark className="w-4 h-4 text-violet-600" />
                     AI at Work
                   </h2>
                   <p className="text-xs text-slate-500">For every job: how well candidates work with AI. Send one on its own or add it to any job.</p>
@@ -653,7 +654,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
                   ← All tests
                 </button>
                 <h2 className="text-lg font-bold text-slate-900 inline-flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-violet-600" />
+                  <AiSpark className="w-4 h-4 text-violet-600" />
                   AI at Work tests
                 </h2>
                 <p className="text-xs text-slate-500">For every job: briefing and checking AI agents, automations, APIs and AI tools, and keeping data safe. Each about 20 minutes, scored on Corprax’s AI competencies. Send one to candidates or add it to a job.</p>
@@ -1123,7 +1124,7 @@ const DraftCard: React.FC<{
       <div className="flex flex-wrap items-center gap-2">
         {onContinue && (
           <button onClick={onContinue} className="px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
+            <AiSpark className="w-3.5 h-3.5" />
             Continue with AI
           </button>
         )}

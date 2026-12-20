@@ -1,28 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowDownAZ,
-  ArrowDownToLine,
-  ArrowUpZA,
-  ClipboardPaste,
-  Download,
-  FileUp,
-  Layers,
-  Plus,
-  Redo2,
-  Replace,
-  Rows3,
-  Table2,
-  Undo2,
-  X,
-  BarChart3,
-  Filter,
-  Paintbrush,
-  SlidersHorizontal,
-  Sparkles,
-  Grid3x3,
-  Database,
-  RefreshCw,
-} from 'lucide-react';
+import { ArrowDownAZ, ArrowDownToLine, ArrowUpZA, ClipboardPaste, Download, FileUp, Layers, Plus, Redo2, Replace, Rows3, Table2, Undo2, X, BarChart3, Filter, Paintbrush, SlidersHorizontal, Grid3x3, Database, RefreshCw } from 'lucide-react';
+import { AiSpark } from './icons';
 import { ChartBox, CondFormatDialog, FilterMenu, PickDialog, STYLE_CLASS, SlicerBox, TABLE_STYLE, TableDialog, columnValues } from './SheetExtras';
 import { flashFill } from '../lib/flashFill';
 import { PowerQueryEditor } from './PowerQueryEditor';
@@ -922,7 +900,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
           <RibbonButton icon={<Rows3 className="w-3.5 h-3.5" />} label="Remove duplicates" onClick={() => setDialog('dupes')} />
           <RibbonButton icon={<Replace className="w-3.5 h-3.5" />} label="Find & replace" title="Find and replace (Ctrl+H)" onClick={() => setDialog('find')} />
           <RibbonButton icon={<Filter className="w-3.5 h-3.5" />} label={current.filter ? 'Clear filter' : 'Filter'} title="Filter buttons on the headers (Ctrl+Shift+L)" onClick={toggleFilter} />
-          <RibbonButton icon={<Sparkles className="w-3.5 h-3.5" />} label="Flash Fill" title="Fill the column from the examples you typed (Ctrl+E)" onClick={doFlashFill} />
+          <RibbonButton icon={<AiSpark className="w-3.5 h-3.5" />} label="Flash Fill" title="Fill the column from the examples you typed (Ctrl+E)" onClick={doFlashFill} />
         </RibbonGroup>
         <RibbonGroup label="Get & transform">
           <RibbonButton icon={<Database className="w-3.5 h-3.5" />} label="Get data" title="Power Query: load, clean and combine files" onClick={() => setDialog('query')} />

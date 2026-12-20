@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { ClipboardCopy, FileText, Sparkles } from 'lucide-react';
+import { ClipboardCopy, FileText } from 'lucide-react';
+import { AiSpark } from './icons';
 import { ChatMessages, Composer, plainText, useStickToBottom } from './AiChat';
 import { Question } from '../types';
 import { ASSISTANT_PROMPTS, AssistantTurn, assistantAnswer } from '../lib/questionTypes';
@@ -79,7 +80,7 @@ export const AssistantTask: React.FC<{ question: Question; answer: string; onCha
       {/* The conversation */}
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-slate-100">
-          <Sparkles className="w-4 h-4 text-violet-600" />
+          <AiSpark className="w-4 h-4 text-violet-600" />
           <span className="text-sm font-semibold text-slate-800">Assistant</span>
           <span className={`ml-auto text-[11px] ${left <= 3 ? 'text-amber-700 font-semibold' : 'text-slate-500'}`}>
             {left} of {ASSISTANT_PROMPTS} messages left

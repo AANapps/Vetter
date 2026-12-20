@@ -1,12 +1,6 @@
 import React, { useEffect, useState } from "react";
-import {
-  Briefcase,
-  CheckCircle2,
-  ClipboardCheck,
-  Monitor,
-  Play,
-  X,
-} from "lucide-react";
+import { Briefcase, ClipboardCheck, Monitor, Play, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, JobPosting, User, isJobSim } from "../types";
 import { attemptsAt, jobTestProgress, jobTestsOf } from "../lib/jobTests";
 
@@ -151,7 +145,7 @@ export const YourJobs: React.FC<{
                               className="shrink-0 inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold"
                               data-ref="job-test-done"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <DoneMark className="w-3.5 h-3.5" />
                               Done
                             </span>
                           ) : left === 0 ? (

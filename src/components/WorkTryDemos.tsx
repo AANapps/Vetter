@@ -1,7 +1,8 @@
 // Corprax Work's coming-soon pages (user, 2026-12-12): small demos a company can actually use, not just watch. All
 // made up, run in the page, labelled Example. Nothing is saved or sent.
 import React, { useEffect, useState } from 'react';
-import { ArrowUp, Bot, Check, CheckCircle2, CircleSlash, Clock, Database, Loader2, Mail, Play, User, Zap } from 'lucide-react';
+import { ArrowUp, Bot, Check, CircleSlash, Clock, Database, Loader2, Mail, Play, User, Zap } from 'lucide-react';
+import { DoneMark } from './icons';
 
 const Frame: React.FC<{ title: string; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }> = ({ title, icon: Icon, children }) => (
   <div className="rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-900/5 overflow-hidden text-left">
@@ -46,7 +47,7 @@ export const TryWorkChat: React.FC = () => {
         {s && !busy && (
           <div className="rounded-xl bg-white border border-slate-200 overflow-hidden">
             <div className="px-3 py-2 border-b border-slate-100 text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Updated {s.board}
+              <DoneMark className="w-3.5 h-3.5 text-emerald-600" /> Updated {s.board}
             </div>
             <table className="w-full text-[11px]">
               <thead>
@@ -177,7 +178,7 @@ export const TryAgent: React.FC = () => {
     ? { tone: 'amber', icon: User, text: 'Over its £50 limit: handed to the support lead to approve, with a refund drafted' }
     : missing.length
     ? { tone: 'amber', icon: CircleSlash, text: `Not allowed to ${PERMS.filter((p) => missing.includes(p.id)).map((p) => p.label.toLowerCase()).join(' or ')}: passed to a person` }
-    : { tone: 'emerald', icon: CheckCircle2, text: tk.did };
+    : { tone: 'emerald', icon: DoneMark, text: tk.did };
   return (
     <Frame title="Agent builder · Support agent" icon={Bot}>
       <div className="space-y-3">

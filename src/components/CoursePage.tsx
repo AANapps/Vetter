@@ -2,7 +2,8 @@ import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useState } from 'react';
 import { useCurrency } from '../lib/currency';
 import { BackButton } from './BackButton';
-import { BadgeCheck, BookOpen, Briefcase, Building2, Check, ChevronDown, Clock, FlaskConical, Hammer, PlayCircle, Target, Users } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, Check, ChevronDown, Clock, FlaskConical, Hammer, PlayCircle, Target, Users } from 'lucide-react';
+import { DoneMark } from './icons';
 import { AssessmentTest, JobPosting, User } from '../types';
 import { COURSES, Course, LessonKind, courseHours, coursePriceLabel, courseLessons } from '../data/courses';
 import { CourseSignupDialog } from './CourseSignupDialog';
@@ -208,7 +209,7 @@ export const CoursePage: React.FC<CoursePageProps> = ({
                         </span>
                         {best !== null && best !== undefined ? (
                           <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-900">
-                            <BadgeCheck className="w-4 h-4 text-indigo-600" /> {CANDIDATE_SCORES ? `${best}/100` : 'Taken'}
+                            <DoneMark className="w-4 h-4 text-indigo-600" /> {CANDIDATE_SCORES ? `${best}/100` : 'Taken'}
                           </span>
                         ) : (
                           <span className="text-xs font-semibold text-indigo-700">Take test</span>

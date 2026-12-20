@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useCurrency } from '../lib/currency';
-import { ArrowRight, BadgeCheck, Briefcase, Building2, Clock, Repeat, TrendingUp } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2, Clock, Repeat, TrendingUp } from 'lucide-react';
+import { DoneMark } from './icons';
 import { COURSES, COURSE_CATEGORIES, Course, courseHours, courseLessons, coursePriceLabel } from '../data/courses';
 import { SectorId, courseInSector, sectorLabel } from '../lib/sectors';
 import { CourseProgress } from '../lib/courseProgress';
@@ -93,7 +94,7 @@ export const CourseCard: React.FC<{ course: Course; progress: CourseProgress; on
         <span>{course.level}</span>
         {course.testIds.length > 0 && (
           <span className="inline-flex items-center gap-1">
-            <BadgeCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <DoneMark className="w-3.5 h-3.5 text-emerald-600" />
             {course.testIds.length} Corprax {course.testIds.length === 1 ? 'test' : 'tests'}
           </span>
         )}

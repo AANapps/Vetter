@@ -1,6 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Check, Clock, ListChecks, Monitor, Play, Search, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Check, Clock, ListChecks, Monitor, Play, Search, X } from 'lucide-react';
+import { AiSpark } from './icons';
 import { AssessmentTest, JobPosting, TEST_DIFFICULTIES, TestDifficulty, TestRole, User, isJobSim, isPublic, levelName } from '../types';
 import { ROLE_SECTIONS, TestField, TestSection } from '../lib/testRoles';
 import { isMainVersion, levelsOf } from '../lib/testLevels';
@@ -351,7 +352,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
         {back}
         <section className="tl-glass p-6 sm:p-8 space-y-3">
           <span className="tl-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium text-violet-700">
-            <Sparkles className="w-3.5 h-3.5" />
+            <AiSpark className="w-3.5 h-3.5" />
             For every job
           </span>
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">AI at Work</h1>

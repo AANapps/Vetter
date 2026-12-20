@@ -42,7 +42,8 @@ import { JobCandidates } from './JobCandidates';
 import { ResultsReview } from './ResultsReview';
 import { LeadChange, LeadsView } from './LeadsView';
 import { LEAD_STAGES, LeadRow } from '../lib/leads';
-import { ArrowLeft, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, Link2, Mail, MapPin, Pencil, Plus, Search, Send, Share2, Sparkles, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Copy, Download, Link2, Mail, MapPin, Pencil, Plus, Search, Send, Share2, Trash2, UserPlus, X } from 'lucide-react';
+import { AiSpark, DoneMark } from './icons';
 
 interface BusinessJobsProps {
   // The company signed in; without one, the Corprax team sees every company's jobs
@@ -716,7 +717,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
           <h2 className="text-sm font-bold text-slate-900">Tests for this job</h2>
           <div className="flex items-center gap-4">
             <button onClick={() => onSuggestTests(job.id)} className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
+              <AiSpark className="w-3.5 h-3.5" />
               Suggest tests with AI
             </button>
             <button onClick={() => onEditTests(job.id)} className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5">
@@ -1209,7 +1210,7 @@ const HireSteps: React.FC<{ job: JobPosting; testCount: number; onAddTests: () =
         {steps.map((st) => (
           <li key={st.n} className={`pt-3 border-t-2 flex items-start gap-3 ${st.done ? 'border-indigo-200' : 'border-indigo-600'}`}>
             {st.done ? (
-              <CheckCircle2 className="w-6 h-6 text-indigo-600 shrink-0" />
+              <DoneMark className="w-6 h-6 text-indigo-600 shrink-0" />
             ) : (
               <span className="w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold bg-indigo-600 text-white">{st.n}</span>
             )}
@@ -1394,7 +1395,7 @@ const SharePanel: React.FC<{
 
         {sent && (
           <p className="text-xs text-emerald-800 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5" /> {sent}
+            <DoneMark className="w-3.5 h-3.5" /> {sent}
           </p>
         )}
 

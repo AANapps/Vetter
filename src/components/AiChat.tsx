@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Copy, Download, Sparkles } from 'lucide-react';
+import { ArrowUp, Check, Copy, Download } from 'lucide-react';
+import { AiSpark } from './icons';
 
 /**
  * The pieces of the AI assistant candidates use in tests and job simulations, made to look and feel like the AI chat
@@ -239,7 +240,7 @@ function useReveal(text: string, on: boolean, onStep?: () => void) {
 
 const Avatar = () => (
   <div className="w-7 h-7 shrink-0 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
-    <Sparkles className="w-3.5 h-3.5" />
+    <AiSpark className="w-3.5 h-3.5" />
   </div>
 );
 

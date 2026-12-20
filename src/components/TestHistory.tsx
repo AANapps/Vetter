@@ -3,7 +3,8 @@ import React from 'react';
 import { AssessmentTest, Business, TestDifficulty, User, isPublic } from '../types';
 import { tierIndex } from '../lib/modules';
 import { getLeaderboard } from '../lib/leaderboard';
-import { CheckCircle2, ChevronRight, Eye, EyeOff, XCircle } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, XCircle } from 'lucide-react';
+import { DoneMark } from './icons';
 import { unfinishedStarts } from '../lib/results';
 import { IntegrityBadge } from './IntegrityBadge';
 
@@ -81,7 +82,7 @@ export const TestHistory: React.FC<TestHistoryProps> = ({ person, tests, candida
               {...(onOpenTest ? { onClick: () => onOpenTest(test.id) } : {})}
               className={`flex-1 min-w-0 text-left px-4 py-3 flex items-center gap-3 ${onOpenTest ? 'hover:bg-slate-50 group' : ''}`}
             >
-              {attempts > 0 ? <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" /> : <XCircle className="w-5 h-5 text-slate-300 shrink-0" />}
+              {attempts > 0 ? <DoneMark className="w-5 h-5 text-emerald-600 shrink-0" /> : <XCircle className="w-5 h-5 text-slate-300 shrink-0" />}
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-slate-900 group-hover:text-indigo-700 truncate">{test.title}</span>
                 <span className="block text-xs text-slate-500">

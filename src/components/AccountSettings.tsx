@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { AlertTriangle, Briefcase, Building2, Camera, Check, CheckCircle2, ChevronRight, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import { AlertTriangle, Briefcase, Building2, Camera, Check, ChevronRight, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
@@ -29,7 +30,7 @@ const secondary = 'h-9 px-3 rounded-lg text-sm font-semibold text-slate-700 bg-w
 const Message: React.FC<{ note: Note }> = ({ note }) =>
   note ? (
     <p role="status" className={`flex items-start gap-1.5 text-xs ${note.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-      {note.ok ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
+      {note.ok ? <DoneMark className="w-3.5 h-3.5 shrink-0" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
       {note.text}
     </p>
   ) : null;
@@ -422,7 +423,7 @@ export const AccountSettings: React.FC<{
                       <span className="truncate">{email || 'No email'}</span>
                       {user?.emailVerified && (
                         <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <DoneMark className="w-3.5 h-3.5" />
                           Verified
                         </span>
                       )}

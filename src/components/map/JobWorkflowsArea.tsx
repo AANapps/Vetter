@@ -3,7 +3,8 @@
 // opens it in AI Agents already written, so all that's left is to approve it. Apps already connected show as connected;
 // the rest have a Connect button.
 import React, { useEffect, useState } from 'react';
-import { Bot, Check, Loader2, Network, Sparkles, User, Zap } from 'lucide-react';
+import { Bot, Check, Loader2, Network, User, Zap } from 'lucide-react';
+import { AiSpark } from '../icons';
 import type { AssessmentTest } from '../../types';
 import { nodeById, type CompanyModel } from '../../lib/companyModel';
 import { applyOps, type ChangeOp } from '../../lib/modelChanges';
@@ -179,7 +180,7 @@ export function JobWorkflowsArea({ model, store, canEdit, companyName, sims, com
               </button>
               {canEdit && (
                 <button onClick={() => void analyse(t)} disabled={!!busy} className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50">
-                  {busy === `analyse:${t.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} {a ? 'Analyse again' : 'Agent analysis'}
+                  {busy === `analyse:${t.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AiSpark className="w-3.5 h-3.5" />} {a ? 'Analyse again' : 'Agent analysis'}
                 </button>
               )}
             </div>

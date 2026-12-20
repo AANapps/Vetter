@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CalendarDays, CheckCircle2, Clock, GraduationCap, MapPin, Search, Users, Video, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock, GraduationCap, MapPin, Search, Users, Video, X } from 'lucide-react';
+import { DoneMark } from './icons';
 import { Business, TeamMember } from '../types';
 import { TRAINING, TRAINING_FIELDS, TRAINING_LEVELS, TrainingItem, TrainingKind, TrainingLevel, bootcampPath, pathPrice, searchTraining } from '../data/trainingCatalogue';
 import { TrainingBooking, saveBooking, updateBooking, useTrainingBookings } from '../lib/trainingBookings';
@@ -81,7 +82,7 @@ export const TrainingCatalogue: React.FC<{
 
       {done && (
         <div role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+          <DoneMark className="w-4 h-4 mt-0.5 shrink-0" />
           <span>{done}</span>
           <button onClick={() => setDone(null)} className="ml-auto text-emerald-700" aria-label="Dismiss">
             <X className="w-4 h-4" />
@@ -226,7 +227,7 @@ const Detail: React.FC<{ item: TrainingItem; onClose: () => void; onOpen: (t: Tr
               <ul className="space-y-1.5">
                 {item.outcomes.map((o) => (
                   <li key={o} className="flex gap-2 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
+                    <DoneMark className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
                     {o}
                   </li>
                 ))}
