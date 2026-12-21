@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { SaveButton, useSave } from './SaveButton';
 import { JobProfile, VerifiedSkill } from '../types';
 import { ProfessionPicker } from './ProfessionPicker';
 
@@ -33,6 +34,7 @@ export const JobProfileEditor: React.FC<JobProfileEditorProps> = ({ profile, isN
     }));
 
   const canSave = draft.name.trim() !== '' && draft.title.trim() !== '';
+  const saving = useSave();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}>
@@ -43,10 +45,13 @@ export const JobProfileEditor: React.FC<JobProfileEditorProps> = ({ profile, isN
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
-          if (canSave) onSave({ ...draft, name: draft.name.trim(), title: draft.title.trim(), bio: draft.bio.trim() });
+          if (!canSave) return;
+          const saved = { ...draft, name: draft.name.trim(), title: draft.title.trim(), bio: draft.bio.trim() };
+          saving.run(undefined, () => onSave(saved));
         }}
-        className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-2xl max-w-lg w-full shadow-2xl relative max-h-[90vh] flex flex-col"
       >
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-5">
         <button
           type="button"
           onClick={onClose}
@@ -111,7 +116,9 @@ export const JobProfileEditor: React.FC<JobProfileEditorProps> = ({ profile, isN
           )}
         </fieldset>
 
-        <div className="flex items-center justify-between gap-3 pt-2">
+        </div>
+        {/* Outside the scrolling, so Save is always on screen */}
+        <div className="shrink-0 px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
           {onDelete && !isNew ? (
             <button type="button" onClick={onDelete} className="text-xs font-semibold text-rose-700 hover:underline">
               Delete profile
@@ -123,13 +130,14 @@ export const JobProfileEditor: React.FC<JobProfileEditorProps> = ({ profile, isN
             <button type="button" onClick={onClose} className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg">
               Cancel
             </button>
-            <button
+            <SaveButton
               type="submit"
+              state={saving.state}
               disabled={!canSave}
               className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg transition-colors"
             >
               {isNew ? 'Create profile' : 'Save'}
-            </button>
+            </SaveButton>
           </div>
         </div>
       </form>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, FileUp, Loader2, X } from 'lucide-react';
 import { AiSpark } from './icons';
+import { SaveButton, useSave } from './SaveButton';
 import { User } from '../types';
 import { ProfilePatch, mergeProfile, readCv } from '../lib/cvImport';
 import { CertificationList, EducationList, ExperienceList } from './ExperienceList';
@@ -14,6 +15,7 @@ export const ProfileImportDialog: React.FC<{ candidate: User; onSave: (change: P
   const [error, setError] = useState('');
   const [found, setFound] = useState<ProfilePatch | null>(null);
   const [replace, setReplace] = useState(false);
+  const saving = useSave();
   const fileRef = useRef<HTMLInputElement>(null);
   const hasProfile = !!(candidate.experience?.length || candidate.education?.length || candidate.certifications?.length || candidate.bio?.trim());
 
@@ -167,9 +169,9 @@ export const ProfileImportDialog: React.FC<{ candidate: User; onSave: (change: P
             <button type="button" onClick={() => setFound(null)} className="text-sm font-semibold text-slate-600 hover:text-slate-900">
               Try another CV
             </button>
-            <button type="button" onClick={() => onSave(mergeProfile(candidate, found, replace))} className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
+            <SaveButton type="button" state={saving.state} onClick={() => { const change = mergeProfile(candidate, found, replace); saving.run(undefined, () => onSave(change)); }} className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
               Save to my profile
-            </button>
+            </SaveButton>
           </div>
         )}
       </div>

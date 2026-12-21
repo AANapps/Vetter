@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { SaveButton, useSave } from './SaveButton';
 import { CareerStage, User } from '../types';
 import { CAREER_STAGES, SUBJECTS, stageOf } from '../lib/audience';
 
@@ -22,6 +23,7 @@ const STAGE_HINTS: Record<CareerStage, string> = {
 
 // Where a candidate is in their career: companies use it to find students, graduates and juniors to send tests to
 export const StudiesEditor: React.FC<StudiesEditorProps> = ({ candidate, onSave, onClose }) => {
+  const saving = useSave();
   const [stage, setStage] = useState<CareerStage>(stageOf(candidate));
   const [subject, setSubject] = useState(candidate.studySubject ?? '');
   const [university, setUniversity] = useState(candidate.university ?? '');
@@ -43,16 +45,18 @@ export const StudiesEditor: React.FC<StudiesEditorProps> = ({ candidate, onSave,
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
-          onSave({
+          const studies = {
             careerStage: stage,
             studySubject: subject || undefined,
             university: university.trim() || undefined,
             location: location.trim() || candidate.location,
             yearsExperience: Math.max(0, years),
-          });
+          };
+          saving.run(undefined, () => onSave(studies));
         }}
-        className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-2xl max-w-lg w-full shadow-2xl relative max-h-[90vh] flex flex-col"
       >
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-5">
         <button
           type="button"
           onClick={onClose}
@@ -113,13 +117,15 @@ export const StudiesEditor: React.FC<StudiesEditorProps> = ({ candidate, onSave,
           </label>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2">
+        </div>
+        {/* Outside the scrolling, so Save is always on screen */}
+        <div className="shrink-0 px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg">
             Cancel
           </button>
-          <button type="submit" className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
+          <SaveButton type="submit" state={saving.state} className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
             Save
-          </button>
+          </SaveButton>
         </div>
       </form>
     </div>

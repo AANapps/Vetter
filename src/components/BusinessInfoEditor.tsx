@@ -3,6 +3,7 @@ import { Building2, Upload, X } from "lucide-react";
 import { imageFromFile, isRealImage } from "../lib/imageUpload";
 import { Business } from "../types";
 import { Pic } from "./Pic";
+import { SaveButton, useSave } from "./SaveButton";
 
 const inputClass =
   "w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500";
@@ -36,7 +37,9 @@ export const BusinessInfoEditor: React.FC<{
   onClose: () => void;
   // Inside Settings' Company tab (user, 2026-12-19): just the form, no pop-up of its own
   embedded?: boolean;
-}> = ({ business, onSave, onClose, embedded }) => {
+  // Embedded with a formId: the host shows the Save button (form={formId}) where it stays on screen
+  formId?: string;
+}> = ({ business, onSave, onClose, embedded, formId }) => {
   const [info, setInfo] = useState<BusinessInfo>({
     name: business.name,
     logo: business.logo,
@@ -67,8 +70,10 @@ export const BusinessInfoEditor: React.FC<{
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, embedded]);
 
+  const save = useSave();
   const form = (
     <form
+      id={formId}
       {...(embedded
         ? { "aria-label": "Company" }
         : { role: "dialog", "aria-modal": true, "aria-label": "Company info" })}
@@ -76,7 +81,7 @@ export const BusinessInfoEditor: React.FC<{
       onSubmit={(e) => {
         e.preventDefault();
         if (!info.name.trim()) return;
-        onSave({
+        const saved = () => onSave({
           ...info,
           techStack: [
             ...new Set(
@@ -90,13 +95,17 @@ export const BusinessInfoEditor: React.FC<{
           websiteUrl: info.websiteUrl.trim(),
           logo: isRealImage(info.logo.trim()) ? info.logo.trim() : "",
         });
+        // Embedded, the host spins its own Save; on its own, spin and tick here, then save (which closes it)
+        if (formId) saved();
+        else save.run(undefined, saved);
       }}
       className={
         embedded
-          ? "space-y-4 max-w-lg"
-          : "bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+          ? "max-w-lg"
+          : "bg-white rounded-2xl max-w-lg w-full shadow-2xl relative max-h-[90vh] flex flex-col"
       }
     >
+      <div className={embedded ? "space-y-4" : "flex-1 min-h-0 overflow-y-auto p-6 space-y-4"}>
       {!embedded && (
         <>
           <button
@@ -273,7 +282,9 @@ export const BusinessInfoEditor: React.FC<{
           Separate with commas. Shown on your company page and jobs.
         </span>
       </label>
-      <div className="flex justify-end gap-2 pt-1">
+      </div>
+      {!formId && (
+      <div className={embedded ? "flex justify-end gap-2 pt-5" : "shrink-0 px-6 py-4 border-t border-slate-100 flex justify-end gap-2"}>
         {!embedded && (
           <button
             type="button"
@@ -283,13 +294,15 @@ export const BusinessInfoEditor: React.FC<{
             Cancel
           </button>
         )}
-        <button
+        <SaveButton
           type="submit"
+          state={save.state}
           className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg"
         >
           Save
-        </button>
+        </SaveButton>
       </div>
+      )}
     </form>
   );
   return embedded ? (

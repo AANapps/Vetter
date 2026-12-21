@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { ProfileLink, User, WorkExperience } from '../types';
+import { SaveButton, useSave } from './SaveButton';
 import { safeUrl, sortExperience } from '../lib/experience';
 
 export type ExperienceDetails = Pick<User, 'experience' | 'links' | 'workPreference'>;
@@ -28,6 +29,10 @@ export const ExperienceEditor: React.FC<{ candidate: User; onSave: (details: Exp
   const setJob = (id: string, change: Partial<WorkExperience>) => setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, ...change } : j)));
   const addJob = () => setJobs((prev) => [{ id: `exp-${Date.now()}`, role: '', company: '', start: thisMonth() }, ...prev]);
 
+  // Spin, tick, then save (which closes the editor)
+  const saving = useSave();
+  const commit = (details: ExperienceDetails) => saving.run(undefined, () => onSave(details));
+
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const filled = jobs.filter((j) => j.role.trim() || j.company.trim());
@@ -39,7 +44,7 @@ export const ExperienceEditor: React.FC<{ candidate: User; onSave: (details: Exp
       return url ? [{ label: l.label.trim().slice(0, 40), url }] : [];
     });
     if (cleanLinks.length < links.filter((l) => l.url.trim()).length) return setError('One of the links isn’t a web address.');
-    onSave({
+    commit({
       experience: sortExperience(
         filled.map((j) => ({
           id: j.id,
@@ -211,9 +216,9 @@ export const ExperienceEditor: React.FC<{ candidate: User; onSave: (details: Exp
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
               Cancel
             </button>
-            <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
+            <SaveButton type="submit" state={saving.state} className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
               Save
-            </button>
+            </SaveButton>
           </div>
         </div>
       </form>

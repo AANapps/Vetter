@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Certification, Education, User } from '../types';
+import { SaveButton, useSave } from './SaveButton';
 import { safeUrl } from '../lib/experience';
 
 export type EducationDetails = Pick<User, 'education' | 'certifications'>;
@@ -33,6 +34,10 @@ export const EducationEditor: React.FC<{ candidate: User; onSave: (details: Educ
   const setCert = (id: string, change: Partial<Certification>) => setCerts((prev) => prev.map((x) => (x.id === id ? { ...x, ...change } : x)));
   const clean = (s?: string, max = 100) => s?.trim().slice(0, max) || undefined;
 
+  // Spin, tick, then save (which closes the editor)
+  const saving = useSave();
+  const commit = (details: EducationDetails) => saving.run(undefined, () => onSave(details));
+
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const filledSchools = schools.filter((x) => x.school.trim() || x.subject?.trim());
@@ -41,7 +46,7 @@ export const EducationEditor: React.FC<{ candidate: User; onSave: (details: Educ
     const filledCerts = certs.filter((x) => x.name.trim());
     if (filledCerts.some((x) => x.url?.trim() && !safeUrl(x.url))) return setError('A certification’s link isn’t a web address.');
     const drop = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
-    onSave({
+    commit({
       education: filledSchools.map((x) => drop({ id: x.id, school: x.school.trim().slice(0, 100), qualification: clean(x.qualification, 60), subject: clean(x.subject), start: x.start || undefined, end: x.end || undefined, grade: clean(x.grade, 40) })),
       certifications: filledCerts.map((x) => drop({ id: x.id, name: x.name.trim().slice(0, 100), issuer: clean(x.issuer, 80), issued: x.issued || undefined, expires: x.expires || undefined, url: x.url?.trim() ? safeUrl(x.url) ?? undefined : undefined })),
     });
@@ -149,9 +154,9 @@ export const EducationEditor: React.FC<{ candidate: User; onSave: (details: Educ
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
               Cancel
             </button>
-            <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
+            <SaveButton type="submit" state={saving.state} className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
               Save
-            </button>
+            </SaveButton>
           </div>
         </div>
       </form>

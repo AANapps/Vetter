@@ -10,6 +10,7 @@ import { accountError } from '../lib/accounts';
 import { imageFromFile, isRealImage } from '../lib/imageUpload';
 import { Business } from '../types';
 import { BusinessInfo, BusinessInfoEditor } from './BusinessInfoEditor';
+import { SaveButton, useSave } from './SaveButton';
 
 /**
  * Settings (user, 2026-12-17): two tabs. Profile (photo, name, profession, the job they're after, about, and links to
@@ -25,7 +26,7 @@ type Note = { ok: boolean; text: string } | null;
 const label = 'block text-xs font-semibold text-slate-700 mb-1.5';
 const field = 'w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400';
 const primary = 'h-9 px-4 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed';
-const secondary = 'h-9 px-3 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50';
+const secondary = 'h-9 px-3 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed';
 
 const Message: React.FC<{ note: Note }> = ({ note }) =>
   note ? (
@@ -150,14 +151,19 @@ export const AccountSettings: React.FC<{
     (onProfession && newTitle.trim() !== (profession ?? '').trim()) ||
     (onTargetRole && newRole !== (targetRole ?? '')) ||
     (onBio && newBio.trim() !== (bio ?? '').trim());
+  const profileSave = useSave();
   const saveProfile = () => {
     if (!newName.trim()) return setProfileNote({ ok: false, text: 'Your name can’t be blank.' });
-    if (newName.trim() !== name) onRename(newName);
-    if (onProfession && newTitle.trim() !== (profession ?? '').trim()) onProfession(newTitle.trim());
-    if (onTargetRole && newRole && newRole !== (targetRole ?? '')) onTargetRole(newRole);
-    if (onBio && newBio.trim() !== (bio ?? '').trim()) onBio(newBio.trim());
-    setProfileNote({ ok: true, text: 'Profile saved.' });
+    setProfileNote(null);
+    // The spinner, then a tick on the button says it's saved
+    profileSave.run(() => {
+      if (newName.trim() !== name) onRename(newName);
+      if (onProfession && newTitle.trim() !== (profession ?? '').trim()) onProfession(newTitle.trim());
+      if (onTargetRole && newRole && newRole !== (targetRole ?? '')) onTargetRole(newRole);
+      if (onBio && newBio.trim() !== (bio ?? '').trim()) onBio(newBio.trim());
+    });
   };
+  const companySave = useSave();
 
   // Email: new address, then password, then a link to confirm
   const [newEmail, setNewEmail] = useState('');
@@ -170,7 +176,9 @@ export const AccountSettings: React.FC<{
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
   const [passNote, setPassNote] = useState<Note>(null);
-  const [busy, setBusy] = useState<'' | 'email' | 'password' | 'reset'>('');
+  const [busy, setBusy] = useState<'' | 'reset'>('');
+  const emailSave = useSave();
+  const passSave = useSave();
   const rules = [
     { ok: next.length >= 8, text: 'At least 8 characters' },
     { ok: /[a-z]/i.test(next) && /\d/.test(next), text: 'Letters and numbers' },
@@ -186,19 +194,18 @@ export const AccountSettings: React.FC<{
     if (!/^\S+@\S+\.\S+$/.test(to)) return setEmailNote({ ok: false, text: 'Enter a valid email address.' });
     if (to.toLowerCase() === email.toLowerCase()) return setEmailNote({ ok: false, text: 'That’s already your email address.' });
     if (usesPassword && !emailPassword) return setEmailNote({ ok: false, text: 'Enter your password to confirm it’s you.' });
-    setBusy('email');
     setEmailNote(null);
     try {
-      await confirmItsYou(emailPassword || undefined);
-      // The address only changes once they click the link sent to it, so a typo can't lock them out
-      await verifyBeforeUpdateEmail(user, to);
+      await emailSave.run(async () => {
+        await confirmItsYou(emailPassword || undefined);
+        // The address only changes once they click the link sent to it, so a typo can't lock them out
+        await verifyBeforeUpdateEmail(user, to);
+      });
       setSentTo(to);
       setNewEmail('');
       setEmailPassword('');
     } catch (err) {
       setEmailNote({ ok: false, text: accountError(err) });
-    } finally {
-      setBusy('');
     }
   };
 
@@ -207,19 +214,18 @@ export const AccountSettings: React.FC<{
     if (!current) return setPassNote({ ok: false, text: 'Enter your current password.' });
     if (!rules.every((r) => r.ok)) return setPassNote({ ok: false, text: 'Your new password doesn’t meet the requirements yet.' });
     if (next !== again) return setPassNote({ ok: false, text: 'The new passwords don’t match.' });
-    setBusy('password');
     setPassNote(null);
     try {
-      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
-      await updatePassword(user, next);
+      await passSave.run(async () => {
+        await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, current));
+        await updatePassword(user, next);
+      });
       setPassNote({ ok: true, text: 'Your password has been updated. Use it next time you sign in.' });
       setCurrent('');
       setNext('');
       setAgain('');
     } catch (err) {
       setPassNote({ ok: false, text: accountError(err) });
-    } finally {
-      setBusy('');
     }
   };
 
@@ -355,10 +361,6 @@ export const AccountSettings: React.FC<{
                       <textarea id="settings-bio" rows={4} value={newBio} onChange={(e) => setNewBio(e.target.value)} className={field} maxLength={2000} placeholder="A few lines about you and the work you want." />
                     </div>
                   )}
-                  <Message note={profileNote} />
-                  <button onClick={saveProfile} disabled={!profileChanged} className={primary}>
-                    Save changes
-                  </button>
                   {onEditPart && (
                     <div className="pt-4 mt-2 border-t border-slate-100">
                       <p className={label}>The rest of your CV</p>
@@ -387,7 +389,7 @@ export const AccountSettings: React.FC<{
             {section === 'company' && company && (
               <>
                 <Header title="Company" sub="Shown on your company page and on every job you post." />
-                <BusinessInfoEditor key={company.business.id} embedded business={company.business} onSave={company.onSave} onClose={onClose} />
+                <BusinessInfoEditor key={company.business.id} embedded formId="settings-company-form" business={company.business} onSave={(info) => companySave.run(() => company.onSave(info))} onClose={onClose} />
               </>
             )}
 
@@ -460,9 +462,6 @@ export const AccountSettings: React.FC<{
                         </div>
                       )}
                       <Message note={emailNote} />
-                      <button onClick={changeEmail} disabled={busy === 'email' || !newEmail.trim()} className={primary}>
-                        {busy === 'email' ? 'Sending link…' : 'Send confirmation link'}
-                      </button>
                     </div>
                   )}
                 </div>
@@ -504,10 +503,7 @@ export const AccountSettings: React.FC<{
                       {again && next !== again && <p className="text-[12px] text-rose-700 mt-1.5">The passwords don&rsquo;t match.</p>}
                     </div>
                     <Message note={passNote} />
-                    <div className="flex flex-wrap items-center gap-4">
-                      <button onClick={changePassword} disabled={busy === 'password' || !current || !next || !again} className={primary}>
-                        {busy === 'password' ? 'Updating…' : 'Update password'}
-                      </button>
+                    <div>
                       <button onClick={sendReset} disabled={busy === 'reset'} className="text-sm font-medium text-slate-500 hover:text-indigo-700">
                         {busy === 'reset' ? 'Sending…' : 'Forgot your password?'}
                       </button>
@@ -544,6 +540,38 @@ export const AccountSettings: React.FC<{
               </>
             )}
           </div>
+          {/* Save sits here, outside the scrolling, so it's always on screen (user, 2026-12-21) */}
+          {(() => {
+            const emailForm = section === 'account' && !(usesGoogle && !usesPassword) && !sentTo;
+            const passForm = section === 'account' && usesPassword;
+            const note = section === 'profile' ? profileNote : null;
+            if (section === 'account' && !emailForm && !passForm) return null;
+            return (
+              <div className="shrink-0 border-t border-slate-200 bg-white px-5 sm:px-6 py-3 flex flex-wrap items-center justify-end gap-2">
+                {note && <div className="flex-1 min-w-0"><Message note={note} /></div>}
+                {section === 'profile' && (
+                  <SaveButton state={profileSave.state} onClick={saveProfile} disabled={!profileChanged} className={primary}>
+                    Save changes
+                  </SaveButton>
+                )}
+                {section === 'company' && (
+                  <SaveButton state={companySave.state} type="submit" form="settings-company-form" className={primary}>
+                    Save changes
+                  </SaveButton>
+                )}
+                {emailForm && (
+                  <SaveButton state={emailSave.state} onClick={changeEmail} disabled={!newEmail.trim()} className={passForm ? secondary : primary}>
+                    Send email link
+                  </SaveButton>
+                )}
+                {passForm && (
+                  <SaveButton state={passSave.state} onClick={changePassword} disabled={!current || !next || !again} className={primary}>
+                    Update password
+                  </SaveButton>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>
