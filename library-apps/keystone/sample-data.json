@@ -1,0 +1,399 @@
+{
+  "product": "Keystone",
+  "company": "Harbour & Pine",
+  "admin": "Casey Morgan",
+  "domain": "harbourandpine.co.uk",
+  "departments": [
+    "Architecture",
+    "Interiors",
+    "Finance",
+    "Operations",
+    "IT"
+  ],
+  "groups": [
+    {
+      "id": "all-staff",
+      "name": "All Staff",
+      "about": "Intranet, shared calendar, printers",
+      "owner": "Priya Shah"
+    },
+    {
+      "id": "design-studio",
+      "name": "Design Studio",
+      "about": "Project drawings and the model library",
+      "owner": "Gareth Lloyd"
+    },
+    {
+      "id": "finance-read",
+      "name": "Finance (read only)",
+      "about": "Finance folder, view only",
+      "owner": "Helen Marsh"
+    },
+    {
+      "id": "finance-full",
+      "name": "Finance (full access)",
+      "about": "Finance folder, payroll and bank files",
+      "owner": "Helen Marsh"
+    },
+    {
+      "id": "partners",
+      "name": "Partners",
+      "about": "Partners’ folder and board papers",
+      "owner": "Marion Holt"
+    }
+  ],
+  "licences": [
+    {
+      "id": "business",
+      "name": "Office Business",
+      "total": 9,
+      "otherUsed": 0
+    },
+    {
+      "id": "design",
+      "name": "Design Suite",
+      "total": 4,
+      "otherUsed": 0
+    }
+  ],
+  "users": [
+    {
+      "id": "marion-holt",
+      "name": "Marion Holt",
+      "email": "marion.holt@harbourandpine.co.uk",
+      "title": "Managing Partner",
+      "dept": "Architecture",
+      "office": "Bristol",
+      "manager": "Gareth Lloyd",
+      "groups": [
+        "all-staff",
+        "partners"
+      ],
+      "licences": [
+        "business"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Today 07:55",
+      "mobile": "07700 900112",
+      "signins": [
+        {
+          "time": "Today 09:58",
+          "app": "Webmail",
+          "result": "Failed",
+          "why": "Right password, MFA not approved",
+          "location": "Minsk, Belarus",
+          "device": "Windows, unknown"
+        },
+        {
+          "time": "Today 09:57",
+          "app": "Webmail",
+          "result": "Failed",
+          "why": "Right password, MFA not approved",
+          "location": "Minsk, Belarus",
+          "device": "Windows, unknown"
+        },
+        {
+          "time": "Today 07:55",
+          "app": "Mail",
+          "result": "Success",
+          "location": "Bristol, UK",
+          "device": "LAP-014 (managed)"
+        }
+      ]
+    },
+    {
+      "id": "daniel-reeves",
+      "name": "Daniel Reeves",
+      "email": "daniel.reeves@harbourandpine.co.uk",
+      "title": "Architect",
+      "dept": "Architecture",
+      "office": "Bristol",
+      "manager": "Gareth Lloyd",
+      "groups": [
+        "all-staff",
+        "design-studio"
+      ],
+      "licences": [
+        "business",
+        "design"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Fri 17:20",
+      "locked": true,
+      "mobile": "07700 900231",
+      "note": "Changed his password on Friday",
+      "signins": [
+        {
+          "time": "Today 08:36",
+          "app": "Mail on phone",
+          "result": "Failed",
+          "why": "Wrong password (tenth try): account locked",
+          "location": "Bristol, UK",
+          "device": "Daniel’s iPhone"
+        },
+        {
+          "time": "Today 08:31",
+          "app": "Mail on phone",
+          "result": "Failed",
+          "why": "Wrong password",
+          "location": "Bristol, UK",
+          "device": "Daniel’s iPhone"
+        },
+        {
+          "time": "Fri 17:20",
+          "app": "Password change",
+          "result": "Success",
+          "location": "Bristol, UK",
+          "device": "LAP-022 (managed)"
+        }
+      ]
+    },
+    {
+      "id": "ben-foster",
+      "name": "Ben Foster",
+      "email": "ben.foster@harbourandpine.co.uk",
+      "title": "Architect",
+      "dept": "Architecture",
+      "office": "Bristol",
+      "manager": "Gareth Lloyd",
+      "groups": [
+        "all-staff",
+        "design-studio"
+      ],
+      "licences": [
+        "business",
+        "design"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Today 08:40",
+      "mobile": "07700 900345",
+      "end": "Today",
+      "forwardTo": "benfoster.arch@gmail.com",
+      "signins": [
+        {
+          "time": "Today 08:30",
+          "app": "Mail",
+          "result": "Success",
+          "location": "Bristol, UK",
+          "device": "LAP-031 (managed)"
+        }
+      ]
+    },
+    {
+      "id": "lucy-grant",
+      "name": "Lucy Grant",
+      "email": "lucy.grant@harbourandpine.co.uk",
+      "title": "Interior Designer",
+      "dept": "Interiors",
+      "office": "Bristol",
+      "manager": "Gareth Lloyd",
+      "groups": [
+        "all-staff",
+        "design-studio"
+      ],
+      "licences": [
+        "business",
+        "design"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Today 08:40"
+    },
+    {
+      "id": "tom-price",
+      "name": "Tom Price",
+      "email": "tom.price@harbourandpine.co.uk",
+      "title": "Project Manager",
+      "dept": "Operations",
+      "office": "Bristol",
+      "manager": "Gareth Lloyd",
+      "groups": [
+        "all-staff"
+      ],
+      "licences": [
+        "business"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Today 08:40"
+    },
+    {
+      "id": "helen-marsh",
+      "name": "Helen Marsh",
+      "email": "helen.marsh@harbourandpine.co.uk",
+      "title": "Finance Manager",
+      "dept": "Finance",
+      "office": "Bristol",
+      "manager": "Gareth Lloyd",
+      "groups": [
+        "all-staff",
+        "finance-full"
+      ],
+      "licences": [
+        "business"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Today 08:40"
+    },
+    {
+      "id": "gareth-lloyd",
+      "name": "Gareth Lloyd",
+      "email": "gareth.lloyd@harbourandpine.co.uk",
+      "title": "Operations Director",
+      "dept": "Operations",
+      "office": "Bristol",
+      "manager": "Marion Holt",
+      "groups": [
+        "all-staff",
+        "design-studio",
+        "partners"
+      ],
+      "licences": [
+        "business",
+        "design"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Today 08:40"
+    },
+    {
+      "id": "joanna-reid",
+      "name": "Joanna Reid",
+      "email": "joanna.reid@harbourandpine.co.uk",
+      "title": "HR Manager",
+      "dept": "Operations",
+      "office": "Bristol",
+      "manager": "Gareth Lloyd",
+      "groups": [
+        "all-staff"
+      ],
+      "licences": [
+        "business"
+      ],
+      "mfa": [
+        "Authenticator app"
+      ],
+      "lastSignIn": "Today 08:40"
+    }
+  ],
+  "devices": [
+    {
+      "id": "lap-014",
+      "name": "LAP-014",
+      "model": "ThinkPad X1",
+      "owner": "marion-holt",
+      "os": "Windows 11",
+      "compliance": "Compliant",
+      "encrypted": true,
+      "disk": "210 GB",
+      "lastSeen": "Today 07:55",
+      "serial": "PF3K21A",
+      "recoveryKey": "482913-207746-118305-664092"
+    },
+    {
+      "id": "lap-022",
+      "name": "LAP-022",
+      "model": "ThinkPad P16",
+      "owner": "daniel-reeves",
+      "os": "Windows 11",
+      "compliance": "Compliant",
+      "encrypted": true,
+      "disk": "340 GB",
+      "lastSeen": "Fri 17:25",
+      "serial": "PF3K22C",
+      "recoveryKey": "190322-558174-300961-827715"
+    },
+    {
+      "id": "lap-031",
+      "name": "LAP-031",
+      "model": "ThinkPad P16",
+      "owner": "ben-foster",
+      "os": "Windows 11",
+      "compliance": "Compliant",
+      "encrypted": true,
+      "disk": "120 GB",
+      "lastSeen": "Today 08:30",
+      "serial": "PF3K31F",
+      "recoveryKey": "774102-436889-902517-105538"
+    },
+    {
+      "id": "lap-009",
+      "name": "LAP-009",
+      "model": "ThinkPad T480 (2018)",
+      "owner": "lucy-grant",
+      "os": "Windows 10",
+      "compliance": "Not compliant",
+      "issues": "No security updates since support ended; disk not encrypted",
+      "encrypted": false,
+      "disk": "35 GB",
+      "lastSeen": "Today 08:45",
+      "serial": "PF1A09B"
+    },
+    {
+      "id": "lap-026",
+      "name": "LAP-026",
+      "model": "ThinkPad T14",
+      "owner": "tom-price",
+      "os": "Windows 11",
+      "compliance": "Compliant",
+      "encrypted": true,
+      "disk": "4 GB",
+      "lastSeen": "Today 08:50",
+      "serial": "PF2B26D",
+      "recoveryKey": "615530-229841-774300-416628"
+    },
+    {
+      "id": "wks-040",
+      "name": "WKS-040",
+      "model": "Studio desktop",
+      "owner": "",
+      "os": "Windows 11",
+      "compliance": "Compliant",
+      "encrypted": true,
+      "disk": "900 GB",
+      "lastSeen": "Fri 16:10",
+      "serial": "DT0040",
+      "recoveryKey": "330817-551290-648822-017364"
+    },
+    {
+      "id": "lap-061",
+      "name": "LAP-061",
+      "model": "ThinkPad T14 (new)",
+      "owner": "",
+      "os": "Windows 11",
+      "compliance": "Compliant",
+      "encrypted": true,
+      "disk": "460 GB",
+      "lastSeen": "Fri 15:00",
+      "serial": "PF6C61A",
+      "recoveryKey": "208845-993012-475520-366918"
+    }
+  ],
+  "health": [
+    {
+      "name": "Mail and calendar",
+      "status": "Healthy"
+    },
+    {
+      "name": "File storage",
+      "status": "Healthy"
+    },
+    {
+      "name": "Studio print service",
+      "status": "Degraded",
+      "detail": "Large-format jobs stuck in the queue. The supplier is restarting the service: expected fix 11:30. Workaround: print from the USB port on the plotter.",
+      "since": "Today 08:15"
+    }
+  ]
+}

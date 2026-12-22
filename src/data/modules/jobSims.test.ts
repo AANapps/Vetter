@@ -23,7 +23,7 @@ const run = async (sim: (typeof SIMS)[number], answer: string) => {
 
 describe('job simulations', () => {
   it('there are job simulations for each target role', () => {
-    expect(SIMS.length).toBeGreaterThanOrEqual(8);
+    expect(SIMS.length).toBeGreaterThanOrEqual(18);
   });
 
   for (const sim of SIMS) {

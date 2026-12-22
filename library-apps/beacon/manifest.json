@@ -1,0 +1,18 @@
+{
+  "id": "beacon",
+  "name": "Beacon",
+  "product": "ads manager and web analytics",
+  "summary": "An online ads account with its web analytics, like Google Ads with GA4: campaigns and budgets, the search terms report, negative keywords, ads with character limits and review, analytics by channel, day and page, and tracking tags.",
+  "version": 1,
+  "features": [
+    "Campaigns with spend, conversions, cost per conversion and return; status and daily budget",
+    "Search terms report by campaign, adding terms as negatives (exact, phrase, broad)",
+    "Negative keywords, showing every search each one blocks",
+    "Ads: create and edit, 30-character headlines and 90-character descriptions counted live, sent for review, disapprovals with a reason",
+    "Web analytics: channels, day by day with a chart, landing pages with bounce rate and load time",
+    "Tracking tags: working or not, last fired, diagnosis",
+    "Change history"
+  ],
+  "data": "{ product, account, user, site, range, campaigns[{id, name, type, status: Active|Paused, budget, limited?, impr, clicks, cost, conv, value, note?}], terms[{id, term, campaign, clicks, cost, conv}], ads[{id, campaign, status: Approved|Disapproved|In review|Paused, reason?, headlines[], descriptions[], url}], pages[], analytics{channels[{name, sessions, orders, revenue}], days[], series[{name, values[]}], landing[{page, sessions, bounce, orders, load}]}, tags[{name, status: Working|Not firing, fires, last, detail}], history?[{what, by, when}] }",
+  "state": "{ campaigns{<id>: {status, budget}}, totalBudget (active campaigns), negatives[{text, match, campaign}], negSet{<term id>: true}, blocked[term ids blocked, in order], negText, negCount, ads{<id>: {campaign, headlines[], descriptions[], text, url, status}}, created[ads], newAd (the last one's text), newAdCampaign, log[] }. Checks like app:beacon:campaigns.display.budget"
+}

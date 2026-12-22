@@ -1,6 +1,7 @@
 import { DesktopConfig, DesktopState } from '../../lib/desktop';
 import { parseCsv } from '../../lib/csv';
 import { workDay } from './jobSimHarness';
+import { ROLE_SIM_ANSWERS } from './jobSimAnswersRoles';
 import type { Ticket, TicketStatus, TicketWork } from '../../lib/deskApps';
 
 /**
@@ -316,4 +317,5 @@ export const JOB_SIM_ANSWERS: Record<string, (cfg: DesktopConfig) => DesktopStat
   'test-sim-ds-01': dsAnswer,
   'test-sim-aie-01': aieAnswer,
   'test-sim-qa-01': qaAnswer,
+  ...ROLE_SIM_ANSWERS,
 };

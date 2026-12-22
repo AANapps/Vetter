@@ -1,0 +1,22 @@
+{
+  "id": "cirrus",
+  "name": "Cirrus",
+  "product": "cloud console",
+  "summary": "A cloud provider’s console, like AWS or Azure: alarms, deployments with rollback, scaling, servers and disks, load balancers, monitoring charts, storage buckets, firewalls, access, costs, and a terminal onto the servers.",
+  "version": 1,
+  "features": [
+    "Alarms and recent events, clearing when the fault behind them is fixed",
+    "Deployments: every version, who and what, roll back",
+    "Compute: scaling groups (min, desired, max), servers (state, size), disks (snapshot, delete)",
+    "Load balancer targets with their health and reason",
+    "Monitoring charts with limits, changing once a fix is in",
+    "Storage buckets: public access, versions, logging",
+    "Firewall rules: add, edit, delete, by port and address range",
+    "Access: people and service accounts, their permissions and keys",
+    "Costs by service against last month and the budget",
+    "Terminal: ssh to servers whose commands and output come from the data, with history",
+    "Activity log"
+  ],
+  "data": "{ product, account, region, user, login, budget, alarms[{name, since, detail, fixedBy?}], events[{time, what, by}], services[{id, name, version, versions[{v, when, by, what}]}], scaling[{id, name, size, min, desired, max, policy}], sizes[], instances[{id, name, size, state: Running|Stopped|Terminated, cpu, purpose, cost, note?}], volumes[{id, name, size, attached, lastUsed, cost, note?}], balancers[{name, dns, targets[{name, health, reason?, fixedBy?}]}], metrics[{title, unit, labels[], points[], limit?, after?[], afterLabels?[], fixedBy?, note?}], buckets[{id, name, contents, public, versioning, logging, usedBy?, size, note?}], firewalls[{id, name, about, rules[{port, source, desc}]}], permissions[], identities[{id, name, type, permissions[], key?, lastUsed, note?}], costs[{name, last, now, about}], hosts{workstation{help[], commands[]}, <server>{motd, help[], commands[{id, match: regular expression for the whole command without sudo, out, when?, unless?, fix?}]}} }. fixedBy, when and unless name a fix: 'deploy:<service>:<version>' or 'term:<fix id>', several split by |. The first matching command answers",
+  "state": "{ services{<id>: {version}}, scaling{<id>: {min, desired, max}}, instances{<id>: {state, size}}, volumes{<id>: {snapshot, deleted}}, buckets{<id>: {public, versioning, logging}}, firewalls{<id>: {rules[], open{p<port>: open to the internet}, from{p<port>: address ranges}}}, identities{<id>: {permissions[], has{<permission>: true}, count, admin, keyOff}}, term{log[], ran{<command id>: true}, fixed{<fix id>: true}}, audit[] }. Checks like app:cirrus:services.checkout-api.version"
+}

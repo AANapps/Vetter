@@ -67,6 +67,8 @@ export const SKILL_IDS: Record<AssessmentTest['category'], string> = {
   'Software Development': 'skill-software',
   'Data Science': 'skill-data-science',
   'Cyber Security': 'skill-security',
+  'IT & Networks': 'skill-it',
+  Design: 'skill-design',
   'AI Engineering': 'skill-ai-engineering',
   'AI Strategy': 'skill-ai-strategy',
   Trades: 'skill-trades',

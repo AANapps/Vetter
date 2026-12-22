@@ -2,10 +2,12 @@ import { Question, TestRole } from '../types';
 
 // Industries and the roles within them, as listed on the Tests page
 export const ROLE_GROUPS: { industry: string; roles: TestRole[] }[] = [
-  { industry: 'Software Engineering', roles: ['Software Developer', 'Frontend Engineer', 'Backend Engineer', 'Full Stack Engineer', 'Platform & DevOps', 'QA Engineer'] },
+  { industry: 'Software Engineering', roles: ['Software Developer', 'Frontend Engineer', 'Backend Engineer', 'Full Stack Engineer', 'Platform & DevOps', 'Cloud Engineer', 'QA Engineer'] },
   { industry: 'AI', roles: ['AI Engineer', 'AI Consultant'] },
   { industry: 'Data & Analytics', roles: ['Data Analyst', 'Data Scientist', 'Data Engineer'] },
   { industry: 'Cyber Security', roles: ['SOC Analyst'] },
+  { industry: 'IT & Systems', roles: ['IT Support Specialist', 'Network Engineer', 'Systems Analyst'] },
+  { industry: 'Design', roles: ['UX/UI Designer'] },
   { industry: 'Customer Support', roles: ['Customer Support Agent'] },
   { industry: 'Consulting & Business', roles: ['Consultant', 'Business Analyst'] },
   { industry: 'Finance & Accounting', roles: ['Financial Analyst', 'Accountant'] },
@@ -97,6 +99,17 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
     },
     { id: 'project', label: 'Final Project', blurb: 'Advise a small business: where to use AI, the ROI, the risks and a rollout.', testIds: ['test-sim-aic-01'] },
   ],
+  // Roles whose track so far is the job simulation alone
+  'IT Support Specialist': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on an architects’ IT desk on a full desktop: tickets, accounts, a suspicious request and a leaver.', testIds: ['test-sim-its-01'] }],
+  'Network Engineer': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning keeping a college online in exam week on a full desktop, with real switch command lines.', testIds: ['test-sim-net-01'] }],
+  'Systems Analyst': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning finding out why two systems don’t agree on a full desktop: failures, field mapping, test results and options.', testIds: ['test-sim-sa-01'] }],
+  'Cloud Engineer': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning running a ticket seller’s cloud on a full desktop: an outage, a public bucket, access and costs.', testIds: ['test-sim-cloud-01'] }],
+  'UX/UI Designer': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on a booking app in a real design tool: usability findings, accessible fixes and developer handoff.', testIds: ['test-sim-ux-01'] }],
+  'Business Analyst': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on an online repairs project on a full desktop: process data, user stories, scope and test defects.', testIds: ['test-sim-ba-01'] }],
+  'Project Manager': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning running an exhibition project on a full desktop: the plan, the budget, a late supplier and the status report.', testIds: ['test-sim-pm-01'] }],
+  'Financial Analyst': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on monthly results on a full desktop: variances, price and volume, an investment case and the commentary.', testIds: ['test-sim-fa-01'] }],
+  Accountant: [{ id: 'project', label: 'Job Simulation', blurb: 'Month end at a bakery in real accounts software: the bank, bills, journals and a payment fraud.', testIds: ['test-sim-acc-01'] }],
+  'Digital Marketer': [{ id: 'project', label: 'Job Simulation', blurb: 'A December morning running a shop’s ads on a full desktop: search terms, budgets, broken tracking and ad copy.', testIds: ['test-sim-dm-01'] }],
 };
 
 // The sections the Tests page shows for a field: only when it is one role that has them
@@ -122,13 +135,15 @@ export const HOME_FIELDS: (TestField & { blurb: string; icon: FieldIcon })[] = [
   { label: 'Data Engineering', roles: ['Data Engineer'], blurb: 'Pipelines and warehouses', icon: 'database' },
   { label: 'Sales', roles: ['Sales Representative'], blurb: 'Pipeline, deals and closing', icon: 'handshake' },
   { label: 'Customer Support', roles: ['Customer Support Agent'], blurb: 'Tickets, targets and happy customers', icon: 'handshake' },
-  { label: 'Cloud & DevOps', roles: ['Platform & DevOps'], blurb: 'Systems that stay up', icon: 'cloud' },
+  { label: 'Cloud & DevOps', roles: ['Cloud Engineer', 'Platform & DevOps'], blurb: 'Systems that stay up', icon: 'cloud' },
   { label: 'Project Management', roles: ['Project Manager'], blurb: 'Plans delivered on time', icon: 'kanban' },
   { label: 'Software Testing', roles: ['QA Engineer'], blurb: 'Finding bugs first', icon: 'bug' },
   { label: 'Consulting', roles: ['Consultant', 'Business Analyst'], blurb: 'Cases, markets and advice', icon: 'briefcase' },
   { label: 'AI Engineering', roles: ['AI Engineer'], blurb: 'LLM apps that work and stay safe', icon: 'server' },
   { label: 'AI Consulting', roles: ['AI Consultant'], blurb: 'Where AI pays, and how to roll it out', icon: 'briefcase' },
   { label: 'Cyber Security', roles: ['SOC Analyst'], blurb: 'Alerts, attacks and incidents', icon: 'bug' },
+  { label: 'IT Support & Networks', roles: ['IT Support Specialist', 'Network Engineer', 'Systems Analyst'], blurb: 'People and systems kept working', icon: 'server' },
+  { label: 'UX & UI Design', roles: ['UX/UI Designer'], blurb: 'Screens anyone can use', icon: 'layout' },
   { label: 'Data Science', roles: ['Data Scientist'], blurb: 'Models you can trust', icon: 'chart' },
   { label: 'Software Development', roles: ['Software Developer'], blurb: 'Code that works and lasts', icon: 'layout' },
 ];

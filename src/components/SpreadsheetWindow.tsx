@@ -60,6 +60,22 @@ interface Clip {
 type Dialog = 'find' | 'dupes' | 'pivot' | 'import' | 'table' | 'cf' | 'slicer' | 'query' | null;
 
 const DEFAULT_WIDTH = 96;
+const MAX_FIT = 280;
+
+// Columns open wide enough to read what's in them (a long note, over 45 characters, isn't counted)
+const fitWidths = (wb: Workbook): Record<string, number> => {
+  const out: Record<string, number> = {};
+  wb.sheets.forEach((sh, i) => {
+    for (const [addr, raw] of Object.entries(sh.cells)) {
+      const m = /^([A-Z]+)\d+$/.exec(addr);
+      if (!m || raw.startsWith('=') || raw.length > 45) continue;
+      const c = [...m[1]].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1;
+      const w = Math.min(MAX_FIT, Math.ceil(raw.length * 6.9 + 16));
+      if (w > (out[`${i}:${c}`] ?? DEFAULT_WIDTH)) out[`${i}:${c}`] = w;
+    }
+  });
+  return out;
+};
 const ROW_HEIGHT = 22;
 const POINT_AFTER = /[=(,+\-*/^&<>:]\s*$/;
 
@@ -103,7 +119,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   const [clip, setClip] = useState<Clip | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [widths, setWidths] = useState<Record<string, number>>(() => fitWidths(wb));
   const [renaming, setRenaming] = useState<number | null>(null);
   const [fillTo, setFillTo] = useState<Pos | null>(null);
   // The column whose filter menu is open (its offset in the filtered range)

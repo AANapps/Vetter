@@ -1,0 +1,19 @@
+{
+  "id": "tallybook",
+  "name": "Tallybook",
+  "product": "accounts software",
+  "summary": "Accounts software, like Xero or Sage: bank reconciliation, bills coded by a scanner to check, journals, the general ledger, trial balance, profit and loss and VAT, all moving as entries are posted.",
+  "version": 1,
+  "features": [
+    "Bank reconciliation: match one or many lines, post a statement line, undo, the live difference",
+    "Bills to review: change the account and VAT treatment (reclaimable, blocked, none), approve, hold or reject with a note",
+    "Journals: any number of lines, must balance, reverse next month, delete",
+    "General ledger by account, with what was in it before",
+    "Trial balance, exported to Files as CSV",
+    "Profit and loss against budget",
+    "VAT owed",
+    "Month-end checklist"
+  ],
+  "data": "{ product, company, period, periodEnd, codes{bank, creditors, vatIn, vatOut}, accounts[{code, name, type: Asset|Liability|Equity|Income|Expense, opening (debit positive, credit negative; all add up to 0), budget?, history?[[date, description, amount]]}], posted?[{id, date, desc, lines[{account, debit, credit}]}], checklist?[{step, owner, status}], bank{name, closing, lines[{id, date, desc, amount}], book[{id, date, desc, amount}]}, bills[{id, supplier, ref, date, account, vatCode: standard|blocked|none, net, vat, text}] }. The bank account's opening balance includes the bank.book entries",
+  "state": "{ matched{<statement line id>: [book ids]}, created[{id, date, desc, amount, account, vat}], journals[{id, date, desc, reversing, lines[{account, debit, credit}]}], reversed: how many journals reverse, journalText, bills{<id>: {account, vatCode, status: To review|Approved|On hold|Rejected, note}}, tb{<code>: balance, debit positive}, bank{ledger, statement, unmatchedStatement, unpresented, difference, reconciled}, pl{income, costs}, profit, vatDue }. Checks like app:tallybook:tb.2300 or app:tallybook:bank.reconciled"
+}

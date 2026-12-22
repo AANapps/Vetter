@@ -696,7 +696,10 @@ const TaskbarApps: React.FC<{ children: React.ReactNode; left?: boolean }> = ({ 
   const check = () => {
     const el = ref.current;
     if (!el) return;
-    setEdge({ left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    // The same object when nothing changed: a new one each time redrew the taskbar without end
+    setEdge((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
   };
   useEffect(() => {
     const el = ref.current;

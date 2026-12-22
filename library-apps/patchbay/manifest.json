@@ -1,0 +1,19 @@
+{
+  "id": "patchbay",
+  "name": "Patchbay",
+  "product": "network manager and switch command line",
+  "summary": "A network manager, like SolarWinds or Cisco’s: a live network map, alerts, devices and an address plan, and each device’s command line (Cisco IOS style) that really changes its settings.",
+  "version": 1,
+  "features": [
+    "Network map with device and link state; click a device for its command line",
+    "Alerts that clear when the setting behind them is right",
+    "Address plan and hosts with MAC addresses",
+    "show interfaces status, trunk, vlan brief, mac address-table, ip route, access-lists, running-config, logging, cdp neighbors; ping",
+    "Configure interfaces: access VLAN, trunks (add, remove, replace), description, speed, duplex, shutdown",
+    "VLANs, static routes, addresses",
+    "Extended access lists with numbered lines, applied to an interface",
+    "Short forms, ? for help, command history, and unsaved changes until write memory"
+  ],
+  "data": "{ product, site, admin, devices[{id, name, kind, model?, ip?, where?, x, y (percent on the map), down?, vlans?{<number>: name}, interfaces?{<name, like Gi1/0/14, Te1/1/1, Vlan20>: {mode?: access|trunk, vlan?, trunk?: [numbers] or 'all', ip?, bits?, desc, link: bool, shutdown?, duplex?, speed?, acl?, macs?['mac' or 'mac@vlan'], counters?, extra?[]}}, routes?[{net, mask, via}], acls?{<name>: [{seq, action, proto, src, sw, dst, dw, port}]}, neighbours?[[device, port, their port]], logs?[]}], links[{a, b, label?, needs?}], alerts[{severity: Critical|Warning, device, text, since, needs}], addresses[{vlan, name, net, gateway, about}], hostsList?[{name, ip, mac, on}], reach[{id, from: device, to: address, needs}], flows[{id, device, iface, src, dst, proto, port}] }. needs is a list of [device, interface, 'up'], [device, interface, 'trunk', vlan], [device, interface, setting, value] or [device, 'route', network, next hop?]. A sw/dw is a wildcard mask; 'any' takes ''",
+  "state": "{ devices{<id>: {interfaces{}, vlans{}, routes[], acls{}, saved}}, flows{<id>: permit|deny}, traffic: 'id:permit id:deny …' in order, reach{<id>: bool}, defaultRoute{<device>: next hops}, unsaved, allSaved, changed, log{} }. Checks like app:patchbay:devices.sw1.interfaces.Gi1/0/14.vlan"
+}

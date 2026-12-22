@@ -132,7 +132,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const vetterTests = tests.filter(
     (t) => isPublic(t) && isMainVersion(t) && (isPraxa ? t.type !== 'custom' : t.businessId !== business.id) && inCompanySector(sector)(t) && (isPraxa || !testHidden(visibility, t))
   );
-  const roleGroups = industriesFor(sector)
+  const allRoleGroups = industriesFor(sector)
     .map((g) => (isPraxa ? g : { ...g, roles: g.roles.filter((r) => !roleHidden(visibility, r)) }))
     .filter((g) => g.roles.length > 0);
   // For the Corprax team, Your tests starts with the library tests it made in the app (with the AI or by hand), newest
@@ -202,6 +202,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const inField = (t: AssessmentTest, roles: TestRole[]) => rolesOf(t).some((r) => roles.includes(r));
   const sourced = allTests.filter((t) => inSource(t, testSource));
   const aiCount = sourced.filter(isAiTest).length;
+  // Only the industries with something in this tab
+  const roleGroups = allRoleGroups.filter((g) => sourced.some((t) => inField(t, g.roles)));
   const aiLibrary = vetterTests.filter(isAiTest);
   const tq = testQuery.trim().toLowerCase();
   const grouped = !testField && !tq;

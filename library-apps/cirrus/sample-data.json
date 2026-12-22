@@ -1,0 +1,605 @@
+{
+  "product": "Cirrus",
+  "account": "Marquee production",
+  "region": "London",
+  "user": "Robin Hale",
+  "login": "robin",
+  "budget": 9000,
+  "alarms": [
+    {
+      "name": "checkout-api: errors above 2%",
+      "since": "09:07",
+      "detail": "31% of checkouts are failing (HTTP 500)",
+      "fixedBy": "deploy:checkout-api:4.17.2"
+    },
+    {
+      "name": "web-2: health check failing",
+      "since": "08:31",
+      "detail": "No new traffic is being sent to web-2",
+      "fixedBy": "term:web2-disk"
+    }
+  ],
+  "events": [
+    {
+      "time": "09:07",
+      "what": "Alarm: checkout-api errors above 2%",
+      "by": "Monitoring"
+    },
+    {
+      "time": "08:52",
+      "what": "Deployed checkout-api 4.18.0 (approval step skipped)",
+      "by": "deploy-bot"
+    },
+    {
+      "time": "08:31",
+      "what": "web-2 failed its health check",
+      "by": "Load balancer"
+    },
+    {
+      "time": "Yesterday 16:10",
+      "what": "Changed marquee-exports: public access on",
+      "by": "k.lowe"
+    },
+    {
+      "time": "Yesterday 11:20",
+      "what": "Deployed web 9.3.1",
+      "by": "deploy-bot"
+    }
+  ],
+  "services": [
+    {
+      "id": "checkout-api",
+      "name": "checkout-api",
+      "version": "4.18.0",
+      "versions": [
+        {
+          "v": "4.18.0",
+          "when": "Today 08:52",
+          "by": "deploy-bot",
+          "what": "Database connections per server raised from 20 to 60"
+        },
+        {
+          "v": "4.17.2",
+          "when": "Tue 10:15",
+          "by": "deploy-bot",
+          "what": "Fixes the booking fee on group orders (needed: Finance)"
+        },
+        {
+          "v": "4.17.1",
+          "when": "2 Dec",
+          "by": "deploy-bot",
+          "what": "Booking fee wrong on group orders"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "web",
+      "version": "9.3.1",
+      "versions": [
+        {
+          "v": "9.3.1",
+          "when": "Yesterday 11:20",
+          "by": "deploy-bot",
+          "what": "New seat map"
+        },
+        {
+          "v": "9.3.0",
+          "when": "3 Dec",
+          "by": "deploy-bot",
+          "what": "Homepage banner"
+        }
+      ]
+    }
+  ],
+  "scaling": [
+    {
+      "id": "web",
+      "name": "web",
+      "size": "c2.large",
+      "min": 2,
+      "desired": 3,
+      "max": 4,
+      "policy": "CPU over 60%"
+    },
+    {
+      "id": "checkout",
+      "name": "checkout-api",
+      "size": "c2.large",
+      "min": 2,
+      "desired": 4,
+      "max": 4,
+      "policy": "CPU over 60%"
+    }
+  ],
+  "sizes": [
+    "c2.medium",
+    "c2.large",
+    "c2.xlarge",
+    "c2.2xlarge"
+  ],
+  "instances": [
+    {
+      "id": "batch-old",
+      "name": "batch-old",
+      "size": "c2.xlarge",
+      "state": "Running",
+      "cpu": "1%",
+      "purpose": "Nightly reports",
+      "cost": 310,
+      "note": "Replaced by the reports service in May. Nothing has signed in or run since 14 May."
+    },
+    {
+      "id": "staging",
+      "name": "staging",
+      "size": "c2.2xlarge",
+      "state": "Running",
+      "cpu": "6%",
+      "purpose": "Testing before release",
+      "cost": 420,
+      "note": "Used by developers 09:00 to 18:00 on weekdays. Peaks at 20% CPU."
+    },
+    {
+      "id": "dr-standby",
+      "name": "dr-standby",
+      "size": "c2.xlarge",
+      "state": "Running",
+      "cpu": "2%",
+      "purpose": "Orders database standby",
+      "cost": 390,
+      "note": "Takes over if the main database fails. Promised in the venue contracts."
+    }
+  ],
+  "volumes": [
+    {
+      "id": "old-media",
+      "name": "old-media",
+      "size": "900 GB",
+      "attached": "",
+      "lastUsed": "March 2024",
+      "cost": 95,
+      "note": "Event pictures from the old site, moved to storage in 2024."
+    },
+    {
+      "id": "orders-archive",
+      "name": "orders-archive",
+      "size": "1.1 TB",
+      "attached": "",
+      "lastUsed": "January",
+      "cost": 120,
+      "note": "Orders from 2019 to 2023. Kept for tax until 2030: do not delete."
+    }
+  ],
+  "balancers": [
+    {
+      "name": "public",
+      "dns": "marquee-tickets.co.uk",
+      "targets": [
+        {
+          "name": "web-1",
+          "health": "Healthy"
+        },
+        {
+          "name": "web-2",
+          "health": "Unhealthy",
+          "reason": "Health check: HTTP 503, can’t write its session file",
+          "fixedBy": "term:web2-disk"
+        },
+        {
+          "name": "web-3",
+          "health": "Healthy"
+        }
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "title": "Checkout errors",
+      "unit": "%",
+      "labels": [
+        "08:10",
+        "08:20",
+        "08:30",
+        "08:40",
+        "08:50",
+        "09:00",
+        "09:10",
+        "09:20"
+      ],
+      "points": [
+        0.2,
+        0.3,
+        0.2,
+        0.3,
+        0.2,
+        14,
+        27,
+        31
+      ],
+      "limit": 2,
+      "after": [
+        4,
+        0.2
+      ],
+      "afterLabels": [
+        "Now",
+        "+5 min"
+      ],
+      "fixedBy": "deploy:checkout-api:4.17.2"
+    },
+    {
+      "title": "Orders database connections",
+      "unit": "",
+      "labels": [
+        "08:10",
+        "08:20",
+        "08:30",
+        "08:40",
+        "08:50",
+        "09:00",
+        "09:10",
+        "09:20"
+      ],
+      "points": [
+        78,
+        80,
+        79,
+        81,
+        80,
+        200,
+        200,
+        200
+      ],
+      "limit": 200,
+      "after": [
+        96,
+        80
+      ],
+      "afterLabels": [
+        "Now",
+        "+5 min"
+      ],
+      "fixedBy": "deploy:checkout-api:4.17.2",
+      "note": "The database allows 200 at once."
+    },
+    {
+      "title": "Checkout CPU, average",
+      "unit": "%",
+      "labels": [
+        "08:10",
+        "08:20",
+        "08:30",
+        "08:40",
+        "08:50",
+        "09:00",
+        "09:10",
+        "09:20"
+      ],
+      "points": [
+        34,
+        36,
+        35,
+        37,
+        36,
+        22,
+        19,
+        18
+      ],
+      "limit": 0,
+      "after": [
+        30,
+        35
+      ],
+      "afterLabels": [
+        "Now",
+        "+5 min"
+      ],
+      "fixedBy": "deploy:checkout-api:4.17.2"
+    },
+    {
+      "title": "Requests a second",
+      "unit": "/s",
+      "labels": [
+        "08:10",
+        "08:20",
+        "08:30",
+        "08:40",
+        "08:50",
+        "09:00",
+        "09:10",
+        "09:20"
+      ],
+      "points": [
+        610,
+        640,
+        655,
+        670,
+        690,
+        700,
+        705,
+        700
+      ]
+    }
+  ],
+  "buckets": [
+    {
+      "id": "site-images",
+      "name": "marquee-site-images",
+      "contents": "Event pictures shown on the site",
+      "public": true,
+      "usedBy": "web",
+      "size": "310 GB",
+      "versioning": false,
+      "logging": false
+    },
+    {
+      "id": "exports",
+      "name": "marquee-exports",
+      "contents": "Order exports: names, emails, last four card digits",
+      "public": true,
+      "usedBy": "Finance (signed in)",
+      "size": "4 GB",
+      "versioning": false,
+      "logging": false,
+      "note": "Finance opens these while signed in, so it doesn’t need public access."
+    },
+    {
+      "id": "backups",
+      "name": "marquee-backups",
+      "contents": "Database backups",
+      "public": false,
+      "usedBy": "Backup job",
+      "size": "2.2 TB",
+      "versioning": true,
+      "logging": true
+    }
+  ],
+  "firewalls": [
+    {
+      "id": "web",
+      "name": "web-public",
+      "about": "In front of the load balancer",
+      "rules": [
+        {
+          "port": "443",
+          "source": "0.0.0.0/0",
+          "desc": "Customers (HTTPS)"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "name": "orders-db",
+      "about": "In front of the orders database",
+      "rules": [
+        {
+          "port": "5432",
+          "source": "10.0.0.0/16",
+          "desc": "Our servers"
+        },
+        {
+          "port": "22",
+          "source": "0.0.0.0/0",
+          "desc": "temp - debugging, remove!"
+        }
+      ]
+    }
+  ],
+  "permissions": [
+    "Administrator",
+    "Deploy services",
+    "Read storage",
+    "Write storage",
+    "Manage databases",
+    "Manage access"
+  ],
+  "identities": [
+    {
+      "id": "deploy-bot",
+      "name": "deploy-bot",
+      "type": "Service",
+      "permissions": [
+        "Administrator"
+      ],
+      "key": "AK…7Q2F",
+      "lastUsed": "Today 08:52",
+      "note": "Used by the release pipeline. In the last 90 days it has only deployed services and read build files from storage."
+    },
+    {
+      "id": "reports",
+      "name": "reports-service",
+      "type": "Service",
+      "permissions": [
+        "Read storage",
+        "Write storage"
+      ],
+      "key": "AK…1M8D",
+      "lastUsed": "Today 02:00"
+    },
+    {
+      "id": "robin",
+      "name": "robin.hale",
+      "type": "Person",
+      "permissions": [
+        "Administrator"
+      ],
+      "lastUsed": "Now"
+    },
+    {
+      "id": "ines",
+      "name": "ines.duarte",
+      "type": "Person",
+      "permissions": [
+        "Administrator"
+      ],
+      "lastUsed": "Today 08:20"
+    }
+  ],
+  "costs": [
+    {
+      "name": "Servers",
+      "last": 4980,
+      "now": 5240,
+      "about": "web, checkout, staging, batch-old, dr-standby"
+    },
+    {
+      "name": "Databases",
+      "last": 2150,
+      "now": 2150,
+      "about": "Orders database and backups"
+    },
+    {
+      "name": "Storage and disks",
+      "last": 1180,
+      "now": 1290,
+      "about": "Buckets and disks"
+    },
+    {
+      "name": "Network",
+      "last": 840,
+      "now": 960,
+      "about": "Traffic to customers"
+    }
+  ],
+  "hosts": {
+    "workstation": {
+      "help": [
+        "servers: checkout-1, web-2"
+      ],
+      "commands": [
+        {
+          "id": "ls",
+          "match": "ls.*",
+          "out": "notes.txt  runbook-links.txt"
+        }
+      ]
+    },
+    "checkout-1": {
+      "motd": "checkout-1 · checkout-api · c2.large",
+      "help": [
+        "tail /var/log/checkout.log",
+        "systemctl status checkout",
+        "env | grep DB",
+        "df -h",
+        "top"
+      ],
+      "commands": [
+        {
+          "id": "log-ok",
+          "when": "deploy:checkout-api:4.17.2",
+          "match": "(tail|cat|less)( -\\S+( \\d+)?)* /var/log/checkout\\.log|journalctl.*",
+          "out": "INFO  checkout-api 4.17.2 started, pool size 20\nINFO  POST /checkout 200 184ms\nINFO  POST /checkout 200 171ms\nINFO  POST /checkout 200 190ms"
+        },
+        {
+          "id": "log",
+          "match": "(tail|cat|less)( -\\S+( \\d+)?)* /var/log/checkout\\.log|journalctl.*",
+          "out": "08:52:40 INFO  checkout-api 4.18.0 started, pool size 60\n08:53:02 ERROR POST /checkout 500: FATAL: sorry, too many clients already\n08:53:02 ERROR   at Pool.connect (orders-db:5432)\n09:19:47 ERROR POST /checkout 500: FATAL: sorry, too many clients already\n09:19:48 ERROR POST /checkout 500: FATAL: sorry, too many clients already"
+        },
+        {
+          "id": "status",
+          "match": "systemctl status checkout.*",
+          "out": "checkout.service - Marquee checkout API\n   Active: active (running) since 08:52:38"
+        },
+        {
+          "id": "env",
+          "unless": "deploy:checkout-api:4.17.2",
+          "match": "env.*|printenv.*",
+          "out": "DB_HOST=orders-db\nDB_POOL_SIZE=60"
+        },
+        {
+          "id": "env2",
+          "match": "env.*|printenv.*",
+          "out": "DB_HOST=orders-db\nDB_POOL_SIZE=20"
+        },
+        {
+          "id": "df",
+          "match": "df.*",
+          "out": "Filesystem  Size  Used  Use%  Mounted on\n/dev/sda1    40G   11G   28%  /"
+        },
+        {
+          "id": "top",
+          "match": "top.*|htop",
+          "out": "load average: 0.41, 0.52, 0.80\n  PID  COMMAND   %CPU  %MEM\n 1204  node      18.2  12.1"
+        }
+      ]
+    },
+    "web-2": {
+      "motd": "web-2 · web · c2.large",
+      "help": [
+        "df -h",
+        "du -sh /var/log/*",
+        "ls -lh /var/log/nginx",
+        "tail /var/log/nginx/error.log",
+        "logrotate -f /etc/logrotate.d/nginx",
+        "systemctl status nginx"
+      ],
+      "commands": [
+        {
+          "id": "df-ok",
+          "when": "term:web2-disk",
+          "match": "df.*",
+          "out": "Filesystem  Size  Used  Use%  Mounted on\n/dev/sda1    40G  8.9G   22%  /"
+        },
+        {
+          "id": "df",
+          "match": "df.*",
+          "out": "Filesystem  Size  Used  Use%  Mounted on\n/dev/sda1    40G   40G  100%  /"
+        },
+        {
+          "id": "du",
+          "unless": "term:web2-disk",
+          "match": "du .*",
+          "out": "31G   /var/log/nginx\n120M  /var/log/journal\n4.0M  /var/log/apt"
+        },
+        {
+          "id": "du2",
+          "match": "du .*",
+          "out": "240M  /var/log/nginx\n120M  /var/log/journal\n4.0M  /var/log/apt"
+        },
+        {
+          "id": "ls",
+          "unless": "term:web2-disk",
+          "match": "ls.*nginx.*",
+          "out": "-rw-r----- 1 www-data adm   31G Dec 11 09:20 access.log\n-rw-r----- 1 www-data adm  2.1M Dec 11 09:20 error.log"
+        },
+        {
+          "id": "ls2",
+          "match": "ls.*nginx.*",
+          "out": "-rw-r----- 1 www-data adm  1.2M Dec 11 09:31 access.log\n-rw-r----- 1 www-data adm  238M Dec 11 09:30 access.log.1.gz"
+        },
+        {
+          "id": "err",
+          "match": "(tail|cat|less).*error\\.log",
+          "out": "09:19:58 [crit] open() \"/var/lib/web/session\" failed (28: No space left on device)"
+        },
+        {
+          "id": "rotate",
+          "fix": "web2-disk",
+          "match": "logrotate (-f|--force|-vf|-fv) /etc/logrotate\\.(d/nginx|conf)",
+          "out": "rotating /var/log/nginx/access.log: compressed and moved to access.log.1.gz\nnginx: reopening logs"
+        },
+        {
+          "id": "trunc",
+          "fix": "web2-disk",
+          "match": "truncate (-s ?0|--size=0) /var/log/nginx/access\\.log|> ?/var/log/nginx/access\\.log",
+          "out": ""
+        },
+        {
+          "id": "rm",
+          "match": "rm .*",
+          "out": "rm: nginx still holds this file open, so removing it frees no space. See the runbook."
+        },
+        {
+          "id": "nginx",
+          "match": "systemctl status nginx.*",
+          "out": "nginx.service: active (running)"
+        },
+        {
+          "id": "cron",
+          "match": "(cat|ls).*(logrotate|cron).*",
+          "out": "/etc/logrotate.d/nginx: weekly, rotate 4, compress\ncron.service: inactive (dead) since 3 Nov"
+        }
+      ]
+    }
+  }
+}

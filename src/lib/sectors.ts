@@ -1,6 +1,6 @@
-import { AssessmentTest, JobPosting, SkillCategory, TestRole } from '../types';
+import { AssessmentTest, JobPosting, SkillCategory, TestRole, isJobSim } from '../types';
 import type { Course } from '../data/courses';
-import { ROLE_GROUPS } from './testRoles';
+import { ROLE_GROUPS, ROLE_SECTIONS } from './testRoles';
 
 /**
  * The sector a candidate picks at the top of the page. Every list they browse (tests, jobs, leaderboards, the Home
@@ -39,6 +39,8 @@ const CATEGORY_SECTOR: Record<SkillCategory, SectorId> = {
   'Software Development': 'tech',
   'Data Science': 'tech',
   'Cyber Security': 'tech',
+  'IT & Networks': 'tech',
+  Design: 'tech',
   'AI Engineering': 'tech',
   Consulting: 'business',
   Finance: 'business',
@@ -62,6 +64,8 @@ const INDUSTRY_SECTOR: Record<string, SectorId> = {
   AI: 'tech',
   'Data & Analytics': 'tech',
   'Cyber Security': 'tech',
+  'IT & Systems': 'tech',
+  Design: 'tech',
   'Consulting & Business': 'business',
   'Finance & Accounting': 'business',
   Operations: 'business',
@@ -112,12 +116,17 @@ const HANDS_ON_WORDS: [SectorId, RegExp][] = [
 // A test's sector: the trades, hospitality or retail when its title or roles say it's that hands-on work, else its category's
 export const testSector = (test: AssessmentTest): SectorId => {
   const own = CATEGORY_SECTOR[test.category];
+  // Corprax's own job simulations show in every sector: accountants, project managers and marketers are hired everywhere
+  if (own !== 'tech' && test.type === 'standard' && isJobSim(test)) return 'all';
   if (own && own !== 'tech' && own !== 'business' && own !== 'marketing') return own;
   const text = `${test.title} ${(test.roles ?? []).join(' ')}`;
   return HANDS_ON_WORDS.find(([, re]) => re.test(text))?.[0] ?? own ?? 'tech';
 };
 
 export const industrySector = (industry: string): SectorId | undefined => INDUSTRY_SECTOR[industry];
+
+// A role with a job simulation in the library is open to every sector, as its simulation is
+const hasJobSim = (role: TestRole) => !!ROLE_SECTIONS[role]?.some((s) => s.label === 'Job Simulation');
 
 // A company works in one sector, picked at sign-up: Corprax's library, the Tests page's industries and the tests its jobs
 // and AI can use are that sector's alone (a trades company never sees a tech test). No sector picked: everything
@@ -130,7 +139,9 @@ export const aiSimulationsFor = (business?: { sector?: SectorId }) => {
   return !sector || sector === 'tech';
 };
 export const inCompanySector = (sector?: SectorId | '') => (test: AssessmentTest) => !sector || sector === 'all' || inSector(sector, testSector(test));
-export const industriesFor = (sector?: SectorId | '') => ROLE_GROUPS.filter((g) => !sector || sector === 'all' || inSector(sector, industrySector(g.industry)));
+// The sector's industries, and from the others only the roles with a job simulation
+export const industriesFor = (sector?: SectorId | '') =>
+  ROLE_GROUPS.map((g) => (!sector || inSector(sector, industrySector(g.industry)) ? g : { ...g, roles: g.roles.filter(hasJobSim) })).filter((g) => g.roles.length);
 
 // The categories and roles a company's new tests can be filed under: its sector's alone
 export const categoriesFor = (sector?: SectorId | '') =>
@@ -165,11 +176,12 @@ export const inSector = (sector: SectorId, s: SectorId | undefined) => sector ==
 
 export const testInSector = (sector: SectorId) => (test: AssessmentTest) => inSector(sector, testSector(test));
 
-export const industryInSector = (sector: SectorId) => (industry: string) => inSector(sector, industrySector(industry));
+export const industryInSector = (sector: SectorId) => (industry: string) =>
+  inSector(sector, industrySector(industry)) || !!ROLE_GROUPS.find((g) => g.industry === industry)?.roles.some(hasJobSim);
 
 // The sectors a role belongs to, through the industries it's listed under
 export const roleInSector = (sector: SectorId) => (role: string) =>
-  sector === 'all' || ROLE_GROUPS.some((g) => g.roles.includes(role as never) && inSector(sector, industrySector(g.industry)));
+  sector === 'all' || hasJobSim(role as TestRole) || ROLE_GROUPS.some((g) => g.roles.includes(role as never) && inSector(sector, industrySector(g.industry)));
 
 export const courseInSector = (sector: SectorId) => (course: Course) => inSector(sector, COURSE_SECTOR[course.category]);
 

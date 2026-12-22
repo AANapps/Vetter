@@ -1,0 +1,20 @@
+{
+  "id": "framekit",
+  "name": "Framekit",
+  "product": "design tool",
+  "summary": "A screen design tool, like Figma: frames and layers, drag and keyboard moves, position, size, text, colours and swatches with live contrast, components, comments, prototype links and handoff notes.",
+  "version": 1,
+  "features": [
+    "Frames and a layers list, select on the canvas or in the list, zoom",
+    "Drag to move, arrow keys to nudge, exact position and size",
+    "Text, size, weight, colours by swatch or code, borders",
+    "Live contrast of any text on what’s behind it",
+    "Insert a component, add text or a box, delete, bring to front",
+    "Duplicate a frame to try a version",
+    "Comments with replies, resolve and reopen",
+    "Where a tap goes",
+    "Handoff notes on layers for developers"
+  ],
+  "data": "{ product, file, user, swatches[{name, hex}], components[{id, name, layer}], frames[{id, name, w, h, fill?, about?, layers[{id, name, x, y, w, h, text?, size?, weight?, color?: six-figure hex, fill?, border?, radius?, pad?, align?, tap?: can be tapped, link?: frame id}] back to front}], comments[{id, frame, x, y, by, text}] }",
+  "state": "{ layers{<id>: changed properties}, added[], deleted{}, frames[copies], links{<layer>: frame}, comments{<id>: {reply, resolved}}, notes{<layer>: text}, noteText, noteCount, replyText, text{<frame>: every word on it}, uses{<frame>: {<component id>: true}}, audit{<layer id>: {contrast, contrastPass (4.5:1, 3:1 for large text), minTarget (24px), goodTarget (44px), text, size}} }. Checks like app:framekit:audit.hint.contrastPass"
+}

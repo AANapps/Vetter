@@ -1,0 +1,347 @@
+{
+  "product": "Framekit",
+  "file": "Booking app, version 3",
+  "user": "Ash Linton",
+  "swatches": [
+    {
+      "name": "Ink",
+      "hex": "#1e2a32"
+    },
+    {
+      "name": "Slate",
+      "hex": "#55626d"
+    },
+    {
+      "name": "Light grey",
+      "hex": "#a7b0b8"
+    },
+    {
+      "name": "Orchard green",
+      "hex": "#3fae78"
+    },
+    {
+      "name": "Deep green",
+      "hex": "#1c6b47"
+    },
+    {
+      "name": "Alert red",
+      "hex": "#b3261e"
+    },
+    {
+      "name": "Mist",
+      "hex": "#eef3f0"
+    },
+    {
+      "name": "White",
+      "hex": "#ffffff"
+    }
+  ],
+  "components": [
+    {
+      "id": "error-message",
+      "name": "Error message",
+      "layer": {
+        "text": "Say what’s wrong and how to fix it",
+        "x": 20,
+        "y": 60,
+        "w": 320,
+        "h": 22,
+        "size": 14,
+        "weight": 500,
+        "color": "#b3261e"
+      }
+    },
+    {
+      "id": "price-summary",
+      "name": "Price summary",
+      "layer": {
+        "text": "What you’ll pay",
+        "x": 20,
+        "y": 560,
+        "w": 320,
+        "h": 52,
+        "size": 14,
+        "color": "#1e2a32",
+        "fill": "#eef3f0",
+        "radius": 8,
+        "pad": 12
+      }
+    },
+    {
+      "id": "checkbox",
+      "name": "Checkbox, empty",
+      "layer": {
+        "text": "☐  Label",
+        "x": 20,
+        "y": 500,
+        "w": 320,
+        "h": 44,
+        "size": 14,
+        "color": "#1e2a32",
+        "tap": true
+      }
+    },
+    {
+      "id": "info-note",
+      "name": "Information note",
+      "layer": {
+        "text": "Something useful to know",
+        "x": 20,
+        "y": 500,
+        "w": 320,
+        "h": 44,
+        "size": 14,
+        "color": "#1e2a32",
+        "fill": "#eef3f0",
+        "radius": 8,
+        "pad": 12
+      }
+    }
+  ],
+  "frames": [
+    {
+      "id": "book",
+      "name": "Your details",
+      "w": 360,
+      "h": 700,
+      "about": "The last step before an appointment is booked. Shown with a phone number that’s too short.",
+      "layers": [
+        {
+          "id": "header",
+          "name": "Header",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 64,
+          "fill": "#1c6b47"
+        },
+        {
+          "id": "title",
+          "name": "Title",
+          "text": "Your details",
+          "x": 20,
+          "y": 18,
+          "w": 240,
+          "h": 28,
+          "size": 20,
+          "color": "#ffffff",
+          "weight": 600
+        },
+        {
+          "id": "close",
+          "name": "Close button",
+          "text": "✕",
+          "x": 326,
+          "y": 24,
+          "w": 18,
+          "h": 18,
+          "size": 16,
+          "color": "#ffffff",
+          "tap": true,
+          "align": "center"
+        },
+        {
+          "id": "slot",
+          "name": "Chosen time",
+          "text": "Check-up with Dr Amin\nThursday 17 December, 10:20",
+          "x": 20,
+          "y": 82,
+          "w": 320,
+          "h": 46,
+          "size": 16,
+          "color": "#1e2a32",
+          "weight": 500
+        },
+        {
+          "id": "name-label",
+          "name": "Name label",
+          "text": "Full name",
+          "x": 20,
+          "y": 146,
+          "w": 320,
+          "h": 20,
+          "size": 14,
+          "color": "#1e2a32",
+          "weight": 500
+        },
+        {
+          "id": "name-field",
+          "name": "Name field",
+          "text": "Priya Nair",
+          "x": 20,
+          "y": 170,
+          "w": 320,
+          "h": 46,
+          "size": 16,
+          "color": "#1e2a32",
+          "fill": "#ffffff",
+          "border": "#8a94a0",
+          "radius": 8,
+          "pad": 12
+        },
+        {
+          "id": "phone-label",
+          "name": "Phone label",
+          "text": "Mobile number",
+          "x": 20,
+          "y": 234,
+          "w": 320,
+          "h": 20,
+          "size": 14,
+          "color": "#1e2a32",
+          "weight": 500
+        },
+        {
+          "id": "phone-field",
+          "name": "Phone field",
+          "text": "07700 9001",
+          "x": 20,
+          "y": 258,
+          "w": 320,
+          "h": 46,
+          "size": 16,
+          "color": "#1e2a32",
+          "fill": "#ffffff",
+          "border": "#b3261e",
+          "radius": 8,
+          "pad": 12
+        },
+        {
+          "id": "hint",
+          "name": "Phone hint",
+          "text": "We’ll text you a reminder the day before",
+          "x": 20,
+          "y": 340,
+          "w": 320,
+          "h": 20,
+          "size": 14,
+          "color": "#a7b0b8"
+        },
+        {
+          "id": "reason-label",
+          "name": "Reason label",
+          "text": "Anything the dentist should know? (optional)",
+          "x": 20,
+          "y": 380,
+          "w": 320,
+          "h": 20,
+          "size": 14,
+          "color": "#1e2a32",
+          "weight": 500
+        },
+        {
+          "id": "reason-field",
+          "name": "Reason field",
+          "text": "",
+          "x": 20,
+          "y": 404,
+          "w": 320,
+          "h": 46,
+          "size": 16,
+          "color": "#1e2a32",
+          "fill": "#ffffff",
+          "border": "#8a94a0",
+          "radius": 8,
+          "pad": 12
+        },
+        {
+          "id": "book-btn",
+          "name": "Main button",
+          "text": "Submit",
+          "x": 20,
+          "y": 630,
+          "w": 320,
+          "h": 30,
+          "size": 16,
+          "color": "#ffffff",
+          "fill": "#3fae78",
+          "radius": 8,
+          "align": "center",
+          "weight": 600,
+          "tap": true,
+          "link": "done"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "name": "Booked",
+      "w": 360,
+      "h": 700,
+      "about": "Shown once the appointment is booked.",
+      "layers": [
+        {
+          "id": "d-header",
+          "name": "Header",
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 64,
+          "fill": "#1c6b47"
+        },
+        {
+          "id": "d-title",
+          "name": "Title",
+          "text": "You’re booked in",
+          "x": 20,
+          "y": 18,
+          "w": 300,
+          "h": 28,
+          "size": 20,
+          "color": "#ffffff",
+          "weight": 600
+        },
+        {
+          "id": "d-slot",
+          "name": "Chosen time",
+          "text": "Check-up with Dr Amin\nThursday 17 December, 10:20\n14 Orchard Street, Leeds",
+          "x": 20,
+          "y": 90,
+          "w": 320,
+          "h": 70,
+          "size": 16,
+          "color": "#1e2a32"
+        },
+        {
+          "id": "d-cal",
+          "name": "Calendar button",
+          "text": "Add to calendar",
+          "x": 20,
+          "y": 190,
+          "w": 320,
+          "h": 48,
+          "size": 16,
+          "color": "#1c6b47",
+          "fill": "#ffffff",
+          "border": "#1c6b47",
+          "radius": 8,
+          "align": "center",
+          "weight": 600,
+          "tap": true
+        },
+        {
+          "id": "d-change",
+          "name": "Change link",
+          "text": "Change or cancel this appointment",
+          "x": 20,
+          "y": 254,
+          "w": 320,
+          "h": 44,
+          "size": 16,
+          "color": "#1c6b47",
+          "tap": true
+        }
+      ]
+    }
+  ],
+  "comments": [
+    {
+      "id": "raf-1",
+      "frame": "book",
+      "x": 342,
+      "y": 281,
+      "by": "Raf Costa",
+      "text": "Building this now. The drawing shows one state. What happens while it’s sending, when does the error appear, and what if the time has just been taken by someone else? Please put it in the handoff notes."
+    }
+  ]
+}

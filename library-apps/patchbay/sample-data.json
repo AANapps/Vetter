@@ -1,0 +1,674 @@
+{
+  "product": "Patchbay",
+  "site": "Calder College",
+  "admin": "Jordan Pike",
+  "devices": [
+    {
+      "id": "isp-a",
+      "name": "Northlink",
+      "kind": "Internet, main",
+      "x": 30,
+      "y": 9
+    },
+    {
+      "id": "isp-b",
+      "name": "Valecom",
+      "kind": "Internet, backup",
+      "x": 72,
+      "y": 9
+    },
+    {
+      "id": "edge-fw",
+      "name": "edge-fw",
+      "kind": "Firewall",
+      "model": "FW-220",
+      "ip": "10.20.99.1",
+      "where": "Server room",
+      "x": 50,
+      "y": 30,
+      "interfaces": {
+        "Gi0/0": {
+          "ip": "203.0.113.2",
+          "bits": 30,
+          "desc": "Northlink 1 Gb, circuit NL-448120",
+          "link": true
+        },
+        "Gi0/1": {
+          "ip": "198.51.100.2",
+          "bits": 30,
+          "desc": "Valecom 200 Mb (backup)",
+          "link": true
+        },
+        "Gi0/2": {
+          "ip": "10.20.99.1",
+          "desc": "Inside, to core-sw",
+          "link": true
+        }
+      },
+      "routes": [
+        {
+          "net": "0.0.0.0",
+          "mask": "0.0.0.0",
+          "via": "203.0.113.1"
+        },
+        {
+          "net": "10.0.0.0",
+          "mask": "255.0.0.0",
+          "via": "10.20.99.2"
+        }
+      ],
+      "neighbours": [
+        [
+          "core-sw",
+          "Gi0/2",
+          "Te1/1/1"
+        ]
+      ],
+      "logs": [
+        "08:00:01 %SYS-6: backup line test OK (Valecom, 198.51.100.1 answers)"
+      ]
+    },
+    {
+      "id": "core-sw",
+      "name": "core-sw",
+      "kind": "Core switch",
+      "model": "CS-9500",
+      "ip": "10.20.99.2",
+      "where": "Server room",
+      "x": 50,
+      "y": 54,
+      "vlans": {
+        "10": "STUDENTS",
+        "20": "FINANCE",
+        "30": "SERVERS",
+        "40": "STAFF-WIFI",
+        "50": "GUEST-WIFI",
+        "99": "MANAGEMENT"
+      },
+      "interfaces": {
+        "Te1/1/1": {
+          "mode": "trunk",
+          "trunk": [
+            99
+          ],
+          "desc": "To edge-fw",
+          "macs": [],
+          "link": true,
+          "duplex": "full",
+          "speed": "10000"
+        },
+        "Te1/1/2": {
+          "mode": "trunk",
+          "trunk": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "desc": "To gf-sw (ground floor)",
+          "macs": [
+            "3c52.8210.44ae@10",
+            "9c8e.cd10.0b77@30"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "10000"
+        },
+        "Te1/1/3": {
+          "mode": "trunk",
+          "trunk": [
+            10,
+            20,
+            30,
+            50,
+            99
+          ],
+          "desc": "To ff-sw (first floor)",
+          "macs": [
+            "a45e.60d1.7720@10"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "10000"
+        },
+        "Gi1/0/1": {
+          "mode": "access",
+          "vlan": 30,
+          "desc": "File server",
+          "macs": [
+            "0050.56aa.0010"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Gi1/0/2": {
+          "mode": "access",
+          "vlan": 30,
+          "desc": "Card payment server",
+          "macs": [
+            "0050.56aa.0025"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Vlan10": {
+          "ip": "10.10.0.1",
+          "desc": "Students"
+        },
+        "Vlan20": {
+          "ip": "10.20.20.1",
+          "desc": "Finance"
+        },
+        "Vlan30": {
+          "ip": "10.20.30.1",
+          "desc": "Servers"
+        },
+        "Vlan40": {
+          "ip": "10.20.40.1",
+          "desc": "Staff Wi-Fi"
+        },
+        "Vlan50": {
+          "ip": "10.50.0.1",
+          "desc": "Guest Wi-Fi",
+          "acl": "GUEST-IN"
+        },
+        "Vlan99": {
+          "ip": "10.20.99.2",
+          "desc": "Management"
+        }
+      },
+      "routes": [
+        {
+          "net": "0.0.0.0",
+          "mask": "0.0.0.0",
+          "via": "10.20.99.1"
+        }
+      ],
+      "acls": {
+        "GUEST-IN": [
+          {
+            "seq": 10,
+            "action": "permit",
+            "proto": "udp",
+            "src": "10.50.0.0",
+            "sw": "0.0.255.255",
+            "dst": "10.20.30.10",
+            "dw": "0.0.0.0",
+            "port": "53"
+          },
+          {
+            "seq": 20,
+            "action": "permit",
+            "proto": "ip",
+            "src": "any",
+            "sw": "",
+            "dst": "any",
+            "dw": "",
+            "port": ""
+          }
+        ]
+      },
+      "neighbours": [
+        [
+          "edge-fw",
+          "Te1/1/1",
+          "Gi0/2"
+        ],
+        [
+          "gf-sw",
+          "Te1/1/2",
+          "Te1/1/1"
+        ],
+        [
+          "ff-sw",
+          "Te1/1/3",
+          "Te1/1/1"
+        ]
+      ],
+      "logs": [
+        "07:10:22 %SYS-5-CONFIG_I: Configured from vty0 by contractor1 (10.20.99.60)",
+        "07:09:51 %TRUNK-5: Te1/1/3 allowed vlans changed to 10,20,30,50,99",
+        "07:08:03 %SEC-6-LOGIN: contractor1 logged in from 10.20.99.60",
+        "Mon 21:00:04 %SYS-5: configuration backup OK"
+      ]
+    },
+    {
+      "id": "gf-sw",
+      "name": "gf-sw",
+      "kind": "Ground floor",
+      "model": "CS-9200",
+      "ip": "10.20.99.11",
+      "where": "Ground floor cabinet",
+      "x": 24,
+      "y": 78,
+      "vlans": {
+        "10": "STUDENTS",
+        "20": "FINANCE",
+        "30": "SERVERS",
+        "40": "STAFF-WIFI",
+        "50": "GUEST-WIFI",
+        "99": "MANAGEMENT"
+      },
+      "interfaces": {
+        "Te1/1/1": {
+          "mode": "trunk",
+          "trunk": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "desc": "To core-sw",
+          "macs": [],
+          "link": true,
+          "duplex": "full",
+          "speed": "10000"
+        },
+        "Gi1/0/12": {
+          "mode": "access",
+          "vlan": 20,
+          "desc": "Finance desk 1",
+          "macs": [
+            "3c52.8210.4401"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Gi1/0/13": {
+          "mode": "access",
+          "vlan": 20,
+          "desc": "Finance desk 2",
+          "macs": [
+            "3c52.8210.4417"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Gi1/0/14": {
+          "mode": "access",
+          "vlan": 10,
+          "desc": "Room G14 (was a classroom)",
+          "macs": [
+            "3c52.8210.44ae"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Gi1/0/15": {
+          "mode": "access",
+          "vlan": 10,
+          "desc": "Classroom G15",
+          "macs": [
+            "a45e.60d1.1102"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Gi1/0/22": {
+          "mode": "access",
+          "vlan": 30,
+          "desc": "Print server",
+          "macs": [
+            "9c8e.cd10.0b77"
+          ],
+          "link": true,
+          "duplex": "half",
+          "speed": "100",
+          "counters": "48,211 late collisions, 9,370 CRC errors, 100 Mb/s half duplex. The other end reports: auto, 1000 Mb/s, full duplex"
+        },
+        "Gi1/0/30": {
+          "mode": "access",
+          "vlan": 50,
+          "desc": "Guest access point, reception",
+          "macs": [],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        }
+      },
+      "routes": [],
+      "neighbours": [
+        [
+          "core-sw",
+          "Te1/1/1",
+          "Te1/1/2"
+        ]
+      ],
+      "logs": [
+        "08:47:10 %CDP-4-DUPLEX_MISMATCH: duplex mismatch on Gi1/0/22"
+      ]
+    },
+    {
+      "id": "ff-sw",
+      "name": "ff-sw",
+      "kind": "First floor",
+      "model": "CS-9200",
+      "ip": "10.20.99.12",
+      "where": "First floor cabinet",
+      "x": 76,
+      "y": 78,
+      "vlans": {
+        "10": "STUDENTS",
+        "20": "FINANCE",
+        "30": "SERVERS",
+        "40": "STAFF-WIFI",
+        "50": "GUEST-WIFI",
+        "99": "MANAGEMENT"
+      },
+      "interfaces": {
+        "Te1/1/1": {
+          "mode": "trunk",
+          "trunk": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "desc": "To core-sw",
+          "macs": [],
+          "link": true,
+          "duplex": "full",
+          "speed": "10000"
+        },
+        "Gi1/0/3": {
+          "mode": "access",
+          "vlan": 10,
+          "desc": "Exam room F3",
+          "macs": [
+            "a45e.60d1.7720"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Gi1/0/5": {
+          "mode": "trunk",
+          "trunk": [
+            40,
+            50,
+            99
+          ],
+          "desc": "Access point F-01",
+          "macs": [
+            "7c5a.1c22.0911@40"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        },
+        "Gi1/0/6": {
+          "mode": "trunk",
+          "trunk": [
+            40,
+            50,
+            99
+          ],
+          "desc": "Access point F-02",
+          "macs": [
+            "7c5a.1c22.0934@40"
+          ],
+          "link": true,
+          "duplex": "full",
+          "speed": "1000"
+        }
+      },
+      "routes": [],
+      "neighbours": [
+        [
+          "core-sw",
+          "Te1/1/1",
+          "Te1/1/3"
+        ],
+        [
+          "ap-f-01",
+          "Gi1/0/5",
+          "eth0"
+        ],
+        [
+          "ap-f-02",
+          "Gi1/0/6",
+          "eth0"
+        ]
+      ],
+      "logs": [
+        "07:12:40 %WIFI-4: clients on vlan 40 are not getting addresses"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "a": "isp-a",
+      "b": "edge-fw",
+      "label": "1 Gb"
+    },
+    {
+      "a": "isp-b",
+      "b": "edge-fw",
+      "label": "200 Mb"
+    },
+    {
+      "a": "edge-fw",
+      "b": "core-sw",
+      "label": ""
+    },
+    {
+      "a": "core-sw",
+      "b": "gf-sw",
+      "label": "Te1/1/2"
+    },
+    {
+      "a": "core-sw",
+      "b": "ff-sw",
+      "label": "Te1/1/3"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "Critical",
+      "device": "ff-sw",
+      "text": "Staff Wi-Fi on the first floor: 41 devices joined, none has an address",
+      "since": "07:12",
+      "needs": [
+        [
+          "core-sw",
+          "Te1/1/3",
+          "trunk",
+          40
+        ]
+      ]
+    },
+    {
+      "severity": "Warning",
+      "device": "gf-sw",
+      "text": "Gi1/0/22: high error rate",
+      "since": "Three weeks ago",
+      "needs": [
+        [
+          "gf-sw",
+          "Gi1/0/22",
+          "duplex",
+          "auto"
+        ]
+      ]
+    }
+  ],
+  "addresses": [
+    {
+      "vlan": 10,
+      "name": "Students",
+      "net": "10.10.0.0/16",
+      "gateway": "10.10.0.1",
+      "about": "Classrooms and exam rooms"
+    },
+    {
+      "vlan": 20,
+      "name": "Finance",
+      "net": "10.20.20.0/24",
+      "gateway": "10.20.20.1",
+      "about": "Finance team only"
+    },
+    {
+      "vlan": 30,
+      "name": "Servers",
+      "net": "10.20.30.0/24",
+      "gateway": "10.20.30.1",
+      "about": "File, print, DNS and card payment servers"
+    },
+    {
+      "vlan": 40,
+      "name": "Staff Wi-Fi",
+      "net": "10.20.40.0/24",
+      "gateway": "10.20.40.1",
+      "about": "Staff laptops and phones"
+    },
+    {
+      "vlan": 50,
+      "name": "Guest Wi-Fi",
+      "net": "10.50.0.0/16",
+      "gateway": "10.50.0.1",
+      "about": "Visitors: internet only"
+    },
+    {
+      "vlan": 99,
+      "name": "Management",
+      "net": "10.20.99.0/24",
+      "gateway": "10.20.99.2",
+      "about": "Network devices"
+    }
+  ],
+  "hostsList": [
+    {
+      "name": "FIN-PC-03 (Room G14)",
+      "ip": "By DHCP",
+      "mac": "3c52.8210.44ae",
+      "on": "Finance"
+    },
+    {
+      "name": "DNS server",
+      "ip": "10.20.30.10",
+      "mac": "0050.56aa.0008",
+      "on": "Servers"
+    },
+    {
+      "name": "Card payment server",
+      "ip": "10.20.30.25",
+      "mac": "0050.56aa.0025",
+      "on": "Servers"
+    },
+    {
+      "name": "Print server",
+      "ip": "10.20.30.40",
+      "mac": "9c8e.cd10.0b77",
+      "on": "Servers"
+    }
+  ],
+  "reach": [
+    {
+      "id": "net-main",
+      "from": "edge-fw",
+      "to": "203.0.113.1",
+      "needs": []
+    },
+    {
+      "id": "net-backup",
+      "from": "edge-fw",
+      "to": "198.51.100.1",
+      "needs": []
+    },
+    {
+      "id": "internet",
+      "from": "edge-fw",
+      "to": "8.8.8.8",
+      "needs": [
+        [
+          "edge-fw",
+          "route",
+          "0.0.0.0"
+        ]
+      ]
+    },
+    {
+      "id": "internet-core",
+      "from": "core-sw",
+      "to": "8.8.8.8",
+      "needs": [
+        [
+          "edge-fw",
+          "route",
+          "0.0.0.0"
+        ]
+      ]
+    },
+    {
+      "id": "pay",
+      "from": "core-sw",
+      "to": "10.20.30.25",
+      "needs": []
+    },
+    {
+      "id": "print",
+      "from": "core-sw",
+      "to": "10.20.30.40",
+      "needs": []
+    }
+  ],
+  "flows": [
+    {
+      "id": "dns",
+      "device": "core-sw",
+      "iface": "Vlan50",
+      "src": "10.50.3.20",
+      "dst": "10.20.30.10",
+      "proto": "udp",
+      "port": 53
+    },
+    {
+      "id": "web",
+      "device": "core-sw",
+      "iface": "Vlan50",
+      "src": "10.50.3.20",
+      "dst": "93.184.216.34",
+      "proto": "tcp",
+      "port": 443
+    },
+    {
+      "id": "cards",
+      "device": "core-sw",
+      "iface": "Vlan50",
+      "src": "10.50.3.20",
+      "dst": "10.20.30.25",
+      "proto": "tcp",
+      "port": 443
+    },
+    {
+      "id": "finance",
+      "device": "core-sw",
+      "iface": "Vlan50",
+      "src": "10.50.3.20",
+      "dst": "10.20.20.15",
+      "proto": "tcp",
+      "port": 445
+    },
+    {
+      "id": "students",
+      "device": "core-sw",
+      "iface": "Vlan50",
+      "src": "10.50.3.20",
+      "dst": "10.10.4.4",
+      "proto": "tcp",
+      "port": 445
+    }
+  ]
+}

@@ -67,7 +67,9 @@ Full plan, phases and rules: docs/company-model.md.
 - [ ] Gmail: held until Google's restricted-scope review + CASA assessment; Google Sheets "all files" needs the sensitive-scope review (the file-picker route avoids it)
 - [ ] Before connecting real customer data: data processing agreement and legal pages updated for connected tools
 
-## The 15 target roles (user, 2026-11-26; analysed, not started)
+## The 15 target roles (user, 2026-11-26; job sims done 2026-12-22)
+**2026-12-22: all 15 roles now have a 40-min desktop job sim in the library** (10 added: IT Support, Network, Systems Analyst, Cloud, UX/UI, Business Analyst, Project Manager, Financial Analyst, Accountant, Digital Marketer), with 6 new apps in library-apps/: Keystone (IT admin), Cirrus (cloud console + terminal), Tallybook (accounts), Beacon (ads + analytics), Framekit (design), Patchbay (network map + switch command line). Job sims and their roles show whatever FOCUS_SECTOR is; other non-tech tests stay hidden.
+Still to do: try the 10 new sims with a real person and the AI marker; skills tests in the DA shape for these roles. The table below is from 2026-11-26: its "no sim" gaps are closed.
 Corprax is built for: Software Developer, Data Analyst, Cybersecurity Analyst, IT Support Specialist, Systems Analyst, Business Analyst, AI/ML Engineer, Cloud Engineer, UX/UI Designer, Project Manager, Financial Analyst, Accountant, Digital Marketing Specialist, Network Engineer, QA Engineer / Tester.
 "Done" = the Data Analyst shape: role sections, skills tests (2 question sets + 2 sim tasks, 20 min), a 40-min desktop job sim with the AI overlay.
 

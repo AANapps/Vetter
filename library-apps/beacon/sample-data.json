@@ -1,0 +1,360 @@
+{
+  "product": "Beacon",
+  "account": "Wren & Moss",
+  "user": "Riley Shaw",
+  "site": "wrenandmoss.co.uk",
+  "range": "24 November to 7 December",
+  "campaigns": [
+    {
+      "id": "brand",
+      "name": "Brand search",
+      "type": "Search",
+      "status": "Active",
+      "budget": 30,
+      "impr": 8900,
+      "clicks": 980,
+      "cost": 392,
+      "conv": 118,
+      "value": 4012
+    },
+    {
+      "id": "shopping",
+      "name": "Shopping, all candles",
+      "type": "Shopping",
+      "status": "Active",
+      "budget": 60,
+      "limited": true,
+      "impr": 142000,
+      "clicks": 2410,
+      "cost": 838,
+      "conv": 126,
+      "value": 4410
+    },
+    {
+      "id": "gifts",
+      "name": "Gift searches",
+      "type": "Search",
+      "status": "Active",
+      "budget": 50,
+      "impr": 31500,
+      "clicks": 1150,
+      "cost": 690,
+      "conv": 41,
+      "value": 1476
+    },
+    {
+      "id": "display",
+      "name": "Display, home lovers",
+      "type": "Display",
+      "status": "Active",
+      "budget": 60,
+      "impr": 1120000,
+      "clicks": 3900,
+      "cost": 836,
+      "conv": 17,
+      "value": 561
+    }
+  ],
+  "terms": [
+    {
+      "id": "t01",
+      "term": "candle gift set",
+      "campaign": "gifts",
+      "clicks": 212,
+      "cost": 131.4,
+      "conv": 14
+    },
+    {
+      "id": "t02",
+      "term": "luxury scented candle gift",
+      "campaign": "gifts",
+      "clicks": 148,
+      "cost": 96.2,
+      "conv": 11
+    },
+    {
+      "id": "t03",
+      "term": "christmas candle gift box",
+      "campaign": "gifts",
+      "clicks": 131,
+      "cost": 82.5,
+      "conv": 9
+    },
+    {
+      "id": "t04",
+      "term": "candle making kit",
+      "campaign": "gifts",
+      "clicks": 74,
+      "cost": 44.4,
+      "conv": 0
+    },
+    {
+      "id": "t05",
+      "term": "how to make candles at home",
+      "campaign": "gifts",
+      "clicks": 66,
+      "cost": 38.3,
+      "conv": 0
+    },
+    {
+      "id": "t06",
+      "term": "free candle samples",
+      "campaign": "gifts",
+      "clicks": 38,
+      "cost": 21.1,
+      "conv": 0
+    },
+    {
+      "id": "t07",
+      "term": "candle shop jobs",
+      "campaign": "gifts",
+      "clicks": 29,
+      "cost": 17.4,
+      "conv": 0
+    },
+    {
+      "id": "t08",
+      "term": "soy candle refill",
+      "campaign": "gifts",
+      "clicks": 31,
+      "cost": 19.8,
+      "conv": 0
+    },
+    {
+      "id": "t09",
+      "term": "candle present for mum",
+      "campaign": "gifts",
+      "clicks": 44,
+      "cost": 27.9,
+      "conv": 4
+    },
+    {
+      "id": "t10",
+      "term": "wren and moss",
+      "campaign": "brand",
+      "clicks": 610,
+      "cost": 231,
+      "conv": 82
+    },
+    {
+      "id": "t11",
+      "term": "wren moss candles",
+      "campaign": "brand",
+      "clicks": 244,
+      "cost": 98,
+      "conv": 31
+    },
+    {
+      "id": "t12",
+      "term": "candles near me",
+      "campaign": "gifts",
+      "clicks": 9,
+      "cost": 6.1,
+      "conv": 0
+    }
+  ],
+  "ads": [
+    {
+      "id": "ad-gifts",
+      "campaign": "gifts",
+      "status": "Disapproved",
+      "reason": "Disapproved yesterday: health claim. Ads can’t say a product treats or cures a condition.",
+      "headlines": [
+        "Cures Anxiety & Stress",
+        "Hand-Poured Soy Candles",
+        "Free Delivery Over £30"
+      ],
+      "descriptions": [
+        "Our lavender candle is proven to cure anxiety. Hand-poured in Devon.",
+        "Order today and relax tonight."
+      ],
+      "url": "wrenandmoss.co.uk/gifts"
+    },
+    {
+      "id": "ad-brand",
+      "campaign": "brand",
+      "status": "Approved",
+      "headlines": [
+        "Wren & Moss | Official Site",
+        "Hand-Poured in Devon"
+      ],
+      "descriptions": [
+        "Soy candles, refills and gift sets. Free delivery over £30."
+      ],
+      "url": "wrenandmoss.co.uk"
+    }
+  ],
+  "pages": [
+    "wrenandmoss.co.uk/gifts",
+    "wrenandmoss.co.uk/refills",
+    "wrenandmoss.co.uk/candles",
+    "wrenandmoss.co.uk"
+  ],
+  "analytics": {
+    "channels": [
+      {
+        "name": "Paid search and shopping",
+        "sessions": 4540,
+        "orders": 285,
+        "revenue": 9898
+      },
+      {
+        "name": "Display",
+        "sessions": 3900,
+        "orders": 17,
+        "revenue": 561
+      },
+      {
+        "name": "Organic search",
+        "sessions": 6120,
+        "orders": 214,
+        "revenue": 7390
+      },
+      {
+        "name": "Email",
+        "sessions": 2280,
+        "orders": 166,
+        "revenue": 6225
+      },
+      {
+        "name": "Social",
+        "sessions": 3010,
+        "orders": 48,
+        "revenue": 1570
+      }
+    ],
+    "landing": [
+      {
+        "page": "/candles",
+        "sessions": 2410,
+        "bounce": 38,
+        "orders": 126,
+        "load": 2.1
+      },
+      {
+        "page": "/gifts",
+        "sessions": 1150,
+        "bounce": 71,
+        "orders": 41,
+        "load": 7.9
+      },
+      {
+        "page": "/",
+        "sessions": 980,
+        "bounce": 29,
+        "orders": 118,
+        "load": 1.9
+      }
+    ],
+    "days": [
+      "24 Nov",
+      "25 Nov",
+      "26 Nov",
+      "27 Nov",
+      "28 Nov",
+      "29 Nov",
+      "30 Nov",
+      "1 Dec",
+      "2 Dec",
+      "3 Dec",
+      "4 Dec",
+      "5 Dec",
+      "6 Dec",
+      "7 Dec"
+    ],
+    "series": [
+      {
+        "name": "Conversions counted in Beacon",
+        "values": [
+          24,
+          23,
+          26,
+          31,
+          27,
+          22,
+          23,
+          24,
+          25,
+          23,
+          26,
+          25,
+          3,
+          0
+        ]
+      },
+      {
+        "name": "Orders in the shop",
+        "values": [
+          52,
+          50,
+          56,
+          66,
+          58,
+          49,
+          51,
+          52,
+          54,
+          51,
+          57,
+          56,
+          55,
+          58
+        ]
+      },
+      {
+        "name": "Ad clicks",
+        "values": [
+          590,
+          602,
+          611,
+          655,
+          640,
+          580,
+          588,
+          594,
+          601,
+          597,
+          612,
+          606,
+          585,
+          579
+        ]
+      }
+    ]
+  },
+  "tags": [
+    {
+      "name": "Page view",
+      "status": "Working",
+      "fires": "Every page",
+      "last": "A minute ago",
+      "detail": "No problems"
+    },
+    {
+      "name": "Purchase (counts conversions)",
+      "status": "Not firing",
+      "fires": "/order-confirmed",
+      "last": "Sun 6 Dec, 08:42",
+      "detail": "Not seen since site release 2.31 (Sun 09:00). That release moved the confirmation page from /order-confirmed to /thank-you."
+    },
+    {
+      "name": "Add to basket",
+      "status": "Working",
+      "fires": "Basket button",
+      "last": "2 minutes ago",
+      "detail": "No problems"
+    }
+  ],
+  "history": [
+    {
+      "what": "Budgets unchanged since",
+      "by": "Tess Bright",
+      "when": "16 Nov"
+    },
+    {
+      "what": "Refills page added to the site",
+      "by": "Finn Doyle",
+      "when": "4 Dec"
+    }
+  ]
+}

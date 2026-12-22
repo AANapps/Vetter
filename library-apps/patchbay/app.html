@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Patchbay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#0b7285;--soft:#dff2f5;--ink:#1c2a30;--muted:#63737b;--line:#dde4e7;--line2:#ecf1f2;--line3:#c5d0d4;--bg:#f3f6f7;--panel:#fff;--hover:#f3f8f9;--red:#c0301c;--nav:#122a33;--navink:#b8ced6;--navhover:#1c3a45;--navon:#24505e;--navonink:#fff;--logo:#22b8cf}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:13px/1.5 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px;border-radius:5px}
+#app{height:100vh;min-height:460px}
+.shell{display:grid;grid-template-columns:196px minmax(0,1fr);height:100%}
+.main{overflow:auto;min-width:0;padding:18px 22px}
+h1{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:0}h2{font-size:14px;font-weight:600;margin:0}p{margin:0}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}.head .sp,.sp{flex:1}
+.muted{color:var(--muted)}.sm{font-size:12px}.b{font-weight:600}.num{font-variant-numeric:tabular-nums;text-align:right}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:auto}
+.card>.ct{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}.card>.cb{padding:14px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;font-weight:500;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th.num{text-align:right}
+td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}tbody tr:last-child td{border-bottom:0}
+tr.go{cursor:pointer}tr.go:hover td{background:var(--hover)}tr.on td{background:var(--soft)}
+.link{color:var(--pri);font-weight:500;text-align:left}.link:hover{text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:31px;padding:4px 12px;border-radius:7px;border:1px solid var(--line3);background:var(--panel);font-weight:500;white-space:nowrap}.btn:hover:not(:disabled){background:var(--hover)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover:not(:disabled){filter:brightness(.92);background:var(--pri)}.btn.bad{color:var(--red);border-color:#f0c4be}.btn.s{min-height:26px;padding:2px 9px;font-size:12px}
+.pill{display:inline-flex;align-items:center;min-height:20px;padding:0 8px;border-radius:10px;font-size:11px;font-weight:600;background:#e9ecef;color:#4b5563;white-space:nowrap}
+.pill.g{background:#dff3e6;color:#17693a}.pill.r{background:#fde4e0;color:#a32a17}.pill.a{background:#ffedc9;color:#7f4f00}.pill.bl{background:#e0edfd;color:#1a56a8}
+.in,.ta{width:100%;height:33px;border:1px solid var(--line3);border-radius:7px;background:#fff;padding:0 10px;color:var(--ink)}.ta{height:auto;min-height:72px;padding:8px 10px;resize:vertical}
+.in:focus,.ta:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--soft)}
+.fl{display:block;font-size:12px;font-weight:500;margin:11px 0 5px}.ck{display:flex;gap:8px;align-items:center;margin-top:11px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.stat b{display:block;font-size:20px;letter-spacing:-.02em;font-weight:600;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px}.kv>span:nth-child(odd){color:var(--muted)}
+.note{padding:9px 12px;border-radius:8px;background:var(--soft);margin-bottom:12px}.note.w{background:#fff4dc;color:#6b4300}.note.r{background:#fdebe8;color:#8d2413}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow:auto}.tabs button{padding:8px 12px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}.tabs button.on{color:var(--ink);border-color:var(--pri)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line3);border-radius:6px;padding:2px 8px;background:#fff}.chip button{color:var(--muted);font-weight:700}.chip button:hover{color:var(--red)}
+.back{position:fixed;inset:0;background:rgba(15,23,42,.36);display:grid;place-items:center;z-index:50;padding:12px}.dlg{background:#fff;color:#1d2730;border-radius:12px;box-shadow:0 24px 60px rgba(16,24,40,.28);width:min(520px,96vw);max-height:92vh;overflow:auto}.dlg.wide{width:min(760px,97vw)}
+.dlg h2{padding:14px 18px;border-bottom:1px solid var(--line);font-size:15px}.dlg .db{padding:6px 18px 16px}.dlg .ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}.err{color:var(--red);font-weight:500;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1d2730;color:#fff;padding:9px 14px;border-radius:8px;font-weight:500;z-index:60}
+.nav{display:flex;flex-direction:column;gap:2px;padding:12px 10px;overflow:auto;background:var(--nav);color:var(--navink)}.brand{display:flex;gap:9px;align-items:center;font-weight:600;font-size:14px;padding:4px 8px 14px}.brand i{width:24px;height:24px;border-radius:7px;background:var(--logo);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:#fff;flex:none}
+.nav>button{text-align:left;padding:7px 10px;border-radius:7px;font-weight:500;color:inherit;display:flex;justify-content:space-between;gap:6px}.nav>button:hover{background:var(--navhover)}.nav>button.on{background:var(--navon);color:var(--navonink)}.nav .foot{margin-top:auto;font-size:11px;padding:10px 8px 2px;opacity:.75}
+.term{background:#0c1a20;color:#d3e2e7;border-radius:10px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px 14px;height:calc(100vh - 150px);min-height:300px;overflow:auto;white-space:pre}
+.term form{display:flex;gap:6px}.term input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;padding:0}.term .p{color:#66d9e8}.term .cmd{color:#fff}
+.map{width:100%;min-width:560px;display:block}.map g.dv{cursor:pointer}
+</style></head><body><div id="app"></div><script>
+var D=window.praxaData||{},S=window.praxaSaved||null,ui={},acts={},chg={},inp={},view=function(){return '';},derive=function(){};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function by(l,id){return (l||[]).filter(function(x){return x.id===id;})[0];}
+function copy(o){return JSON.parse(JSON.stringify(o));}
+function draw(){var a=document.activeElement,id=a&&a.id,p=null,sc={};try{p=a.selectionStart;}catch(e){}
+ document.querySelectorAll('[data-sc]').forEach(function(x){sc[x.getAttribute('data-sc')]=[x.scrollTop,x.scrollLeft];});
+ document.getElementById('app').innerHTML=view();
+ document.querySelectorAll('[data-sc]').forEach(function(x){var v=sc[x.getAttribute('data-sc')];if(v){x.scrollTop=v[0];x.scrollLeft=v[1];}});
+ if(id){var n=document.getElementById(id);if(n&&n!==document.activeElement){n.focus();try{if(p!=null)n.setSelectionRange(p,p);}catch(e){}}}}
+function commit(msg){derive();window.praxa.save(S);draw();if(msg)toast(msg);}
+function toast(m){var o=document.querySelector('.toast');if(o)o.remove();var d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove();},2200);}
+function opts(l,v){return l.map(function(o){var k=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return '<option value="'+esc(k)+'"'+(String(k)===String(v)?' selected':'')+'>'+esc(t)+'</option>';}).join('');}
+// A dialog of fields: {k,label,type:text|number|area|select|check,options,value,hint}. done(values) returns an error to show, or nothing
+function dlg(title,fields,ok,done,intro){var ot=document.querySelector('.toast');if(ot)ot.remove();var b=document.createElement('div');b.className='back';
+ b.innerHTML='<form class="dlg" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2><div class="db">'+(intro?'<p class="muted" style="margin-top:10px">'+esc(intro)+'</p>':'')+fields.map(function(f){var id='f-'+f.k;
+  if(f.type==='check')return '<label class="ck"><input type="checkbox" id="'+id+'"'+(f.value?' checked':'')+'> '+esc(f.label)+'</label>';
+  return '<label class="fl" for="'+id+'">'+esc(f.label)+'</label>'+(f.type==='select'?'<select class="in" id="'+id+'">'+opts(f.options,f.value)+'</select>':f.type==='area'?'<textarea class="ta" id="'+id+'">'+esc(f.value)+'</textarea>':'<input class="in" id="'+id+'" type="'+(f.type||'text')+'" step="any" value="'+esc(f.value)+'">')+(f.hint?'<div class="muted sm">'+esc(f.hint)+'</div>':'');}).join('')+'<div class="err" role="alert"></div></div><div class="ft"><button type="button" class="btn" data-x="1">Cancel</button><button class="btn pri">'+esc(ok)+'</button></div></form>';
+ function close(){b.remove();document.removeEventListener('keydown',key);}function key(e){if(e.key==='Escape')close();}
+ b.addEventListener('click',function(e){if(e.target===b||e.target.getAttribute('data-x'))close();});document.addEventListener('keydown',key);
+ b.querySelector('form').addEventListener('submit',function(e){e.preventDefault();var v={};fields.forEach(function(f){var x=b.querySelector('#f-'+f.k);v[f.k]=f.type==='check'?x.checked:f.type==='number'?(x.value===''?NaN:Number(x.value)):x.value.trim();});var er=done(v);if(er)b.querySelector('.err').textContent=er;else close();});
+ document.body.appendChild(b);var first=b.querySelector('.db input,.db select,.db textarea');(first||b.querySelector('.pri')).focus();}
+function ask(title,text,ok,done){dlg(title,[],ok,function(){done();},text);}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(b&&!b.disabled&&acts[b.getAttribute('data-a')])acts[b.getAttribute('data-a')](b.getAttribute('data-v'),b,e);});
+document.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k&&chg[k])chg[k](e.target.type==='checkbox'?e.target.checked:e.target.value,e.target.getAttribute('data-v'),e.target);});
+document.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-i');if(k&&inp[k])inp[k](e.target.value,e.target.getAttribute('data-v'),e.target);});
+function navBar(items,foot){return '<nav class="nav" aria-label="Main"><div class="brand"><i>'+esc((D.product||'A')[0])+'</i>'+esc(D.product)+'</div>'+items.map(function(i){return '<button data-a="nav" data-v="'+i[0]+'" data-ref="nav-'+i[0]+'" class="'+(ui.nav===i[0]?'on':'')+'"'+(ui.nav===i[0]?' aria-current="page"':'')+'><span>'+esc(i[1])+'</span>'+(i[2]?'<span>'+esc(i[2])+'</span>':'')+'</button>';}).join('')+'<div class="foot">'+esc(foot||'')+'</div></nav>';}
+acts.nav=function(v){ui.nav=v;ui.sel=null;draw();};
+function row(cells,attr){return '<tr'+(attr||'')+'>'+cells.map(function(c){return c&&c.n!==undefined?'<td class="num">'+c.n+'</td>':'<td>'+c+'</td>';}).join('')+'</tr>';}
+function table(heads,rows,empty){return '<table><thead><tr>'+heads.map(function(h){return h[0]==='#'?'<th class="num">'+esc(h.slice(1))+'</th>':'<th>'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+heads.length+'" class="muted">'+esc(empty||'Nothing here')+'</td></tr>')+'</tbody></table>';}
+function pill(t,c){return '<span class="pill '+(c||'')+'">'+esc(t)+'</span>';}
+// ---------- Patchbay ----------
+S=S||{devices:{},log:{},audit:[]};
+ui={nav:'map',dev:D.devices[0].id,mode:{},hist:[],hi:0};
+// A device as it's set now: the data's starting settings with the candidate's commands on top
+function dev(id){var d=by(D.devices,id);if(!S.devices[id])return {interfaces:copy(d.interfaces||{}),vlans:copy(d.vlans||{}),routes:copy(d.routes||[]),acls:copy(d.acls||{}),saved:true,commands:0};return S.devices[id];}
+function edit(id){if(!S.devices[id])S.devices[id]=dev(id);S.devices[id].saved=false;return S.devices[id];}
+function up(i){return !i.shutdown&&i.link!==false&&!i.errdisabled;}
+function has(l,v){return (l||[]).some(function(x){return String(x)===String(v);});}
+// One need of a ping or an alert: [device, interface or 'route' or 'vlan', setting, value]
+function met(n){var d=dev(n[0]);if(n[1]==='route')return d.routes.some(function(r){return r.net===n[2]&&(!n[3]||r.via===n[3]);});if(n[1]==='vlan')return !!d.vlans[n[2]];var i=d.interfaces[n[1]];if(!i)return false;if(n[2]==='up')return up(i);if(n[2]==='trunk')return i.mode==='trunk'&&(i.trunk==='all'||has(i.trunk,n[3]));return String(i[n[2]])===String(n[3]);}
+function ok(l){return (l||[]).every(met);}
+function ip2(s){return s.split('.').reduce(function(a,b){return a*256+(+b);},0);}
+function inNet(ip,net,wild){if(net==='any')return true;var w=ip2(wild);return Math.floor(ip2(ip)/(w+1))===Math.floor(ip2(net)/(w+1));}
+function flow(f){var d=dev(f.device),i=d.interfaces[f.iface];if(!i||!i.acl)return 'permit';var a=d.acls[i.acl];if(!a||!a.length)return 'permit';for(var k=0;k<a.length;k++){var r=a[k];if((r.proto==='ip'||r.proto===f.proto)&&inNet(f.src,r.src,r.sw)&&inNet(f.dst,r.dst,r.dw)&&(!r.port||String(r.port)===String(f.port)))return r.action;}return 'deny';}
+derive=function(){S.flows={};(D.flows||[]).forEach(function(f){S.flows[f.id]=flow(f);});S.traffic=(D.flows||[]).map(function(f){return f.id+':'+S.flows[f.id];}).join(' ');S.defaultRoute={};D.devices.forEach(function(d){if(d.interfaces)S.defaultRoute[d.id]=dev(d.id).routes.filter(function(r){return r.net==='0.0.0.0';}).map(function(r){return r.via;}).sort().join(',');});S.reach={};(D.reach||[]).forEach(function(r){S.reach[r.id]=ok(r.needs);});S.unsaved=Object.keys(S.devices).filter(function(k){return !S.devices[k].saved;}).length;S.allSaved=S.unsaved===0&&Object.keys(S.devices).length>0;S.changed=Object.keys(S.devices).join(',');};
+function al(a){return a.needs&&ok(a.needs);}
+view=function(){var o=(D.alerts||[]).filter(function(a){return !al(a);}).length;return '<div class="shell">'+navBar([['map','Network map'],['alerts','Alerts',o||''],['devices','Devices',D.devices.length],['addresses','Addresses'],['cli','Command line']],D.site+' · '+D.admin)+'<main class="main" data-sc="m">'+({map:map,alerts:alerts,devices:devices,addresses:addresses,cli:cli})[ui.nav]()+'</main></div>';};
+function dstat(d){if(d.down&&!(d.upWhen&&ok(d.upWhen)))return 'r';return (D.alerts||[]).some(function(a){return a.device===d.id&&!al(a);})?'a':'g';}
+function map(){var W=760,H=430,p=function(d){return [d.x/100*W,d.y/100*H];},C={g:'#2b8a3e',a:'#e67700',r:'#c92a2a'};return '<div class="head"><h1>'+esc(D.site)+' network</h1><span class="muted">Click a device to open its command line</span></div><div class="card"><div class="cb"><svg class="map" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Network map">'+D.links.map(function(l){var a=p(by(D.devices,l.a)),b=p(by(D.devices,l.b)),bad=l.needs&&!ok(l.needs);return '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(bad?C.r:'#9db0b8')+'" stroke-width="2"'+(bad?' stroke-dasharray="5 4"':'')+'/>'+(l.label?'<text x="'+(a[0]*.5+b[0]*.5+8)+'" y="'+(a[1]*.5+b[1]*.5+4)+'" font-size="11" fill="#63737b" paint-order="stroke" stroke="#fff" stroke-width="4">'+esc(l.label)+'</text>':'');}).join('')+D.devices.map(function(d){var q=p(d);return '<g class="dv" data-a="cliFor" data-v="'+d.id+'" data-ref="map-'+d.id+'"><rect x="'+(q[0]-82)+'" y="'+(q[1]-23)+'" width="164" height="46" rx="9" fill="#fff" stroke="#c5d0d4"/><circle cx="'+(q[0]-68)+'" cy="'+(q[1]-6)+'" r="5" fill="'+C[dstat(d)]+'"/><text x="'+(q[0]-57)+'" y="'+(q[1]-2)+'" font-size="12.5" font-weight="600" fill="#1c2a30">'+esc(d.name)+'</text><text x="'+(q[0]-71)+'" y="'+(q[1]+14)+'" font-size="11" fill="#63737b">'+esc(d.kind+(d.ip?' · '+d.ip:''))+'</text></g>';}).join('')+'</svg><div class="chips muted sm"><span>'+pill('Fine','g')+'</span><span>'+pill('Has an alert','a')+'</span><span>'+pill('Down','r')+'</span></div></div></div>';}
+function alerts(){return '<div class="head"><h1>Alerts</h1></div><div class="card">'+table(['Severity','Device','What’s happening','Since','Status'],(D.alerts||[]).map(function(a){var k=al(a);return row([pill(a.severity,a.severity==='Critical'?'r':a.severity==='Warning'?'a':''),esc(by(D.devices,a.device).name),esc(a.text),esc(a.since),pill(k?'Cleared':'Open',k?'g':'r')]);}))+'</div>';}
+function devices(){return '<div class="head"><h1>Devices</h1></div><div class="card">'+table(['Device','Kind','Model','Address','Where','Config',''],D.devices.map(function(d){var s=S.devices[d.id];return row(['<span class="b">'+esc(d.name)+'</span>',esc(d.kind),esc(d.model||''),esc(d.ip||''),esc(d.where||''),s&&!s.saved?pill('Not saved','a'):'Saved','<button class="btn s" data-a="cliFor" data-v="'+d.id+'">Command line</button>']);}))+'</div>';}
+function addresses(){return '<div class="head"><h1>Address plan</h1></div><div class="card">'+table(['VLAN','Name','Network','Gateway','For'],D.addresses.map(function(a){return row([esc(a.vlan),esc(a.name),esc(a.net),esc(a.gateway),esc(a.about)]);}))+'</div>'+(D.hostsList?'<div class="card"><div class="ct b">Hosts</div>'+table(['Host','Address','MAC address','Should be on'],D.hostsList.map(function(h){return row([esc(h.name),esc(h.ip),esc(h.mac),esc(h.on)]);}))+'</div>':'');}
+acts.cliFor=function(v){ui.dev=v;ui.nav='cli';draw();foc();};
+function foc(){var i=document.getElementById('ti');if(i){i.focus();var t=document.getElementById('term');t.scrollTop=t.scrollHeight;}}
+function pr(){var d=by(D.devices,ui.dev),m=ui.mode[ui.dev]||{};return d.name+(m.k==='if'?'(config-if)#':m.k==='vlan'?'(config-vlan)#':m.k==='acl'?'(config-ext-nacl)#':m.k==='conf'?'(config)#':'#');}
+function cli(){return '<div class="head"><h1>Command line</h1><select class="in" style="width:210px" data-c="dev" data-ref="pick-device" aria-label="Device">'+opts(D.devices.filter(function(d){return d.interfaces;}).map(function(d){return [d.id,d.name];}),ui.dev)+'</select><span class="muted">Type ? for the commands. Short forms work (sh, conf t, int).</span></div><div class="term" id="term" data-a="foc" data-ref="terminal">'+(S.log[ui.dev]||[]).map(function(l){return '<div><span class="p">'+esc(l.p)+'</span><span class="cmd">'+esc(l.c)+'</span>'+(l.o?'\n'+esc(l.o):'')+'</div>';}).join('')+'<form id="tf"><span class="p">'+esc(pr())+'</span><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></form></div>';}
+chg.dev=function(v){ui.dev=v;draw();foc();};acts.foc=function(){if(!String(window.getSelection()))document.getElementById('ti').focus();};
+function pad(s,n){s=String(s==null?'':s);return s.length>=n?s.slice(0,n-1)+' ':s+new Array(n-s.length+1).join(' ');}
+function ifName(d,t){t=t.toLowerCase().replace(/\s/g,'');var m=t.match(/^([a-z-]+)([\d\/.]+)$/);if(!m)return null;return Object.keys(d.interfaces).filter(function(k){var x=k.toLowerCase().match(/^([a-z-]+)([\d\/.]+)$/);if(!x||x[2]!==m[2])return false;var full={gi:'gigabitethernet',te:'tengigabitethernet',vlan:'vlan',po:'port-channel',tu:'tunnel'}[x[1]]||x[1];return full.indexOf(m[1])===0||x[1]===m[1];})[0]||null;}
+function st(i){return i.shutdown?'disabled':i.errdisabled?'err-disabled':i.link===false?'notconnect':'connected';}
+function range(l){return l==='all'?'1-4094':(l||[]).slice().sort(function(a,b){return a-b;}).join(',')||'none';}
+function cfgIf(n,i){var o=['interface '+n];if(i.desc)o.push(' description '+i.desc);if(i.mode==='access'){o.push(' switchport mode access');o.push(' switchport access vlan '+i.vlan);}if(i.mode==='trunk'){o.push(' switchport mode trunk');o.push(' switchport trunk allowed vlan '+range(i.trunk));}if(i.ip)o.push(' ip address '+i.ip+' '+(i.mask||'255.255.255.0'));if(i.acl)o.push(' ip access-group '+i.acl+' in');if(i.duplex&&i.duplex!=='auto')o.push(' duplex '+i.duplex);if(i.speed&&i.speed!=='auto')o.push(' speed '+i.speed);(i.extra||[]).forEach(function(x){o.push(' '+x);});o.push(i.shutdown?' shutdown':' no shutdown');return o.join('\n');}
+function addr(n,w){return n==='any'?'any':w==='0.0.0.0'?'host '+n:n+' '+w;}
+function rule(r){return r.seq+' '+r.action+' '+r.proto+' '+addr(r.src,r.sw)+' '+addr(r.dst,r.dw)+(r.port?' eq '+r.port:'');}
+function acls(d){return Object.keys(d.acls).map(function(k){return 'Extended IP access list '+k+d.acls[k].map(function(r){return '\n    '+rule(r);}).join('');}).join('\n')||'No access lists';}
+var HELP={exec:['show interfaces status','show interfaces trunk','show interfaces <name>','show ip interface brief','show vlan brief','show mac address-table','show ip route','show access-lists','show running-config [interface <name>]','show logging','show cdp neighbors','ping <address>','configure terminal','write memory','clear'],conf:['interface <name>','vlan <number>','ip route <network> <mask> <next hop>','no ip route <network> <mask> <next hop>','ip access-list extended <name>','end'],'if':['description <text>','switchport mode access | trunk','switchport access vlan <number>','switchport trunk allowed vlan [add | remove] <list>','ip address <address> <mask>','ip access-group <name> in','duplex auto | full | half','speed auto | 100 | 1000','shutdown','no shutdown','exit'],vlan:['name <text>','exit'],acl:['[number] permit | deny <ip|tcp|udp> <any | host a.b.c.d | network wildcard> <same> [eq <port>]','no <number>','exit']};
+function k(t,w,n){t=(t||'').toLowerCase();return t.length>=(n||1)&&w.indexOf(t)===0;}
+var BAD="% Invalid input. Type ? for the commands that work here.";
+function vl(s){var o=[];s.split(',').forEach(function(p){var m=p.match(/^(\d+)-(\d+)$/);if(m)for(var i=+m[1];i<=+m[2]&&i<4095;i++)o.push(i);else if(/^\d+$/.test(p))o.push(+p);});return o;}
+function show(t){var d=dev(ui.dev),b=by(D.devices,ui.dev),I=d.interfaces,N=Object.keys(I),a=t[1]||'';
+ if(k(a,'interfaces',3)||k(a,'interface',3)){if(k(t[2],'status',2))return pad('Port',12)+pad('Name',24)+pad('Status',14)+pad('Vlan',8)+pad('Duplex',8)+'Speed\n'+N.filter(function(n){return I[n].mode;}).map(function(n){var i=I[n];return pad(n,12)+pad(i.desc,24)+pad(st(i),14)+pad(i.mode==='trunk'?'trunk':i.vlan,8)+pad(i.duplex||'auto',8)+(i.speed||'auto');}).join('\n');
+  if(k(t[2],'trunk',2))return pad('Port',12)+pad('Mode',8)+pad('Status',14)+'Vlans allowed\n'+N.filter(function(n){return I[n].mode==='trunk';}).map(function(n){return pad(n,12)+pad('on',8)+pad(up(I[n])?'trunking':st(I[n]),14)+range(I[n].trunk);}).join('\n');
+  var n=ifName(d,t.slice(2).join(''));if(!n)return BAD;var i=I[n];return n+' is '+(i.shutdown?'administratively down':up(i)?'up':'down')+', line protocol is '+(up(i)?'up':'down')+(i.errdisabled?' (err-disabled: '+i.errdisabled+')':'')+'\n  Description: '+(i.desc||'')+(i.ip?'\n  Internet address is '+i.ip+'/'+(i.bits||24):'')+'\n  '+(i.duplex==='full'?'Full':i.duplex==='half'?'Half':'Auto')+'-duplex, '+(i.speed||'auto')+' speed\n  '+(i.counters||'0 input errors, 0 CRC, 0 collisions');}
+ if(a==='ip'&&k(t[2],'interface',3))return pad('Interface',14)+pad('IP-Address',18)+pad('Status',24)+'Protocol\n'+N.filter(function(n){return I[n].ip||!I[n].mode;}).map(function(n){var i=I[n];return pad(n,14)+pad(i.ip||'unassigned',18)+pad(i.shutdown?'administratively down':up(i)?'up':'down',24)+(up(i)?'up':'down');}).join('\n');
+ if(k(a,'vlan',2))return pad('VLAN',6)+pad('Name',22)+'Ports\n'+Object.keys(d.vlans).map(function(v){return pad(v,6)+pad(d.vlans[v],22)+N.filter(function(n){return I[n].mode==='access'&&String(I[n].vlan)===v;}).join(', ');}).join('\n');
+ if(k(a,'mac',2))return pad('Vlan',6)+pad('Mac Address',18)+pad('Type',10)+'Ports\n'+N.filter(function(n){return (I[n].macs||[]).length&&up(I[n]);}).map(function(n){return I[n].macs.map(function(m){var x=m.split('@');return pad(x[1]||I[n].vlan,6)+pad(x[0],18)+pad('DYNAMIC',10)+n;}).join('\n');}).join('\n');
+ if(a==='ip'&&k(t[2],'route',2))return N.filter(function(n){return I[n].ip&&up(I[n]);}).map(function(n){return 'C    '+I[n].ip.replace(/\.\d+$/,'.0')+'/'+(I[n].bits||24)+' is directly connected, '+n;}).concat(d.routes.map(function(r){return 'S'+(r.net==='0.0.0.0'?'*':' ')+'   '+r.net+' '+r.mask+' [1/0] via '+r.via;})).join('\n');
+ if(k(a,'access-lists',3)||(a==='ip'&&k(t[2],'access-lists',3)))return acls(d);
+ if(k(a,'running-config',2)){if(t[2]){var n2=ifName(d,t.slice(3).join(''));return n2?cfgIf(n2,I[n2]):BAD;}return 'hostname '+b.name+'\n!\n'+Object.keys(d.vlans).map(function(v){return 'vlan '+v+'\n name '+d.vlans[v];}).join('\n')+'\n!\n'+N.map(function(n){return cfgIf(n,I[n]);}).join('\n!\n')+'\n!\n'+d.routes.map(function(r){return 'ip route '+r.net+' '+r.mask+' '+r.via;}).join('\n')+'\n'+Object.keys(d.acls).map(function(x){return 'ip access-list extended '+x+d.acls[x].map(function(r){return '\n '+rule(r);}).join('');}).join('\n')+'\nend';}
+ if(k(a,'logging',3))return (b.logs||['No messages']).join('\n');
+ if(k(a,'cdp',2))return pad('Device ID',16)+pad('Local port',14)+'Their port\n'+(b.neighbours||[]).map(function(x){return pad(x[0],16)+pad(x[1],14)+x[2];}).join('\n');
+ return BAD;}
+function parseAcl(t){var seq=/^\d+$/.test(t[0])?+t.shift():0,act=k(t[0],'permit',2)?'permit':k(t[0],'deny',1)?'deny':'';t.shift();var pt=(t.shift()||'').toLowerCase();if(!act||!/^(ip|tcp|udp|icmp)$/.test(pt))return null;var q=/^\d+\.\d+\.\d+\.\d+$/;function one(){var x=(t.shift()||'').toLowerCase();if(x==='any')return ['any',''];if(x==='host'){var h=t.shift()||'';return q.test(h)?[h,'0.0.0.0']:null;}var w=t.shift()||'';return q.test(x)&&q.test(w)?[x,w]:null;}var s=one(),e=s&&one();if(!s||!e)return null;var port='';if(t[0]){if(t[0]!=='eq'||!t[1])return null;port={www:'80',https:'443',domain:'53',ssh:'22'}[t[1].toLowerCase()]||t[1];if(!/^\d+$/.test(port)||pt==='ip')return null;}return {seq:seq,action:act,proto:pt,src:s[0],sw:s[1],dst:e[0],dw:e[1],port:port};}
+function run(c){var t=c.trim().split(/\s+/),m=ui.mode[ui.dev]=ui.mode[ui.dev]||{k:''},id=ui.dev,neg=false,d,i;
+ if(t[0]==='?'||t[0]==='help')return 'Commands here:\n  '+HELP[m.k||'exec'].join('\n  ');
+ if(t[0].toLowerCase()==='do')t.shift();
+ if(!t[0])return BAD;
+ if(k(t[0],'end',3)){m.k='';return '';}
+ if(k(t[0],'exit',2)){m.k=m.k==='if'||m.k==='vlan'||m.k==='acl'?'conf':'';return '';}
+ if(k(t[0],'show',2)){t[1]=(t[1]||'').toLowerCase();return show(t);}
+ if(k(t[0],'write',2)||(k(t[0],'copy',2)&&k(t[1],'running-config',1)&&k(t[2],'startup-config',2))){if(S.devices[id])S.devices[id].saved=true;return 'Building configuration...\n[OK]';}
+ if(k(t[0],'ping',2)){var r=(D.reach||[]).filter(function(r){return r.from===id&&r.to===t[1];})[0],own=Object.keys(dev(id).interfaces).some(function(n){var x=dev(id).interfaces[n];return x.ip===t[1]&&up(x);}),g=own||(r&&ok(r.needs));return 'Sending 5, 100-byte ICMP Echos to '+esc(t[1]||'')+', timeout is 2 seconds:\n'+(g?'!!!!!\nSuccess rate is 100 percent (5/5)':'.....\nSuccess rate is 0 percent (0/5)');}
+ if(k(t[0],'configure',4)){m.k='conf';return 'Enter configuration commands, one per line. End with "end".';}
+ if(!m.k)return BAD;
+ if(t[0].toLowerCase()==='no'){neg=true;t.shift();if(!t[0])return BAD;}
+ if(k(t[0],'interface',3)){var n=ifName(dev(id),t.slice(1).join(''));if(!n)return '% No such interface';m.k='if';m.n=n;return '';}
+ if(k(t[0],'vlan',2)&&/^\d+$/.test(t[1]||'')&&m.k!=='acl'){d=edit(id);if(neg)delete d.vlans[t[1]];else{if(!d.vlans[t[1]])d.vlans[t[1]]='VLAN'+('0000'+t[1]).slice(-4);m.k='vlan';m.n=t[1];}return '';}
+ if(m.k==='vlan'&&k(t[0],'name',1)&&t[1]){edit(id).vlans[m.n]=t.slice(1).join('_');return '';}
+ if(t[0]==='ip'&&k(t[1],'route',2)){if(!t[3]||(!neg&&!t[4]))return '% Incomplete command';d=edit(id);d.routes=d.routes.filter(function(r){return !(r.net===t[2]&&r.mask===t[3]&&(!t[4]||r.via===t[4]));});if(!neg)d.routes.push({net:t[2],mask:t[3],via:t[4]});return '';}
+ if(t[0]==='ip'&&k(t[1],'access-list',7)){if(!k(t[2],'extended',1)||!t[3])return '% Incomplete command';d=edit(id);if(neg){delete d.acls[t[3]];return '';}var nm=Object.keys(d.acls).filter(function(x){return x.toLowerCase()===t[3].toLowerCase();})[0]||t[3];d.acls[nm]=d.acls[nm]||[];m.k='acl';m.n=nm;return '';}
+ if(m.k==='acl'){d=edit(id);var L=d.acls[m.n];if(neg&&/^\d+$/.test(t[0])){d.acls[m.n]=L.filter(function(r){return r.seq!==+t[0];});return '';}var r2=!neg&&parseAcl(t.slice());if(!r2)return BAD;if(!r2.seq)r2.seq=(L.length?L[L.length-1].seq:0)+10;if(L.some(function(x){return x.seq===r2.seq;}))return '% Duplicate sequence number';L.push(r2);L.sort(function(a,b){return a.seq-b.seq;});return '';}
+ if(m.k==='if'){d=edit(id);i=d.interfaces[m.n];
+  if(k(t[0],'shutdown',2)){i.shutdown=!neg;if(neg&&i.errdisabled&&!i.cause)delete i.errdisabled;return neg?'%LINK-3-UPDOWN: Interface '+m.n+', changed state to '+(up(i)?'up':'down'):'%LINK-5-CHANGED: Interface '+m.n+', changed state to administratively down';}
+  if(k(t[0],'description',3)){i.desc=neg?'':t.slice(1).join(' ');return '';}
+  if(k(t[0],'duplex',2)&&/^(auto|full|half)$/.test(t[1]||'')){i.duplex=t[1];return '';}
+  if(k(t[0],'speed',2)&&/^(auto|10|100|1000)$/.test(t[1]||'')){i.speed=t[1];return '';}
+  if(k(t[0],'switchport',2)){if(!i.mode)return '% Not a switch port';if(k(t[1],'mode',1)){if(k(t[2],'access',1))i.mode='access';else if(k(t[2],'trunk',1)){i.mode='trunk';i.trunk=i.trunk||'all';}else return BAD;return '';}
+   if(k(t[1],'access',1)&&k(t[2],'vlan',1)&&/^\d+$/.test(t[3]||'')){i.vlan=+t[3];if(!d.vlans[t[3]]){d.vlans[t[3]]='VLAN'+('0000'+t[3]).slice(-4);return '% Access VLAN does not exist. Creating vlan '+t[3];}return '';}
+   if(k(t[1],'trunk',1)&&k(t[2],'allowed',1)&&k(t[3],'vlan',1)&&t[4]){var cur=i.trunk==='all'?vl('1-4094'):(i.trunk||[]),w=t[4].toLowerCase();if(w==='all')i.trunk='all';else if(w==='add')i.trunk=cur.concat(vl(t[5]||'').filter(function(v){return !has(cur,v);}));else if(w==='remove'){var x=vl(t[5]||'');i.trunk=cur.filter(function(v){return !has(x,v);});}else{if(!vl(w).length)return BAD;i.trunk=vl(w);}return '';}return BAD;}
+  if(t[0]==='ip'&&k(t[1],'address',3)&&!k(t[1],'access-group',3)){if(neg){i.ip='';return '';}if(!t[3])return '% Incomplete command';i.ip=t[2];i.mask=t[3];return '';}
+  if(t[0]==='ip'&&k(t[1],'access-group',3)){if(neg){i.acl='';return '';}if(!t[3])return '% Incomplete command';i.acl=t[2];return '';}}
+ return BAD;}
+document.addEventListener('submit',function(e){if(e.target.id!=='tf')return;e.preventDefault();var i=document.getElementById('ti'),c=i.value;i.value='';if(!c.trim())return;ui.hist.push(c);ui.hi=ui.hist.length;var p=pr(),l=S.log[ui.dev]=S.log[ui.dev]||[];if(c.trim()==='clear')S.log[ui.dev]=[];else{l.push({p:p,c:c,o:run(c)});S.log[ui.dev]=l.slice(-80);}commit();foc();});
+document.addEventListener('keydown',function(e){if(e.target.id!=='ti')return;if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();ui.hi=Math.max(0,Math.min(ui.hist.length,ui.hi+(e.key==='ArrowUp'?-1:1)));e.target.value=ui.hist[ui.hi]||'';}});
+draw();
+</script></body></html>

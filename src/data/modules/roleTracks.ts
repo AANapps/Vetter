@@ -21,6 +21,16 @@ import { SOC_JOB_SIM } from './socJobSim';
 import { DS_JOB_SIM } from './dsJobSim';
 import { AIE_JOB_SIM } from './aieJobSim';
 import { QA_JOB_SIM } from './qaJobSim';
+import { IT_JOB_SIM } from './itSupportJobSim';
+import { NETWORK_JOB_SIM } from './networkJobSim';
+import { SA_JOB_SIM } from './saJobSim';
+import { CLOUD_JOB_SIM } from './cloudJobSim';
+import { UX_JOB_SIM } from './uxJobSim';
+import { BA_JOB_SIM } from './baJobSim';
+import { PM_JOB_SIM } from './pmJobSim';
+import { FA_JOB_SIM } from './faJobSim';
+import { ACCOUNTANT_JOB_SIM } from './accountantJobSim';
+import { MARKETING_JOB_SIM } from './marketingJobSim';
 import { DATA_FUNDAMENTALS_TEST, DATA_FUNDAMENTALS_MODULE } from './dataFundamentals';
 
 // Tests for the 2026 role tracks (data analyst, SOC analyst, AI engineer, AI consultant, software developer, data
@@ -48,6 +58,16 @@ export const ROLE_TRACK_TESTS: AssessmentTest[] = [
   ...DA_MODULE_TESTS,
   DA_JOB_SIM,
   QA_JOB_SIM,
+  IT_JOB_SIM,
+  NETWORK_JOB_SIM,
+  SA_JOB_SIM,
+  CLOUD_JOB_SIM,
+  UX_JOB_SIM,
+  BA_JOB_SIM,
+  PM_JOB_SIM,
+  FA_JOB_SIM,
+  ACCOUNTANT_JOB_SIM,
+  MARKETING_JOB_SIM,
 ];
 
 // Every test's hands-on simulation, as its own area from Junior up (kept at Professional and Senior, since nothing harder

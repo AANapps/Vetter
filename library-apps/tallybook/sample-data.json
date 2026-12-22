@@ -1,0 +1,389 @@
+{
+  "product": "Tallybook",
+  "company": "Fennel & Rye",
+  "period": "November 2026",
+  "periodEnd": "30 Nov 2026",
+  "codes": {
+    "bank": "1000",
+    "creditors": "2000",
+    "vatIn": "2150",
+    "vatOut": "2100"
+  },
+  "accounts": [
+    {
+      "code": "0500",
+      "name": "Equipment",
+      "type": "Asset",
+      "opening": 42000
+    },
+    {
+      "code": "0510",
+      "name": "Depreciation to date",
+      "type": "Asset",
+      "opening": -14500
+    },
+    {
+      "code": "1000",
+      "name": "Bank",
+      "type": "Asset",
+      "opening": 18204.5
+    },
+    {
+      "code": "1100",
+      "name": "Trade debtors",
+      "type": "Asset",
+      "opening": 38640,
+      "history": [
+        [
+          "28 Aug",
+          "Linden Events, invoice 1187: unpaid, two reminders sent",
+          5640
+        ],
+        [
+          "30 Nov",
+          "Other customers, all under 30 days",
+          33000
+        ]
+      ]
+    },
+    {
+      "code": "1200",
+      "name": "Stock",
+      "type": "Asset",
+      "opening": 9850
+    },
+    {
+      "code": "1300",
+      "name": "Prepayments",
+      "type": "Asset",
+      "opening": 0
+    },
+    {
+      "code": "2000",
+      "name": "Trade creditors",
+      "type": "Liability",
+      "opening": -21380
+    },
+    {
+      "code": "2100",
+      "name": "VAT on sales",
+      "type": "Liability",
+      "opening": -11240
+    },
+    {
+      "code": "2150",
+      "name": "VAT to reclaim",
+      "type": "Asset",
+      "opening": 4870
+    },
+    {
+      "code": "2300",
+      "name": "Accruals",
+      "type": "Liability",
+      "opening": 0
+    },
+    {
+      "code": "2350",
+      "name": "Deferred income",
+      "type": "Liability",
+      "opening": 0
+    },
+    {
+      "code": "2900",
+      "name": "Unallocated receipts",
+      "type": "Liability",
+      "opening": 0
+    },
+    {
+      "code": "3000",
+      "name": "Share capital",
+      "type": "Equity",
+      "opening": -1000
+    },
+    {
+      "code": "3100",
+      "name": "Retained earnings",
+      "type": "Equity",
+      "opening": -45794.5
+    },
+    {
+      "code": "4000",
+      "name": "Wholesale sales",
+      "type": "Income",
+      "opening": -86400,
+      "budget": 85000
+    },
+    {
+      "code": "4100",
+      "name": "Event and wedding sales",
+      "type": "Income",
+      "opening": -19800,
+      "budget": 14000,
+      "history": [
+        [
+          "1 to 29 Nov",
+          "Eleven events, all delivered",
+          -12800
+        ],
+        [
+          "30 Nov",
+          "Invoice 1342, Ashcombe wedding, delivery 12 December",
+          -7000
+        ]
+      ]
+    },
+    {
+      "code": "5000",
+      "name": "Ingredients",
+      "type": "Expense",
+      "opening": 31250,
+      "budget": 32000
+    },
+    {
+      "code": "5100",
+      "name": "Packaging",
+      "type": "Expense",
+      "opening": 4360,
+      "budget": 5000
+    },
+    {
+      "code": "6000",
+      "name": "Wages",
+      "type": "Expense",
+      "opening": 34900,
+      "budget": 35000
+    },
+    {
+      "code": "6100",
+      "name": "Rent",
+      "type": "Expense",
+      "opening": 4500,
+      "budget": 4500
+    },
+    {
+      "code": "6200",
+      "name": "Light and heat",
+      "type": "Expense",
+      "opening": 0,
+      "budget": 1800
+    },
+    {
+      "code": "6300",
+      "name": "Insurance",
+      "type": "Expense",
+      "opening": 6600,
+      "budget": 550,
+      "history": [
+        [
+          "1 Nov",
+          "Bakery policy, 1 November to 31 October",
+          6600
+        ]
+      ]
+    },
+    {
+      "code": "6400",
+      "name": "Vans and delivery",
+      "type": "Expense",
+      "opening": 3180,
+      "budget": 3200
+    },
+    {
+      "code": "6500",
+      "name": "Bank charges",
+      "type": "Expense",
+      "opening": 0,
+      "budget": 40
+    },
+    {
+      "code": "6600",
+      "name": "Client entertaining",
+      "type": "Expense",
+      "opening": 0,
+      "budget": 150
+    },
+    {
+      "code": "6700",
+      "name": "Office costs",
+      "type": "Expense",
+      "opening": 640,
+      "budget": 600
+    },
+    {
+      "code": "6800",
+      "name": "Repairs",
+      "type": "Expense",
+      "opening": 1120,
+      "budget": 1000
+    }
+  ],
+  "checklist": [
+    {
+      "step": "Sales invoices posted",
+      "owner": "Sales ledger",
+      "status": "Done"
+    },
+    {
+      "step": "Wages posted",
+      "owner": "Payroll",
+      "status": "Done"
+    },
+    {
+      "step": "Bank reconciled",
+      "owner": "Jamie Rowe",
+      "status": "To do"
+    },
+    {
+      "step": "Bills checked and approved",
+      "owner": "Jamie Rowe",
+      "status": "To do"
+    },
+    {
+      "step": "Accruals and prepayments",
+      "owner": "Jamie Rowe",
+      "status": "To do"
+    },
+    {
+      "step": "Month-end note",
+      "owner": "Jamie Rowe",
+      "status": "To do"
+    }
+  ],
+  "bank": {
+    "name": "Business current account, to 30 November",
+    "closing": 19258,
+    "lines": [
+      {
+        "id": "s1",
+        "date": "26 Nov",
+        "desc": "FPI GLASSHOUSE HOTEL",
+        "amount": 3480
+      },
+      {
+        "id": "s2",
+        "date": "27 Nov",
+        "desc": "FPI ORCHARD CAFES LTD",
+        "amount": 2316
+      },
+      {
+        "id": "s3",
+        "date": "27 Nov",
+        "desc": "DD CITY VAN LEASING",
+        "amount": -1944
+      },
+      {
+        "id": "s4",
+        "date": "30 Nov",
+        "desc": "BACS WAGES NOV",
+        "amount": -8725
+      },
+      {
+        "id": "s5",
+        "date": "30 Nov",
+        "desc": "ACCOUNT CHARGES",
+        "amount": -38.5
+      },
+      {
+        "id": "s6",
+        "date": "30 Nov",
+        "desc": "FPI J PARMAR",
+        "amount": 480
+      }
+    ],
+    "book": [
+      {
+        "id": "b1",
+        "date": "26 Nov",
+        "desc": "Glasshouse Hotel, invoice 1318",
+        "amount": 3480
+      },
+      {
+        "id": "b2",
+        "date": "27 Nov",
+        "desc": "Orchard Cafes, invoice 1321",
+        "amount": 1416
+      },
+      {
+        "id": "b3",
+        "date": "27 Nov",
+        "desc": "Orchard Cafes, invoice 1327",
+        "amount": 900
+      },
+      {
+        "id": "b4",
+        "date": "27 Nov",
+        "desc": "City Van Leasing, November",
+        "amount": -1944
+      },
+      {
+        "id": "b5",
+        "date": "30 Nov",
+        "desc": "Wages, November",
+        "amount": -8725
+      },
+      {
+        "id": "b6",
+        "date": "30 Nov",
+        "desc": "Vale Dairy, cheque 10233",
+        "amount": -612
+      }
+    ]
+  },
+  "bills": [
+    {
+      "id": "flour",
+      "supplier": "Milldown Flour",
+      "ref": "MF-2291",
+      "date": "28 Nov",
+      "account": "5000",
+      "vatCode": "none",
+      "net": 1620,
+      "vat": 0,
+      "text": "2 tonnes strong white flour, delivered 27 November. Zero-rated."
+    },
+    {
+      "id": "packaging",
+      "supplier": "Boxwell Packaging",
+      "ref": "88410",
+      "date": "25 Nov",
+      "account": "5100",
+      "vatCode": "standard",
+      "net": 860,
+      "vat": 172,
+      "text": "Bread boxes, 4,000."
+    },
+    {
+      "id": "lunch",
+      "supplier": "The Copper Pan",
+      "ref": "0457",
+      "date": "19 Nov",
+      "account": "6700",
+      "vatCode": "standard",
+      "net": 140,
+      "vat": 28,
+      "text": "Lunch for four: Lewis Hart with three buyers from the Glasshouse Hotel."
+    },
+    {
+      "id": "laptop",
+      "supplier": "Northway Computers",
+      "ref": "NC-7720",
+      "date": "17 Nov",
+      "account": "6700",
+      "vatCode": "standard",
+      "net": 1450,
+      "vat": 290,
+      "text": "Laptop for the production office. Three-year warranty."
+    },
+    {
+      "id": "flour-again",
+      "supplier": "Milldown Flour",
+      "ref": "MF-2291A",
+      "date": "28 Nov",
+      "account": "5000",
+      "vatCode": "none",
+      "net": 1620,
+      "vat": 0,
+      "text": "2 tonnes strong white flour, delivered 27 November. Zero-rated. New bank details on this invoice."
+    }
+  ]
+}
