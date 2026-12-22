@@ -20,8 +20,10 @@ export const ResultsReview: React.FC<{
   candidateName: string;
   testIds: string[];
   tests: AssessmentTest[];
+  // Everyone's answers, when they're already here (a client's page): nothing is loaded, and no plan is needed
+  submissions?: Submission[];
   onClose: () => void;
-}> = ({ businessId, candidateId, candidateName, testIds, tests, onClose }) => {
+}> = ({ businessId, candidateId, candidateName, testIds, tests, submissions, onClose }) => {
   const [subs, setSubs] = useState<Submission[] | null>(null);
   const [error, setError] = useState(false);
   const [subId, setSubId] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export const ResultsReview: React.FC<{
   // The question being looked at: one at a time, with Next and Previous (user, 2026-12-12)
   const [qAt, setQAt] = useState(0);
   const { can, upgrade } = usePlan();
-  const allowed = can('full-reports');
+  const allowed = !!submissions || can('full-reports');
 
   useEffect(() => {
     if (allowed) return;
@@ -39,7 +41,7 @@ export const ResultsReview: React.FC<{
   }, [allowed]);
   useEffect(() => {
     if (!allowed) return;
-    loadSubmissions(businessId, candidateId)
+    (submissions ? Promise.resolve(submissions.filter((s) => s.candidateId === candidateId)) : loadSubmissions(businessId, candidateId))
       .then((all) => {
         // The latest attempt at each of the job's tests
         const latest = testIds.map((id) => all.filter((s) => s.testId === id).sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0]).filter((s): s is Submission => !!s);

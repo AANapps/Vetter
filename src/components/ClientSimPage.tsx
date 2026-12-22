@@ -5,18 +5,22 @@ import { firebaseEnabled } from '../lib/firebase';
 import { mainOrigin } from '../lib/hireHost';
 import { BrandWordmark } from './Brand';
 import { LoadingScreen } from './Pulse';
+import { OwnTry, keepTry, keptTry } from '../lib/clientResults';
+import { ClientResults } from './ClientResults';
 import { TestRunner } from './TestRunner';
 
 /**
  * /sim/<link>: a library job simulation as a client sees it, with their company's name, hiring manager and logo on it
- * (src/lib/clientSims.ts). No account, and nothing they do is saved or watched.
+ * (src/lib/clientSims.ts). No account, and nothing they do is saved or watched. Once
+ * they finish it's marked, and they see their try ranked among example candidates (ClientResults.tsx).
  */
 export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
   // undefined while loading, null when there's no such link
   const [client, setClient] = useState<ClientSim | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [running, setRunning] = useState(false);
-  const [finished, setFinished] = useState(false);
+  // Their finished try, kept for this tab so a refresh doesn't lose it
+  const [own, setOwn] = useState<OwnTry | null>(() => keptTry(id));
 
   const load = () => {
     setFailed(false);
@@ -59,16 +63,22 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
         preview
         instant
         unwatched
+        skipFeedback
         runLabel={`Example for ${client.company}`}
         brand={{ name: client.company, ...(client.logo && { logo: client.logo }) }}
         wallpaper={{ name: client.company, image: client.logo, powered: true }}
         onClose={() => setRunning(false)}
-        onComplete={() => {
+        onComplete={(_testId, score, seconds, _integrity, breakdown, answers) => {
+          const done: OwnTry = { score, seconds, completedAt: new Date().toISOString(), answers: answers ?? [], ...(breakdown && { breakdown }) };
+          keepTry(id, done);
+          setOwn(done);
           setRunning(false);
-          setFinished(true);
+          window.scrollTo(0, 0);
         }}
       />
     );
+
+  if (own) return <ClientResults client={client} own={own} onAgain={() => setRunning(true)} />;
 
   const role = simRole(test);
   return (
@@ -79,34 +89,19 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
         <div className="text-lg font-bold text-slate-900">{client.company}</div>
       )}
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-900 text-balance">{finished ? 'That’s what your candidates would do' : `A day as a ${role} at ${client.company}`}</h1>
+        <h1 className="text-2xl font-bold text-slate-900 text-balance">{`A day as a ${role} at ${client.company}`}</h1>
         <p className="text-sm leading-relaxed text-slate-600">
-          {finished
-            ? `Every candidate works through the same day, and you see how each one did it. This was an example: Corprax can build one around ${client.company}’s own work.`
-            : `See the job simulation a candidate would take. They work through a realistic day on a desktop, with emails, files and problems to solve. It’s an example day with made-up work, set at ${client.company}.`}
+          See the job simulation a candidate would take. They work through a realistic day on a desktop, with emails, files and problems to solve. It’s an example day with made-up work, set at {client.company}. When you submit, it’s marked and you see how candidates are ranked.
         </p>
       </div>
-      {!finished && (
-        <p className="flex items-start gap-2 text-sm text-slate-600">
-          <Clock className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" />
-          Up to {test.estimatedMinutes} minutes. Look around and leave whenever you like: nothing is saved.
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {finished && (
-          <a href={`${mainOrigin()}/hiring/`} className="h-11 px-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
-            See Corprax for hiring
-            <ArrowRight className="w-4 h-4" />
-          </a>
-        )}
-        <button
-          onClick={() => setRunning(true)}
-          className={`h-11 px-5 inline-flex items-center gap-2 rounded-lg text-sm font-semibold ${finished ? 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-700' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}
-        >
-          {finished ? 'Open it again' : 'Start'}
-          {!finished && <ArrowRight className="w-4 h-4" />}
-        </button>
-      </div>
+      <p className="flex items-start gap-2 text-sm text-slate-600">
+        <Clock className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" />
+        Up to {test.estimatedMinutes} minutes. Submit or leave whenever you like: nothing is saved.
+      </p>
+      <button onClick={() => setRunning(true)} className="h-11 px-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+        Start
+        <ArrowRight className="w-4 h-4" />
+      </button>
     </Page>
   );
 };

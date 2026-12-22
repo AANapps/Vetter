@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ArchiveReason, AssessmentTest, JobPosting, Lead, LeadStage } from '../types';
 import { ResultsReview } from './ResultsReview';
+import type { Submission } from '../lib/submissions';
 import {
   ARCHIVE_REASONS,
   LEAD_STAGES,
@@ -58,6 +59,8 @@ interface LeadsViewProps {
   tests?: AssessmentTest[];
   // The row's ⋯ menu: invite the candidate onto the company's team (user, 2026-12-18)
   onInviteToTeam?: (candidate: LeadRow['candidate']) => void;
+  // The answers See results opens, when they're already here (a client's page)
+  submissions?: Submission[];
 }
 
 // A row's ⋯ menu
@@ -194,7 +197,7 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 
 // A company's hiring pipeline: every candidate for its jobs by stage, as a board or a table, with filters for almost
 // everything Corprax knows about them. On a job's page it shows only that job's
-export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUpdateLead, onOpenPerson, onOpenJobLeads, tests, onInviteToTeam }) => {
+export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUpdateLead, onOpenPerson, onOpenJobLeads, tests, onInviteToTeam, submissions }) => {
   const [reviewOf, setReviewOf] = useState<LeadRow | null>(null);
   const [filters, setFilters] = useState<LeadFilters>(emptyLeadFilters);
   const [sort, setSort] = useState<LeadSort>('fit');
@@ -336,7 +339,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
   return (
     <div className="space-y-4">
       {reviewOf && tests && (
-        <ResultsReview businessId={reviewOf.job.businessId ?? ''} candidateId={reviewOf.candidate.id} candidateName={reviewOf.candidate.name} testIds={reviewOf.job.testIds} tests={tests} onClose={() => setReviewOf(null)} />
+        <ResultsReview businessId={reviewOf.job.businessId ?? ''} candidateId={reviewOf.candidate.id} candidateName={reviewOf.candidate.name} testIds={reviewOf.job.testIds} tests={tests} submissions={submissions} onClose={() => setReviewOf(null)} />
       )}
       {/* Each stage with how many are in it; click one to show only that stage */}
       <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">

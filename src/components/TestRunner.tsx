@@ -144,6 +144,8 @@ interface TestRunnerProps {
   brand?: { name: string; logo?: string };
   // With instant: the note at the top instead of "Admin run · not saved" (e.g. a company previewing its draft)
   runLabel?: string;
+  // With preview: once marked, straight to onComplete with no feedback pop-up (a client's page shows the results itself)
+  skipFeedback?: boolean;
   // Taken before signing up: the result is kept but not shown until they create an account (src/lib/guestResult.ts)
   guest?: { onSignUp: () => void };
 }
@@ -170,7 +172,7 @@ export const TestRunner: React.FC<TestRunnerProps> = (props) => {
   return <TestRunnerInner {...props} test={own} />;
 };
 
-const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, unwatched, brand, runLabel, guest, wallpaper }) => {
+const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, unwatched, skipFeedback, brand, runLabel, guest, wallpaper }) => {
   // Each hands-on task is shown with the questions about it; every other question on its own
   const groups = useMemo(() => groupQuestions(test.questions), [test.questions]);
   const ordered = useMemo(() => groups.flatMap((g) => g.questions), [groups]);
@@ -599,6 +601,11 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     setBreakdown(levels);
     setFinalRank(getRankFor?.(score) ?? null);
     setFinalDuration(duration);
+    if (skipFeedback) {
+      if (fullscreenElement()) exitFullscreen().catch(() => {});
+      onComplete(test.id, score, duration, integrityRef.current, levels, answersRef.current);
+      return;
+    }
     setIsSubmitting(false);
     setShowCompletionModal(true);
     // Saved the moment it's marked: closing the tab on the result can't throw a score away
