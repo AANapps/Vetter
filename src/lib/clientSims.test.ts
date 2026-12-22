@@ -4,7 +4,7 @@ import { STANDARD_ASSESSMENTS } from '../data/mockData';
 import { JOB_SIM_ANSWERS } from '../data/modules/jobSimAnswers';
 import { brokenReferences, nodeExec } from '../data/modules/jobSimHarness';
 import { isJobSim } from '../types';
-import { CASTS, cleanName, newClientSim, personaliseSim, readClientList, readPaste, simForClient, swapAll, swapper } from './clientSims';
+import { CASTS, MADE_UP_FIRST, checkTyped, cleanName, madeUpManager, newClientSim, personaliseSim, readClientList, readPaste, simForClient, swapAll, swapper } from './clientSims';
 import { checkDesktop } from './desktop';
 import { deskTestsPassed } from './deskCode';
 import { xlsxRows } from './documentText';
@@ -60,7 +60,15 @@ describe('client links', () => {
 
   it('cleans what is typed', () => {
     expect(cleanName('  A\n<b>"x"</b> `$1` ')).toBe('A bx/b 1');
-    expect(newClientSim('test-da-sim', { company: ' Acme ', managerName: '', managerRole: '' })).toMatchObject({ company: 'Acme', managerName: '' });
+    expect(newClientSim('test-da-sim', { company: ' Acme ', managerName: '', managerRole: '' })).toMatchObject({ company: 'Acme', managerName: madeUpManager('Acme') });
+  });
+
+  it('makes up a hiring manager when none is given: the same one each time, and never someone already in a simulation', () => {
+    const blank = { company: 'Acme', managerName: ' ', managerRole: '', sim: '' };
+    expect(checkTyped(blank, 'test-da-sim').details.managerName).toBe(madeUpManager('acme'));
+    expect(new Set(Array.from({ length: 200 }, (_, i) => madeUpManager(`Client ${i}`))).size).toBeGreaterThan(80);
+    const text = JSON.stringify(SIMS);
+    expect(MADE_UP_FIRST.filter((n) => new RegExp(`\\b${n}\\b`).test(text))).toEqual([]);
   });
 });
 

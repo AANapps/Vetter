@@ -15,7 +15,7 @@ import { db } from './firebase';
 
 export interface ClientDetails {
   company: string;
-  // Empty: the simulation's own manager stays
+  // Left empty when a link is made: a made-up name (madeUpManager)
   managerName: string;
   managerRole: string;
   // A small data URL, or a web address
@@ -74,6 +74,16 @@ export const cleanName = (s: string, max = 60) =>
     .trim()
     .slice(0, max)
     .trim();
+
+// A hiring manager for a client who gave none (user, 2026-12-22). Worked out from the company's name, so the same client
+// always gets the same one and a list uploaded twice still matches. None of these first names is in any simulation
+export const MADE_UP_FIRST = ['Rachel', 'Simon', 'Alison', 'Martin', 'Farah', 'Duncan', 'Naomi', 'Stuart', 'Leila', 'Graham', 'Bethan', 'Imran', 'Claire', 'Rohan', 'Vanessa', 'Callum'];
+const MADE_UP_LAST = ['Whitfield', 'Hargreaves', 'Rahman', 'Pearce', 'Lawson', 'Desai', 'Thornton', 'Mbeki', 'Ellison', 'Kaur', 'Barrett', 'Novak', 'Sinclair', 'Hussain', 'Prescott'];
+export function madeUpManager(company: string): string {
+  let h = 7;
+  for (const ch of company.toLowerCase()) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return `${MADE_UP_FIRST[h % MADE_UP_FIRST.length]} ${MADE_UP_LAST[h % MADE_UP_LAST.length]}`;
+}
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[’']/g, '');
 const addressOf = (company: string) =>
@@ -145,11 +155,12 @@ export const listClientSims = async (): Promise<ClientSim[]> =>
 
 export function newClientSim(simId: string, d: ClientDetails): ClientSim {
   const now = new Date().toISOString();
+  const company = cleanName(d.company);
   return {
     id: newId(),
     simId,
-    company: cleanName(d.company),
-    managerName: cleanName(d.managerName),
+    company,
+    managerName: cleanName(d.managerName) || madeUpManager(company),
     managerRole: cleanName(d.managerRole),
     ...(d.logo && { logo: d.logo }),
     createdAt: now,
@@ -218,9 +229,10 @@ export interface TypedClient extends ClientDetails {
 export const typedBlank = (c: TypedClient) => ![c.company, c.managerName, c.managerRole, c.sim].some((s) => s.trim());
 
 function toRow(typed: TypedClient, cells: string[], defaultSimId: string): ListRow {
+  const company = cleanName(typed.company);
   const details: ClientDetails = {
-    company: cleanName(typed.company),
-    managerName: cleanName(typed.managerName),
+    company,
+    managerName: cleanName(typed.managerName) || (company && madeUpManager(company)),
     managerRole: cleanName(typed.managerRole),
     ...(typed.logo && { logo: typed.logo }),
   };

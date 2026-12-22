@@ -11,6 +11,8 @@ import {
   MAX_LIST,
   TypedClient,
   checkTyped,
+  cleanName,
+  madeUpManager,
   clientSimLink,
   deleteClientSims,
   listClientSims,
@@ -302,7 +304,7 @@ export const ClientLinksAdmin: React.FC = () => {
           </label>
           <label className="block text-xs font-semibold text-slate-700 space-y-1">
             <span>Hiring manager</span>
-            <input maxLength={60} value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} placeholder={cast && `Blank keeps ${cast.manager}`} className={field} />
+            <input maxLength={60} value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} placeholder={form.company.trim() ? `Blank uses ${madeUpManager(cleanName(form.company))}` : ''} className={field} />
           </label>
           <label className="block text-xs font-semibold text-slate-700 space-y-1">
             <span>Their job title</span>
@@ -395,7 +397,7 @@ export const ClientLinksAdmin: React.FC = () => {
                     <div key={i} className="border-t border-slate-200">
                       <div className="grid grid-cols-[1.3fr_1.2fr_1.2fr_1.1fr_72px] items-center">
                         <input aria-label={`Company, row ${i + 1}`} value={c.company} placeholder={i === 0 ? 'Type or paste here' : ''} onPaste={(e) => paste(e, i, 0)} onChange={(e) => setCell(i, { company: e.target.value })} className={input} />
-                        <input aria-label={`Hiring manager, row ${i + 1}`} value={c.managerName} placeholder={simOf?.manager} onPaste={(e) => paste(e, i, 1)} onChange={(e) => setCell(i, { managerName: e.target.value })} className={input} />
+                        <input aria-label={`Hiring manager, row ${i + 1}`} value={c.managerName} placeholder={c.company.trim() ? checkTyped({ ...c, managerName: '' }, listSim).details.managerName : ''} onPaste={(e) => paste(e, i, 1)} onChange={(e) => setCell(i, { managerName: e.target.value })} className={input} />
                         <input aria-label={`Job title, row ${i + 1}`} value={c.managerRole} placeholder={simOf?.role} onPaste={(e) => paste(e, i, 2)} onChange={(e) => setCell(i, { managerRole: e.target.value })} className={input} />
                         <select aria-label={`Job simulation, row ${i + 1}`} value={named?.id ?? ''} onChange={(e) => setCell(i, { sim: e.target.value })} className={input}>
                           <option value="">As above</option>
@@ -430,7 +432,7 @@ export const ClientLinksAdmin: React.FC = () => {
                 {busy ? 'Making…' : typed.length > 1 ? `Make ${typed.length} links` : 'Make link'}
               </button>
             </div>
-            <p className="text-xs text-slate-500">Leave the hiring manager or job title empty to keep the simulation’s own, shown in grey.</p>
+            <p className="text-xs text-slate-500">No hiring manager? A made-up name is used. An empty job title keeps the simulation’s own. Both show in grey.</p>
           </div>
         )}
         {list.problem && <p role="alert" className="text-sm text-rose-700">{list.problem}</p>}
@@ -455,7 +457,7 @@ export const ClientLinksAdmin: React.FC = () => {
                   {[...list.data.rows].sort((a, b) => Number(!!b.problem) - Number(!!a.problem)).slice(0, 100).map((r, i) => (
                     <tr key={i} className="border-t border-slate-100">
                       <td className="px-3 py-2">{r.details.company || '-'}</td>
-                      <td className="px-3 py-2">{r.details.managerName || <span className="text-slate-500">{CASTS[r.simId]?.manager}</span>}</td>
+                      <td className="px-3 py-2">{r.details.managerName || '-'}</td>
                       <td className="px-3 py-2">{r.details.managerRole || <span className="text-slate-500">{CASTS[r.simId]?.role}</span>}</td>
                       <td className="px-3 py-2">{r.problem ? <span className="text-rose-700">{r.problem}</span> : roleOf(r.simId)}</td>
                     </tr>
