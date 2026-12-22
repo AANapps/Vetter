@@ -147,8 +147,8 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
               <div className="grid grid-cols-3 gap-2">
                 {packs.map((p) => (
                   <button key={p} onClick={() => buy(p)} className="px-3 py-3 rounded-xl border border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-bold text-slate-900 tabular-nums">
-                    {money(p / 100)}
-                    <span className="block text-xs font-medium text-slate-500">{creditsText(p)}</span>
+                    {p.toLocaleString('en-GB')}
+                    <span className="block text-xs font-medium text-slate-500">credits for {money(p / 100)}</span>
                   </button>
                 ))}
               </div>
@@ -166,6 +166,12 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
   );
 };
 
+// Credits used since the 1st of this month, included and bought alike
+export const usedThisMonth = (entries: UsageEntry[]) => {
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+  return entries.filter((e) => e.amount > 0 && Date.parse(e.at) >= monthStart).reduce((sum, e) => sum + e.amount, 0);
+};
+
 // What the credit has gone on: this month's total, and each test written or change made, newest first
 const Usage: React.FC<{ refresh?: number; flush?: boolean }> = ({ refresh, flush }) => {
   const px = flush ? '' : 'px-5';
@@ -176,15 +182,17 @@ const Usage: React.FC<{ refresh?: number; flush?: boolean }> = ({ refresh, flush
   if (entries === undefined) return <p className={`${px} pb-5 text-sm text-slate-400`}>Loading your usage…</p>;
   if (entries === null) return <p className={`${px} pb-5 text-sm text-slate-500`}>Your usage couldn't be loaded just now.</p>;
   const lines = usageLines(entries);
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-  const thisMonth = entries.filter((e) => e.amount > 0 && Date.parse(e.at) >= monthStart).reduce((sum, e) => sum + e.amount, 0);
+  const thisMonth = usedThisMonth(entries);
   return (
     <div className="border-t border-slate-200">
       <div className={`${px} pt-3 pb-2 flex items-baseline justify-between`}>
         <h3 className="text-sm font-bold text-slate-900">Usage</h3>
-        <span className="text-sm text-slate-500">
-          This month <span className="font-semibold text-slate-900 tabular-nums">{creditsText(thisMonth)}</span>
-        </span>
+        {/* Settings shows it at the top */}
+        {!flush && (
+          <span className="text-sm text-slate-500">
+            Used this month <span className="font-semibold text-slate-900 tabular-nums">{creditsText(thisMonth)}</span>
+          </span>
+        )}
       </div>
       {lines.length === 0 ? (
         <p className={`${px} pb-5 text-sm text-slate-500`}>Nothing used yet. Each test you write or change shows here with the credits it used.</p>

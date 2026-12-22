@@ -171,7 +171,7 @@ async function credits(body: unknown, env: Env, meta?: RequestMeta): Promise<{ s
     }
     // What's left to spend: the plan's included AI, then bought credit
     const plan = await billingFor(env, caller.companyId, caller.token);
-    return { status: 200, json: { billing: true, packs: PACKS, balance: aiLeft(plan), credit: plan.ai.credit, included: Math.max(0, plan.ai.allowance - plan.ai.used), resets: plan.ai.resets } };
+    return { status: 200, json: { billing: true, packs: PACKS, balance: aiLeft(plan), credit: plan.ai.credit, included: Math.max(0, plan.ai.allowance - plan.ai.used), allowance: plan.ai.allowance, resets: plan.ai.resets } };
   } catch (err) {
     console.error('[credits]', err);
     return { status: 502, json: { error: "Couldn't reach the payment service. Try again in a moment." } };

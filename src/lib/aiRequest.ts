@@ -119,6 +119,8 @@ export interface Credit {
   packs?: number[];
   // What the balance is made of: left of the plan's included credits (and when they reset), and bought credits
   included?: number;
+  // The plan's included credits in all, used or not
+  allowance?: number;
   credit?: number;
   resets?: string;
   // On confirming a payment: what it added

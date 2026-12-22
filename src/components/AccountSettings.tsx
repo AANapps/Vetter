@@ -11,9 +11,9 @@ import { imageFromFile, isRealImage } from '../lib/imageUpload';
 import { Business } from '../types';
 import { BusinessInfo, BusinessInfoEditor } from './BusinessInfoEditor';
 import { SaveButton, useSave } from './SaveButton';
-import { CreditsPanel } from './CreditsDialog';
+import { CreditsPanel, usedThisMonth } from './CreditsDialog';
 import { NotCharged } from './CreditMeter';
-import { Credit, loadCredit } from '../lib/aiRequest';
+import { Credit, UsageEntry, loadCredit, loadUsage } from '../lib/aiRequest';
 import { creditsText } from '../../server/plans';
 
 /**
@@ -64,9 +64,12 @@ const Header: React.FC<{ title: string; sub: string }> = ({ title, sub }) => (
 // Settings → Credits: the balance, the packs to buy and what the credit went on
 const CreditsSection: React.FC = () => {
   const [credit, setCredit] = useState<Credit | null>(null);
+  const [usage, setUsage] = useState<UsageEntry[] | null>(null);
   useEffect(() => {
     loadCredit().then(setCredit);
+    loadUsage().then(setUsage);
   }, []);
+  const planUsed = credit?.allowance ? Math.min(credit.allowance, credit.allowance - (credit.included ?? 0)) : 0;
   return (
     <>
       <Header title="Credits" sub="AI credits for building tests, simulations, training and chatting with Corprax’s AI." />
@@ -79,10 +82,26 @@ const CreditsSection: React.FC = () => {
       ) : (
         <>
           <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-slate-600">Balance</span>
-              <span className="text-2xl font-bold text-slate-900 tabular-nums">{creditsText(credit.balance ?? 0)}</span>
-            </div>
+            <dl className="grid grid-cols-2 gap-3">
+              <div>
+                <dt className="text-sm text-slate-600">Credits left</dt>
+                <dd className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(credit.balance ?? 0).toLocaleString('en-GB')}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-slate-600">Credits used this month</dt>
+                <dd className="text-2xl font-bold text-slate-900 tabular-nums">{usage ? Math.round(usedThisMonth(usage)).toLocaleString('en-GB') : '–'}</dd>
+              </div>
+            </dl>
+            {!!credit.allowance && (
+              <div>
+                <div className="h-2 rounded-full bg-slate-200 overflow-hidden" role="meter" aria-label="Plan credits used" aria-valuemin={0} aria-valuemax={credit.allowance} aria-valuenow={planUsed}>
+                  <span className="block h-full rounded-full bg-indigo-600" style={{ width: `${(planUsed / credit.allowance) * 100}%` }} />
+                </div>
+                <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                  {Math.round(planUsed).toLocaleString('en-GB')} of your plan’s {creditsText(credit.allowance)} used
+                </p>
+              </div>
+            )}
             {credit.included !== undefined && (
               <dl className="pt-2 border-t border-slate-200 space-y-1 text-sm text-slate-600">
                 <div className="flex items-baseline justify-between gap-3">
