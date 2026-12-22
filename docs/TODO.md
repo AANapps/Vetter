@@ -108,6 +108,7 @@ To do, in order:
 
 **Blockers before any real candidate or company**
 - [x] Deploy Firestore rules (user confirmed 2026-12-11)
+- [ ] Deploy Firestore rules again: changed 2026-12-18 and 2026-12-19 (companies open at sign-up, plan-limits sweep, admin sets Work roles)
 - [x] Firebase Auth → Authorized domains: hire.corprax.app added (user, 2026-12-11)
 - [ ] Live run-through, two browsers: company posts a job on corprax.app → candidate signs up on hire.corprax.app, takes the job sim (full screen, paste, agents, back/forth, feedback-only result) → company sees score, answers, desktop replay. Check the "loads forever after sign-in" report
 - [~] 5 sample candidates: user keeps them on the live site for launch (2026-12-11)
@@ -117,7 +118,10 @@ To do, in order:
 - [x] Legal fix (2026-12-18): highly suspicious applications are flagged Needs review and stay in the pipeline; nothing archived or rejected automatically (UK GDPR Art. 22)
 
 **Before charging**
-- [ ] Stripe: live since 2026-12-14 (catalogue, Vercel Secret key, portal, paywalls on). Left: one real-card job pass + refund, decide VAT (Stripe Tax)
+- [x] Stripe: live since 2026-12-14 (catalogue, Vercel Secret key, portal, paywalls on); testing complete (user, 2026-12-22)
+- [ ] VAT: confirm whether registered; if so set STRIPE_TAX=on (docs/payments.md)
+- [ ] AI credit gaps (found 2026-12-22): scheduled agents (server/agentCron.ts) aren't charged (charge with a monthly limit); the ledger reads only the latest 500 entries, so heavy users get allowance back (server/credits.ts); Fable and Haiku prompts over 100,000 tokens are priced too low (server/meter.ts)
+- [ ] AI credit, nice to have: low-credit warning at 20%, check there's enough before a build, admin view of AI charged, cost and profit per company
 - [x] Enforce plan limits on the server (2026-12-18, server/planLimits.ts, run by the 15-min cron): open jobs over the limit go back to drafts (planPaused), colleagues over the seats go back to waiting for approval. Applicants per job still only hidden in the browser (needs an application number + rules)
 - [x] SITE_URL=https://corprax.app set on Vercel; corprax.app verified in Google Search Console (Domain, DNS TXT) and imported to Bing (2026-12-15). Sitemap submitted (user, 2026-12-18)
 
@@ -162,7 +166,7 @@ The user confirmed on 2026-11-24 that the Firestore rules are deployed (latest) 
 6. Line up 3–5 companies hiring now, one real role each (Customer Support simplest).
 
 **To do before selling**
-- Payments: live since 2026-12-14. Left: real-card test (job pass, then refund), decide VAT (Stripe Tax).
+- Payments: live since 2026-12-14, testing complete (user, 2026-12-22). Left: VAT.
 - Enforce plan limits (jobs, candidates per job, seats) on the server, not only in the browser.
 - Click through live as a candidate and a company: the five-part job simulations, the new Excel test, Open their desktop, full screen, AI on/off per job, branding.
 - Try the AI builders with the real AI: a skills test with a work-apps task, an AI-made job simulation, guided training.
