@@ -186,8 +186,10 @@ interface JobDetailsProps {
   // One of the job's tests: finishing them all can send the application
   onStartJobTest: (test: AssessmentTest) => void;
   onOpenTest: (testId: string) => void;
-  // One column, for a narrow pane beside the job list
+  // One column, for a narrow pane beside the job list: the short test list and job details come first, the description after
   stacked?: boolean;
+  // Shown at the foot of a stacked pane (the job's test cards)
+  footer?: React.ReactNode;
 }
 
 export const JobDetails: React.FC<JobDetailsProps> = ({
@@ -201,6 +203,7 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
   onStartJobTest,
   onOpenTest,
   stacked,
+  footer,
 }) => {
   const jobTests = getJobTests(job, candidate, tests);
   // Every one of the job's tests taken: the candidate can apply from right here
@@ -223,107 +226,131 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
     </ul>
   );
 
-  return (
-    <div className={stacked ? 'grid grid-cols-1' : 'grid grid-cols-1 lg:grid-cols-3'}>
-      {/* Left: the full description */}
-      <div className={stacked ? 'p-6 space-y-7' : 'lg:col-span-2 p-6 space-y-7 lg:border-r border-slate-200'}>
-        <div className="space-y-2">
-          <h4 className="text-base font-bold text-slate-900">Full job description</h4>
-          <JobDescription text={job.description} />
-        </div>
-
-        <BulletList title="What you'll do" items={job.responsibilities} />
-        <BulletList title="What you'll need" items={job.qualifications} />
-        <BulletList title="Nice to have" items={job.niceToHave} />
-
-        {job.benefits && job.benefits.length > 0 && (
-          <div className="space-y-2">
-            <h4 className="text-sm font-bold text-slate-900">Benefits</h4>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-slate-700">
-              {job.benefits.map((b) => (
-                <li key={b} className="flex items-start gap-2">
-                  <DoneMark className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {business && (
-          <div className="space-y-2">
-            <h4 className="text-sm font-bold text-slate-900">About {business.name}</h4>
-            <JobDescription text={business.description} />
-            <div className="text-[11px] text-slate-500">
-              {business.industry} &middot; {business.companySize} &middot; HQ {business.headquarters}
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {business.techStack.map((t) => (
-                <span key={t} className="text-[11px] px-2 py-0.5 bg-slate-50 border border-slate-200 rounded text-slate-600 font-mono">
-                  {t}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+  const details = (
+    <>
+      <div>
+        <h4 className="text-sm font-bold text-slate-900 mb-1">Job details</h4>
+        <dl className="divide-y divide-slate-100">
+          <Detail label="Pay" value={job.salaryRange} note="a year" />
+          {job.employmentType && <Detail label="Job type" value={job.employmentType} />}
+          <Detail label="Work setting" value={job.workType} />
+          <Detail label="Location" value={job.location} />
+          {job.experienceLevel && <Detail label="Experience" value={job.experienceLevel} />}
+          <Detail label="Department" value={job.department} />
+        </dl>
       </div>
 
-      {/* Right: job details, dates, then the tests for this job */}
-      <aside className={`p-6 border-t border-slate-200 text-xs space-y-5 ${stacked ? '' : 'lg:border-t-0'}`}>
-          <div>
-            <h4 className="text-sm font-bold text-slate-900 mb-1">Job details</h4>
-            <dl className="divide-y divide-slate-100">
-              <Detail label="Pay" value={job.salaryRange} note="a year" />
-              {job.employmentType && <Detail label="Job type" value={job.employmentType} />}
-              <Detail label="Work setting" value={job.workType} />
-              <Detail label="Location" value={job.location} />
-              {job.experienceLevel && <Detail label="Experience" value={job.experienceLevel} />}
-              <Detail label="Department" value={job.department} />
-            </dl>
-          </div>
+      <div>
+        <h4 className="text-sm font-bold text-slate-900 mb-1">Dates</h4>
+        <dl className="divide-y divide-slate-100">
+          <Detail label="Posted" value={formatDate(job.postedDate)} note={postedAgo(job.postedDate)} />
+          {job.closingDate && (
+            <Detail label="Applications close" value={formatDate(job.closingDate)} note={closesIn(job.closingDate)} />
+          )}
+          {job.startDate && <Detail label="Start date" value={job.startDate} />}
+        </dl>
+      </div>
 
-          <div>
-            <h4 className="text-sm font-bold text-slate-900 mb-1">Dates</h4>
-            <dl className="divide-y divide-slate-100">
-              <Detail label="Posted" value={formatDate(job.postedDate)} note={postedAgo(job.postedDate)} />
-              {job.closingDate && (
-                <Detail label="Applications close" value={formatDate(job.closingDate)} note={closesIn(job.closingDate)} />
-              )}
-              {job.startDate && <Detail label="Start date" value={job.startDate} />}
-            </dl>
+      <div className="text-slate-500">{job.applicantCount} people have applied</div>
+    </>
+  );
+  const testsSection = (
+    <section className="space-y-2 pt-1">
+      <div>
+        <h4 className="text-sm font-bold text-slate-900">Tests for this job</h4>
+        {jobTests.length > 0 && (
+          <p className="text-[11px] text-slate-500">
+            {job.companyName} sees your score{jobTests.length > 1 ? 's' : ''}.{onApply ? ' Each also counts on your profile.' : ''}
+          </p>
+        )}
+      </div>
+      {testRows}
+      {allTaken && onApply &&
+        (isApplied ? (
+          <div className="pt-3 border-t border-slate-100 font-semibold text-slate-900 flex items-center gap-2">
+            <DoneMark className="w-4 h-4 text-indigo-600" />
+            <span>Applied with these scores</span>
           </div>
-
-          <div className="text-slate-500">{job.applicantCount} people have applied</div>
-
-        <section className="space-y-2 pt-1">
-          <div>
-            <h4 className="text-sm font-bold text-slate-900">Tests for this job</h4>
-            {jobTests.length > 0 && (
-              <p className="text-[11px] text-slate-500">
-                {job.companyName} sees your score{jobTests.length > 1 ? 's' : ''}.{onApply ? ' Each also counts on your profile.' : ''}
-              </p>
-            )}
+        ) : (
+          <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <span className="text-slate-900 font-medium">You've taken every test for this job</span>
+            <button
+              onClick={onApply}
+              className="shrink-0 h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              <span>Apply</span>
+            </button>
           </div>
-          {testRows}
-          {allTaken && onApply &&
-            (isApplied ? (
-              <div className="pt-3 border-t border-slate-100 font-semibold text-slate-900 flex items-center gap-2">
-                <DoneMark className="w-4 h-4 text-indigo-600" />
-                <span>Applied with these scores</span>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
-                <span className="text-slate-900 font-medium">You've taken every test for this job</span>
-                <button
-                  onClick={onApply}
-                  className="shrink-0 h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Apply</span>
-                </button>
-              </div>
+        ))}
+    </section>
+  );
+  const description = (
+    <>
+      <div className="space-y-2">
+        <h4 className="text-base font-bold text-slate-900">Full job description</h4>
+        <JobDescription text={job.description} />
+      </div>
+
+      <BulletList title="What you'll do" items={job.responsibilities} />
+      <BulletList title="What you'll need" items={job.qualifications} />
+      <BulletList title="Nice to have" items={job.niceToHave} />
+
+      {job.benefits && job.benefits.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="text-sm font-bold text-slate-900">Benefits</h4>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-slate-700">
+            {job.benefits.map((b) => (
+              <li key={b} className="flex items-start gap-2">
+                <DoneMark className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                <span>{b}</span>
+              </li>
             ))}
-        </section>
+          </ul>
+        </div>
+      )}
+
+      {business && (
+        <div className="space-y-2">
+          <h4 className="text-sm font-bold text-slate-900">About {business.name}</h4>
+          <JobDescription text={business.description} />
+          <div className="text-[11px] text-slate-500">
+            {business.industry} &middot; {business.companySize} &middot; HQ {business.headquarters}
+          </div>
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {business.techStack.map((t) => (
+              <span key={t} className="text-[11px] px-2 py-0.5 bg-slate-50 border border-slate-200 rounded text-slate-600 font-mono">
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  // Narrow pane: tests and job details on top, then the description, then the test cards (user, 2026-12-22)
+  if (stacked)
+    return (
+      <div>
+        <div className="p-6 border-b border-slate-200 text-xs space-y-5">
+          {testsSection}
+          {details}
+        </div>
+        <div className="p-6 space-y-7">{description}</div>
+        {footer && <div className="p-6 border-t border-slate-200">{footer}</div>}
+      </div>
+    );
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3">
+      {/* Left: the full description */}
+      <div className="lg:col-span-2 p-6 space-y-7 lg:border-r border-slate-200">{description}</div>
+
+      {/* Right: job details, dates, then the tests for this job */}
+      <aside className="p-6 border-t border-slate-200 text-xs space-y-5 lg:border-t-0">
+        {details}
+        {testsSection}
       </aside>
     </div>
   );

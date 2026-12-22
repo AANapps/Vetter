@@ -491,13 +491,16 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
                         Open job page &rarr;
                       </button>
                     </JobHeader>
-                    {paneJob.testIds.length > 0 && (
-                      <div className="mt-5">
-                        <JobTests items={getJobTests(paneJob, candidate, tests)} onStart={visitor ? undefined : (test) => (onStartJobTest ? onStartJobTest(test, paneJob.id) : onStartTest(test))} />
-                      </div>
-                    )}
                   </div>
-                  <JobDetails {...jobDetailsProps(paneJob)} stacked />
+                  <JobDetails
+                    {...jobDetailsProps(paneJob)}
+                    stacked
+                    footer={
+                      paneJob.testIds.length > 0 && (
+                        <JobTests items={getJobTests(paneJob, candidate, tests)} onStart={visitor ? undefined : (test) => (onStartJobTest ? onStartJobTest(test, paneJob.id) : onStartTest(test))} />
+                      )
+                    }
+                  />
                 </div>
               )}
             </div>
