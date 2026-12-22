@@ -110,7 +110,8 @@ To do, in order:
 
 **Blockers before any real candidate or company**
 - [x] Deploy Firestore rules (user confirmed 2026-12-11)
-- [ ] Deploy Firestore rules again: changed 2026-12-18 and 2026-12-19 (companies open at sign-up, plan-limits sweep, admin sets Work roles)
+- [ ] Deploy Firestore rules again: changed 2026-12-18 and 2026-12-19 (companies open at sign-up, plan-limits sweep, admin sets Work roles; 2026-12-22: clientSims, **needed before Admin → Client links works**)
+- [x] Client links (2026-12-22, src/lib/clientSims.ts): a library job sim with the client's name, hiring manager and logo, at /sim/<id>, no account and no AI; made one at a time or from an Excel/CSV list in Admin → Client links. A new library job sim needs its names adding to CASTS (clientSims.test.ts fails until it is)
 - [x] Firebase Auth → Authorized domains: hire.corprax.app added (user, 2026-12-11)
 - [ ] Live run-through, two browsers: company posts a job on corprax.app → candidate signs up on hire.corprax.app, takes the job sim (full screen, paste, agents, back/forth, feedback-only result) → company sees score, answers, desktop replay. Check the "loads forever after sign-in" report
 - [~] 5 sample candidates: user keeps them on the live site for launch (2026-12-11)

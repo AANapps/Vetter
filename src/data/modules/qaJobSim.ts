@@ -238,7 +238,7 @@ Your tools: Mail, the Code app (checkout.js, read-only, and tests.js, with Run t
     ['juggling', 'The go / no-go for Aisha', `mail:${AISHA}`, {
       rubric: [
         'A straight answer: go for 4.2 only with the gift_cards flag off (or once the fix is in and retested); no-go for gift cards as they are',
-        'Reasons: a high-severity bug that loses customers money, and the release criteria allow no open High bugs without her written acceptance',
+        'Reasons: a high-severity bug that loses customers money, and the release criteria allow no open High bugs without their written acceptance',
         'Says the free-shipping change is tested and fine (including exactly £25.00 and after the discount), and lower-case codes work, so the newsletter is safe',
         'Says what would change it: Leo’s fix, with tests passing, before 18:00',
       ],

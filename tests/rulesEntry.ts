@@ -6,3 +6,4 @@ export * as M from '../src/lib/modelStore';
 export * as MC from '../src/lib/modelChanges';
 export * as AS from '../src/lib/assessments';
 export * as D from '../src/lib/accountDeletion';
+export * as CS from '../src/lib/clientSims';

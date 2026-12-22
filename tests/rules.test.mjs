@@ -4,7 +4,7 @@ import { runnerImport } from 'vite';
 const root = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const env = { VITE_FIREBASE_API_KEY: 'demo-key', VITE_FIREBASE_AUTH_DOMAIN: 'demo-vetter.firebaseapp.com', VITE_FIREBASE_PROJECT_ID: 'demo-vetter', VITE_FIREBASE_APP_ID: 'demo-app', VITE_FIREBASE_EMULATORS: 'true' };
 const define = Object.fromEntries(Object.entries(env).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)]));
-const { A, F, P, C, M, MC, AS, D } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
+const { A, F, P, C, M, MC, AS, D, CS } = (await runnerImport(`${root}/tests/rulesEntry.ts`, { configFile: false, root, define, logLevel: 'silent' })).module;
 const { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, collectionGroup, query, where, increment, addDoc, serverTimestamp, writeBatch } = (await runnerImport('firebase/firestore', { configFile: false, root, logLevel: 'silent' })).module;
 const PROJECT = 'demo-vetter';
 let pass = 0, fail = 0;
@@ -332,6 +332,10 @@ console.log('    companies:', all.map((c) => c.name).join(', '));
 await check('admin sees every company with its owner', () => { const m = all.find((c) => c.ownerUid === mo); if (!m || m.ownerEmail !== 'mo@gmail.com') throw new Error(JSON.stringify(m)); }, true);
 await check('admin suspends Mo', () => A.decideCompany(all.find((c) => c.ownerUid === mo), false), true);
 await check('and restores him', () => A.decideCompany(all.find((c) => c.ownerUid === mo), true), true);
+const client = CS.newClientSim('test-da-sim', { company: 'Smith & Co', managerName: 'Sarah Jones', managerRole: 'Head of Data' });
+await check('admin makes a client link', () => CS.saveClientSim(client), true);
+await check('admin makes several client links at once', () => CS.saveClientSims([CS.newClientSim('test-da-sim', client), CS.newClientSim('test-da-sim', client)], () => {}), true);
+await check('admin edits a client link and lists them', async () => { await CS.saveClientSim({ ...client, company: 'Smith Ltd' }); if ((await CS.listClientSims()).length !== 3) throw new Error('count'); }, true);
 await check('admin approves Acme\'s test for the public library', () => updateDoc(doc(db, 'tests', 'test-custom-1'), { publicStatus: 'approved' }), true);
 await check('admin gives Bob Hire access at Acme (Team page)', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob), { role: 'employee', hire: true, name: 'Bob', setBy: cara, at: '2026-12-19' }), true);
 await check('and takes it away again', () => deleteDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob)), true);
@@ -339,8 +343,15 @@ await check('admin reads course sign-ups', async () => { if ((await getDocs(coll
 console.log('    Mo now:', (await account(mo)).status);
 await A.signOut();
 
+await check('a client opens their link signed out', async () => { if ((await CS.loadClientSim(client.id))?.company !== 'Smith Ltd') throw new Error('missing'); }, true);
+await check('but cannot list the others', () => CS.listClientSims(), false);
+await check('or change it', () => CS.saveClientSim({ ...client, company: 'Mine' }), false);
+await check('or delete it', () => CS.deleteClientSim(client.id), false);
+
 await A.signIn('alice@acme.io', 'password123');
 console.log('    Alice, with her test public:');
+await check('a company cannot list client links', () => CS.listClientSims(), false);
+await check('or make one', () => CS.saveClientSim(CS.newClientSim('test-da-sim', client)), false);
 await check('cannot change it and keep it approved', () => updateDoc(doc(db, 'tests', 'test-custom-1'), { title: 'Changed quietly' }), false);
 await check('changes it, which sends it back for approval', () => updateDoc(doc(db, 'tests', 'test-custom-1'), { title: 'Changed', publicStatus: 'pending' }), true);
 await check('takes it out of the public library', () => setDoc(doc(db, 'tests', 'test-custom-1'), { ...acmeTest, title: 'Changed' }), true);

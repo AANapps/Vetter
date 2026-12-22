@@ -206,7 +206,7 @@ Your tools: Mail, the Code app (fernway-web: filters.js, validation.js and tests
     core: 'Read Maya’s email. In filters.js, fix the search, the price filter and sorting by price. Add a test to tests.js for sorting by price, and run the tests.',
     curveball: 'Checkout validation has to ship today. Read Maya’s email and add the postcode rules from the design spec to checkoutErrors in validation.js.',
     juggling: 'Get the phone rule from Noor and build it. Tell Sam what to test. Reply to Tom with your decision on his request, and why.',
-    report: 'Email Maya what changed, in plain words support can repeat, and anything she should know.',
+    report: 'Email Maya what changed, in plain words support can repeat, and anything they should know.',
   },
   desktop: DESKTOP,
   checks: [

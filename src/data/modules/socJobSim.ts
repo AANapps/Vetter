@@ -299,7 +299,7 @@ Your tools: Mail, the Help desk (Sentinel alerts), the Spreadsheet (soc_logs_tue
     core: 'Read Rhea’s email. Triage every alert with the runbook: verdict tag, priority, and close the false positives. Scope the phishing campaign (SEC-101) from the proxy log, fill in the Findings sheet, and take the runbook’s next steps on the site.',
     curveball: 'SEC-107 has fired. Read Rhea’s email: decide what it is, set it up, and get the account contained.',
     juggling: 'Handle SEC-106 by the runbook. Reply to Marcus. Send Change management your recommendation on the VPN flaw.',
-    report: 'Email Rhea the incident summary for the phishing compromise: what happened and when, who was affected, what’s been done, what’s still open, and anything she must know.',
+    report: 'Email Rhea the incident summary for the phishing compromise: what happened and when, who was affected, what’s been done, what’s still open, and anything they must know.',
   },
   desktop: DESKTOP,
   checks: [

@@ -211,7 +211,7 @@ Your tools: Mail, Deskly (the help desk, with this morning's queue), the Browser
     core: 'Read Jo’s email. Triage Deskly’s queue (a priority and the right team on every ticket), put Priya Shah’s smashed pot right, and reply to Mark Owens about his late box once you’ve checked the courier’s tracking.',
     curveball: 'SPRING20 is failing at checkout. Read Jo’s email: get Kit what he needs, tag the tickets, and pass on his workaround.',
     juggling: 'Jo needs a refund approved and issued, and the account request handled safely. Ellie needs your decision on a goodwill case, with your reason.',
-    report: 'Email Jo your handover: what you did, what’s still open, and anything she should know.',
+    report: 'Email Jo your handover: what you did, what’s still open, and anything they should know.',
   },
   desktop: DESKTOP,
   checks: [

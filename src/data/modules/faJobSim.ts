@@ -167,7 +167,7 @@ Your tools: Mail, the Spreadsheet (november_results.xlsx: BvA, Sales_split, Mach
     core: 'Read Ruth’s email. Finish the BvA sheet (variances, percentages, which to explain, actual profit) and the Sales_split sheet.',
     curveball: 'December’s freight was posted in November. Correct the BvA sheet, and email Yusuf the new figures and anything else that’s in the wrong month.',
     juggling: 'Work out payback and net present value on Machines, and email Inés which to buy. Reply to Carl.',
-    report: 'Email Ruth the commentary for November: profit against budget, what drove it, what to expect next, and anything she must know before she writes to the bank.',
+    report: 'Email Ruth the commentary for November: profit against budget, what drove it, what to expect next, and anything they must know before writing to the bank.',
   },
   desktop: DESKTOP,
   checks: [

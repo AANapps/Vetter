@@ -1393,3 +1393,10 @@ html.dark .tool-name { color: var(--tool-dark); }
 /* Save buttons: the tick pops in after the spinner (SaveButton.tsx) */
 .save-tick { animation: save-tick 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes save-tick { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* A board column added or saved: a circle draws itself, then its tick (ProjectBoard's ColumnDialog) */
+.column-saved circle, .column-saved path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: column-draw 0.4s ease-out forwards; }
+.column-saved circle { transform: rotate(-90deg); transform-origin: center; }
+.column-saved path { animation-duration: 0.2s; animation-delay: 0.36s; }
+@keyframes column-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .column-saved circle, .column-saved path { animation: none; stroke-dashoffset: 0; } }

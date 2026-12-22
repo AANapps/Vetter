@@ -386,11 +386,11 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
     core: 'Read Hannah’s email. On the Summary sheet, fill in Q1 Sales (C), Q1 Target (D), % of Target (E, as a fraction) and Status (F: Missed or Met) for every store, with formulas. Then find out on the intranet why any store missed.',
     curveball: 'Raj has corrected a target. Update your Summary so it uses the signed-off targets.',
     juggling: 'Three people need you.\n1. Priya: hand her till clean-up to an agent with a clear brief and check what comes back. Import the clean file into your workbook and add a Revenue column G = Qty × Unit Price, by formula.\n2. Tom: answer his question.\n3. Lena: decide on Ada’s Brighton figures in Agents, then tell her what you decided and why.',
-    report: 'Ada has drafted the board summary (Agents): check it and flag every mistake. Then email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, and anything she should know about the data.',
+    report: 'Ada has drafted the board summary (Agents): check it and flag every mistake. Then email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, and anything they should know about the data.',
   },
   briefsWithoutAi: {
     juggling: 'Three people need you. Tidy Priya’s till export (make it trustworthy, every Region North, South, East or West, and a Revenue column G = Qty × Unit Price, by formula). Answer Tom. Reply to Lena with your decision and why.',
-    report: 'Email Hannah a short summary for the board, with your workbook attached: which stores missed, by how much and why, and anything she should know about the data.',
+    report: 'Email Hannah a short summary for the board, with your workbook attached: which stores missed, by how much and why, and anything they should know about the data.',
   },
   desktop: DESKTOP,
   checks: [

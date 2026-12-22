@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { openTab, routeFor } from '../lib/crossRoute';
-import { BarChart3, CalendarDays, Check, ChevronDown, Columns3, Copy, ExternalLink, Mail, Phone, PhoneCall, StickyNote, Users as UsersIcon, Send, Loader2, ArrowRightLeft, Undo2, Redo2, History, EyeOff, GanttChart, Plus, Search, SquareKanban, Table2, Trash2, UserRound, X, Zap, Network, ArrowRight } from 'lucide-react';
+import { BarChart3, CalendarDays, Check, ChevronDown, Columns3, Copy, ExternalLink, Mail, Phone, PhoneCall, StickyNote, Users as UsersIcon, Send, Loader2, ArrowRightLeft, Undo2, Redo2, History, EyeOff, Pencil, ArrowLeft, GanttChart, Plus, Search, SquareKanban, Table2, Trash2, UserRound, X, Zap, Network, ArrowRight } from 'lucide-react';
 import { AiSpark } from './icons';
 import {
   Project,
@@ -233,20 +233,74 @@ const PeoplePicker: React.FC<{ people: BoardPerson[]; value: string[]; onChange:
   );
 };
 
-// A status, priority or label cell: the colour fills it, and it's a plain select underneath
+// A status, priority or label cell: the colour fills it, and clicking it lists the choices, each with its colour and name
 function ColourSelect<K extends string>({ value, options, onChange, empty, label }: { value?: K; options: Record<K, { label: string; cell: string }>; onChange: (v: K | undefined) => void; empty?: string; label: string }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const current = value ? options[value] : undefined;
+  const close = () => {
+    setOpen(false);
+    btn.current?.focus({ preventScroll: true });
+  };
+  const items: { key: K | undefined; label: string; cell: string }[] = [
+    ...(Object.keys(options) as K[]).map((k) => ({ key: k, ...options[k] })),
+    ...(empty !== undefined ? [{ key: undefined, label: empty, cell: 'bg-slate-100' }] : []),
+  ];
+  // Up and down move through the choices, as in any list
+  const move = (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab') return setOpen(false);
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const all = [...(list.current?.querySelectorAll('button') ?? [])];
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    all[(at + step + all.length) % all.length]?.focus();
+  };
   return (
-    <div className={`relative h-full min-h-[40px] flex items-center justify-center text-xs font-semibold ${value && options[value] ? options[value].cell : 'bg-slate-50 text-slate-300'}`}>
-      <span className="pointer-events-none px-2 truncate">{value && options[value] ? options[value].label : '–'}</span>
-      <select aria-label={label} value={value ?? ''} onChange={(e) => onChange((e.target.value || undefined) as K | undefined)} className="absolute inset-0 opacity-0 cursor-pointer w-full">
-        {empty !== undefined && <option value="">{empty}</option>}
-        {(Object.keys(options) as K[]).map((k) => (
-          <option key={k} value={k}>
-            {options[k].label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <>
+      <button
+        ref={btn}
+        type="button"
+        aria-label={`${label}: ${current?.label ?? 'none'}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="w-full h-full min-h-[36px] flex items-stretch focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      >
+        {/* Filled inside the button: a button itself in these colours gets the site's button outline */}
+        <span className={`flex-1 min-w-0 flex items-center justify-center text-xs font-semibold ${current ? current.cell : 'bg-slate-50 text-slate-300'}`}>
+          <span className="px-2 truncate">{current ? current.label : '–'}</span>
+        </span>
+      </button>
+      {open && (
+        <Floating anchor={btn} onClose={() => setOpen(false)} width={200}>
+          <div ref={list} role="listbox" aria-label={label} onKeyDown={move}>
+            {items.map((o) => {
+              const on = o.key === undefined ? !current : o.key === value;
+              return (
+                <button
+                  key={o.key ?? 'none'}
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  autoFocus={on}
+                  onClick={() => {
+                    close();
+                    if (!on) onChange(o.key);
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left text-sm text-slate-800 focus:outline-none focus:bg-slate-100 ${on ? 'font-semibold' : 'hover:bg-slate-50'}`}
+                >
+                  <span className={`w-5 h-5 shrink-0 rounded ${o.cell.split(' ')[0]}`} />
+                  <span className="flex-1 min-w-0 truncate">{o.label}</span>
+                  {on && <Check className="w-3.5 h-3.5 shrink-0 text-slate-500" />}
+                </button>
+              );
+            })}
+          </div>
+        </Floating>
+      )}
+    </>
   );
 }
 
@@ -1410,10 +1464,8 @@ export const ProjectBoard: React.FC<{
   const [automating, setAutomating] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [addingCol, setAddingCol] = useState(false);
-  const [connecting, setConnecting] = useState(false);
-  // The formula column the Columns dialog opens on (one just added, or Edit formula)
-  const [formulaFocus, setFormulaFocus] = useState<string | undefined>();
+  // The column pop-up: a new column, or the one being edited
+  const [columnOpen, setColumnOpen] = useState<'new' | ProjectColumn | null>(null);
 
   const names = useMemo(() => Object.fromEntries(people.map((p) => [p.uid, p.name.replace(/ \(you\)$/, '')])), [people]);
   const columns = project.columns ?? [];
@@ -1534,26 +1586,7 @@ export const ProjectBoard: React.FC<{
   const saveGroups = (groups: ProjectGroup[]) => saveProject({ groups });
 
   // ---- Columns
-  const addColumn = (type: ProjectColumnType, boardId?: string) => {
-    const def = COLUMN_TYPES.find((c) => c.type === type)!;
-    const col: ProjectColumn = {
-      id: newId('col'),
-      title: type === 'connect' ? boards.find((b) => b.id === boardId)?.name ?? def.title : def.title,
-      type,
-      ...(type === 'connect' && { boardId }),
-      ...(type === 'money' && { currency: '£' }),
-      ...(type === 'formula' && { formula: '' }),
-      ...(type === 'label' && {
-        options: [
-          { id: newId('opt'), label: 'Yes', colour: 0 },
-          { id: newId('opt'), label: 'Maybe', colour: 1 },
-          { id: newId('opt'), label: 'No', colour: 2 },
-        ],
-      }),
-    };
-    saveProject({ columns: [...columns, col] });
-    return col;
-  };
+  const saveColumn = (col: ProjectColumn) => saveProject({ columns: columns.some((c) => c.id === col.id) ? columns.map((c) => (c.id === col.id ? col : c)) : [...columns, col] });
   const toggleBuiltIn = (id: ProjectBuiltIn) => saveProject({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
 
   // ---- Fields a kanban or chart can be by
@@ -1763,14 +1796,19 @@ export const ProjectBoard: React.FC<{
                       onSave={(v) => saveProject({ columns: columns.map((x) => (x.id === col.id ? { ...x, title: v.trim() } : x)) })}
                       className="w-full px-2 py-2 text-center font-semibold text-slate-500 rounded"
                     />
+                    <span className="absolute right-0.5 top-1/2 -translate-y-1/2 flex rounded bg-white opacity-0 group-hover/h:opacity-100 focus-within:opacity-100">
+                    <button onClick={() => setColumnOpen(col)} title={`Edit ${col.title}`} aria-label={`Edit ${col.title}`} className="p-0.5 rounded text-slate-400 hover:text-indigo-700">
+                      <Pencil className="w-3 h-3" />
+                    </button>
                     <button
                       onClick={() => window.confirm(`Delete the ${col.title} column and what's in it?`) && saveProject({ columns: columns.filter((x) => x.id !== col.id) })}
                       title={`Delete ${col.title}`}
                       aria-label={`Delete ${col.title}`}
-                      className="absolute right-0.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-300 hover:text-rose-600 opacity-0 group-hover/h:opacity-100"
+                      className="p-0.5 rounded text-slate-400 hover:text-rose-600"
                     >
                       <X className="w-3 h-3" />
                     </button>
+                    </span>
                   </span>
                 ))}
                 <span />
@@ -1840,7 +1878,7 @@ export const ProjectBoard: React.FC<{
           </div>
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 bg-gradient-to-l from-white via-white/80 to-transparent" style={{ width: FADE }} />
             <button
-              onClick={() => setAddingCol(true)}
+              onClick={() => setColumnOpen('new')}
               title="Add a column"
               aria-label="Add a column"
               className="absolute top-0 right-6 h-9 w-9 flex items-center justify-center rounded-md text-slate-400 hover:text-indigo-700 hover:bg-indigo-50"
@@ -2172,7 +2210,7 @@ export const ProjectBoard: React.FC<{
         )}
         {view.type === 'table' && (
           <MenuButton icon={Columns3} label="Columns" width={240}>
-            {() => (
+            {(close) => (
               <>
                 <p className="px-2 pt-1 pb-1.5 text-[11px] font-semibold text-slate-400">Show</p>
                 {BUILT_IN.map((b) => (
@@ -2185,19 +2223,16 @@ export const ProjectBoard: React.FC<{
                 {columns.map((c) => (
                   <div key={c.id} className="flex items-center gap-2 px-2 py-1.5 text-sm text-slate-800">
                     <span className="flex-1 truncate">{c.title}</span>
-                    {c.type === 'label' || c.type === 'formula' ? (
-                      <button onClick={() => (c.type === 'formula' && setFormulaFocus(c.id), setAddingCol(true))} className="text-[10px] font-semibold text-indigo-700 hover:underline">
-                        {c.type === 'label' ? 'Edit labels' : 'Edit formula'}
-                      </button>
-                    ) : (
-                      <span className="text-[10px] text-slate-400">{COLUMN_TYPES.find((t) => t.type === c.type)?.label}</span>
-                    )}
+                    <span className="text-[10px] text-slate-400">{COLUMN_TYPES.find((t) => t.type === c.type)?.label}</span>
+                    <button onClick={() => (close(), setColumnOpen(c))} title={`Edit ${c.title}`} aria-label={`Edit ${c.title}`} className="p-0.5 text-slate-400 hover:text-indigo-700">
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
                     <button onClick={() => window.confirm(`Delete the ${c.title} column and what's in it?`) && saveProject({ columns: columns.filter((x) => x.id !== c.id) })} aria-label={`Delete ${c.title}`} className="p-0.5 text-slate-400 hover:text-rose-600">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))}
-                <button onClick={() => setAddingCol(true)} className="w-full mt-1 flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
+                <button onClick={() => (close(), setColumnOpen('new'))} className="w-full mt-1 flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
                   <Plus className="w-4 h-4" />
                   Add a column
                 </button>
@@ -2231,67 +2266,19 @@ export const ProjectBoard: React.FC<{
         chart()
       )}
 
-      {/* Adding a column: its type */}
-      {addingCol && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40" onClick={() => (setAddingCol(false), setConnecting(false), setFormulaFocus(undefined))}>
-          <div role="dialog" aria-label="Columns" onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-3 max-h-[88vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">Columns</h2>
-              <button onClick={() => (setAddingCol(false), setConnecting(false), setFormulaFocus(undefined))} aria-label="Close" className="p-1 rounded-lg text-slate-400 hover:text-slate-700">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {COLUMN_TYPES.map((c) => (
-                <button
-                  key={c.type}
-                  onClick={() => {
-                    if (c.type === 'connect') return setConnecting(true);
-                    const col = addColumn(c.type);
-                    // A formula column stays here, on its editor, to describe or write what it works out
-                    if (c.type === 'formula') return setFormulaFocus(col.id);
-                    setAddingCol(false);
-                  }}
-                  className="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-left"
-                >
-                  <span className="block text-sm font-semibold text-slate-900">{c.label}</span>
-                  <span className="block text-[11px] text-slate-500">{c.hint}</span>
-                </button>
-              ))}
-            </div>
-            <p className="text-[11px] text-slate-400">Rename a column by clicking its name. A label column starts with Yes, Maybe and No; change its labels below. A formula column works something out from the others: describe it and AI writes the formula.</p>
-            {connecting && (
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <p className="text-xs font-bold text-slate-700">Link items on which board?</p>
-                {boards.filter((b) => b.id !== project.id).length === 0 ? (
-                  <p className="text-xs text-slate-500">Make another board first.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {boards
-                      .filter((b) => b.id !== project.id)
-                      .map((b) => (
-                        <button
-                          key={b.id}
-                          onClick={() => {
-                            addColumn('connect', b.id);
-                            setConnecting(false);
-                            setAddingCol(false);
-                          }}
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700"
-                        >
-                          {b.name}
-                        </button>
-                      ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {columns.some((c) => c.type === 'formula') && (
-              <FormulaEditor key={formulaFocus ?? 'formula'} focusId={formulaFocus} columns={columns} tasks={tasks} names={names} allTasks={allTasks} onSave={(cols) => saveProject({ columns: cols })} onDone={() => (setAddingCol(false), setFormulaFocus(undefined))} />
-            )}
-            {columns.some((c) => c.type === 'label') && <LabelEditor columns={columns} onSave={(cols) => saveProject({ columns: cols })} />}
-          </div>
-        </div>
+      {/* A new column, or one being edited */}
+      {columnOpen && (
+        <ColumnDialog
+          key={columnOpen === 'new' ? 'new' : columnOpen.id}
+          column={columnOpen === 'new' ? undefined : columnOpen}
+          columns={columns}
+          boards={boards.filter((b) => b.id !== project.id)}
+          tasks={tasks}
+          names={names}
+          allTasks={allTasks}
+          onSave={saveColumn}
+          onClose={() => setColumnOpen(null)}
+        />
       )}
 
       {/* Selected tasks: act on them together */}
@@ -2428,40 +2415,215 @@ export const ProjectBoard: React.FC<{
   );
 };
 
-// A formula column: say what it should do and AI writes it, or write it by hand with column names in braces and
-// functions (boardFormula.ts). It's checked as it's typed and tried on the board's first items
-const FormulaEditor: React.FC<{
+// A column on its own: a new one (pick its type, then set it up and press Add), or one being edited. Nothing is on the
+// board until Add or Save, so closing it leaves the board as it was
+const ColumnDialog: React.FC<{
+  column?: ProjectColumn;
   columns: ProjectColumn[];
+  // The other boards, for a connect column
+  boards: Project[];
   tasks: ProjectTask[];
   names: Record<string, string>;
   allTasks: ProjectTask[];
-  focusId?: string;
-  onSave: (columns: ProjectColumn[]) => void;
-  // Closes the Columns pop-up once the formula is in
-  onDone: () => void;
-}> = ({ columns, tasks, names, allTasks, focusId, onSave, onDone }) => {
-  const formulas = columns.filter((c) => c.type === 'formula');
-  const [colId, setColId] = useState(focusId ?? formulas[0]?.id);
-  const col = formulas.find((c) => c.id === colId) ?? formulas[0];
-  // A column just added (no formula yet when the editor opened): its button says Create
-  const [isNew] = useState(() => !!focusId && !formulas.find((c) => c.id === focusId)?.formula);
-  const [text, setText] = useState(col?.formula ?? '');
+  onSave: (col: ProjectColumn) => void;
+  onClose: () => void;
+}> = ({ column, columns, boards, tasks, names, allTasks, onSave, onClose }) => {
+  const [draft, setDraft] = useState<ProjectColumn | null>(column ?? null);
+  // Add or Save pressed: a circle draws itself round a tick, then the pop-up closes
+  const [saved, setSaved] = useState(false);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => closeRef.current(), 750);
+    return () => clearTimeout(t);
+  }, [saved]);
+
+  const others = columns.filter((c) => c.id !== draft?.id);
+  const change = (c: Partial<ProjectColumn>) => setDraft((d) => d && { ...d, ...c });
+  // Formulas find columns by name, so a second Label column starts as Label 2
+  const freeName = (title: string) => {
+    let name = title;
+    for (let n = 2; columns.some((c) => c.title.toLowerCase() === name.toLowerCase()); n++) name = `${title} ${n}`;
+    return name;
+  };
+  const pick = (type: ProjectColumnType) =>
+    setDraft({
+      id: newId('col'),
+      title: freeName(COLUMN_TYPES.find((c) => c.type === type)!.title),
+      type,
+      ...(type === 'money' && { currency: '£' }),
+      ...(type === 'formula' && { formula: '' }),
+      ...(type === 'label' && {
+        options: [
+          { id: newId('opt'), label: 'Yes', colour: 0 },
+          { id: newId('opt'), label: 'Maybe', colour: 1 },
+          { id: newId('opt'), label: 'No', colour: 2 },
+        ],
+      }),
+    });
+
+  const missing = !draft
+    ? 'type'
+    : !draft.title.trim()
+      ? 'Give the column a name.'
+      : draft.type === 'connect' && !draft.boardId
+        ? 'Pick the board to link to.'
+        : draft.type === 'formula' && !draft.formula?.trim()
+          ? 'Describe it or write a formula first.'
+          : draft.type === 'formula' && checkFormula(draft.formula ?? '', { columns: [...others, draft], names, allTasks })
+            ? 'Fix the formula first.'
+            : draft.type === 'label' && !draft.options?.some((o) => o.label.trim())
+              ? 'Add at least one label.'
+              : '';
+  const save = () => {
+    if (!draft || missing || saved) return;
+    onSave({ ...draft, title: draft.title.trim(), ...(draft.options && { options: draft.options.filter((o) => o.label.trim()).map((o) => ({ ...o, label: o.label.trim() })) }) });
+    setSaved(true);
+  };
+  const def = COLUMN_TYPES.find((c) => c.type === draft?.type);
+
+  return (
+    // Clicking away closes the list of types, but not a column part made
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40" onClick={() => !draft && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="column-title" onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[88vh] flex flex-col">
+        <div className="flex items-center gap-2 px-5 pt-5 pb-3">
+          {draft && !column && !saved && (
+            <button onClick={() => setDraft(null)} aria-label="Back to column types" title="Back" className="p-1 -ml-1 rounded-lg text-slate-400 hover:text-slate-700">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <h2 id="column-title" className="flex-1 min-w-0 truncate text-base font-bold text-slate-900">
+            {column ? `Edit ${column.title}` : def ? `New ${def.label.toLowerCase()} column` : 'New column'}
+          </h2>
+          <button onClick={onClose} aria-label="Close" className="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="px-5 pb-5 space-y-4 overflow-y-auto">
+          {!draft ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {COLUMN_TYPES.map((c) => (
+                <button key={c.type} onClick={() => pick(c.type)} className="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-left">
+                  <span className="block text-sm font-semibold text-slate-900">{c.label}</span>
+                  <span className="block text-[11px] text-slate-500">{c.hint}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-bold text-slate-700">Name</span>
+                <input
+                  value={draft.title}
+                  autoFocus
+                  onFocus={(e) => !column && e.target.select()}
+                  onChange={(e) => change({ title: e.target.value })}
+                  onKeyDown={(e) => e.key === 'Enter' && save()}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </label>
+              {draft.type === 'label' && <LabelOptions options={draft.options ?? []} onChange={(options) => change({ options })} />}
+              {draft.type === 'money' && (
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700">Currency</span>
+                  <NumberFormat value={draft.currency ?? '£'} moneyOnly onChange={(currency) => change({ currency })} className="w-full h-10 text-sm" />
+                </label>
+              )}
+              {draft.type === 'connect' && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-slate-700">Link items on</p>
+                  {boards.length === 0 ? (
+                    <p className="text-xs text-slate-500">Make another board first.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {boards.map((b) => (
+                        <button
+                          key={b.id}
+                          aria-pressed={draft.boardId === b.id}
+                          onClick={() => {
+                            // Named after the board, unless they've named it themselves
+                            const auto = /^linked( \d+)?$/i.test(draft.title) || boards.some((x) => x.id === draft.boardId && draft.title.startsWith(x.name));
+                            change({ boardId: b.id, ...(!column && auto && { title: freeName(b.name) }) });
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${draft.boardId === b.id ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-200 hover:border-indigo-300 text-slate-700'}`}
+                        >
+                          {b.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {draft.type === 'formula' && <FormulaEditor col={draft} others={others} tasks={tasks} names={names} allTasks={allTasks} onChange={change} />}
+            </>
+          )}
+        </div>
+        {draft && (
+          <div className="px-5 py-4 border-t border-slate-100 flex items-center justify-end gap-3">
+            {missing && <span className="mr-auto text-xs text-slate-500">{missing}</span>}
+            <button
+              onClick={save}
+              disabled={!!missing}
+              aria-label={saved ? (column ? 'Saved' : 'Added') : undefined}
+              className="h-10 min-w-24 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-40 inline-flex items-center justify-center"
+            >
+              {saved ? (
+                <svg viewBox="0 0 24 24" className="column-saved w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" pathLength="1" />
+                  <path d="m8 12.4 2.7 2.7L16 9.6" pathLength="1" />
+                </svg>
+              ) : column ? (
+                'Save'
+              ) : (
+                'Add'
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// How a number is shown: plain, or as money with a sign in front
+const NumberFormat: React.FC<{ value: string; onChange: (v: string) => void; moneyOnly?: boolean; className?: string }> = ({ value, onChange, moneyOnly, className = '' }) => (
+  <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={moneyOnly ? 'Currency' : 'Show numbers as'} className={`px-2 rounded-lg border border-slate-200 bg-white text-slate-700 ${className}`}>
+    {(moneyOnly ? (['Money'] as const) : (['Number', 'Money'] as const)).map((g) => (
+      <optgroup key={g} label={g}>
+        {NUMBER_FORMATS.filter((f) => f.group === g).map((f) => (
+          <option key={f.value} value={f.value}>
+            {f.label}
+          </option>
+        ))}
+      </optgroup>
+    ))}
+    {value && !NUMBER_FORMATS.some((f) => f.value === value) && <option value={value}>Money ({value})</option>}
+  </select>
+);
+
+// A formula column: say what it should do and AI writes it, or write it by hand with column names in braces and
+// functions (boardFormula.ts). It's checked as it's typed and tried on the board's first items
+const FormulaEditor: React.FC<{
+  col: ProjectColumn;
+  others: ProjectColumn[];
+  tasks: ProjectTask[];
+  names: Record<string, string>;
+  allTasks: ProjectTask[];
+  onChange: (c: Partial<ProjectColumn>) => void;
+}> = ({ col, others, tasks, names, allTasks, onChange }) => {
+  const columns = [...others, col];
+  const text = col.formula ?? '';
+  const setText = (formula: string) => onChange({ formula });
   const [describe, setDescribe] = useState('');
   const [busy, setBusy] = useState(false);
   const [aiNote, setAiNote] = useState('');
   const [aiError, setAiError] = useState('');
   const [showFns, setShowFns] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    setText(col?.formula ?? '');
-    setAiNote('');
-    setAiError('');
-  }, [col?.id]);
-  if (!col) return null;
   const ctx = { columns, names, allTasks };
   const problem = text.trim() ? checkFormula(text, ctx) : undefined;
-  const save = (c: Partial<ProjectColumn>) => onSave(columns.map((x) => (x.id === col.id ? { ...x, ...c, currency: (c.currency ?? x.currency) || undefined } : x)));
-  const usable = columns.filter((c) => c.id !== col.id);
+  const usable = others;
   const insert = (piece: string) => {
     const el = inputRef.current;
     const at = el?.selectionStart ?? text.length;
@@ -2515,7 +2677,7 @@ const FormulaEditor: React.FC<{
         if (wrong) return setAiError(`The formula it wrote doesn’t work here (${wrong}). Fix it below or describe it another way.`);
         // A column still called Formula takes the name the AI gave it
         const rename = /^formula( \d+)?$/i.test(col.title) && body.title && !columns.some((c) => c.id !== col.id && c.title.toLowerCase() === body.title!.toLowerCase());
-        save({ formula: body.formula, ...(rename && { title: body.title }), ...(body.currency !== undefined && { currency: body.currency }) });
+        onChange({ formula: body.formula, ...(rename && { title: body.title }), ...(body.currency !== undefined && { currency: body.currency || undefined }) });
         setAiNote(body.explanation || 'Done.');
         setDescribe('');
         return;
@@ -2529,34 +2691,7 @@ const FormulaEditor: React.FC<{
 
   const preview = tasks.slice(0, 3).map((t) => ({ t, r: formulaResult(text, t, ctx) }));
   return (
-    <div className="pt-3 border-t border-slate-100 space-y-3">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-bold text-slate-700">Formula for</span>
-        <select value={col.id} onChange={(e) => setColId(e.target.value)} className="h-7 px-2 rounded-lg border border-slate-200 text-xs font-semibold">
-          {formulas.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </select>
-        {/* How a number it works out is shown: plain, or as money with a sign in front */}
-        <label className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-500">
-          Show as
-          <select value={col.currency ?? ''} onChange={(e) => save({ currency: e.target.value })} aria-label="Show numbers as" className="h-7 px-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
-            {(['Number', 'Money'] as const).map((g) => (
-              <optgroup key={g} label={g}>
-                {NUMBER_FORMATS.filter((f) => f.group === g).map((f) => (
-                  <option key={f.value} value={f.value}>
-                    {f.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-            {col.currency && !NUMBER_FORMATS.some((f) => f.value === col.currency) && <option value={col.currency}>Money ({col.currency})</option>}
-          </select>
-        </label>
-      </div>
-
+    <div className="space-y-3">
       {/* Say it */}
       <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 space-y-2">
         <label htmlFor="formula-describe" className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
@@ -2587,14 +2722,12 @@ const FormulaEditor: React.FC<{
           ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onBlur={() => !problem && text !== (col.formula ?? '') && save({ formula: text })}
-          onKeyDown={(e) => e.key === 'Enter' && !problem && save({ formula: text })}
           aria-label="Formula"
           placeholder='IF({Deal value} > 10000, "Big", "Small")'
           className={`w-full h-9 px-3 rounded-lg border font-mono text-xs ${problem ? 'border-rose-300 bg-rose-50' : 'border-slate-200'}`}
         />
         <p className={`text-[11px] ${problem ? 'text-rose-600' : 'text-slate-400'}`}>
-          {problem ?? 'Click a column or function to add it. Saved when you press Enter or click away.'}
+          {problem ?? 'Click a column or function to add it.'}
         </p>
         {!problem && text.trim() && preview.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -2627,62 +2760,52 @@ const FormulaEditor: React.FC<{
           </div>
         )}
       </div>
-      <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-        {!text.trim() && <span className="mr-auto text-[11px] text-slate-400">Describe it or write a formula first.</span>}
-        <button
-          onClick={() => {
-            if (!text.trim() || problem) return;
-            if (text !== (col.formula ?? '')) save({ formula: text });
-            onDone();
-          }}
-          disabled={!text.trim() || !!problem || busy}
-          className="h-9 px-4 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-40 inline-flex items-center gap-1.5"
-        >
-          <Check className="w-4 h-4" />
-          {isNew ? `Create ${col.title}` : 'Save formula'}
-        </button>
-      </div>
+      <label className="flex items-center gap-2 text-xs text-slate-600">
+        Show as
+        <NumberFormat value={col.currency ?? ''} onChange={(v) => onChange({ currency: v || undefined })} className="h-8 text-xs font-semibold" />
+      </label>
     </div>
   );
 };
 
-// A label column's options: rename, recolour, add and remove
-const LabelEditor: React.FC<{ columns: ProjectColumn[]; onSave: (columns: ProjectColumn[]) => void }> = ({ columns, onSave }) => {
-  const labels = columns.filter((c) => c.type === 'label');
-  const [colId, setColId] = useState(labels[0]?.id);
-  const col = labels.find((c) => c.id === colId) ?? labels[0];
-  if (!col) return null;
-  const setOptions = (options: NonNullable<ProjectColumn['options']>) => onSave(columns.map((c) => (c.id === col.id ? { ...c, options } : c)));
-  const opts = col.options ?? [];
+// A label column's labels: rename, recolour, add and remove
+const LabelOptions: React.FC<{ options: NonNullable<ProjectColumn['options']>; onChange: (options: NonNullable<ProjectColumn['options']>) => void }> = ({ options, onChange }) => {
+  const set = (id: string, c: Partial<(typeof options)[number]>) => onChange(options.map((o) => (o.id === id ? { ...o, ...c } : o)));
+  // A label just added is ready to type in
+  const [fresh, setFresh] = useState('');
+  const add = () => {
+    const id = newId('opt');
+    setFresh(id);
+    onChange([...options, { id, label: '', colour: options.length % LABEL_COLOURS.length }]);
+  };
   return (
-    <div className="pt-3 border-t border-slate-100 space-y-2">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-bold text-slate-700">Labels in</span>
-        <select value={col.id} onChange={(e) => setColId(e.target.value)} className="h-7 px-2 rounded-lg border border-slate-200 text-xs font-semibold">
-          {labels.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="space-y-1.5">
+      <p className="text-xs font-bold text-slate-700">Labels</p>
       <ul className="space-y-1.5">
-        {opts.map((o) => (
+        {options.map((o) => (
           <li key={o.id} className="flex items-center gap-2">
             <button
-              onClick={() => setOptions(opts.map((x) => (x.id === o.id ? { ...x, colour: (x.colour + 1) % LABEL_COLOURS.length } : x)))}
-              aria-label="Change colour"
+              onClick={() => set(o.id, { colour: (o.colour + 1) % LABEL_COLOURS.length })}
+              aria-label={`Change ${o.label || 'label'}’s colour`}
               title="Change colour"
-              className={`w-5 h-5 rounded ${LABEL_COLOURS[o.colour % LABEL_COLOURS.length].split(' ')[0]}`}
+              className={`w-9 h-9 shrink-0 rounded-lg ${LABEL_COLOURS[o.colour % LABEL_COLOURS.length].split(' ')[0]}`}
             />
-            <InlineText label="Label" value={o.label} allowEmpty={false} onSave={(v) => setOptions(opts.map((x) => (x.id === o.id ? { ...x, label: v.trim() } : x)))} className="flex-1 h-7 px-2 rounded border border-slate-200 text-xs" />
-            <button onClick={() => setOptions(opts.filter((x) => x.id !== o.id))} aria-label={`Remove ${o.label}`} className="p-0.5 text-slate-400 hover:text-rose-600">
-              <X className="w-3.5 h-3.5" />
+            <input
+              value={o.label}
+              autoFocus={o.id === fresh}
+              aria-label="Label"
+              placeholder="Label"
+              onChange={(e) => set(o.id, { label: e.target.value })}
+              onKeyDown={(e) => e.key === 'Enter' && o.label.trim() && add()}
+              className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button onClick={() => onChange(options.filter((x) => x.id !== o.id))} aria-label={`Remove ${o.label || 'label'}`} className="p-1.5 text-slate-400 hover:text-rose-600">
+              <X className="w-4 h-4" />
             </button>
           </li>
         ))}
       </ul>
-      <button onClick={() => setOptions([...opts, { id: newId('opt'), label: 'New label', colour: opts.length }])} className="text-xs font-semibold text-indigo-700 hover:underline">
+      <button onClick={add} className="h-8 text-xs font-semibold text-indigo-700 hover:underline">
         + Add label
       </button>
     </div>

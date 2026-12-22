@@ -263,7 +263,7 @@ Your tools: Mail, the Help desk, Keystone (the admin console: accounts, groups, 
     core: 'Read Priya’s email, then work the four tickets: Daniel’s lockout, the new starter, Tom’s access request and the plotter. Make the changes in Keystone, and reply to each person in the Help desk.',
     curveball: 'An urgent email has come in from the managing partner. Decide what it is, act on it, and tell Priya.',
     juggling: 'Two new tickets: Ben has left (close his account by the handbook’s leaver steps), and Marion’s laptop needs its recovery key before a 10:40 pitch. Then answer Gareth’s email about the spare laptop. Finish anything the new starter was waiting for.',
-    report: 'Email Priya your handover: what’s done, what’s still open, and anything she needs to know about.',
+    report: 'Email Priya your handover: what’s done, what’s still open, and anything they need to know about.',
   },
   desktop: DESKTOP,
   checks: [

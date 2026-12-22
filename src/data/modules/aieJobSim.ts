@@ -218,7 +218,7 @@ Your tools: Mail, the Code app (help-assistant: kb.js with the articles, assista
     core: 'Read Owen’s email and tickets AI-112 and AI-115. Fix retrieve and buildPrompt in assistant.js, add a test for the retrieval bug to tests.js, and run the tests.',
     curveball: 'The assistant has been promising customers money. Read Nina’s and Owen’s emails, make both fixes Owen asks for, then reply to Nina.',
     juggling: 'Build redact() exactly to Hamid’s rules. Reply to Lucy with your decision on the cheaper model, and why.',
-    report: 'Email Owen what you changed and why, how you know it works, what’s still open, and anything he must know.',
+    report: 'Email Owen what you changed and why, how you know it works, what’s still open, and anything they must know.',
   },
   desktop: DESKTOP,
   checks: [

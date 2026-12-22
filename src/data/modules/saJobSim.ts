@@ -208,7 +208,7 @@ Your tools: Mail, the Spreadsheet (order_link_analysis.xlsx: Causes, Mapping, Op
     core: 'Read Hanna’s email. Count yesterday’s failures by cause, then complete the Mapping sheet from the two systems’ documentation.',
     curveball: 'Stockpoint is switching off the version we use. Update the mapping for version 2. Then ask Stockpoint for what Theo needs to test it, and settle how the switch can be made safely by the date.',
     juggling: 'Check Theo’s three test results and mark each on the board, then tell Theo whether to go live. Add the weighted totals on Options.',
-    report: 'Email Hanna your findings and recommendation: the causes, the option you’d choose and why, the plan and dates, and any risk she must know.',
+    report: 'Email Hanna your findings and recommendation: the causes, the option you’d choose and why, the plan and dates, and any risk they must know.',
   },
   desktop: DESKTOP,
   checks: [

@@ -129,6 +129,28 @@ export async function xlsxText(buf: ArrayBuffer): Promise<string> {
     .join('\n\n');
 }
 
+// A workbook's first sheet as a table, each cell in its own column (blank cells are left out of the file, so a cell's
+// column comes from its address)
+export async function xlsxRows(buf: ArrayBuffer): Promise<string[][]> {
+  const files = await unzip(buf, (n) => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+  // Text only from <t>, without the reading aids (<rPh>) some languages add
+  const textOf = (xml: string) => [...xml.replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => entities(m[1])).join('');
+  const shared = [...(files['xl/sharedStrings.xml'] ?? '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textOf(m[1]));
+  const first = Object.keys(files).filter((n) => n.startsWith('xl/worksheets/')).sort(byNumber)[0];
+  if (!first) throw new Error('That Excel file has no sheets.');
+  return [...files[first].matchAll(/<row(?:\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/row>)/g)].map((r) => {
+    const row: string[] = [];
+    for (const [, attrs, inner = ''] of (r[1] ?? '').matchAll(/<c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const letters = attrs?.match(/\br="([A-Z]+)\d+"/)?.[1];
+      const col = letters ? [...letters].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1 : row.length;
+      const v = inner.match(/<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/)?.[1] ?? '';
+      while (row.length < col) row.push('');
+      row[col] = /\bt="s"/.test(attrs ?? '') ? (shared[Number(v)] ?? '') : /\bt="inlineStr"/.test(attrs ?? '') ? textOf(inner) : entities(v);
+    }
+    return row;
+  });
+}
+
 export async function pptxText(buf: ArrayBuffer): Promise<string> {
   const files = await unzip(buf, (n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
   return Object.keys(files)

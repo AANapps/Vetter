@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AppWindow, ArrowRight, CreditCard, FlaskConical, Globe, GraduationCap, Handshake, Library, LogOut, Phone, RefreshCw, ShieldCheck, UserX, X } from 'lucide-react';
+import { AppWindow, ArrowRight, CreditCard, FlaskConical, Globe, GraduationCap, Handshake, Library, Link2, LogOut, Phone, RefreshCw, ShieldCheck, UserX, X } from 'lucide-react';
 import { DoneMark, DoneMarkPlain } from './icons';
 import {
   collection,
@@ -33,6 +33,7 @@ import { AdminAppEditor } from "./AdminAppEditor";
 import { CompanyPlansAdmin, PlanTiersAdmin } from "./PlansAdmin";
 import { AffiliatesAdmin } from "./AffiliatesAdmin";
 import { AFFILIATES_OPEN } from "../lib/features";
+import { ClientLinksAdmin } from "./ClientLinksAdmin";
 import { AccountDeletionAdmin } from "./AccountDeletionAdmin";
 
 /**
@@ -467,6 +468,7 @@ const CourseSignups: React.FC = () => {
 // the open tab is kept in the address (/admin#plans) so a refresh or shared link lands on it
 const TABS = [
   { id: "approvals", label: "Approvals", icon: DoneMarkPlain },
+  { id: "clients", label: "Client links", icon: Link2 },
   { id: "testlab", label: "Test lab", icon: FlaskConical },
   { id: "apps", label: "App editor", icon: AppWindow },
   { id: "plans", label: "Plans and billing", icon: CreditCard },
@@ -584,6 +586,9 @@ export const AdminPage: React.FC = () => {
                 <CompaniesQueue />
                 <TestsQueue />
                 <SimulationLibraryAdmin />
+              </div>
+              <div hidden={tab !== "clients"}>
+                <ClientLinksAdmin />
               </div>
               <div hidden={tab !== "testlab"}>
                 <AdminTestLab />
