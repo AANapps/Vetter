@@ -79,6 +79,13 @@ export const PLANS: Record<PlanId, PlanInfo> = {
 // Subscriptions sold online, cheapest first
 export const SUBSCRIPTIONS: PlanId[] = ['starter', 'growth', 'scale'];
 export const RANK: PlanId[] = ['free', 'per-job', 'starter', 'growth', 'scale', 'enterprise'];
+// AI is shown to companies in credits, never pounds beside the plan's price (user, 2026-12-22): 1 credit is 1p of
+// allowance, so every amount kept in pence is also the number of credits
+export const creditsText = (pence: number) => {
+  const n = Math.max(0, Math.round(pence));
+  return `${n.toLocaleString('en-GB')} credit${n === 1 ? '' : 's'}`;
+};
+
 // How long a per-job pass keeps its job open
 export const PASS_DAYS = 30;
 

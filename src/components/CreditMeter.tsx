@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { Credit, UsageEntry, loadUsage, pounds, usageLines } from '../lib/aiRequest';
+import { creditsText } from '../../server/plans';
+import { Credit, UsageEntry, loadUsage, usageLines } from '../lib/aiRequest';
 
 interface CreditMeterProps {
   credit: Credit;
@@ -46,7 +47,7 @@ export const CreditMeter: React.FC<CreditMeterProps> = ({ credit, onTopUp, estim
   }, [entries, balance]);
 
   const left = Math.min(1, balance / stats.full);
-  // Nearly gone: under a fifth left, under £1, or not enough for the test about to be written
+  // Nearly gone: under a fifth left, under 100 credits, or not enough for the test about to be written
   const low = balance < 100 || left < 0.2 || (estimate ? balance < estimate.high : false);
   const lines = entries ? usageLines(entries) : [];
 
@@ -85,16 +86,16 @@ export const CreditMeter: React.FC<CreditMeterProps> = ({ credit, onTopUp, estim
           {low && (
             <p className="text-rose-700 font-semibold">
               {estimate && balance < estimate.high
-                ? `Not enough for the next test: it's likely to cost up to ${pounds(estimate.high)}. Top up first so it doesn't stop part way.`
+                ? `Not enough for the next test: it's likely to use up to ${creditsText(estimate.high)}. Top up first so it doesn't stop part way.`
                 : 'Your credit is nearly used up. Top up to keep writing and changing tests.'}
             </p>
           )}
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              ['Left', pounds(balance)],
-              ['Used since last top-up', pounds(stats.spentSince)],
-              ['Bought in total', pounds(stats.bought)],
-              ['Used in total', pounds(stats.used)],
+              ['Left', creditsText(balance)],
+              ['Used since last top-up', creditsText(stats.spentSince)],
+              ['Bought in total', creditsText(stats.bought)],
+              ['Used in total', creditsText(stats.used)],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2">
                 <dt className="text-[11px] text-slate-500">{k}</dt>
@@ -105,14 +106,14 @@ export const CreditMeter: React.FC<CreditMeterProps> = ({ credit, onTopUp, estim
           <ul className="text-slate-600 space-y-0.5">
             {estimate && (
               <li>
-                Next test: about <span className="font-semibold text-slate-900 tabular-nums">{pounds(estimate.low)} to {pounds(estimate.high)}</span>, depending on its
+                Next test: about <span className="font-semibold text-slate-900 tabular-nums">{estimate.low} to {creditsText(estimate.high)}</span>, depending on its
                 questions and interactive tasks.
               </li>
             )}
-            <li>A change to a test: a few pence; adding or changing an interactive task: about 30p to 80p.</li>
+            <li>Small changes use a few credits; adding or changing an interactive task uses more.</li>
             {stats.lastTopUp && (
               <li>
-                Last top-up: {pounds(-stats.lastTopUp.amount)} on {when(stats.lastTopUp.at)}.
+                Last top-up: {creditsText(-stats.lastTopUp.amount)} on {when(stats.lastTopUp.at)}.
               </li>
             )}
           </ul>
@@ -138,7 +139,7 @@ export const CreditMeter: React.FC<CreditMeterProps> = ({ credit, onTopUp, estim
                           {l.for && <span className="text-slate-500"> · {l.for}</span>}
                         </span>
                         <span className={`shrink-0 font-semibold tabular-nums ${l.amount < 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
-                          {l.amount < 0 ? `+${pounds(-l.amount)}` : `−${pounds(l.amount)}`}
+                          {l.amount < 0 ? `+${creditsText(-l.amount)}` : `−${creditsText(l.amount)}`}
                         </span>
                       </div>
                       <div className="mt-0.5 text-[11px] text-slate-500">
@@ -150,7 +151,7 @@ export const CreditMeter: React.FC<CreditMeterProps> = ({ credit, onTopUp, estim
                           {steps.map((s, j) => (
                             <li key={j} className="flex justify-between gap-3">
                               <span>{s.step}</span>
-                              <span className="tabular-nums">{pounds(s.amount)}</span>
+                              <span className="tabular-nums">{creditsText(s.amount)}</span>
                             </li>
                           ))}
                         </ul>

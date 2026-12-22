@@ -13,7 +13,8 @@ import { BusinessInfo, BusinessInfoEditor } from './BusinessInfoEditor';
 import { SaveButton, useSave } from './SaveButton';
 import { CreditsPanel } from './CreditsDialog';
 import { NotCharged } from './CreditMeter';
-import { Credit, loadCredit, pounds } from '../lib/aiRequest';
+import { Credit, loadCredit } from '../lib/aiRequest';
+import { creditsText } from '../../server/plans';
 
 /**
  * Settings (user, 2026-12-17): two tabs. Profile (photo, name, profession, the job they're after, about, and links to
@@ -68,18 +69,35 @@ const CreditsSection: React.FC = () => {
   }, []);
   return (
     <>
-      <Header title="Credits" sub="AI credit for building tests, simulations, training and chatting with Corprax’s AI." />
+      <Header title="Credits" sub="AI credits for building tests, simulations, training and chatting with Corprax’s AI." />
       {!credit ? (
-        <p className="text-sm text-slate-400">Checking your credit…</p>
+        <p className="text-sm text-slate-400">Checking your credits…</p>
       ) : !credit.billing ? (
         <NotCharged />
       ) : credit.error ? (
         <p className="text-sm text-rose-700">{credit.error}</p>
       ) : (
         <>
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-baseline justify-between gap-3">
-            <span className="text-sm text-slate-600">Balance</span>
-            <span className="text-2xl font-bold text-slate-900 tabular-nums">{pounds(credit.balance ?? 0)}</span>
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-slate-600">Balance</span>
+              <span className="text-2xl font-bold text-slate-900 tabular-nums">{creditsText(credit.balance ?? 0)}</span>
+            </div>
+            {credit.included !== undefined && (
+              <dl className="pt-2 border-t border-slate-200 space-y-1 text-sm text-slate-600">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt>
+                    Left from your plan
+                    {credit.resets && <span className="text-slate-500">, resets {new Date(credit.resets).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>}
+                  </dt>
+                  <dd className="tabular-nums">{creditsText(credit.included)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt>Bought, never expire</dt>
+                  <dd className="tabular-nums">{creditsText(credit.credit ?? 0)}</dd>
+                </div>
+              </dl>
+            )}
           </div>
           <CreditsPanel credit={credit} onUpdated={setCredit} flush />
         </>

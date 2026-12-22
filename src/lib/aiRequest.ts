@@ -117,6 +117,10 @@ export interface Credit {
   billing: boolean;
   balance?: number;
   packs?: number[];
+  // What the balance is made of: left of the plan's included credits (and when they reset), and bought credits
+  included?: number;
+  credit?: number;
+  resets?: string;
   // On confirming a payment: what it added
   added?: number;
   error?: string;

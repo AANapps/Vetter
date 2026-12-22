@@ -12,7 +12,8 @@ import { isJobSimDraft } from '../lib/jobSimBuild';
 import { kindLabel } from './KindChoice';
 import { versionTitle } from '../lib/testLevels';
 import { aiSimulationsFor } from '../lib/sectors';
-import { Credit, estimateTest, loadCredit, pounds, setAiPurpose, startAiRun, stopAiRun } from '../lib/aiRequest';
+import { creditsText } from '../../server/plans';
+import { Credit, estimateTest, loadCredit, setAiPurpose, startAiRun, stopAiRun } from '../lib/aiRequest';
 import { CreditsDialog } from './CreditsDialog';
 import { CreditMeter, NotCharged } from './CreditMeter';
 import { TypeOut, typingMs, useFreshMessages } from './TypeOut';
@@ -826,7 +827,7 @@ export const TestGenerator: React.FC<TestGeneratorProps> = ({ job, business, tes
                           {m.note}
                         </p>
                       )}
-                      {m.cost !== undefined && m.cost > 0 && <p className="mt-1 text-xs text-slate-400 tabular-nums">Used {pounds(m.cost)} of credit</p>}
+                      {m.cost !== undefined && m.cost > 0 && <p className="mt-1 text-xs text-slate-400 tabular-nums">Used {creditsText(m.cost)}</p>}
                       {/* A built job simulation: how to save it, under the latest reply (unless a change is waiting to be applied) */}
                       {asksHowToSave && i === chat.messages.length - 1 && !working && !(m.proposal && !m.proposal.built) && <div className="mt-2">{saveChoice}</div>}
                     </div>

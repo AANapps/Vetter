@@ -383,7 +383,7 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
             `<tr><th scope="row">Open jobs</th>${tiers.map((p) => `<td>${Number.isFinite(p.jobs) ? p.jobs : 'Unlimited'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Candidates per job</th>${tiers.map((p) => `<td>${Number.isFinite(p.applicantsPerJob) ? `First ${p.applicantsPerJob}` : 'Unlimited'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Team seats</th>${tiers.map((p) => `<td>${Number.isFinite(p.seats) ? p.seats : 'Unlimited'}</td>`).join('')}</tr>` +
-            `<tr><th scope="row">AI test building each month</th>${tiers.map((p) => `<td>£${p.aiAllowance / 100}${p.id === 'free' ? ' to try' : ''}</td>`).join('')}</tr>` +
+            `<tr><th scope="row">AI credits each month</th>${tiers.map((p) => `<td>${p.aiAllowance.toLocaleString('en-GB')}${p.id === 'free' ? ' to try' : ''}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Ready-made job simulations</th>${tiers.map((p) => `<td>${p.features.includes('library-job-sims') ? 'Yes' : '—'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Search and invite tested candidates</th>${tiers.map((p) => `<td>${p.features.includes('pool-search') ? 'Yes' : '—'}</td>`).join('')}</tr>` +
             `</tbody></table></div><p>Annual billing is ten months' price for twelve. See the full comparison and sign up in the app.</p><p><a class="button" href="/">Start free</a></p>`,

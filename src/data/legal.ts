@@ -188,7 +188,7 @@ export const TERMS: LegalPage = {
     {
       heading: 'AI features',
       paragraphs: [
-        'Corprax uses AI to build tests, mark written answers, read CVs and help in some tests. AI can make mistakes: check what it produces before relying on it. AI use on company plans counts against your plan\'s allowance and then your prepaid credit.',
+        'Corprax uses AI to build tests, mark written answers, read CVs and help in some tests. AI can make mistakes: check what it produces before relying on it. AI use on company plans counts against your plan\'s included credits and then credits you\'ve bought.',
       ],
     },
     {
@@ -197,7 +197,7 @@ export const TERMS: LegalPage = {
         'Prices are on our pricing page. VAT or GST is added where it applies.',
         'Subscriptions renew each month or year until cancelled. You can cancel at any time in Plan and billing; you keep the plan until the end of the period you paid for.',
         'A job pass is a one-off payment for one job.',
-        'Prepaid AI credit is not refundable, except where the law says otherwise.',
+        'AI credits you buy are not refundable, except where the law says otherwise.',
         'We may change prices with at least 30 days\' notice; changes apply from your next renewal.',
       ],
     },

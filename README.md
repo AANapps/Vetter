@@ -52,6 +52,8 @@ pay for writing and changing tests with credit they buy in advance. Without it, 
 - Every AI request that writes or changes a test is charged what it really cost in Claude usage, times
   `CREDIT_MARKUP` (default `2`), converted to pence. It needs at least 10p left to start. Browsing the home chat and
   marking candidates' answers are free to the company.
+- Companies see AI in credits, not pounds: 1 credit is 1p (`creditsText` in `server/plans.ts`); everything is still
+  kept in pence.
 - Companies buy £10, £25 or £50 packs in the test creator (Credit · Top up). Stripe Checkout opens in a new tab so
   their test and conversation stay open; the credit shows as soon as it's paid, and the message that ran out is sent
   again. No webhook is needed: paid sessions are credited when the tab returns, and on any later balance check.

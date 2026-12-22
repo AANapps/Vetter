@@ -23,7 +23,7 @@ const ROWS: Row[] = [
   { key: 'jobs', label: 'Open jobs', limit: true },
   { key: 'applicantsPerJob', label: 'Candidates shown per job', limit: true },
   { key: 'seats', label: 'Seats', limit: true },
-  { key: 'aiAllowance', label: 'AI included (£ a month; free: once)', pounds: true },
+  { key: 'aiAllowance', label: 'AI included (£ a month, £1 = 100 credits; free: once)', pounds: true },
 ];
 
 // What each tier includes: price, limits, AI allowance and which features it unlocks, saved to settings/plans. The

@@ -44,7 +44,8 @@ import { BrowseCandidates } from './components/BrowseCandidates';
 import { BusinessJobs } from './components/BusinessJobs';
 import { JobTestsEditor } from './components/JobTestsEditor';
 import { TestGenerator } from './components/TestGenerator';
-import { confirmTopUp, pounds } from './lib/aiRequest';
+import { confirmTopUp } from './lib/aiRequest';
+import { creditsText } from '../server/plans';
 import { TestPlan, TestPlanDialog } from './components/TestPlanDialog';
 import { JobForm } from './components/JobForm';
 import { CustomIdea } from './lib/testAdvisor';
@@ -891,7 +892,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', check);
   });
   // Tests written by AI: the Corprax team always has them; companies spend their plan's AI allowance
-  // Every company can build with AI: the server spends the plan's AI allowance (a £2 trial on Free), then bought credit,
+  // Every company can build with AI: the server spends the plan's AI allowance (a 200-credit trial on Free), then bought credit,
   // and asks for a plan or a top-up when it's gone (server/billing.ts)
   const AI_TESTS_FOR_ALL = true;
   const aiAllowed = AI_TESTS_FOR_ALL || activeRole === 'admin' || hasAiTests(recruiterBusiness);
@@ -1331,7 +1332,7 @@ export default function App() {
     if (status !== 'paid' || !sessionId) return showToast('Payment cancelled. Nothing was charged.');
     confirmTopUp(sessionId).then((c) =>
       showToast(
-        c.error ? c.error : c.added ? `${pounds(c.added)} of AI credit added. Close this tab and carry on where you were.` : "Your payment is still going through. It'll show in a minute.",
+        c.error ? c.error : c.added ? `${creditsText(c.added)} added. Close this tab and carry on where you were.` : "Your payment is still going through. It'll show in a minute.",
         10000
       )
     );

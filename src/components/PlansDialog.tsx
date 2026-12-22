@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CreditCard, ExternalLink, X } from 'lucide-react';
 import { PricingSection } from './PricingSection';
 import { PLANS, PlanAccess, PlanId, billingPortal, buyJobPass, subscribeTo } from '../lib/plan';
-import { pounds } from '../lib/aiRequest';
+import { creditsText } from '../../server/plans';
 
 const date = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -87,7 +87,7 @@ export const PlansDialog: React.FC<{ reason: string; access: PlanAccess; onClose
                 You&rsquo;re on <b className="text-slate-800">{info.name}</b>
                 {status.renewsAt && (status.cancelsAtEnd ? `, ending ${date(status.renewsAt)}` : `, renews ${date(status.renewsAt)}`)}
                 {status.passes.length > 0 && ` · ${status.passes.length} job pass${status.passes.length === 1 ? '' : 'es'} (next ends ${date(status.passes.at(-1)?.endsAt)})`}
-                {` · AI: ${pounds(left)} of ${pounds(status.ai.allowance)} included left${status.ai.credit > 0 ? `, plus ${pounds(status.ai.credit)} credit` : ''}`}
+                {` · ${left.toLocaleString('en-GB')} of ${creditsText(status.ai.allowance).replace(' ', ' included AI ')} left${status.ai.credit > 0 ? `, plus ${creditsText(status.ai.credit)} bought` : ''}`}
               </p>
             )}
             {!status.billing && access.loadError && <p className="text-xs font-semibold text-amber-700">Couldn&rsquo;t load your plan: {access.loadError}</p>}

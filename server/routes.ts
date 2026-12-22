@@ -33,7 +33,7 @@ import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking, canHire } from './credits.js';
 import { affiliate } from './affiliates.js';
 import { aiLeft, billingFor, buyPass, canTopUp, closeBilling, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
-import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature, PAYWALLS_OFF } from './plans.js';
+import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature, PAYWALLS_OFF, creditsText } from './plans.js';
 
 // The AI endpoints, answered by server.ts in production and the Vite dev server in development
 type Env = Record<string, string | undefined>;
@@ -157,9 +157,9 @@ async function credits(body: unknown, env: Env, meta?: RequestMeta): Promise<{ s
   try {
     if (req.action === 'top-up') {
       // Buying credit is Hire's: the owner, or someone they gave Hire access
-      if (!(await canHire(caller, env))) return { status: 403, json: { error: 'Ask your company’s owner or an admin to buy AI credit, or to turn Hire on for you.' } };
+      if (!(await canHire(caller, env))) return { status: 403, json: { error: 'Ask your company’s owner or an admin to buy AI credits, or to turn Hire on for you.' } };
       if (!canTopUp(await billingFor(env, caller.companyId, caller.token)))
-        return { status: 403, json: { error: 'Buying AI credit comes with a paid plan. The free plan includes a £2 trial.' } };
+        return { status: 403, json: { error: `Buying AI credits comes with a paid plan. The free plan includes ${creditsText(PLANS.free.aiAllowance)} to try.` } };
       const pence = Number(req.pence);
       if (!PACKS.includes(pence)) return { status: 400, json: { error: 'Pick one of the credit packs.' } };
       return { status: 200, json: { url: await startTopUp(env, caller.companyId, pence, meta?.origin ?? '') } };
@@ -171,7 +171,7 @@ async function credits(body: unknown, env: Env, meta?: RequestMeta): Promise<{ s
     }
     // What's left to spend: the plan's included AI, then bought credit
     const plan = await billingFor(env, caller.companyId, caller.token);
-    return { status: 200, json: { billing: true, packs: PACKS, balance: aiLeft(plan), credit: plan.ai.credit, included: Math.max(0, plan.ai.allowance - plan.ai.used) } };
+    return { status: 200, json: { billing: true, packs: PACKS, balance: aiLeft(plan), credit: plan.ai.credit, included: Math.max(0, plan.ai.allowance - plan.ai.used), resets: plan.ai.resets } };
   } catch (err) {
     console.error('[credits]', err);
     return { status: 502, json: { error: "Couldn't reach the payment service. Try again in a moment." } };

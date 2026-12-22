@@ -3,7 +3,7 @@ import { Check, Minus } from 'lucide-react';
 import { TopMark } from './icons';
 import { useCurrency } from '../lib/currency';
 import { CurrencyPicker } from './CurrencyPicker';
-import { Feature, PASS_DAYS, PLANS as PRICES, PlanId, hasFeature } from '../../server/plans';
+import { Feature, PASS_DAYS, PLANS as PRICES, PlanId, creditsText, hasFeature } from '../../server/plans';
 
 type Billing = 'monthly' | 'annual';
 
@@ -26,7 +26,8 @@ const priced = (id: PlanId) => {
   const m = PRICES[id].monthly;
   return { price: { monthly: m, annual: Math.round((m * 10) / 12) }, ...(m && { billedYearly: m * 10 }) };
 };
-const ai = (id: PlanId) => `£${PRICES[id].aiAllowance / 100} of AI test building ${id === 'free' ? 'to try' : 'a month'}`;
+const aiCredits = (id: PlanId) => creditsText(PRICES[id].aiAllowance).replace(' ', ' AI ');
+const ai = (id: PlanId) => `${aiCredits(id)} ${id === 'free' ? 'to try' : 'a month'}`;
 
 // What each card lists, from the tier as it is now: its limits, then what it adds over the plan before it
 const SHORT: Record<Feature, string> = {
@@ -35,7 +36,7 @@ const SHORT: Record<Feature, string> = {
   'pool-search': 'Search and invite tested candidates',
   'csv-export': 'CSV export',
   branding: 'Your branding on tests',
-  'ai-top-ups': 'Top up AI any time',
+  'ai-top-ups': 'Top up AI credits any time',
 };
 const ORDER: PlanId[] = ['free', 'starter', 'growth', 'scale'];
 const count = (n: number, one: string, many: string) => (Number.isFinite(n) ? `${n} ${n === 1 ? one : many}` : `Unlimited ${many}`);
@@ -97,7 +98,6 @@ const plansNow = (): Plan[] => [
 
 // The comparison table: true is a tick, false a dash, text is shown as is. Columns follow PLANS
 type Cell = boolean | string;
-const money = (p: number) => `£${p / 100}`;
 const COLUMNS: PlanId[] = ['free', 'starter', 'growth', 'scale'];
 const has = (f: Feature) => COLUMNS.map((id) => hasFeature(id, f)) as [Cell, Cell, Cell, Cell];
 const lim = (n: number) => (Number.isFinite(n) ? String(n) : 'Unlimited');
@@ -119,10 +119,10 @@ const comparisonNow = (): { group: string; rows: { label: string; cells: [Cell, 
       { label: 'Corprax’s ready-made job simulations', cells: has('library-job-sims') },
       { label: 'AI-built tests and job simulations', cells: ['Trial', true, true, true] },
       {
-        label: 'AI included',
-        cells: [`${money(PRICES.free.aiAllowance)} once`, `${money(PRICES.starter.aiAllowance)}/mo`, `${money(PRICES.growth.aiAllowance)}/mo`, `${money(PRICES.scale.aiAllowance)}/mo`],
+        label: 'AI credits included',
+        cells: [`${PRICES.free.aiAllowance.toLocaleString('en-GB')} once`, `${PRICES.starter.aiAllowance.toLocaleString('en-GB')}/mo`, `${PRICES.growth.aiAllowance.toLocaleString('en-GB')}/mo`, `${PRICES.scale.aiAllowance.toLocaleString('en-GB')}/mo`],
       },
-      { label: 'Top up AI credit any time', cells: has('ai-top-ups') },
+      { label: 'Top up AI credits any time', cells: has('ai-top-ups') },
       { label: 'Write and edit your own tests', cells: [true, true, true, true] },
     ],
   },
@@ -160,12 +160,12 @@ const faqsNow = () => [
     a: 'Yes, at any time. You pay or are credited the difference for the rest of the month, and can cancel whenever you like.',
   },
   {
-    q: 'What is the AI allowance?',
-    a: 'Building tests and job simulations with Corprax’s AI uses it. A full test is usually £1–£4. It resets each month; if you run out you can top up, and bought credit never expires.',
+    q: 'What are AI credits?',
+    a: 'Building and changing tests and job simulations with Corprax’s AI uses credits, and so does chatting with it. Bigger, more complex builds use more. Library tests, candidates taking tests and marking use none. Your included credits reset each month; if you run out you can top up, and bought credits never expire.',
   },
   {
     q: 'Hiring just once?',
-    a: `Buy a job pass for ${'£'}${PRICES['per-job'].monthly}: one more open job for ${PASS_DAYS} days with unlimited candidates, full reports and £${PRICES['per-job'].aiAllowance / 100} of AI. No subscription.`,
+    a: `Buy a job pass for ${'£'}${PRICES['per-job'].monthly}: one more open job for ${PASS_DAYS} days with unlimited candidates, full reports and ${aiCredits('per-job')}. No subscription.`,
   },
   {
     q: 'Do you add VAT?',
@@ -278,7 +278,7 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
             Per job <span className="text-slate-500 font-semibold tabular-nums">{formatPrice(PRICES['per-job'].monthly)}</span>
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Hiring just once? One more open job for {PASS_DAYS} days, with unlimited candidates, full reports and £{PRICES['per-job'].aiAllowance / 100} of AI. Pay once, no subscription.
+            Hiring just once? One more open job for {PASS_DAYS} days, with unlimited candidates, full reports and {aiCredits('per-job')}. Pay once, no subscription.
           </p>
         </div>
         <button

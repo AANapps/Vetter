@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { onOpenCredits } from '../lib/creditPrompt';
 import { Check, CreditCard, ExternalLink, X } from 'lucide-react';
 import { Credit, UsageEntry, loadCredit, loadUsage, pounds, topUpUrl, usageLines } from '../lib/aiRequest';
+import { creditsText } from '../../server/plans';
 import { PLANS, usePlan } from '../lib/plan';
 
 interface CreditsDialogProps {
@@ -28,9 +29,9 @@ export const CreditsDialog: React.FC<CreditsDialogProps> = ({ credit, onUpdated,
       <div role="dialog" aria-modal="true" aria-label="AI credit" className="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl">
         <div className="px-5 pt-4 pb-3 border-b border-slate-200 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">AI credit</h2>
+            <h2 className="text-lg font-bold text-slate-900">AI credits</h2>
             <p className="text-sm text-slate-500">
-              Balance <span className="font-semibold text-slate-900 tabular-nums">{pounds(credit.balance ?? 0)}</span>
+              Balance <span className="font-semibold text-slate-900 tabular-nums">{creditsText(credit.balance ?? 0)}</span>
             </p>
           </div>
           <button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-700">
@@ -94,7 +95,7 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
             <div className="space-y-4">
               <p className="flex items-start gap-2 text-base text-emerald-800">
                 <Check className="w-5 h-5 mt-0.5 shrink-0" />
-                {pounds(added)} added. You can carry on where you left off.
+                {creditsText(added)} added. You can carry on where you left off.
               </p>
               {onDone && (
                 <button onClick={onDone} className="w-full px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
@@ -105,8 +106,8 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
           ) : mustUpgrade ? (
             <div className="space-y-3">
               <p className="text-sm text-slate-600">
-                The free plan includes {pounds(PLANS.free.aiAllowance)} of AI to try Corprax. Choose a plan to keep building tests and job simulations: Starter includes{' '}
-                {pounds(PLANS.starter.aiAllowance)} a month, Growth {pounds(PLANS.growth.aiAllowance)}, and you can top up any time.
+                The free plan includes {creditsText(PLANS.free.aiAllowance)} to try Corprax. Choose a plan to keep building tests and job simulations: Starter includes{' '}
+                {creditsText(PLANS.starter.aiAllowance)} a month, Growth {creditsText(PLANS.growth.aiAllowance)}, and you can top up any time.
               </p>
               <button
                 onClick={() => {
@@ -121,7 +122,7 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
           ) : paying !== null ? (
             <div className="space-y-3">
               <p className="text-base text-slate-700">
-                Finish paying {pounds(paying)} in the new tab. Your test and the conversation stay here, and this updates as soon as the credit arrives.
+                Finish paying {pounds(paying)} in the new tab. Your test and the conversation stay here, and this updates as soon as the credits arrive.
               </p>
               {blockedUrl && (
                 <a href={blockedUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900">
@@ -137,12 +138,13 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
           ) : (
             <>
               <p className="text-sm text-slate-600">
-                Writing and changing tests with Corprax's AI uses credit: a full test with interactive tasks is usually around £1 to £3, a change a few pence to 50p. Credit doesn't expire.
+                Building, changing and chatting with Corprax's AI uses credits; bigger, more complex builds use more. Included credits are used first and reset each month. Credits you buy don't expire.
               </p>
               <div className="grid grid-cols-3 gap-2">
                 {packs.map((p) => (
                   <button key={p} onClick={() => buy(p)} className="px-3 py-3 rounded-xl border border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-bold text-slate-900 tabular-nums">
-                    {pounds(p)}
+                    {pounds(p).replace('.00', '')}
+                    <span className="block text-xs font-medium text-slate-500">{creditsText(p)}</span>
                   </button>
                 ))}
               </div>
@@ -177,11 +179,11 @@ const Usage: React.FC<{ refresh?: number; flush?: boolean }> = ({ refresh, flush
       <div className={`${px} pt-3 pb-2 flex items-baseline justify-between`}>
         <h3 className="text-sm font-bold text-slate-900">Usage</h3>
         <span className="text-sm text-slate-500">
-          This month <span className="font-semibold text-slate-900 tabular-nums">{pounds(thisMonth)}</span>
+          This month <span className="font-semibold text-slate-900 tabular-nums">{creditsText(thisMonth)}</span>
         </span>
       </div>
       {lines.length === 0 ? (
-        <p className={`${px} pb-5 text-sm text-slate-500`}>Nothing used yet. Each test you write or change shows here with what it cost.</p>
+        <p className={`${px} pb-5 text-sm text-slate-500`}>Nothing used yet. Each test you write or change shows here with the credits it used.</p>
       ) : (
         <ul className="max-h-64 overflow-y-auto divide-y divide-slate-100 pb-2">
           {lines.map((l, i) => (
@@ -194,7 +196,7 @@ const Usage: React.FC<{ refresh?: number; flush?: boolean }> = ({ refresh, flush
                 </div>
               </div>
               <span className={`shrink-0 tabular-nums font-semibold ${l.amount < 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
-                {l.amount < 0 ? `+${pounds(-l.amount)}` : pounds(l.amount)}
+                {l.amount < 0 ? `+${creditsText(-l.amount)}` : creditsText(l.amount)}
               </span>
             </li>
           ))}

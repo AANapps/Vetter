@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Briefcase, Check, PartyPopper, X } from 'lucide-react';
 import { PLANS, PlanId } from '../lib/plan';
-import { pounds } from '../lib/aiRequest';
+import { creditsText } from '../../server/plans';
 
 const COLOURS = ['#6366f1', '#1DE2A8', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7'];
 const many = (n: number) => (n === Infinity ? 'Unlimited' : String(n));
@@ -35,7 +35,7 @@ export const PaidCelebration: React.FC<{ plan: PlanId | null; onClose: () => voi
         pass ? 'One more open job for 30 days' : `${many(info.jobs)} open job${info.jobs === 1 ? '' : 's'} at once`,
         'See every candidate who applies',
         'Full reports: integrity, answers, job sim replays and why they fit',
-        `${pounds(info.aiAllowance)} of AI ${pass ? 'with this pass' : 'included every month'}`,
+        `${creditsText(info.aiAllowance).replace(' ', ' AI ')} ${pass ? 'with this pass' : 'included every month'}`,
         `${many(info.seats)} people on your account`,
         ...(info.features.includes('pool-search') ? ['Search and invite tested candidates'] : []),
         ...(info.features.includes('library-job-sims') ? ['Corprax’s ready-made job simulations'] : []),
