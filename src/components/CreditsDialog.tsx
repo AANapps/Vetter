@@ -4,6 +4,7 @@ import { onOpenCredits } from '../lib/creditPrompt';
 import { Check, CreditCard, ExternalLink, X } from 'lucide-react';
 import { Credit, UsageEntry, loadCredit, loadUsage, pounds, topUpUrl, usageLines } from '../lib/aiRequest';
 import { creditsText } from '../../server/plans';
+import { useCurrency } from '../lib/currency';
 import { PLANS, usePlan } from '../lib/plan';
 
 interface CreditsDialogProps {
@@ -46,6 +47,9 @@ export const CreditsDialog: React.FC<CreditsDialogProps> = ({ credit, onUpdated,
 
 // The packs to buy, the wait for Stripe, and what the credit has gone on: in the pop-up and in Settings → Credits
 export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit) => void; onDone?: () => void; flush?: boolean }> = ({ credit, onUpdated, onDone, flush }) => {
+  // Packs show in the visitor's currency; Stripe charges pounds, so the pound price is given too
+  const { code, money } = useCurrency();
+  const inPounds = (pence: number) => pounds(pence).replace('.00', '');
   const [paying, setPaying] = useState<number | null>(null);
   const [error, setError] = useState('');
   // A payment tab the browser blocked: a link to open it instead
@@ -122,7 +126,7 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
           ) : paying !== null ? (
             <div className="space-y-3">
               <p className="text-base text-slate-700">
-                Finish paying {pounds(paying)} in the new tab. Your test and the conversation stay here, and this updates as soon as the credits arrive.
+                Finish paying {code === 'GBP' ? inPounds(paying) : `${inPounds(paying)} (about ${money(paying / 100)} ${code})`} in the new tab. Your test and the conversation stay here, and this updates as soon as the credits arrive.
               </p>
               {blockedUrl && (
                 <a href={blockedUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900">
@@ -143,14 +147,14 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
               <div className="grid grid-cols-3 gap-2">
                 {packs.map((p) => (
                   <button key={p} onClick={() => buy(p)} className="px-3 py-3 rounded-xl border border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-bold text-slate-900 tabular-nums">
-                    {pounds(p).replace('.00', '')}
+                    {money(p / 100)}
                     <span className="block text-xs font-medium text-slate-500">{creditsText(p)}</span>
                   </button>
                 ))}
               </div>
               <p className="text-xs text-slate-500 flex items-center gap-1.5">
                 <CreditCard className="w-3.5 h-3.5" />
-                Paid securely with Stripe, in a new tab.
+                {code === 'GBP' ? 'Paid securely with Stripe, in a new tab.' : `Approximate prices in ${code}. Stripe charges in pounds: ${packs.map(inPounds).join(', ')}.`}
               </p>
             </>
           )}

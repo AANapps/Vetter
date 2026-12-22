@@ -146,7 +146,7 @@ const comparisonNow = (): { group: string; rows: { label: string; cells: [Cell, 
   },
 ];
 
-const faqsNow = () => [
+const faqsNow = (price: (pounds: number) => string) => [
   {
     q: 'Do candidates pay anything?',
     a: 'No. Corprax is free for candidates, always. They keep their scores and can use them for other jobs.',
@@ -165,11 +165,11 @@ const faqsNow = () => [
   },
   {
     q: 'Hiring just once?',
-    a: `Buy a job pass for ${'£'}${PRICES['per-job'].monthly}: one more open job for ${PASS_DAYS} days with unlimited candidates, full reports and ${aiCredits('per-job')}. No subscription.`,
+    a: `Buy a job pass for ${price(PRICES['per-job'].monthly)}: one more open job for ${PASS_DAYS} days with unlimited candidates, full reports and ${aiCredits('per-job')}. No subscription.`,
   },
   {
     q: 'Do you add VAT?',
-    a: 'Prices are in pounds sterling. Enter your VAT number at checkout and it appears on every invoice.',
+    a: 'You’re charged in pounds sterling; prices in other currencies are a guide. Enter your VAT number at checkout and it appears on every invoice.',
   },
 ];
 
@@ -191,10 +191,10 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
   const [billing, setBilling] = useState<Billing>('annual');
   const PLANS = plansNow();
   const COMPARISON = comparisonNow();
-  const FAQS = faqsNow();
   // Plans are priced in pounds and shown in the visitor's currency
   const { code, money } = useCurrency();
   const formatPrice = (n: number) => money(n);
+  const FAQS = faqsNow(formatPrice);
 
   return (
     <section id="pricing" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-16">
@@ -221,7 +221,7 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
         </div>
         <div className="mt-4 flex flex-col items-center gap-1">
           <CurrencyPicker />
-          {code !== 'GBP' && <p className="text-[11px] text-slate-500">Approximate prices in {code}, converted from pounds sterling.</p>}
+          {code !== 'GBP' && <p className="text-[11px] text-slate-500">Approximate prices in {code}, converted from pounds sterling. You’re charged in pounds.</p>}
         </div>
       </header>
 
