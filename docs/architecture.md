@@ -10,9 +10,10 @@ systems.
 
 ## How the product is organised (2026-12-02, final for now)
 
-Two products under one company account, never in one menu. **Work is primary, Hire secondary** (2026-12-02). A
+Two products under one company account, never in one menu. **Hire is the default** (2026-12-22; Work was, from
+2026-12-02). A
 switcher under the logo (Work | Hire) moves between them; companies open the one they used last (localStorage
-`corprax-product`, Work by default). The public company page has Work | Hire tabs: Work at #/business, Hire at
+`corprax-product-2`, Hire by default). The public company page has Work | Hire tabs: Work at #/business, Hire at
 #/business/hire.
 
 - **Corprax Hire** (people only; candidates connect only here). Home = the hiring chat (BusinessHome) with hiring

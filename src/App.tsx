@@ -245,7 +245,7 @@ const SIDE_TABS: Record<'candidate' | 'staff', AppTab[]> = {
   staff: ['business-home', 'business-work', 'business-projects', 'business-agents', 'business-agent-tests', 'business-automations', 'business-map', 'business-jobs', 'business-tests', 'business-candidates', 'business-training', 'business-mywork', 'business-team', 'companies', 'guides', 'learn'],
 };
 const sideOf = (role: UserRole) => (role === 'candidate' ? 'candidate' : 'staff');
-// Companies open the product they used last: Work (the primary product since 2026-12-02) unless they were last in Hire
+// Companies open the product they used last: Hire (the default since 2026-12-22) unless they were last in Work
 // A page to open once, when a job seeker lands on a company's side: a notification for work it sent them goes to My work.
 // From the candidate site it comes in the address (?sidetab=my-work), tidied away here
 let sideTabOnce: AppTab | null = null;
@@ -258,21 +258,23 @@ if (typeof window !== 'undefined') {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
   }
 }
+// Hire opened only because it's the default: someone without Hire goes to Work quietly, with no message about it
+let hireByDefault = false;
 const staffHome = (): AppTab => {
   if (sideTabOnce) {
     const t = sideTabOnce;
     sideTabOnce = null;
     return t;
   }
+  let last: string | null = null;
   try {
-    const last = localStorage.getItem(PRODUCT_KEY);
-    // While Work is closed, Hire unless they were last in Work (only the Corprax team can be)
-    // Work first for everyone (user, 2026-12-17); Hire only if that's where they were last
-    if (!WORK_OPEN) return last === 'hire' ? 'business-home' : 'business-work';
-    return last !== 'hire' ? 'business-work' : 'business-home';
+    last = localStorage.getItem(PRODUCT_KEY);
   } catch {
-    return 'business-work';
+    // Private mode: Hire opens
   }
+  // Hire first for everyone (user, 2026-12-22); Work only if that's where they were last
+  hireByDefault = !last;
+  return last === 'work' ? 'business-work' : 'business-home';
 };
 // The parts of Work open to every company while the rest is closed: its AI chat (Home: everyone in Work has it, user
 // 2026-12-18), the Project manager and the Company Map
@@ -339,7 +341,7 @@ export default function App() {
     try {
       localStorage.setItem(PRODUCT_KEY, isWorkTab(currentTab) ? 'work' : 'hire');
     } catch {
-      // Private mode: Work opens
+      // Private mode: Hire opens
     }
   }, [currentTab]);
 
@@ -1663,7 +1665,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   useEffect(() => {
     if (!hireLocked || !onHirePage) return;
     goToTab('business-work', true);
-    showToast('Hire is off for you. The owner or an admin can turn it on for you on the Team page.', 7000);
+    const quiet = hireByDefault;
+    hireByDefault = false;
+    if (!quiet) showToast('Hire is off for you. The owner or an admin can turn it on for you on the Team page.', 7000);
   }, [hireLocked, onHirePage]);
   // The owner's company: people who asked to join and are waiting on them. A count on Team, a toast when one arrives
   const isOwner = !!(company && account && company.ownerUid === account.uid && account.status === 'active');

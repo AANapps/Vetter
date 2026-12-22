@@ -80,7 +80,8 @@ export const WORK_TABS: { id: AppTab; label: string; icon: TabIcon; group?: stri
 export const SHARED_TABS: AppTab[] = YOUR_TEAM_TABS.map((t) => t.id);
 export const isWorkTab = (t: AppTab) => !SHARED_TABS.includes(t) && WORK_TABS.some((w) => w.id === t);
 // Which product's menu to show: a shared page keeps the product last used (App remembers it under this key)
-export const PRODUCT_KEY = 'corprax-product';
+// A new key since Hire became the default (2026-12-22): the old one held 'work' for everyone Work had opened for by itself
+export const PRODUCT_KEY = 'corprax-product-2';
 const inWorkMenu = (t: AppTab) => {
   if (!SHARED_TABS.includes(t)) return isWorkTab(t);
   try {
