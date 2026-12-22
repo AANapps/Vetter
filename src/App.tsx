@@ -2344,8 +2344,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   const handleSaveJobTests = (jobId: string, change: Pick<JobPosting, 'testIds' | 'testsRequired' | 'maxAttempts' | 'aiInSimulations' | 'aiMode'>) => {
-    if (libraryJobSimHit(change.testIds, allJobs.find((j) => j.id === jobId)?.testIds)) return;
+    if (libraryJobSimHit(change.testIds, allJobs.find((j) => j.id === jobId)?.testIds)) return false;
     setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, ...change } : j)));
+    return true;
   };
 
   // Moves a lead to a stage or changes its rating, note, tags or date, starting from what's stored now
@@ -2880,6 +2881,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   ? () => sendTest(testPageTest.id)
                   : activeRole === 'recruiter' && !ourJobs.length
                   ? () => (setJobForSend(true), setPlanJobTests([testPageTest.id]))
+                  : activeRole === 'recruiter'
+                  ? () => setAttachTestId(testPageTest.id)
                   : () => setEditingTests({ addTestIds: [testPageTest.id] })
               }
               onSendToCandidates={activeRole === 'recruiter' && recruiterBusiness ? () => (isJobSim(testPageTest) ? sendTest(testPageTest.id) : setCandidatesTestId(testPageTest.id)) : undefined}
@@ -3621,8 +3624,14 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           title={tests.find((t) => t.id === attachTestId)?.title ?? 'This simulation'}
           jobs={ourJobs.filter((j) => j.status !== 'filled')}
           onPickJob={(jobId) => {
-            setEditingTests({ jobId, addTestIds: [attachTestId] });
+            // They already said which test: it's added as the job is set up, with no picking again, then straight to sending
+            // (user, 2026-12-22). The job's test settings stay as they are, and can be changed from the job
+            const job = ourJobs.find((j) => j.id === jobId);
             setAttachTestId(null);
+            if (!job || !handleSaveJobTests(jobId, { testIds: [...new Set([...job.testIds, attachTestId])], testsRequired: job.testsRequired ?? true })) return;
+            showToast(`Added to ${job.title}. Now send it to candidates.`);
+            setShareJobId(jobId);
+            openBusinessJob(jobId);
           }}
           onNewJob={() => {
             const ad = advisorTurns.find((t) => t.role === 'user' && t.text.trim().length >= 250)?.text.trim();
@@ -3643,8 +3652,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           isListed={listed}
           addTestIds={editingTests.addTestIds}
           onSave={(jobId, change) => {
-            handleSaveJobTests(jobId, change);
             setEditingTests(null);
+            if (!handleSaveJobTests(jobId, change)) return;
             // Tests added: straight on to sending them
             setShareJobId(jobId);
             openBusinessJob(jobId);
