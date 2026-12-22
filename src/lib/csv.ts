@@ -1,6 +1,7 @@
 // Comma-separated values, as spreadsheets and databases import and export them
 
-export function parseCsv(text: string): string[][] {
+// (or tab-separated, as cells copied from a spreadsheet are)
+export function parseCsv(text: string, separator = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -14,7 +15,7 @@ export function parseCsv(text: string): string[][] {
         i++;
       } else quoted = false;
     } else if (ch === '"') quoted = true;
-    else if (ch === ',') {
+    else if (ch === separator) {
       row.push(field);
       field = '';
     } else if (ch === '\n' || ch === '\r') {

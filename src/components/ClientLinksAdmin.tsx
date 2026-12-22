@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, ExternalLink, FileSpreadsheet, Pencil, Search, Trash2, Upload } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, FileSpreadsheet, ImagePlus, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { accountError } from '../lib/accounts';
 import {
   CASTS,
@@ -7,16 +7,21 @@ import {
   ClientDetails,
   ClientList,
   ClientSim,
+  ListRow,
   MAX_LIST,
+  TypedClient,
+  checkTyped,
   clientSimLink,
   deleteClientSims,
   listClientSims,
   newClientSim,
   readClientList,
+  readPaste,
   sameClient,
   saveClientSim,
   saveClientSims,
   simRole,
+  typedBlank,
 } from '../lib/clientSims';
 import { downloadFile, parseCsv, readTextFile, toCsv } from '../lib/csv';
 import { xlsxRows } from '../lib/documentText';
@@ -30,6 +35,9 @@ const roleOf = (simId: string) => {
   return t ? simRole(t) : 'Removed simulation';
 };
 const BLANK: ClientDetails = { company: '', managerName: '', managerRole: '' };
+const EMPTY_ROW: TypedClient = { ...BLANK, sim: '' };
+// More than this pasted at once is shown as a list, not as cells to type in
+const MAX_CELLS = 100;
 const field = 'w-full h-10 px-3 text-sm border border-slate-300 rounded-lg bg-white';
 const primary = 'h-10 px-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold';
 const secondary = 'h-10 px-3 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-sm font-semibold text-slate-700';
@@ -51,14 +59,18 @@ const SimPicker: React.FC<{ value: string; onChange: (id: string) => void; id: s
 
 /**
  * Admin panel → Client links: a library job simulation sent to a business with its own name on it (src/lib/clientSims.ts).
- * Made one at a time or from an Excel or CSV list, one link per row; edited and deleted here.
+ * Typed or pasted into cells, one or many, or made from an Excel or CSV file, one link per row; edited and deleted here.
  */
 export const ClientLinksAdmin: React.FC = () => {
   const [links, setLinks] = useState<ClientSim[] | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
-  // The form: a new link, or the one being edited
+  // Links just made, to copy
+  const [made, setMade] = useState<ClientSim[]>([]);
+  // The clients being typed or pasted in
+  const [cells, setCells] = useState<TypedClient[]>([EMPTY_ROW]);
+  // The link being edited
   const [editing, setEditing] = useState<ClientSim | null>(null);
   const [form, setForm] = useState<ClientDetails>(BLANK);
   const [simId, setSimId] = useState(DEFAULT_SIM);
@@ -81,6 +93,7 @@ export const ClientLinksAdmin: React.FC = () => {
     setBusy(true);
     setError('');
     setDone('');
+    setMade([]);
     try {
       setDone(await action());
     } catch (err) {
@@ -99,6 +112,17 @@ export const ClientLinksAdmin: React.FC = () => {
       () => setError(`Couldn't copy. The link is ${clientSimLink(id)}`)
     );
 
+  const pickLogo = async (e: React.ChangeEvent<HTMLInputElement>, use: (logo: string) => void) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      use(await imageFromFile(file, { size: 320, square: false }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That image couldn’t be added.');
+    }
+  };
+
   const reset = () => {
     setEditing(null);
     setForm(BLANK);
@@ -107,18 +131,18 @@ export const ClientLinksAdmin: React.FC = () => {
     setEditing(c);
     setSimId(c.simId);
     setForm({ company: c.company, managerName: c.managerName, managerRole: c.managerRole, logo: c.logo });
-    document.getElementById('client-link-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    requestAnimationFrame(() => document.getElementById('client-link-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   };
 
   const save = () =>
     run(async () => {
-      const made = newClientSim(simId, form);
-      if (!made.company) throw new Error('Add the company’s name.');
-      const next = editing ? { ...made, id: editing.id, createdAt: editing.createdAt } : made;
+      if (!editing) return '';
+      const next = { ...newClientSim(simId, form), id: editing.id, createdAt: editing.createdAt };
+      if (!next.company) throw new Error('Add the company’s name.');
       await saveClientSim(next);
-      setLinks((l) => (editing ? (l ?? []).map((c) => (c.id === next.id ? next : c)) : [next, ...(l ?? [])]));
+      setLinks((l) => (l ?? []).map((c) => (c.id === next.id ? next : c)));
       reset();
-      return editing ? `${next.company} updated. Their link is the same.` : `Link made for ${next.company}. Copy it from the list below.`;
+      return `${next.company} updated. Their link is the same.`;
     });
 
   const remove = (ids: string[], what: string) => {
@@ -162,28 +186,69 @@ export const ClientLinksAdmin: React.FC = () => {
     }
   };
 
+  // A link for each row, reusing the ones already made for the same client. Gives back each row's link
+  const make = async (rows: ListRow[]) => {
+    const ids = new Map(existing);
+    const fresh: ClientSim[] = [];
+    for (const r of rows) {
+      const k = sameClient({ simId: r.simId, ...r.details });
+      if (r.problem || ids.has(k)) continue;
+      const c = newClientSim(r.simId, r.details);
+      ids.set(k, c.id);
+      fresh.push(c);
+    }
+    // Shown as each batch is saved, so if one fails, trying again only makes the rest
+    await saveClientSims(fresh, (some) => setLinks((l) => [...some, ...(l ?? [])]));
+    return { fresh, idOf: (r: ListRow) => ids.get(sameClient({ simId: r.simId, ...r.details }))! };
+  };
+
   const makeAll = () =>
     run(async () => {
       const data = list.data!;
-      const ids = new Map(existing);
-      const fresh: ClientSim[] = [];
-      for (const r of data.rows) {
-        const k = sameClient({ simId: r.simId, ...r.details });
-        if (r.problem || ids.has(k)) continue;
-        const c = newClientSim(r.simId, r.details);
-        ids.set(k, c.id);
-        fresh.push(c);
-      }
-      // Shown as each batch is saved, so if one fails, trying again only makes the rest
-      await saveClientSims(fresh, (some) => setLinks((l) => [...some, ...(l ?? [])]));
+      const { fresh, idOf } = await make(data.rows);
       // Their own list back, with each row's link
       saveCsv(`${table!.name.replace(/\.\w+$/, '')} with links.csv`, [
         [...data.headers, 'Simulation link'],
-        ...data.rows.map((r) => [...data.headers.map((_, i) => r.cells[i] ?? ''), r.problem ? `Not made: ${r.problem}` : clientSimLink(ids.get(sameClient({ simId: r.simId, ...r.details }))!)]),
+        ...data.rows.map((r) => [...data.headers.map((_, i) => r.cells[i] ?? ''), r.problem ? `Not made: ${r.problem}` : clientSimLink(idOf(r))]),
       ]);
       setTable(null);
       return `${fresh.length} ${fresh.length === 1 ? 'link' : 'links'} made. Your list has downloaded with a link on each row.`;
     });
+
+  // ---------- Typed or pasted clients ----------
+  const typed = cells.filter((c) => !typedBlank(c)).map((c) => checkTyped(c, listSim));
+  const setCell = (i: number, c: Partial<TypedClient>) => setCells((rows) => rows.map((r, n) => (n === i ? { ...r, ...c } : r)));
+  const paste = (e: React.ClipboardEvent, row: number, column: number) => {
+    const got = readPaste(e.clipboardData.getData('text/plain'), column);
+    if (!got) return;
+    e.preventDefault();
+    if (got.length > MAX_CELLS) {
+      setTable({ name: 'Pasted list', rows: [['Company', 'Hiring manager', 'Job title', 'Job sim', 'Logo'], ...got.map((g) => [g.company ?? '', g.managerName ?? '', g.managerRole ?? '', g.sim ?? '', g.logo ?? ''])] });
+      return;
+    }
+    setCells((rows) => {
+      const next = [...rows];
+      got.forEach((g, n) => (next[row + n] = { ...(next[row + n] ?? EMPTY_ROW), ...g }));
+      return next;
+    });
+  };
+  const makeTyped = () =>
+    run(async () => {
+      const { idOf } = await make(typed);
+      const now = typed.map((r) => ({ ...newClientSim(r.simId, r.details), id: idOf(r) }));
+      setMade(now.filter((c, i) => now.findIndex((x) => x.id === c.id) === i));
+      setCells([EMPTY_ROW]);
+      return now.length === 1 ? `${now[0].company}’s link is ready.` : `${now.length} links are ready.`;
+    });
+  // Pastes into a spreadsheet as two columns
+  const copyMade = () =>
+    navigator.clipboard?.writeText(made.length === 1 ? clientSimLink(made[0].id) : made.map((c) => `${c.company}\t${clientSimLink(c.id)}`).join('\n')).then(
+      () => {
+        setCopied('made');
+        setTimeout(() => setCopied((c) => (c === 'made' ? '' : c)), 1500);
+      },
+      () => setError('Couldn’t copy. Copy the links from the list below.')
+    );
 
   // ---------- The links ----------
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -203,8 +268,20 @@ export const ClientLinksAdmin: React.FC = () => {
         </p>
       </div>
       {error && <p role="alert" className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p>}
-      {done && <p role="status" className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">{done}</p>}
+      {done && (
+        <div role="status" className="flex flex-wrap items-center gap-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+          <span>{done}</span>
+          {made.length === 1 && <span className="font-mono text-xs break-all">{clientSimLink(made[0].id)}</span>}
+          {made.length > 0 && (
+            <button type="button" onClick={copyMade} className={`${secondary} ml-auto`}>
+              {copied === 'made' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied === 'made' ? 'Copied' : made.length === 1 ? 'Copy link' : `Copy ${made.length} links`}
+            </button>
+          )}
+        </div>
+      )}
 
+      {editing && (
       <form
         id="client-link-form"
         onSubmit={(e) => {
@@ -213,7 +290,7 @@ export const ClientLinksAdmin: React.FC = () => {
         }}
         className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
       >
-        <h3 className="font-bold">{editing ? `Edit ${editing.company}` : 'One client'}</h3>
+        <h3 className="font-bold">Edit {editing.company}</h3>
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="block text-xs font-semibold text-slate-700 space-y-1" htmlFor="cl-sim">
             <span>Job simulation</span>
@@ -241,17 +318,7 @@ export const ClientLinksAdmin: React.FC = () => {
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
               className="sr-only"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (!file) return;
-                try {
-                  const logo = await imageFromFile(file, { size: 320, square: false });
-                  setForm((f) => ({ ...f, logo }));
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : 'That image couldn’t be added.');
-                }
-              }}
+              onChange={(e) => pickLogo(e, (logo) => setForm((f) => ({ ...f, logo })))}
             />
           </label>
           {form.logo && (
@@ -260,32 +327,31 @@ export const ClientLinksAdmin: React.FC = () => {
             </button>
           )}
           <span className="flex-1" />
-          {editing && (
-            <button type="button" onClick={reset} className={secondary}>
-              Cancel
-            </button>
-          )}
+          <button type="button" onClick={reset} className={secondary}>
+            Cancel
+          </button>
           <button type="submit" disabled={busy || !links || !form.company.trim()} className={primary}>
-            {editing ? 'Save changes' : 'Make link'}
+            Save changes
           </button>
         </div>
       </form>
+      )}
 
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div>
-          <h3 className="font-bold">A list of clients</h3>
+          <h3 className="font-bold">Make links</h3>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Upload an Excel or CSV file with one client per row, up to {MAX_LIST.toLocaleString('en-GB')}. It needs a Company column; Hiring manager, Job title, Job sim and Logo (a web address) are optional. Your list downloads again with a link on every row.
+            Type a client in, or paste one or many: cells from Excel, or text like “Smith &amp; Co, Sarah Jones, Head of Data”. For a big list, upload the file (up to {MAX_LIST.toLocaleString('en-GB')} rows) and it downloads again with a link on every row.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="block text-xs font-semibold text-slate-700 space-y-1 w-full sm:w-64" htmlFor="cl-list-sim">
-            <span>Job simulation, where the row has none</span>
+            <span>Job simulation</span>
             <SimPicker id="cl-list-sim" value={listSim} onChange={setListSim} />
           </label>
           <label className={`${secondary} cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500`}>
             <FileSpreadsheet className="w-4 h-4" />
-            {table ? 'Pick another file' : 'Upload list'}
+            {table ? 'Pick another file' : 'Upload Excel or CSV'}
             <input
               type="file"
               accept=".xlsx,.csv"
@@ -311,6 +377,62 @@ export const ClientLinksAdmin: React.FC = () => {
             Example list
           </button>
         </div>
+        {!table && (
+          <div className="space-y-3">
+            <div className="overflow-x-auto">
+              <div className="min-w-[640px] border border-slate-200 rounded-lg overflow-hidden">
+                <div className="grid grid-cols-[1.3fr_1.2fr_1.2fr_1.1fr_72px] bg-slate-50 text-xs font-semibold text-slate-600">
+                  {['Company', 'Hiring manager', 'Job title', 'Job simulation', ''].map((h) => (
+                    <span key={h} className="px-3 py-2">{h}</span>
+                  ))}
+                </div>
+                {cells.map((c, i) => {
+                  const problem = typedBlank(c) ? undefined : checkTyped(c, listSim).problem;
+                  const simOf = CASTS[checkTyped(c, listSim).simId];
+                  const named = c.sim ? SIMS.find((t) => t.id === checkTyped({ ...c, company: 'x' }, '').simId) : undefined;
+                  const input = 'w-full h-10 px-3 text-sm bg-white border-r border-slate-200 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500';
+                  return (
+                    <div key={i} className="border-t border-slate-200">
+                      <div className="grid grid-cols-[1.3fr_1.2fr_1.2fr_1.1fr_72px] items-center">
+                        <input aria-label={`Company, row ${i + 1}`} value={c.company} placeholder={i === 0 ? 'Type or paste here' : ''} onPaste={(e) => paste(e, i, 0)} onChange={(e) => setCell(i, { company: e.target.value })} className={input} />
+                        <input aria-label={`Hiring manager, row ${i + 1}`} value={c.managerName} placeholder={simOf?.manager} onPaste={(e) => paste(e, i, 1)} onChange={(e) => setCell(i, { managerName: e.target.value })} className={input} />
+                        <input aria-label={`Job title, row ${i + 1}`} value={c.managerRole} placeholder={simOf?.role} onPaste={(e) => paste(e, i, 2)} onChange={(e) => setCell(i, { managerRole: e.target.value })} className={input} />
+                        <select aria-label={`Job simulation, row ${i + 1}`} value={named?.id ?? ''} onChange={(e) => setCell(i, { sim: e.target.value })} className={input}>
+                          <option value="">As above</option>
+                          {SIMS.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {simRole(t)}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="flex items-center justify-center gap-0.5">
+                          <label title={c.logo ? 'Change logo' : 'Add logo'} className="w-8 h-8 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500">
+                            {c.logo ? <img src={c.logo} alt="Logo added" referrerPolicy="no-referrer" className="max-w-7 max-h-7 object-contain" /> : <ImagePlus className="w-4 h-4" />}
+                            <input type="file" aria-label={`Logo, row ${i + 1}`} accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" className="sr-only" onChange={(e) => pickLogo(e, (logo) => setCell(i, { logo }))} />
+                          </label>
+                          <button type="button" onClick={() => setCells((rows) => (rows.length > 1 ? rows.filter((_, n) => n !== i) : [EMPTY_ROW]))} aria-label={`Clear row ${i + 1}`} title="Remove row" className="w-8 h-8 grid place-items-center rounded-lg text-slate-400 hover:text-rose-600">
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      {problem && <p className="px-3 pb-2 text-xs text-rose-700">{problem}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setCells((rows) => [...rows, EMPTY_ROW])} className={secondary}>
+                <Plus className="w-4 h-4" />
+                Add row
+              </button>
+              <button type="button" onClick={makeTyped} disabled={busy || !links || !typed.length || typed.some((r) => r.problem)} className={`${primary} ml-auto`}>
+                {busy ? 'Making…' : typed.length > 1 ? `Make ${typed.length} links` : 'Make link'}
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">Leave the hiring manager or job title empty to keep the simulation’s own, shown in grey.</p>
+          </div>
+        )}
         {list.problem && <p role="alert" className="text-sm text-rose-700">{list.problem}</p>}
         {list.data && (
           <div className="space-y-3">

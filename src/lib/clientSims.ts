@@ -3,6 +3,7 @@ import { AssessmentTest, JobPosting, isJobSim } from '../types';
 import { STANDARD_ASSESSMENTS } from '../data/mockData';
 import { mainOrigin } from './hireHost';
 import { withJobAi } from './jobTests';
+import { parseCsv } from './csv';
 import { db } from './firebase';
 
 /**
@@ -204,15 +205,79 @@ export const findSim = (text: string) => {
   return CLIENT_SIMS.find((t) => [simRole(t), t.scenario?.role ?? '', t.title, t.id].some((n) => key(n) === k));
 };
 
+// The best-named column wins, not the first one across
+const columnsIn = (headers: string[]) => {
+  const col = (names: string[]) => names.map((n) => headers.findIndex((h) => key(h) === n)).find((i) => i >= 0) ?? -1;
+  return { company: col(COLUMNS.company), manager: col(COLUMNS.manager), first: col(COLUMNS.first), last: col(COLUMNS.last), role: col(COLUMNS.role), sim: col(COLUMNS.sim), logo: col(COLUMNS.logo) };
+};
+
+// A client as typed or pasted: sim is a job simulation's name, blank for the one picked for them all
+export interface TypedClient extends ClientDetails {
+  sim: string;
+}
+export const typedBlank = (c: TypedClient) => ![c.company, c.managerName, c.managerRole, c.sim].some((s) => s.trim());
+
+function toRow(typed: TypedClient, cells: string[], defaultSimId: string): ListRow {
+  const details: ClientDetails = {
+    company: cleanName(typed.company),
+    managerName: cleanName(typed.managerName),
+    managerRole: cleanName(typed.managerRole),
+    ...(typed.logo && { logo: typed.logo }),
+  };
+  const sim = typed.sim.trim() ? findSim(typed.sim)?.id : defaultSimId;
+  const problem = !details.company ? 'No company name' : !sim ? `No job sim called “${typed.sim.trim()}”` : undefined;
+  return { cells, details, simId: sim ?? defaultSimId, ...(problem && { problem }) };
+}
+export const checkTyped = (typed: TypedClient, defaultSimId: string) => toRow(typed, [], defaultSimId);
+
+const CELLS = ['company', 'managerName', 'managerRole', 'sim'] as const;
+
+/**
+ * Clients pasted into the cells, from any of: cells copied from a spreadsheet (with headings or without), lines like
+ * "Smith & Co, Sarah Jones, Head of Data", labelled lines ("Company: Smith & Co"), or a list of company names. at: the
+ * column pasted into. Only what was there comes back for each; null means it's ordinary text for the one cell.
+ */
+export function readPaste(text: string, at = 0): Partial<TypedClient>[] | null {
+  const lines = text.split(/\r\n|\n|\r/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  if (!text.includes('\t')) {
+    const labelled = lines.map((l) => {
+      const m = l.match(/^([^:]{2,40}):\s*(.*)$/);
+      const k = m && key(m[1]);
+      const field: (typeof CELLS)[number] | undefined = !k ? undefined : COLUMNS.company.includes(k) ? 'company' : COLUMNS.manager.includes(k) ? 'managerName' : COLUMNS.role.includes(k) ? 'managerRole' : COLUMNS.sim.includes(k) ? 'sim' : undefined;
+      return field ? { field, value: m![2] } : null;
+    });
+    // Labelled lines, one client after another: a label seen again starts the next. Other lines among them are left out
+    if (labelled.some((l) => l?.field === 'company')) {
+      const out: Partial<TypedClient>[] = [{}];
+      for (const l of labelled) {
+        if (!l) continue;
+        if (out[out.length - 1][l.field] !== undefined) out.push({});
+        out[out.length - 1][l.field] = l.value;
+      }
+      return out;
+    }
+    // One line needs two commas to be a client and not just a name with a comma in it
+    if (lines.length === 1 && (lines[0].match(/,/g) ?? []).length < 2) return null;
+  }
+  const table = parseCsv(text, text.includes('\t') ? '\t' : ',').map((r) => r.map((c) => c.replace(/\s+/g, ' ').trim())).filter((r) => r.some(Boolean));
+  const c = columnsIn(table[0]);
+  if (c.company >= 0 && table.length > 1)
+    return table.slice(1).map((r) => {
+      const get = (i: number) => (i >= 0 ? r[i] ?? '' : '');
+      const logo = get(c.logo);
+      return { company: get(c.company), managerName: c.first >= 0 ? `${get(c.first)} ${get(c.last)}`.trim() : get(c.manager), managerRole: get(c.role), sim: get(c.sim), ...(/^https:\/\/\S+$/i.test(logo) && { logo }) };
+    });
+  return table.map((r) => Object.fromEntries(r.slice(0, CELLS.length - at).map((v, i) => [CELLS[at + i], v])));
+}
+
 export function readClientList(table: string[][], defaultSimId: string): ClientList {
   const all = table.map((r) => r.map((c) => c.trim()));
   // The headings may sit under a title row or two
   const at = all.slice(0, 10).findIndex((r) => r.some((c) => COLUMNS.company.includes(key(c))));
   if (at < 0) throw new Error('No Company column found. Give the columns headings in the first row: Company, Hiring manager, Job title.');
   const headers = all[at];
-  // The best-named column wins, not the first one across
-  const col = (names: string[]) => names.map((n) => headers.findIndex((h) => key(h) === n)).find((i) => i >= 0) ?? -1;
-  const c = { company: col(COLUMNS.company), manager: col(COLUMNS.manager), first: col(COLUMNS.first), last: col(COLUMNS.last), role: col(COLUMNS.role), sim: col(COLUMNS.sim), logo: col(COLUMNS.logo) };
+  const c = columnsIn(headers);
   const rows = all.slice(at + 1).filter((r) => r.some(Boolean));
   if (!rows.length) throw new Error('There are headings but no rows under them.');
   if (rows.length > MAX_LIST) throw new Error(`That's ${rows.length} rows. Upload up to ${MAX_LIST} at a time.`);
@@ -221,16 +286,14 @@ export function readClientList(table: string[][], defaultSimId: string): ClientL
     rows: rows.map((cells): ListRow => {
       const get = (i: number) => (i >= 0 ? cells[i] ?? '' : '');
       const logo = get(c.logo);
-      const details: ClientDetails = {
-        company: cleanName(get(c.company)),
-        managerName: cleanName(c.first >= 0 ? `${get(c.first)} ${get(c.last)}` : get(c.manager)),
-        managerRole: cleanName(get(c.role)),
+      const typed: TypedClient = {
+        company: get(c.company),
+        managerName: c.first >= 0 ? `${get(c.first)} ${get(c.last)}` : get(c.manager),
+        managerRole: get(c.role),
+        sim: get(c.sim),
         ...(/^https:\/\/\S+$/i.test(logo) && { logo }),
       };
-      const named = get(c.sim);
-      const sim = named ? findSim(named)?.id : defaultSimId;
-      const problem = !details.company ? 'No company name' : !sim ? `No job sim called “${named}”` : undefined;
-      return { cells, details, simId: sim ?? defaultSimId, ...(problem && { problem }) };
+      return toRow(typed, cells, defaultSimId);
     }),
   };
 }

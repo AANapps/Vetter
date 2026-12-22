@@ -4,7 +4,7 @@ import { STANDARD_ASSESSMENTS } from '../data/mockData';
 import { JOB_SIM_ANSWERS } from '../data/modules/jobSimAnswers';
 import { brokenReferences, nodeExec } from '../data/modules/jobSimHarness';
 import { isJobSim } from '../types';
-import { CASTS, cleanName, newClientSim, personaliseSim, readClientList, simForClient, swapAll, swapper } from './clientSims';
+import { CASTS, cleanName, newClientSim, personaliseSim, readClientList, readPaste, simForClient, swapAll, swapper } from './clientSims';
 import { checkDesktop } from './desktop';
 import { deskTestsPassed } from './deskCode';
 import { xlsxRows } from './documentText';
@@ -85,6 +85,21 @@ describe('a list of clients', () => {
     expect(list.rows[2].problem).toBeUndefined();
     expect(list.rows[3].problem).toContain('Astronaut');
     expect(() => readClientList([['Name'], ['x']], 'test-da-sim')).toThrow(/Company/);
+  });
+
+  it('reads what is pasted into the cells', () => {
+    const smith = { company: 'Smith & Co', managerName: 'Sarah Jones', managerRole: 'Head of Data' };
+    // Cells from a spreadsheet, from any column, and with headings in any order
+    expect(readPaste('Smith & Co\tSarah Jones\tHead of Data\r\n"Rai, Low Ltd"\t\tCTO\r\n')).toEqual([smith, { company: 'Rai, Low Ltd', managerName: '', managerRole: 'CTO' }]);
+    expect(readPaste('Sarah Jones\tHead of Data', 1)).toEqual([{ managerName: 'Sarah Jones', managerRole: 'Head of Data' }]);
+    expect(readPaste('Job title\tEmail\tCompany\tName\nHead of Data\ts@x.co\tSmith & Co\tSarah Jones')).toEqual([{ ...smith, sim: '' }]);
+    // Text
+    expect(readPaste('Smith & Co, Sarah Jones, Head of Data')).toEqual([smith]);
+    expect(readPaste('Company: Smith & Co\nHiring manager: Sarah Jones\nEmail: s@x.co\nJob title: Head of Data\n\nCompany: Rai Ltd')).toEqual([smith, { company: 'Rai Ltd' }]);
+    expect(readPaste('Smith & Co\nRai Ltd')).toEqual([{ company: 'Smith & Co' }, { company: 'Rai Ltd' }]);
+    // Ordinary text for one cell
+    expect(readPaste('Smith & Co')).toBeNull();
+    expect(readPaste('Smith, Jones LLP')).toBeNull();
   });
 
   it('reads an Excel file as a table', async () => {
