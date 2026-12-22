@@ -1,3 +1,4 @@
+import { cutOff } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
@@ -304,7 +305,7 @@ export async function testChat(body: unknown, apiKey: string | undefined, model:
 
     let message = await turn(client, model, req, research);
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: 'Corprax declined to write this. Try describing the job differently.' } };
-    if (message.stop_reason === 'max_tokens') return { status: 502, json: { error: 'The test came back incomplete. Try asking for fewer questions.' } };
+    if (cutOff(message.stop_reason)) return { status: 502, json: { error: 'The test came back incomplete. Try asking for fewer questions.' } };
     let out = parse(message);
 
     // An app simulation of software not looked up yet: research it on the web, then write the turn with what was found
@@ -319,7 +320,7 @@ export async function testChat(body: unknown, apiKey: string | undefined, model:
       researchedFor = out.lookUp;
       message = await turn(client, model, req, research);
       if (message.stop_reason === 'refusal') return { status: 422, json: { error: 'Corprax declined to write this. Try describing the job differently.' } };
-      if (message.stop_reason === 'max_tokens') return { status: 502, json: { error: 'The test came back incomplete. Try asking for fewer questions.' } };
+      if (cutOff(message.stop_reason)) return { status: 502, json: { error: 'The test came back incomplete. Try asking for fewer questions.' } };
       out = parse(message);
     }
     return { status: 200, json: { ...out, appEdits: appEditsOf(out.appEdits), research, researchedFor } };

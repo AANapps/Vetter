@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { meter } from './meter.js';
 
@@ -166,6 +167,7 @@ export async function crmAssistant(body: unknown, apiKey: string | undefined, mo
     });
     meter(model, message.usage);
     const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal' || !text) return { status: 200, json: { reply: "Sorry, I can't help with that one. Could you ask it another way?", actions: [] } };
     try {
       const out = JSON.parse(text) as { reply?: string; actions?: unknown[]; solutions?: unknown[] };

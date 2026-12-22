@@ -1,3 +1,4 @@
+import { cutOff } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
@@ -419,7 +420,7 @@ export async function writeJobSim(body: unknown, apiKey: string | undefined, mod
     const { input_tokens, output_tokens } = message.usage;
     if (price) console.log(`[write-job-sim ${stage}] ${input_tokens} in, ${output_tokens} out: $${((input_tokens * price.input + output_tokens * price.output) / 1e6).toFixed(3)}`);
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: 'Corprax declined to write this. Try describing the job differently.' } };
-    if (message.stop_reason === 'max_tokens') return { status: 502, json: { error: 'The job simulation came back incomplete. Try again.' } };
+    if (cutOff(message.stop_reason)) return { status: 502, json: { error: 'The job simulation came back incomplete. Try again.' } };
     return { status: 200, json: JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')) };
   } catch (err) {
     return apiFailure('write-job-sim', err);

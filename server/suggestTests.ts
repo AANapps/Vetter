@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { meter } from './meter.js';
 import { PRICES, apiFailure } from './generateTest.js';
@@ -69,6 +70,7 @@ export async function suggestTests(body: unknown, apiKey: string | undefined, mo
     const price = PRICES[model];
     const { input_tokens, output_tokens } = message.usage;
     if (price) console.log(`[suggest-tests] ${input_tokens} in, ${output_tokens} out: $${((input_tokens * price.input + output_tokens * price.output) / 1e6).toFixed(4)}`);
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal') return { status: 200, json: { picks: [] } };
     const out = JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')) as { picks?: { testId: string; reason: string }[] };
     const ids = new Set(library.map((t) => t.id));

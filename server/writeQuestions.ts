@@ -1,3 +1,4 @@
+import { cutOff } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { meter } from './meter.js';
 import { MAX_PROMPT, PRICES, apiFailure, questionSchema } from './generateTest.js';
@@ -93,7 +94,7 @@ export async function writeQuestions(body: unknown, apiKey: string | undefined, 
     const { input_tokens, output_tokens } = message.usage;
     if (price) console.log(`[write-questions] ${req.write.length} items, ${input_tokens} in, ${output_tokens} out: $${((input_tokens * price.input + output_tokens * price.output) / 1e6).toFixed(3)}`);
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: 'Corprax declined to write part of this test.' } };
-    if (message.stop_reason === 'max_tokens') return { status: 502, json: { error: 'A section came back incomplete.' } };
+    if (cutOff(message.stop_reason)) return { status: 502, json: { error: 'A section came back incomplete.' } };
     return { status: 200, json: JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')) };
   } catch (err) {
     return apiFailure('write-questions', err);

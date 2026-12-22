@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
@@ -194,6 +195,7 @@ export async function mapAgent(body: unknown, env: Env, model: string, opts: { f
       ],
     });
     meter(model, message.usage);
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: "Corprax couldn't do that." } };
     const out = JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''));
     return { status: 200, json: { ...out, model, truncated: message.stop_reason === 'max_tokens' } };
@@ -246,6 +248,7 @@ export async function fillAction(body: unknown, env: Env, model: string): Promis
       ],
     });
     meter(model, message.usage);
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     return { status: 200, json: JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')) };
   } catch (err) {
     return apiFailure('fill-action', err);

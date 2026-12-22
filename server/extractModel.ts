@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
@@ -164,6 +165,7 @@ export async function extractModel(body: unknown, env: Env, authorization: strin
       messages: [{ role: 'user', content }],
     });
     meter(model, message.usage);
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: "Corprax couldn't read that document." } };
     const out = JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''));
     return { status: 200, json: { ...out, model, truncated: message.stop_reason === 'max_tokens' } };

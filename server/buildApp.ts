@@ -1,3 +1,4 @@
+import { cutOff } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
@@ -223,7 +224,7 @@ export async function buildApp(body: unknown, apiKey: string | undefined, model:
     if (price) console.log(`[build-app] ${input_tokens} in, ${output_tokens} out: $${((input_tokens * price.input + output_tokens * price.output) / 1e6).toFixed(3)}`);
 
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: 'The page builder declined this task.' } };
-    if (message.stop_reason === 'max_tokens') return { status: 502, json: { error: 'The page came back incomplete.' } };
+    if (cutOff(message.stop_reason)) return { status: 502, json: { error: 'The page came back incomplete.' } };
     const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
     return { status: 200, json: JSON.parse(text) };
   } catch (err) {

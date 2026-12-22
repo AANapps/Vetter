@@ -191,7 +191,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       agents: ['Jordan Pike', 'Olu Adeyemi'],
       sla: { urgent: 1, high: 4, normal: 8, low: 24 },
       tickets: [
-        ticket('NET-311', 'Can’t open the finance system since moving rooms', `Hannah Boyd <hannah.boyd@${DOMAIN}>`, 'Mon 16:20', 'I moved to Room G14 yesterday. I have internet but the finance system and the finance drive won’t open. My PC is FIN-PC-03. It worked fine in my old room.'),
+        ticket('NET-311', 'Can’t open the finance system since moving rooms', `Hannah Boyd <hannah.boyd@${DOMAIN}>`, 'Mon 16:20', 'I moved to Room G14 this morning. I have internet but the finance system and the finance drive won’t open. My PC is FIN-PC-03. It worked fine in my old room.'),
         ticket('NET-312', 'No Wi-Fi upstairs', `Staff room <staffroom@${DOMAIN}>`, 'Tue 07:50', 'Staff Wi-Fi doesn’t work anywhere on the first floor. It connects, then says “no internet”. It’s fine downstairs and it worked yesterday. The guest Wi-Fi works.'),
         ticket('NET-313', 'Printing takes forever', `Reprographics <repro@${DOMAIN}>`, 'Tue 08:40', 'Printing has been painfully slow for weeks. A 20-page exam paper took eleven minutes this morning. We’ve restarted the print server twice.'),
       ],
@@ -321,7 +321,7 @@ Your tools: Mail, the Help desk, Patchbay (the network map, alerts, address plan
     ['curveball', 'The internet runs on the backup line, and only that', 'app:patchbay:defaultRoute.edge-fw', '198.51.100.1'],
     ['curveball', 'Northlink has confirmed the times', 'received:isp-reply', 'true'],
     ['curveball', 'The answer to the Exams office', `mail:${EXAMS}`, {
-      rubric: ['A clear answer before 10:00: go ahead, no need to postpone', 'Why it’s safe: we’ve moved to the backup line, and it has enough speed for 120 students (200 Mb, tested this morning)', 'The risk and plan: there’s no second backup until about 13:30, so have a way to pause the exam and reach me during it'],
+      rubric: ['A clear answer straight away: go ahead, no need to postpone', 'Why it’s safe: we’ve moved to the backup line, and it has enough speed for 120 students (200 Mb, tested this morning)', 'The risk and plan: there’s no second backup until about 13:30, so have a way to pause the exam and reach me during it'],
     }],
     ['juggling', 'Guests have the internet and DNS, and can’t reach anything of ours', 'app:patchbay:traffic', 'dns:permit web:permit cards:deny finance:deny students:deny'],
     ['juggling', 'Read the change policy', `visited:${DOCS}/changes`, 'true'],

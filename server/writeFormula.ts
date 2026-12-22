@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { meter } from './meter.js';
 
@@ -96,6 +97,7 @@ export async function writeFormula(body: unknown, apiKey: string | undefined, mo
     });
     meter(model, message.usage);
     const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal' || !text) return { status: 200, json: { error: "That couldn't be turned into a formula. Try describing it another way." } };
     const out = JSON.parse(text) as { formula?: string; title?: string; currency?: string; explanation?: string };
     if (!out.formula?.trim()) return { status: 200, json: { error: "That couldn't be turned into a formula. Try describing it another way." } };

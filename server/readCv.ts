@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -109,6 +110,7 @@ export async function readCv(body: unknown, env: Env, authorization: string | un
         messages: [{ role: 'user', content }],
       });
     meter(model, message.usage);
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: "Corprax couldn't read that. Try pasting the text instead." } };
     return { status: 200, json: JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')) };
   } catch (err) {

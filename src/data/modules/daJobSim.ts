@@ -385,7 +385,7 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
   briefs: {
     core: 'Read Hannah’s email. On the Summary sheet, fill in Q1 Sales (C), Q1 Target (D), % of Target (E, as a fraction) and Status (F: Missed or Met) for every store, with formulas. Then find out on the intranet why any store missed.',
     curveball: 'Raj has corrected a target. Update your Summary so it uses the signed-off targets.',
-    juggling: 'Three people need you. Hand Priya’s till clean-up to an agent in Agents with a clear brief, check what comes back, then import the clean file into your workbook and add a Revenue column G = Qty × Unit Price, by formula. Answer Tom. Decide on Ada’s Brighton figures in Agents, and reply to Lena with your decision and why.',
+    juggling: 'Three people need you.\n1. Priya: hand her till clean-up to an agent with a clear brief and check what comes back. Import the clean file into your workbook and add a Revenue column G = Qty × Unit Price, by formula.\n2. Tom: answer his question.\n3. Lena: decide on Ada’s Brighton figures in Agents, then tell her what you decided and why.',
     report: 'Ada has drafted the board summary (Agents): check it and flag every mistake. Then email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, and anything she should know about the data.',
   },
   briefsWithoutAi: {

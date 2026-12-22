@@ -68,7 +68,8 @@ const NEW_USERS_A_WEEK = 20000;
 // The day is built on these: as logged the test "wins", corrected it doesn't, and the effect fades
 if (!AS_LOGGED.significant || CORRECTED.significant || !(WEEK1.uplift > WEEK2.uplift)) throw new Error('dsJobSim: the experiment data no longer tells the day’s story');
 
-const pp = (x: number) => `${(x * 100).toFixed(2)}%`;
+// An uplift is a gap between two percentages, so it's in percentage points
+const pts = (x: number) => `${(x * 100).toFixed(2)} points`;
 
 // ---------- The desktop ----------
 
@@ -208,7 +209,7 @@ Your tools: Mail, the Spreadsheet (onb07_experiment.xlsx: daily_results, and a R
     ['juggling', 'The note to Ellen', `mail:${FINANCE}`, {
       rubric: [
         `Gives the number from the corrected uplift: about ${Math.round(CORRECTED.uplift * NEW_USERS_A_WEEK)} extra trials a week at 20,000 new users`,
-        'Says not to rely on it: the corrected uplift isn’t significant, so the true effect could be zero, and it is fading',
+        'Says not to rely on it: the corrected uplift isn’t significant, so the true effect could be zero, and it was gone by week 2',
         'Advises leaving it out of the forecast (or showing zero as the base case) until a clean re-run',
       ],
     }],
@@ -217,16 +218,16 @@ Your tools: Mail, the Spreadsheet (onb07_experiment.xlsx: daily_results, and a R
       rubric: [
         'Doesn’t confirm a win: on the corrected data the uplift isn’t significant (z well under 1.96), so the decision rule says don’t ship it as a proven win',
         'Explains why the day-7 look misled: the Android tracking fault inflated the new arm, and stopping on an early peek raises the chance of a false win',
-        `Says the effect is shrinking: about ${pp(WEEK1.uplift)} in week 1 and ${pp(WEEK2.uplift)} in week 2, which looks like a novelty effect`,
+        `Says the effect didn’t hold: about ${pts(WEEK1.uplift)} in week 1 and ${pts(WEEK2.uplift)} in week 2, which may be a novelty effect or just noise`,
         'Offers a way forward: re-run (or extend) the test once the fault is fixed, with a planned sample size, and is kind about the team’s work',
       ],
     }],
     ['report', 'The write-up for Dan', `mail:${DAN}`, {
       rubric: [
-        `Leads with the answer: as logged the new onboarding looked like a significant win (${pp(AS_LOGGED.uplift)} uplift, z ≈ ${AS_LOGGED.z.toFixed(1)}), but on the corrected data the uplift is ${pp(CORRECTED.uplift)} with z ≈ ${CORRECTED.z.toFixed(1)}: not significant`,
+        `Leads with the answer: as logged the new onboarding looked like a significant win (${pts(AS_LOGGED.uplift)} uplift, z ≈ ${AS_LOGGED.z.toFixed(1)}), but on the corrected data the uplift is ${pts(CORRECTED.uplift)} with z ≈ ${CORRECTED.z.toFixed(1)}: not significant`,
         'Explains the data fault plainly: the new onboarding double-counted trials on Android from day 6, so those rows were left out of both arms',
-        'Flags that the effect fades from week 1 to week 2 (a likely novelty effect), so even the small corrected uplift may not last',
-        `Recommends: don’t ship on this test; fix the tracking and re-run with a planned sample size; and tells Finance not to forecast extra trials from it (about ${Math.round(CORRECTED.uplift * NEW_USERS_A_WEEK)} a week at most, and not significant)`,
+        'Flags that the effect fades from week 1 to week 2 (perhaps novelty, though each week alone is too small to be sure), so even the small corrected uplift may not last',
+        `Recommends: don’t ship on this test; fix the tracking and re-run with a planned sample size; and tells Finance not to forecast extra trials from it (about ${Math.round(CORRECTED.uplift * NEW_USERS_A_WEEK)} a week as the best estimate, and not significant)`,
       ],
     }],
   ],

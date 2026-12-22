@@ -213,7 +213,7 @@ Your work computer has Mail, the Code app (the basket code and its tests), the B
 Your manager: Maya Ito, Product Manager.
 Your tools: Mail, the Code app (fernway-shop: basket.js and tests.js, with Run tests), the Browser (the issue tracker and the pricing rules), Files and an AI assistant.`,
   briefs: {
-    core: 'Read Maya’s email and the tickets. Fix FERN-231 (delivery at the £50 threshold), then FERN-235 (the £NaN total), and add a test to tests.js for the £50 threshold. Run the tests.',
+    core: 'Read Maya’s email and the tickets. Fix FERN-231 (delivery at the £50 threshold), then FERN-235 (the £NaN total), and add a test to tests.js of deliveryCharge at exactly £50. Run the tests.',
     curveball: 'Finance has escalated a third bug, and the freeze has moved. Read Maya’s email and fix FERN-238 without breaking the rest.',
     juggling: 'Reply to Sam with what to test. Reply to Ben with your decision on his request, and why.',
     report: 'Email Maya what changed, in plain English for support, whether it’s safe to ship before the freeze, and anything else she should know.',
@@ -246,7 +246,7 @@ Your tools: Mail, the Code app (fernway-shop: basket.js and tests.js, with Run t
       rubric: [
         'Covers all three in plain English support can repeat: delivery now free at exactly £50 (FERN-231), retired products are left out instead of £NaN (FERN-235), only the best single code applies (FERN-238)',
         'Says whether it’s safe to ship before the 15:00 freeze, based on the tests passing, the small change and Sam’s check (merged by 14:30)',
-        'Flags the customers already affected: those charged £4.99 delivery on exactly £50 since 3 March should be refunded, and past stacked-code orders honoured',
+        'Flags the customers already affected: those charged £4.99 delivery on exactly £50 since 3 March should be refunded, and someone must decide on past orders with stacked codes (honouring them is the usual answer)',
         'Mentions Ben’s VIP50 request and that it needs her decision',
       ],
     }],

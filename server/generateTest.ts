@@ -1,3 +1,4 @@
+import { cutOff } from './stop.js';
 import { WORK_APP_CHECKS, WORK_APP_FORMATS } from './deskAppRules.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
@@ -714,7 +715,7 @@ export async function generateTest(body: unknown, apiKey: string | undefined, mo
     if (price) console.log(`[generate-test] ${input_tokens} in, ${output_tokens} out: $${((input_tokens * price.input + output_tokens * price.output) / 1e6).toFixed(3)}`);
 
     if (message.stop_reason === 'refusal') return { status: 422, json: { error: "Claude declined to write this test. Try describing the job differently." } };
-    if (message.stop_reason === 'max_tokens') return { status: 502, json: { error: 'The test came back incomplete. Try fewer questions.' } };
+    if (cutOff(message.stop_reason)) return { status: 502, json: { error: 'The test came back incomplete. Try fewer questions.' } };
     const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
     return { status: 200, json: JSON.parse(text) };
   } catch (err) {

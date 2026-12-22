@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { meter } from './meter.js';
 import { streamJson } from './streamJson.js';
@@ -110,6 +111,7 @@ export async function writeTraining(body: unknown, apiKey: string | undefined, m
     });
     meter(model, message.usage);
     const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal' || !text) return { status: 200, json: { error: "That couldn't be turned into training. Try describing it another way." } };
     const out = JSON.parse(text);
     if (!Array.isArray(out.lessons) || !out.lessons.length || !String(out.appBrief ?? '').trim())

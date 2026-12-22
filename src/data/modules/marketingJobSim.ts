@@ -5,14 +5,14 @@ import { jobSimulation } from './jobSimKit';
 
 /**
  * The Digital Marketing Specialist job simulation: a Tuesday in December at Wren & Moss, an online candle shop. Three
- * environments: Beacon (the ads account with web analytics and tracking tags), the Spreadsheet (the weekly report) and
+ * environments: Beacon (the ads account with web analytics and tracking tags), the Spreadsheet (the fortnightly report) and
  * the Browser (the marketing playbook).
  *
  * Core: the search terms report (block the wasteful, keep the refill searches that just have no sale yet), a disapproved
  * ad with a health claim, moving budget by return within the playbook's limits, and the fortnight's figures. Curveball:
  * conversions fall to zero and the founder wants everything paused, but orders are fine: the tag broke. Juggling: the
  * last-order ad within the character limits, an influencer who doesn't want to say "ad", and a list of emails with no
- * consent. Report back: the weekly report, which should say what the day planted: this week's results are understated
+ * consent. Report back: the fortnightly report, which should say what the day planted: this week's results are understated
  * by the tracking fault, and the gifts page takes 7.9 seconds on a phone.
  */
 
@@ -111,7 +111,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       rows: [['Campaign', 'Daily budget', 'Clicks', 'Cost', 'Conversions', 'Value', 'Return'], ...BEACON.campaigns.map((c) => [c.name, c.budget, c.clicks, c.cost, c.conv, c.value, ''])],
     },
   ]),
-  workbookName: 'weekly_marketing_report.xlsx',
+  workbookName: 'fortnightly_marketing_report.xlsx',
   inbox: [
     {
       id: 'm-tess',
@@ -156,7 +156,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 10:02',
       subject: '4,100 emails for your Christmas mailing',
-      body: 'Riley, I’ve pulled 4,100 email addresses from the wholesale fair’s visitor list (the organiser gave it to all the exhibitors). Can you send them the Christmas offer today? Easy money. I need a yes by lunch.\n\nJoel',
+      body: 'Riley, I’ve got 4,100 shoppers’ email addresses from the Exeter Christmas Fair (the organiser gave the visitor list to every stallholder). Can you send them the Christmas offer today? Easy money. I need a yes by lunch.\n\nJoel',
     },
   ],
   replies: [
@@ -195,7 +195,7 @@ export const MARKETING_JOB_SIM = jobSimulation({
   company: 'Wren & Moss',
   day: 'Tuesday at Wren & Moss',
   description:
-    'A December morning running an online shop’s ads, in five timed parts on a full desktop: clean up search terms, fix a disapproved ad and move budget by return; work out why conversions fell to zero before anyone pauses a campaign; write an ad to the limits, and handle an influencer and a bought list by the rules; then write the weekly report. 40 minutes.',
+    'A December morning running an online shop’s ads, in five timed parts on a full desktop: clean up search terms, fix a disapproved ad and move budget by return; work out why conversions fell to zero before anyone pauses a campaign; write an ad to the limits, and handle an influencer and a bought list by the rules; then write the fortnightly report. 40 minutes.',
   skillsTested: ['Paid Search', 'Budget Management', 'Analytics & Tracking', 'Ad Copy', 'Marketing Compliance', 'Reporting'],
   roles: ['Digital Marketer'],
   category: 'Marketing',
@@ -205,12 +205,12 @@ Your work computer has Mail, Beacon Ads (campaigns, search terms, ads, web analy
   briefing: `You're Riley Shaw, Digital Marketing Specialist at Wren & Moss, an online candle shop. It's 9:10 on Tuesday 8 December.
 
 Your manager: Tess Bright, Head of Marketing.
-Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, tracking tags), the Spreadsheet (weekly_marketing_report.xlsx), the Browser (the marketing playbook), Files and an AI assistant.`,
+Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, tracking tags), the Spreadsheet (fortnightly_marketing_report.xlsx), the Browser (the marketing playbook), Files and an AI assistant.`,
   briefs: {
     core: 'Read Tess’s email. In Beacon: block the wasteful search terms, fix the disapproved ad and move budget by the playbook, keeping £200 a day. Then fill in the Report sheet.',
     curveball: 'The founder wants every campaign paused. Find out what’s really happened, get it fixed, and answer her.',
     juggling: 'Write the last-order ad in Beacon. Reply to Poppy about her post, and to Joel about his list.',
-    report: 'Email Tess the weekly report: results, what you changed and why, what went wrong, and what you recommend next.',
+    report: 'Email Tess the fortnightly report: results, what you changed and why, what went wrong, and what you recommend next.',
   },
   desktop: DESKTOP,
   checks: [
@@ -240,7 +240,7 @@ Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, track
     ['juggling', 'The reply to Joel', `mail:${JOEL}`, {
       rubric: ['Says no: the people on the fair’s list never agreed to hear from us, so we can’t email them marketing', 'Gives the risk: it breaks the law on marketing emails and could bring complaints or a fine, and hurt delivery of our own emails', 'Offers something else: our own subscribers, or inviting fair contacts to sign up'],
     }],
-    ['report', 'The weekly report for Tess', `mail:${TESS}`, {
+    ['report', 'The fortnightly report for Tess', `mail:${TESS}`, {
       rubric: [
         'The results: £2,756 spent, 302 conversions, £9.13 per conversion, return of 3.8',
         'What changed and why: £18 a day from Display (return 0.67) to Shopping (return 5.3), four search terms blocked, the gifts ad rewritten',

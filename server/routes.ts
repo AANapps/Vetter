@@ -37,11 +37,11 @@ import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature, PAYWALLS_O
 
 // The AI endpoints, answered by server.ts in production and the Vite dev server in development
 type Env = Record<string, string | undefined>;
-// Sonnet by default, at about half Opus's cost; set CLAUDE_MODEL=claude-opus-5-5 for the most capable model
-const testModel = (env: Env) => env.CLAUDE_MODEL || 'claude-sonnet-5-5';
+// Sonnet by default, at about half Opus's cost; CLAUDE_MODEL sets another
+const testModel = (env: Env) => env.CLAUDE_MODEL || 'claude-sonnet-5-6';
 // App simulations are written and checked on Opus: their spec decides every task, and a task that isn't how the job
 // is really done ruins the simulation. SPEC_MODEL sets another
-const specModel = (env: Env) => env.SPEC_MODEL || 'claude-opus-5-5';
+const specModel = (env: Env) => env.SPEC_MODEL || 'claude-opus-5-6';
 
 // What the server passes along from the request: who's asking (their Firebase ID token) and the site's address
 export interface RequestMeta {
@@ -254,9 +254,9 @@ export const API_ROUTES: Record<string, Handler> = {
   // parallel, then every interactive page built in parallel
   '/api/plan-test': logged('plan-test', billed('plan-test', (body, env) => planTest(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   '/api/write-questions': logged('write-questions', billed('write-questions', (body, env) => writeQuestions(body, env.ANTHROPIC_API_KEY, testModel(env), specModel(env)))),
-  // A job simulation written whole: one 40-minute day on the desktop in five timed parts. JOB_SIM_MODEL sets another
+  // A job simulation written whole: one 40-minute day on the desktop in five timed parts, on Opus (user, 2026-12-22). JOB_SIM_MODEL sets another
   // model (it must finish inside the host's five-minute limit)
-  '/api/write-job-sim': logged('write-job-sim', billed('write-job-sim', (body, env) => writeJobSim(body, env.ANTHROPIC_API_KEY, env.JOB_SIM_MODEL || testModel(env)))),
+  '/api/write-job-sim': logged('write-job-sim', billed('write-job-sim', (body, env) => writeJobSim(body, env.ANTHROPIC_API_KEY, env.JOB_SIM_MODEL || specModel(env)))),
   // Each app simulation's spec checked against how the job is really done, before its page is built
   '/api/check-spec': logged('check-spec', billed('check-spec', (body, env) => checkSpec(body, env.ANTHROPIC_API_KEY, specModel(env)))),
   // Each interactive page is designed first at high effort (its own request, so the thinking gets its own time limit),
@@ -273,14 +273,14 @@ export const API_ROUTES: Record<string, Handler> = {
   // presses Build
   // Guided training (not a test): the lessons, their steps and the spec of the app to build them in
   '/api/write-training': logged('write-training', billed('write-training', (body, env) => writeTraining(body, env.ANTHROPIC_API_KEY, testModel(env)))),
-  '/api/change-plan': logged('change-plan', billed('change-plan', (body, env) => changePlan(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
+  '/api/change-plan': logged('change-plan', billed('change-plan', (body, env) => changePlan(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-6'))),
   // Each interactive page of a test, built in its own request so a long test fits the host's time limit
   '/api/build-app': logged('build-app', billed('build-app', (body, env) => buildApp(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   // The company home's chat recommends tests and plans; it writes nothing, so a quicker model is enough by default
   // (and it's free, so companies can ask before they buy)
-  '/api/test-advisor': logged('test-advisor', billed('test-advisor', (body, env) => testAdvisor(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
+  '/api/test-advisor': logged('test-advisor', billed('test-advisor', (body, env) => testAdvisor(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-6'))),
   // The library tests that fit a job being posted, from its description; free, like the home chat
-  '/api/suggest-tests': logged('suggest-tests', billed('suggest-tests', (body, env) => suggestTests(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
+  '/api/suggest-tests': logged('suggest-tests', billed('suggest-tests', (body, env) => suggestTests(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-6'))),
   // The assistant candidates work with in an AI-assisted task: Corprax's cost, like marking, on a quick model by default
   '/api/task-assistant': logged('task-assistant', (body, env, meta) => taskAssistant(body, env, meta?.authorization, env.ASSISTANT_MODEL || 'claude-haiku-5-5')),
   // The AI agents on a job simulation's desktop: live, on Haiku, with the day's blind spots (server/deskAgent.ts)
@@ -288,16 +288,16 @@ export const API_ROUTES: Record<string, Handler> = {
   // Programs in languages the browser can't run (Java, C#, C++, Go...), on Judge0; signed-in people only, rate-limited
   '/api/run-code': logged('run-code', (body, env, meta) => runCode(body, env, meta?.authorization)),
   // Ask AI on the company's project and CRM boards: questions about the board and the process; the company's credit
-  '/api/crm-assistant': logged('crm-assistant', billed('crm-assistant', (body, env) => crmAssistant(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
+  '/api/crm-assistant': logged('crm-assistant', billed('crm-assistant', (body, env) => crmAssistant(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-6'))),
   // The Project manager's first-run set-up: workspaces designed from what the company does; the company's credit
-  '/api/workspace-setup': logged('workspace-setup', billed('workspace-setup', (body, env) => workspaceSetup(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
+  '/api/workspace-setup': logged('workspace-setup', billed('workspace-setup', (body, env) => workspaceSetup(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-6'))),
   // A board's formula column written from what the person says it should do; the company's credit
-  '/api/write-formula': logged('write-formula', billed('write-formula', (body, env) => writeFormula(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-5'))),
+  '/api/write-formula': logged('write-formula', billed('write-formula', (body, env) => writeFormula(body, env.ANTHROPIC_API_KEY, env.ADVISOR_MODEL || 'claude-sonnet-5-6'))),
   // A candidate's CV read into their profile, for them to check: Corprax's cost, signed-in people only, a few an hour
   '/api/read-cv': logged('read-cv', (body, env, meta) => readCv(body, env, meta?.authorization, env.CV_MODEL || 'claude-haiku-5-5')),
   // Company Map onboarding: a company document read into proposed entities and relationships for the company to
   // review. Free during the beta (Corprax's cost), company accounts only, rate-limited. MAP_MODEL sets another model
-  '/api/extract-model': logged('extract-model', (body, env, meta) => extractModel(body, env, meta?.authorization, env.MAP_MODEL || 'claude-sonnet-5-5')),
+  '/api/extract-model': logged('extract-model', (body, env, meta) => extractModel(body, env, meta?.authorization, env.MAP_MODEL || 'claude-sonnet-5-6')),
   // Company Map, Phase 3: one AI agent run on one task in a sandbox (synthetic data, writes recorded not made); the
   // company's AI credit, like its other AI work
   // Repeating agent tasks, called every few minutes by a scheduler with CRON_SECRET (server/agentCron.ts)
@@ -305,15 +305,15 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/agent-sim': logged('agent-sim', billed('agent-sim', (body, env, meta) => agentSim(body, env, meta?.authorization))),
   // Company Map, Phase 4: questions about the company from its map, simulations, tests and forecasts; the company's
   // credit. INTEL_MODEL sets another model
-  '/api/map-intel': logged('map-intel', billed('map-intel', (body, env) => mapIntel(body, env.ANTHROPIC_API_KEY, env.INTEL_MODEL || 'claude-sonnet-5-5'))),
+  '/api/map-intel': logged('map-intel', billed('map-intel', (body, env) => mapIntel(body, env.ANTHROPIC_API_KEY, env.INTEL_MODEL || 'claude-sonnet-5-6'))),
   // Company Map, Phase 4: sealing connection credentials (server key only) and testing connections for real
   '/api/connections': logged('connections', (body, env, meta) => connections(body, env, meta?.authorization)),
   // Company Map prompt (prompt-first, 2026-12-01): one message builds, changes, automates or tests on the map; the
   // company's credit. MAP_AGENT_MODEL sets another model
-  '/api/map-agent': logged('map-agent', billed('map-agent', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-5', { authorization: meta?.authorization }))),
+  '/api/map-agent': logged('map-agent', billed('map-agent', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-6', { authorization: meta?.authorization }))),
   // The first map, drafted from what the company says about itself at sign-up or on the empty map: free during the
   // beta like document extraction (Corprax's cost), company accounts only, rate-limited
-  '/api/map-build': logged('map-build', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-5', { free: true, build: true, authorization: meta?.authorization })),
+  '/api/map-build': logged('map-build', (body, env, meta) => mapAgent(body, env, env.MAP_AGENT_MODEL || 'claude-sonnet-5-6', { free: true, build: true, authorization: meta?.authorization })),
   // An action's short form (send emails, reply to emails, update a sheet...) filled from what the person typed; the
   // company's credit, on a quick model. FILL_MODEL sets another
   '/api/fill-action': logged('fill-action', billed('fill-action', (body, env) => fillAction(body, env, env.FILL_MODEL || 'claude-haiku-5-5'))),

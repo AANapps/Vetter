@@ -205,7 +205,7 @@ Your tools: Mail, the Code app (checkout.js, read-only, and tests.js, with Run t
   briefs: {
     core: 'Read Maya’s email and the pricing spec. Write tests in tests.js that pass on checkout.js and would catch anyone breaking a rule of the spec. Run them.',
     curveball: 'Read Support’s email. Reproduce the gift card problem from the code, and raise it on the board as a Bug a developer can act on. Make sure lower-case codes work, and stay working.',
-    juggling: 'Reply to Leo. Give Aisha your go or no-go for tonight, with your reasons. Keep CHK-201’s status on the board true to where testing stands.',
+    juggling: 'Reply to Leo. Give Aisha your go or no-go for tonight, with your reasons. CHK-201 can’t be signed off while the bug is open: show that on the board.',
     report: 'Email Maya the test summary for release 4.2: what you tested and how, what you found, what you didn’t test, and your recommendation.',
   },
   desktop: DESKTOP,
@@ -223,7 +223,7 @@ Your tools: Mail, the Code app (checkout.js, read-only, and tests.js, with Run t
         'A clear title naming the fault: a gift card worth more than the order is used in full and toPay goes negative',
         'Steps to reproduce with exact values, e.g. two books at 1299 (£25.98, free shipping) and a £50.00 (5000) gift card',
         'Expected vs actual from the spec: giftCardUsed should be 2598 and toPay 0, with £24.02 left on the card; actual giftCardUsed 5000, toPay -2402, card at £0.00',
-        'Severity or priority set high (customers lose gift card money) and notes it’s live behind the gift_cards flag',
+        'Severity or priority set high (customers lose gift card money) and notes it’s behind the gift_cards flag',
       ],
     }],
     ['juggling', 'CHK-201 is shown as blocked by the bug', 'item:qa:CHK-201:status', 'Blocked'],

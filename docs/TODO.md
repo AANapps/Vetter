@@ -210,8 +210,10 @@ The user confirmed on 2026-11-24 that the Firestore rules are deployed (latest) 
 - **Templates for AI simulations** (desk engines such as a virtual desktop, full inbox, records system; an instrument kit for hands-on roles) to cut AI cost and build time. Discussed, not started. The UI kit (server/appKit.ts) is the first piece.
 - **Simulation build time.** Each app page is now designed (~110s) then written (~175s), so a test with simulations takes about 5 minutes for its pages. If writing gets close to Vercel's 300s limit, split the write too or move it to a background worker.
 
-- **Opus for simulations.** Use Opus 5.5 for the design pass now, and for page writing once builds run in the background (Opus can pass the 300s limit). Fable 5.2 is the most capable but twice Opus's price and slower.
+- **Opus for simulations.** Since 2026-12-22 job simulations and app specs are written on Opus 5.6, everything else on Sonnet 5.6 (marking and planning included), short jobs on Haiku 5.5. Use Opus for page writing too once builds run in the background (Opus can pass the 300s limit). Fable 5.2 is the most capable but twice Opus's price and slower.
 
+- **Job sims on Opus 5.6 (2026-12-22): finish trying it live.** With a made-up company the first two steps worked (setting 114s, $0.30; computer's contents 159s, $0.52). The third (emails and marking) didn't run: the Anthropic credit ran out. Top up, then check it finishes inside 300s.
+- **Privacy page: say Anthropic keeps requests for 30 days** (needed for Opus 5.6), in src/data/legal.ts, with the lawyer's review.
 - **Turn on the code runner.** Set `JUDGE0_KEY` (RapidAPI Judge0 CE) or `JUDGE0_URL` on Vercel so coding tasks in languages other than JavaScript and Python can run. Decide RapidAPI (pay per run) or a self-hosted Judge0 server.
 - **Deploy the Firestore rules** for the environment library (`environments`, `environmentPages`, `environmentSubmissions`, `submissionPages`): `firebase deploy --only firestore:rules`. Until then nothing reaches the review queue and every simulation is designed from scratch.
 - **Try the modern-look rules live** (2026-11-15: only the needed screens, 1:1 colours and layout, no browser-default styling, under 45KB, plus an automatic check for dated styling). Untested with the AI because the Anthropic credit ran out.

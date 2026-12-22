@@ -9,7 +9,7 @@ import { jobSimulation } from './jobSimKit';
  * Core: checkout is failing. Read the metrics, the deployments and a server's log, and roll back the release that
  * exhausted the database's connections; clear a full disk on the other failing server; size the servers for tonight.
  * Curveball: a bucket of customers' order exports is public. Juggling: a robot account with administrator rights, SSH
- * open to the world on the database firewall, and Finance's request to cut £600 a month without cutting something that
+ * open to the world on the database firewall, and Finance's request to cut £640 a month without cutting something that
  * matters (the idle-looking standby is disaster recovery). Report back: the incident review, which should name what the
  * day planted: the release went out with its approval skipped.
  */
@@ -289,14 +289,14 @@ Your tools: Mail, the Cirrus Console (deployments, servers, monitoring, storage,
     ['juggling', 'The reply to Omar', `mail:${OMAR}`, {
       rubric: [
         'Says what was cut and the saving: batch-old £310 and the old-media disk £95 a month',
-        'Finds the rest in staging: a smaller size, or off outside working hours, saving £200 or more',
+        'Finds the rest, about £235, in staging: a smaller size, or off outside working hours',
         'Keeps dr-standby and explains why: it is the standby that takes over if the orders database fails, promised to venues, and idle is normal',
         'Keeps the orders-archive disk: tax records needed until 2030',
       ],
     }],
     ['report', 'The incident review for Ines', `mail:${INES}`, {
       rubric: [
-        'A timeline: 4.18.0 deployed at 08:52, errors from about 08:53, alarm at 09:07, rolled back about 09:25',
+        'A timeline: 4.18.0 deployed at 08:52, errors from about 08:53, alarm at 09:07, then the time it was rolled back and recovered',
         'The root cause: connections per server raised from 20 to 60, so four servers needed 240 and the database allows 200',
         'Names the process failure: the release went out with the approval step skipped, by a robot account with administrator rights',
         'Prevention: make approval impossible to skip, test connection limits before release, alarm on database connections, and a faster alarm',

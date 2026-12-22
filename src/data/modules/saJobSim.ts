@@ -98,7 +98,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
           people: ['Kit Marlow', 'Theo Quinn'],
           items: [
             { id: 'OL-1', title: 'Irish order with no postcode', status: 'To test', owner: 'Kit Marlow', type: 'Task', description: 'Theo’s test run, today.\nSent: country IE, postcode empty.\nStockpoint received: postcode "N/A". Order accepted.', phase: 'juggling' },
-            { id: 'OL-2', title: 'Shop name of 28 letters', status: 'To test', owner: 'Kit Marlow', type: 'Task', description: 'Theo’s test run, today.\nSent: shop_name "Waterfront Independent Books".\nStockpoint received: customer_ref "Waterfront Independ". Order accepted.', phase: 'juggling' },
+            { id: 'OL-2', title: 'Shop name of 28 letters', status: 'To test', owner: 'Kit Marlow', type: 'Task', description: 'Theo’s test run, today.\nSent: shop_name "Waterfront Independent Books".\nStockpoint received: customer_ref "Waterfront Independe". Order accepted.', phase: 'juggling' },
             { id: 'OL-3', title: 'Morning delivery', status: 'To test', owner: 'Kit Marlow', type: 'Task', description: 'Theo’s test run, today.\nSent: delivery_type NEXTDAY-AM.\nStockpoint received: delivery "ND". Order accepted.', phase: 'juggling' },
           ],
         },
@@ -206,7 +206,7 @@ Your manager: Hanna Brandt, Head of Systems.
 Your tools: Mail, the Spreadsheet (order_link_analysis.xlsx: Causes, Mapping, Options and import_log), the Board (Order link tests), the Browser (both systems' documentation), Files and an AI assistant.`,
   briefs: {
     core: 'Read Hanna’s email. Count yesterday’s failures by cause, then complete the Mapping sheet from the two systems’ documentation.',
-    curveball: 'Stockpoint is switching off the version we use. Update the mapping for version 2, and get what Theo needs to test it.',
+    curveball: 'Stockpoint is switching off the version we use. Update the mapping for version 2. Then ask Stockpoint for what Theo needs to test it, and settle how the switch can be made safely by the date.',
     juggling: 'Check Theo’s three test results and mark each on the board, then tell Theo whether to go live. Add the weighted totals on Options.',
     report: 'Email Hanna your findings and recommendation: the causes, the option you’d choose and why, the plan and dates, and any risk she must know.',
   },

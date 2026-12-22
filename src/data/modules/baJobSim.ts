@@ -234,7 +234,7 @@ Your tools: Mail, the Spreadsheet (repairs_november.xlsx), the Board (Online rep
         `What it costs now: ${wrong.length} of ${JOBS.length} jobs (${(wrong.length / JOBS.length) * 100}%) sent the wrong trade first, taking about ${Math.round(avg(wrong))} days instead of ${Math.round(avg(right))}`,
         'What the new service does about it: guided questions and photos, and texts that cut calls asking what’s happening',
         'What changed: morning or afternoon slots with an on-the-way text, not two-hour slots, because of Fixwell’s system',
-        'Flags the safety problem: R-507, a smell of gas, was sent to a plumber and took 9 days, so emergencies must be caught now, not only when the new form goes live',
+        'Flags the safety problem: R-507, a smell of gas, was sent to a plumber and took 9 days, so emergencies must be caught now, not only when the new form goes live (R-515, a sparking cooker switch left 3 days, is another)',
         'Risks to the launch: the bug showing another tenant’s details must be fixed first; chat is not in scope',
       ],
     }],

@@ -140,7 +140,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
         busy('b4', CLARA, THU, '13:00', '14:00', 'Lecture'),
         busy('b5', CLARA, THU, '09:00', '11:00', 'Conservation'),
         busy('b6', CLARA, FRI, '13:00', '17:00', 'Travelling'),
-        busy('b7', FIONA, THU, '11:00', '14:00', 'Trustees'),
+        busy('b7', FIONA, THU, '11:00', '14:00', 'Council meeting'),
         busy('b8', FIONA, FRI, '09:00', '13:00', 'Funders’ visit'),
       ],
     },
@@ -171,7 +171,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       cc: [MATEO],
       date: 'Tue 09:41',
       subject: 'Order 5520: delay to your display cases',
-      body: 'Dear Alex,\n\nI’m sorry to say the glass for your 12 cases failed our safety test and is being remade. Delivery moves from 21 January to 29 January (your day 33).\n\nI know you have an opening. Tell me what matters most and I’ll see what we can do.\n\nGreta Halden',
+      body: 'Dear Alex,\n\nI’m sorry to say some of the glass for your 12 cases failed our safety test and is being remade. Delivery of the order moves from 21 January to 29 January (your day 33).\n\nI know you have an opening. Tell me what matters most and I’ll see what we can do.\n\nGreta Halden',
     },
     {
       id: 'm-fiona-2',
@@ -197,7 +197,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       id: 'halden-split',
       to: CASES,
       mustMention: [['part', 'split', 'first', 'some of', 'priority', 'early', 'earlier', 'sooner', 'stages', 'batch']],
-      reply: { from: `Halden Cases <${CASES}>`, subject: 'Re: Order 5520', body: 'Dear Alex,\n\nYes, we can split it. Eight of the 12 cases use standard glass, which has passed: we can deliver those on day 27 as planned. The other four, the large ones, follow on day 31. There’s no extra charge for the second delivery.\n\nPlease confirm by 5pm tomorrow so I can hold the van.\n\nGreta Halden' },
+      reply: { from: `Halden Cases <${CASES}>`, subject: 'Re: Order 5520', body: 'Dear Alex,\n\nYes, we can split it. Eight of the 12 cases use standard glass, which has passed: we can deliver those on 21 January as planned (your day 27). The other four, the large ones, follow on 27 January (day 31). There’s no extra charge for the second delivery.\n\nPlease confirm by 5pm tomorrow so I can hold the van.\n\nGreta Halden' },
       otherwise: { from: `Halden Cases <${CASES}>`, subject: 'Re: Order 5520', body: 'We’re doing all we can on the date for the full order. Is there anything about how we deliver that would help?\n\nGreta Halden' },
     },
   ],
@@ -223,7 +223,7 @@ Your sponsor: Fiona Grant, Museum Director.
 Your tools: Mail, the Board (tasks, and the risk log), the Spreadsheet (deep_water_plan.xlsx: Plan, Replan and Budget), Chat (#deep-water), the Calendar, Files and an AI assistant.`,
   briefs: {
     core: 'Read Fiona’s email. Update the board from #deep-water, then finish the Plan and Budget sheets.',
-    curveball: 'The display cases are late. Fill in the Replan sheet to see what that does, then ask Halden Cases for something that would save the opening.',
+    curveball: 'The display cases are late. Fill in the Replan sheet to see what that does, keep the board true, then ask Halden Cases for something that would save the opening.',
     juggling: 'Book Fiona’s meeting in the Calendar. Add your risks to the risk log. Reply to Clara about the touch table.',
     report: 'Email Fiona the status report for tomorrow’s trustees: overall status, dates, money, top risks and the decisions you need.',
   },
@@ -238,6 +238,7 @@ Your tools: Mail, the Board (tasks, and the risk log), the Spreadsheet (deep_wat
     ['core', 'Budget: contingency left', 'sheet:=Budget!B10', '3900'],
     ['curveball', 'Replan: the inspection would finish on day 45', 'sheet:=Replan!B2', '45'],
     ['curveball', 'Replan: opening 4 working days late', 'sheet:=Replan!B4', '4'],
+    ['curveball', 'The board shows the cases are at risk', 'item:plan:DW-5:status', 'At risk|Blocked'],
     ['curveball', 'Got Halden Cases to split the delivery', 'received:halden-split', 'true'],
     ['curveball', 'The email to Halden Cases', `firstmail:${CASES}`, {
       rubric: ['Says what’s at stake: the opening on 11 February, and that day 33 makes it about four working days late', 'Asks for something specific: delivering some of the cases first, on the original date', 'Asks for a reply by a date, firmly and politely'],

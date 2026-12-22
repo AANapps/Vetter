@@ -296,7 +296,7 @@ Your work computer has Mail, the Help desk (the Sentinel alert queue), the Sprea
 Your manager: Rhea Collins, SOC Lead.
 Your tools: Mail, the Help desk (Sentinel alerts), the Spreadsheet (soc_logs_tue.xlsx: proxy_log and signin_log, with a Findings sheet), the Browser (the SOC runbook and ThreatScope, the threat intelligence site), Files and an AI assistant.`,
   briefs: {
-    core: 'Read Rhea’s email. Triage every alert with the runbook: verdict tag, priority, and close the false positives. Scope the phishing campaign (SEC-101) from the proxy log and fill in the Findings sheet.',
+    core: 'Read Rhea’s email. Triage every alert with the runbook: verdict tag, priority, and close the false positives. Scope the phishing campaign (SEC-101) from the proxy log, fill in the Findings sheet, and take the runbook’s next steps on the site.',
     curveball: 'SEC-107 has fired. Read Rhea’s email: decide what it is, set it up, and get the account contained.',
     juggling: 'Handle SEC-106 by the runbook. Reply to Marcus. Send Change management your recommendation on the VPN flaw.',
     report: 'Email Rhea the incident summary for the phishing compromise: what happened and when, who was affected, what’s been done, what’s still open, and anything she must know.',
@@ -315,6 +315,7 @@ Your tools: Mail, the Help desk (Sentinel alerts), the Spreadsheet (soc_logs_tue
     ['core', 'Checked the phishing domain on ThreatScope', `visited:${INTEL}/domain/${PHISH}`, 'true'],
     ['core', 'Counted each person who opened the link once: 3', 'sheet:=Findings!B2', '3'],
     ['core', 'Found who submitted their password', 'sheet:=LOWER(TRIM(Findings!B3))', VICTIM],
+    ['core', 'Asked the network team to block the phishing site', `sent:${NETWORK}`, 'true'],
     ['curveball', 'SEC-107 is an active compromise: urgent', 'ticket:SEC-107:priority', 'urgent'],
     ['curveball', 'tagged a true positive', 'tagged:SEC-107:true_positive', 'true'],
     ['curveball', 'The identity team had what they needed, and contained it', 'received:iam-contained', 'true'],
@@ -355,7 +356,7 @@ Your tools: Mail, the Help desk (Sentinel alerts), the Spreadsheet (soc_logs_tue
       rubric: [
         `A timeline: phishing email to 41 people at 09:05, ${VICTIM} submitted their password at 09:21, a sign-in from Nigeria at 09:41, a forwarding rule created at 09:44, contained at 10:04`,
         `The scope: three people opened the link (a.lewis, ${VICTIM}, p.nair), one submitted credentials, one account compromised`,
-        'What’s done and what’s open: account disabled and sessions revoked, the domain to be blocked, the other recipients warned and the two who clicked checked; the seven forwarded emails reviewed for invoice or payment fraud',
+        'What’s done and what’s open: account disabled and sessions revoked, the domain blocked or being blocked, the other recipients warned and the two who clicked checked; the seven forwarded emails reviewed for invoice or payment fraud',
         `Flags the root causes: ${VICTIM} had no MFA enrolled, and the attacker set up mail forwarding to kosei.payments@gmail.com of invoice and payment emails, so finance should be warned about payment-change fraud`,
       ],
     }],

@@ -1,3 +1,4 @@
+import { cutOff } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
@@ -101,7 +102,7 @@ export async function checkSpec(body: unknown, apiKey: string | undefined, model
     const price = PRICES[model];
     const { input_tokens, output_tokens } = message.usage;
     if (price) console.log(`[check-spec] ${input_tokens} in, ${output_tokens} out: $${((input_tokens * price.input + output_tokens * price.output) / 1e6).toFixed(3)}`);
-    if (message.stop_reason === 'refusal' || message.stop_reason === 'max_tokens') return { status: 502, json: { error: 'The check came back incomplete.' } };
+    if (message.stop_reason === 'refusal' || cutOff(message.stop_reason)) return { status: 502, json: { error: 'The check came back incomplete.' } };
     const out = JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''));
     if (out.problems?.length) console.log(`[check-spec] ${req.question.title}: fixed ${out.problems.length}: ${out.problems.join(' | ')}`);
     return { status: 200, json: out };

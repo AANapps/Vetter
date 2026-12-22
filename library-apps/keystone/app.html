@@ -78,7 +78,8 @@ function U(){return (D.users||[]).concat(S.created);}
 // A person as they stand now: how they started with the admin's changes on top
 function st(id){var u=by(U(),id),w=S.users[id]||{};var o={status:u.status||'Active',locked:!!u.locked,mfa:(u.mfa||[]).slice(),groups:(u.groups||[]).slice(),licences:(u.licences||[]).slice(),mailbox:'User mailbox',forwardTo:u.forwardTo||'',mailboxAccess:''};for(var k in w)o[k]=w[k];return o;}
 function wr(id,p,what){var w=S.users[id]=S.users[id]||{};for(var k in p)w[k]=p[k];
- if(p.groups){w.groupSet={};p.groups.forEach(function(g){w.groupSet[g]=true;});}
+ if(p.groups){w.groupSet={};p.groups.forEach(function(g){w.groupSet[g]=true;});w.groupCount=p.groups.length;}
+ if('forwardTo' in p)w.forwarding=p.forwardTo?'On':'Off';
  if(p.licences){w.licenceSet={};p.licences.forEach(function(g){w.licenceSet[g]=true;});w.licenceCount=p.licences.length;}
  log(what,by(U(),id).name);}
 function dv(id){var d=by(D.devices,id),w=S.devices[id]||{};var o={owner:d.owner||'',state:d.state||'Active'};for(var k in w)o[k]=w[k];return o;}

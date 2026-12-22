@@ -91,7 +91,7 @@ const NOTES: (string | number)[][] = [
   ['P1', 29, 'Yes', 'Button label', '“Submit what? Is that it booked?”'],
   ['P2', 41, 'Yes', 'Hint not seen', 'Asked if we’d send a reminder. The grey text says so.'],
   ['P2', 41, 'Yes', 'Error unclear', '“It’s gone red. Why?”'],
-  ['P3', 34, 'Yes', 'Button label', 'Hovered over Submit, worried about being charged.'],
+  ['P3', 34, 'Yes', 'Button label', 'Stopped with a thumb over Submit, worried about being charged.'],
   ['P4', 52, 'Yes', 'Error unclear', 'Thought red meant the phone number was required.'],
   ['P4', 52, 'Yes', 'Close too small', 'Took four taps to close the page.'],
   ['P5', 38, 'No', 'Error unclear', 'Uses a screen reader. Nothing was read out when the number was wrong. Gave up after six minutes.'],

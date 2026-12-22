@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { meter } from './meter.js';
 
@@ -87,6 +88,7 @@ export async function workspaceSetup(body: unknown, apiKey: string | undefined, 
     });
     meter(model, message.usage);
     const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     if (message.stop_reason === 'refusal' || !text) return { status: 502, json: { error: 'The AI couldn’t design these. Try describing your business another way.' } };
     const out = JSON.parse(text) as { reply?: string; boards?: unknown[] };
     return { status: 200, json: { reply: out.reply ?? '', boards: Array.isArray(out.boards) ? out.boards.slice(0, 6) : [] } };

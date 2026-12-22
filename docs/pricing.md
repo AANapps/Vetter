@@ -10,8 +10,8 @@ existing tests from the library is free (Corprax matches them itself).
 | Model | Price per 1M tokens (in / out) | Per test | Per 100 tests | Per 1,000 tests |
 |---|---|---|---|---|
 | **Claude Haiku 5.5** (default) | $0.10 / $0.50 | ~$0.002–0.005 | ~$0.20–0.50 | ~$2–5 |
-| Claude Sonnet 5.5 | $2 / $10 | ~$0.05–0.10 | ~$5–10 | ~$50–100 |
-| Claude Opus 5.5 | $4 / $20 | ~$0.10–0.20 | ~$10–20 | ~$100–200 |
+| Claude Sonnet 5.6 | $2 / $10 | ~$0.05–0.10 | ~$5–10 | ~$50–100 |
+| Claude Opus 5.6 | $4 / $20 | ~$0.10–0.20 | ~$10–20 | ~$100–200 |
 
 These are estimates; the server logs the real tokens and cost of every test it writes. Measured on Haiku: $0.001 for a
 5-question test, $0.003 for a 6-question senior test with coding.

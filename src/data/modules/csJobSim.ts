@@ -74,7 +74,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Mon 09:14',
       subject: 'URGENT: SPRING20 is broken',
-      body: "Alex, Marketing put SPRING20 on Instagram on Saturday and it's failing at checkout. There are three tickets already (9003, 9006, 9008) and more coming.\n\nPlease email Kit in Tier 2 with what he needs to fix it, tag the SPRING20 tickets promo_bug, and once Kit replies tell Alex Turner (#9003) what to do.\n\nJo",
+      body: "Alex, Marketing put SPRING20 (20% off, to get people planning for spring early) on Instagram on Saturday and it's failing at checkout. There are three tickets already (9003, 9006, 9008) and more coming.\n\nPlease email Kit in Tier 2 with what he needs to fix it, tag the SPRING20 tickets promo_bug, and once Kit replies tell Alex Turner (#9003) what to do.\n\nJo",
     },
     {
       id: 'm-jo-more',

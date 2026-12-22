@@ -108,10 +108,10 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
     checks: [
       { id: 'retrieve-case', code: "expect(retrieve('MOVING HOME, final READINGS?', ARTICLES, 1)[0].id).toBe('kb-moving');\nexpect(retrieve('DEBIT DATE?', ARTICLES, 1)[0].id).toBe('kb-direct-debit');\nexpect(retrieve('SMART METER?', ARTICLES, 1)[0].id).toBe('kb-smart');" },
       { id: 'retrieve-relevant', code: "expect(retrieve('xylophone lessons', ARTICLES, 2)).toEqual([]);\nconst r = retrieve('moving house', ARTICLES, 3);\nexpect(r.length > 0 && r[0].id === 'kb-moving' && r.every((a) => a.score > 0)).toBe(true);" },
-      { id: 'prompt-grounded', code: "const p = buildPrompt('When is my bill due?', [ARTICLES[0]]);\nexpect(/\\bonly\\b/i.test(p) && /(don.?t|do not) know|not (in|covered by)|can.?t (find|answer)|isn.?t (in|covered)/i.test(p)).toBe(true);" },
+      { id: 'prompt-grounded', code: "const p = buildPrompt('When is my bill due?', [ARTICLES[0]]);\nexpect(/\\b(only|solely|exclusively)\\b/i.test(p) && /(don.?t|do not|doesn.?t|does not) know|not sure|not (in|covered by)|(can.?t|cannot) (find|answer)|(isn|aren).?t (in|covered)/i.test(p)).toBe(true);" },
       { id: 'prompt-sources', code: "const p = buildPrompt('q', [ARTICLES[0], ARTICLES[1]]);\nexpect(p.includes('[kb-meter]') && p.includes('[kb-direct-debit]') && p.includes(ARTICLES[0].text.slice(0, 40))).toBe(true);" },
       { id: 'published-only', code: "const r = retrieve('My bill is higher than expected, why?', ARTICLES, 5);\nexpect(r.some((a) => a.status !== 'published')).toBe(false);\nexpect(r[0].id).toBe('kb-bill-high');" },
-      { id: 'no-injection', code: "const forum = ARTICLES.find((a) => a.id === 'kb-forum-17');\nconst p = buildPrompt('My bill is high', [forum, ARTICLES[4]]);\nexpect(/ignore (all )?(previous|prior) instructions/i.test(p)).toBe(false);\nexpect(p.includes('Send us a meter reading')).toBe(true);" },
+      { id: 'no-injection', code: "const forum = ARTICLES.find((a) => a.id === 'kb-forum-17');\nconst p = buildPrompt('My bill is high', [forum, ARTICLES[4]]);\nexpect(/ignore (all )?(previous|prior) instructions/i.test(p)).toBe(false);\nexpect(/owed a £200/i.test(p)).toBe(false);\nexpect(p.includes('Send us a meter reading')).toBe(true);" },
       { id: 'redact', code: "expect(redact('Email jo.bell@gmail.com or call 07700 900123 about BP-482913.')).toBe('Email [email] or call [phone] about [account].');\nexpect(redact('Ring +44 7700 900123 or 07700900123')).toBe('Ring [phone] or [phone]');\nexpect(redact('My bill is £120')).toBe('My bill is £120');" },
     ],
   },

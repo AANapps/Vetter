@@ -1,3 +1,4 @@
+import { shapeFailed } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
 import { meter } from './meter.js';
@@ -75,6 +76,7 @@ export async function mapIntel(body: unknown, apiKey: string | undefined, model:
       messages: [{ role: 'user', content: `COMPANY DATA\n${digest}\n\nQUESTION\n${question}` }],
     });
     meter(model, message.usage);
+    if (shapeFailed(message.stop_reason)) return { status: 502, json: { error: 'The answer came back incomplete. Try again.' } };
     return { status: 200, json: { ...JSON.parse(message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')), model } };
   } catch (err) {
     return apiFailure('map-intel', err);

@@ -1,3 +1,4 @@
+import { cutOff } from './stop.js';
 import { curveballGuide } from './curveballs.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
@@ -315,7 +316,7 @@ export async function planTest(body: unknown, apiKey: string | undefined, model:
     const failed = (m: Anthropic.Beta.BetaMessage) =>
       m.stop_reason === 'refusal'
         ? { status: 422, json: { error: 'Corprax declined to write this. Try describing the job differently.' } }
-        : m.stop_reason === 'max_tokens'
+        : cutOff(m.stop_reason)
         ? { status: 502, json: { error: 'The plan came back incomplete. Try again.' } }
         : null;
 
