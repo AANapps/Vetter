@@ -61,7 +61,7 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
         unwatched
         runLabel={`Example for ${client.company}`}
         brand={{ name: client.company, ...(client.logo && { logo: client.logo }) }}
-        wallpaper={{ name: client.company, image: client.logo }}
+        wallpaper={{ name: client.company, image: client.logo, powered: true }}
         onClose={() => setRunning(false)}
         onComplete={() => {
           setRunning(false);

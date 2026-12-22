@@ -65,7 +65,7 @@ export const simRole = (t: AssessmentTest) => t.roles?.[0] ?? t.scenario?.role ?
 
 // The names go into code, spreadsheets, databases and JSON inside the simulation, so characters that mean something
 // there are taken out, and straight quotes become typographic ones
-export const cleanName = (s: string, max = 60) =>
+export const cleanName = (s: string, max = 120) =>
   s
     .replace(/'/g, '’')
     .replace(/[\u0000-\u001f\u2028\u2029]+/g, ' ')

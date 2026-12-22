@@ -59,6 +59,8 @@ describe('client links', () => {
   });
 
   it('cleans what is typed', () => {
+    const long = 'The International Consolidated Partnership of Accountants Ltd';
+    expect(cleanName(long)).toBe(long);
     expect(cleanName('  A\n<b>"x"</b> `$1` ')).toBe('A bx/b 1');
     expect(newClientSim('test-da-sim', { company: ' Acme ', managerName: '', managerRole: '' })).toMatchObject({ company: 'Acme', managerName: madeUpManager('Acme') });
   });

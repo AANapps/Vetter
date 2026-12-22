@@ -300,15 +300,15 @@ export const ClientLinksAdmin: React.FC = () => {
           </label>
           <label className="block text-xs font-semibold text-slate-700 space-y-1">
             <span>Company</span>
-            <input required maxLength={60} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className={field} />
+            <input required maxLength={120} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className={field} />
           </label>
           <label className="block text-xs font-semibold text-slate-700 space-y-1">
             <span>Hiring manager</span>
-            <input maxLength={60} value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} placeholder={form.company.trim() ? `Blank uses ${madeUpManager(cleanName(form.company))}` : ''} className={field} />
+            <input maxLength={120} value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} placeholder={form.company.trim() ? `Blank uses ${madeUpManager(cleanName(form.company))}` : ''} className={field} />
           </label>
           <label className="block text-xs font-semibold text-slate-700 space-y-1">
             <span>Their job title</span>
-            <input maxLength={60} value={form.managerRole} onChange={(e) => setForm({ ...form, managerRole: e.target.value })} placeholder={cast && `Blank keeps ${cast.role}`} className={field} />
+            <input maxLength={120} value={form.managerRole} onChange={(e) => setForm({ ...form, managerRole: e.target.value })} placeholder={cast && `Blank keeps ${cast.role}`} className={field} />
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-3">

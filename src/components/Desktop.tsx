@@ -59,7 +59,8 @@ import { freeName, gridFromClipboard, gridToText } from '../lib/deskData';
 import { Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, Volume2, BatteryMedium, Bell } from 'lucide-react';
 
 // What's in the middle of the wallpaper: the company's logo or name on its own tests; nothing given means Corprax's
-export type DeskWallpaper = { image?: string; name?: string };
+// (powered: Corprax's own mark under it, on a simulation sent to a client)
+export type DeskWallpaper = { image?: string; name?: string; powered?: boolean };
 
 /**
  * The desktop a job simulation is worked on, made to feel like an everyday work computer: a wallpaper with shortcuts
@@ -527,11 +528,21 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             {wallpaper?.image ? (
               <img src={wallpaper.image} alt="" referrerPolicy="no-referrer" className="block w-[min(32vw,320px)] h-[min(22vh,180px)] object-contain" />
             ) : wallpaper?.name ? (
-              <span className="block max-w-[min(40vw,420px)] text-center text-3xl sm:text-4xl font-bold tracking-tight text-slate-800 truncate">{wallpaper.name}</span>
+              // The whole name, however long: smaller the longer it is, over as many lines as it needs
+              <span className={`block max-w-[min(60vw,560px)] text-center text-balance [overflow-wrap:anywhere] leading-tight font-bold tracking-tight text-slate-800 ${wallpaper.name.length > 36 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'}`}>{wallpaper.name}</span>
             ) : (
               <span className="flex items-center gap-3">
                 <BrandSparkle className="w-12 h-12 sm:w-14 sm:h-14" />
                 <span className="brand-word text-4xl sm:text-5xl">{LOGO_NAME}</span>
+              </span>
+            )}
+            {wallpaper?.powered && (
+              <span className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+                Powered by
+                <span className="flex items-center gap-1.5">
+                  <BrandSparkle className="w-5 h-5" />
+                  <span className="brand-word text-lg">{LOGO_NAME}</span>
+                </span>
               </span>
             )}
           </div>
