@@ -1,5 +1,6 @@
 import { auth, firebaseEnabled } from './firebase';
 import { companySideHeaders } from './companySide';
+import { ranOutOfCredit } from './creditPrompt';
 
 // Every request to Corprax's AI carries who's asking, so the server can charge the company's credit
 // (server/credits.ts). Without accounts (the demo) there's nobody to name, and nothing is charged
@@ -41,6 +42,10 @@ export async function aiFetch(path: string, payload: unknown): Promise<Response>
     },
     body: JSON.stringify(payload),
     signal,
+  }).then((res) => {
+    // Out of credit: a chat shows its own top-up link, anywhere else the credit pop-up opens (src/lib/creditPrompt.ts)
+    if (res.status === 402) ranOutOfCredit();
+    return res;
   });
 }
 

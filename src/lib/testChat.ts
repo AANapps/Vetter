@@ -4,6 +4,7 @@ import { MOCK_DATABASE } from './sqlEngine';
 import { probeApp } from './appSimulation';
 import { isGroupType, orderedQuestions } from './questionTypes';
 import { aiFetch } from './aiRequest';
+import { creditShownInChat } from './creditPrompt';
 import { EnvironmentSubmission, loadEnvironmentPage, loadEnvironments, loadSubmissionPage, markEnvironmentUsed, submitEnvironment, updateSubmission } from './environments';
 import { AppEdit, ReusableApp, applyEdits, parseData, refsOf, reusableAppCode, reusableApps, shapeProblems, splitData, withData } from './libraryApps';
 import { categoriesFor, companySector, rolesFor } from './sectors';
@@ -749,7 +750,10 @@ async function post(path: string, payload: unknown): Promise<{ body: Record<stri
     const res = await aiFetch(path, payload);
     const body = await res.json().catch(() => ({}));
     // The company's credit has run out: it can top up and carry on
-    if (res.status === 402) return { body, failure: 'no-credit' };
+    if (res.status === 402) {
+      creditShownInChat();
+      return { body, failure: 'no-credit' };
+    }
     // No endpoint at all (a static host) is the same as the AI not being set up
     if (!res.ok) return { body, failure: body.error === 'not-configured' || res.status === 404 ? 'not-configured' : body.error || `The AI request failed (${res.status}).` };
     return { body };

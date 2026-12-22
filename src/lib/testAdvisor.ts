@@ -264,7 +264,7 @@ export async function askAdvisor(turns: AdvisorTurn[], tests: AssessmentTest[], 
       existing,
     };
   }
-  if (res.status === 402) return { role: 'assistant', text: 'Your company is out of AI credit. Top up, or wait for next month’s included credit, to keep chatting.', error: true };
+  if (res.status === 402) return { role: 'assistant', text: 'Your company is out of AI credit. Top up, or wait for next month’s included credit, to keep chatting.', error: true, needsCredit: true };
   if (!res.ok) return { role: 'assistant', text: body.error || `Something went wrong (${res.status}). Try again.`, error: true };
 
   const existing: Suggestion[] = ((body.existing ?? []) as { testId: string; reason: string }[]).flatMap(({ testId, reason }) => {

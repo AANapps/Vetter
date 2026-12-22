@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { onOpenCredits } from '../lib/creditPrompt';
 import { Check, CreditCard, ExternalLink, X } from 'lucide-react';
 import { Credit, UsageEntry, loadCredit, loadUsage, pounds, topUpUrl, usageLines } from '../lib/aiRequest';
 import { PLANS, usePlan } from '../lib/plan';
@@ -16,6 +18,33 @@ const POLL_MS = 4000;
 // Buying AI credit. Stripe's payment page opens in a new tab, so the test and chat behind this stay as they are; this
 // watches the balance and says when the credit has arrived
 export const CreditsDialog: React.FC<CreditsDialogProps> = ({ credit, onUpdated, onClose }) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-label="AI credit" className="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl">
+        <div className="px-5 pt-4 pb-3 border-b border-slate-200 flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">AI credit</h2>
+            <p className="text-sm text-slate-500">
+              Balance <span className="font-semibold text-slate-900 tabular-nums">{pounds(credit.balance ?? 0)}</span>
+            </p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-700">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <CreditsPanel credit={credit} onUpdated={onUpdated} onDone={onClose} />
+      </div>
+    </div>
+  );
+};
+
+// The packs to buy, the wait for Stripe, and what the credit has gone on: in the pop-up and in Settings → Credits
+export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit) => void; onDone?: () => void; flush?: boolean }> = ({ credit, onUpdated, onDone, flush }) => {
   const [paying, setPaying] = useState<number | null>(null);
   const [error, setError] = useState('');
   // A payment tab the browser blocked: a link to open it instead
@@ -35,12 +64,6 @@ export const CreditsDialog: React.FC<CreditsDialogProps> = ({ credit, onUpdated,
     }, POLL_MS);
     return () => clearInterval(timer);
   }, [paying, added]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
 
   const buy = async (pence: number) => {
     setError('');
@@ -65,30 +88,19 @@ export const CreditsDialog: React.FC<CreditsDialogProps> = ({ credit, onUpdated,
   const plan = usePlan();
   const mustUpgrade = plan.status.billing && !plan.can('ai-top-ups');
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-label="AI credit" className="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl">
-        <div className="px-5 pt-4 pb-3 border-b border-slate-200 flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">AI credit</h2>
-            <p className="text-sm text-slate-500">
-              Balance <span className="font-semibold text-slate-900 tabular-nums">{pounds(credit.balance ?? 0)}</span>
-            </p>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-700">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="p-5 space-y-4">
+    <>
+        <div className={flush ? 'py-4 space-y-4' : 'p-5 space-y-4'}>
           {added > 0 ? (
             <div className="space-y-4">
               <p className="flex items-start gap-2 text-base text-emerald-800">
                 <Check className="w-5 h-5 mt-0.5 shrink-0" />
                 {pounds(added)} added. You can carry on where you left off.
               </p>
-              <button onClick={onClose} className="w-full px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
-                Carry on
-              </button>
+              {onDone && (
+                <button onClick={onDone} className="w-full px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
+                  Carry on
+                </button>
+              )}
             </div>
           ) : mustUpgrade ? (
             <div className="space-y-3">
@@ -98,7 +110,7 @@ export const CreditsDialog: React.FC<CreditsDialogProps> = ({ credit, onUpdated,
               </p>
               <button
                 onClick={() => {
-                  onClose();
+                  onDone?.();
                   plan.upgrade('Keep building with Corprax’s AI');
                 }}
                 className="w-full px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg"
@@ -143,37 +155,37 @@ export const CreditsDialog: React.FC<CreditsDialogProps> = ({ credit, onUpdated,
           {error && <p className="text-sm text-red-700">{error}</p>}
         </div>
 
-        <Usage refresh={credit.balance} />
-      </div>
-    </div>
+        <Usage refresh={credit.balance} flush={flush} />
+    </>
   );
 };
 
 // What the credit has gone on: this month's total, and each test written or change made, newest first
-const Usage: React.FC<{ refresh?: number }> = ({ refresh }) => {
+const Usage: React.FC<{ refresh?: number; flush?: boolean }> = ({ refresh, flush }) => {
+  const px = flush ? '' : 'px-5';
   const [entries, setEntries] = useState<UsageEntry[] | null | undefined>(undefined);
   useEffect(() => {
     loadUsage().then(setEntries);
   }, [refresh]);
-  if (entries === undefined) return <p className="px-5 pb-5 text-sm text-slate-400">Loading your usage…</p>;
-  if (entries === null) return <p className="px-5 pb-5 text-sm text-slate-500">Your usage couldn't be loaded just now.</p>;
+  if (entries === undefined) return <p className={`${px} pb-5 text-sm text-slate-400`}>Loading your usage…</p>;
+  if (entries === null) return <p className={`${px} pb-5 text-sm text-slate-500`}>Your usage couldn't be loaded just now.</p>;
   const lines = usageLines(entries);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const thisMonth = entries.filter((e) => e.amount > 0 && Date.parse(e.at) >= monthStart).reduce((sum, e) => sum + e.amount, 0);
   return (
     <div className="border-t border-slate-200">
-      <div className="px-5 pt-3 pb-2 flex items-baseline justify-between">
+      <div className={`${px} pt-3 pb-2 flex items-baseline justify-between`}>
         <h3 className="text-sm font-bold text-slate-900">Usage</h3>
         <span className="text-sm text-slate-500">
           This month <span className="font-semibold text-slate-900 tabular-nums">{pounds(thisMonth)}</span>
         </span>
       </div>
       {lines.length === 0 ? (
-        <p className="px-5 pb-5 text-sm text-slate-500">Nothing used yet. Each test you write or change shows here with what it cost.</p>
+        <p className={`${px} pb-5 text-sm text-slate-500`}>Nothing used yet. Each test you write or change shows here with what it cost.</p>
       ) : (
         <ul className="max-h-64 overflow-y-auto divide-y divide-slate-100 pb-2">
           {lines.map((l, i) => (
-            <li key={i} className="px-5 py-2 flex items-start justify-between gap-3 text-sm">
+            <li key={i} className={`${px} py-2 flex items-start justify-between gap-3 text-sm`}>
               <div className="min-w-0">
                 <div className="font-medium text-slate-900 truncate">{l.what === 'Credit bought' ? 'Credit bought' : l.for || 'A test'}</div>
                 <div className="text-xs text-slate-500">
@@ -190,4 +202,17 @@ const Usage: React.FC<{ refresh?: number }> = ({ refresh }) => {
       )}
     </div>
   );
+};
+
+// The credit pop-up for anywhere without a chat: opened by openCredits() (src/lib/creditPrompt.ts), mounted once in App
+export const CreditsHost: React.FC = () => {
+  const [credit, setCredit] = useState<Credit | null>(null);
+  useEffect(
+    () =>
+      onOpenCredits(() => {
+        loadCredit().then((c) => !c.error && c.billing && setCredit(c));
+      }),
+    [],
+  );
+  return credit ? createPortal(<CreditsDialog credit={credit} onUpdated={setCredit} onClose={() => setCredit(null)} />, document.body) : null;
 };

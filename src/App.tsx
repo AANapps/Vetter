@@ -100,6 +100,7 @@ import { SendToCandidatesDialog } from './components/SendToCandidatesDialog';
 import { SendTestsDialog } from './components/SendTestsDialog';
 import { TrainingPage } from './components/TrainingPage';
 import { DeleteAccountDialog } from './components/DeleteAccountDialog';
+import { CreditsHost } from './components/CreditsDialog';
 import { AccountSettings, ProfilePart, SettingsTab } from './components/AccountSettings';
 import { JoinTeamDialog } from './components/JoinTeamDialog';
 import { WorkRole, canManageBoards, canManagePeople, canSendWork, watchMyWorkRole, watchColleagues } from './lib/workRoles';
@@ -4073,6 +4074,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       )}
       {accountSettingsOpen && (
         <AccountSettings
+          credits={activeRole !== 'candidate' && account?.role !== 'candidate'}
           name={activeRole === 'candidate' ? candidate.name : staffUser.name}
           email={user?.email ?? account?.email ?? candidate.email ?? ''}
           avatar={activeRole === 'candidate' ? candidate.avatarUrl : staffUser.avatarUrl}
@@ -4242,6 +4244,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       )}
 
       {previewing && <PlanPreviewBar preview={planPreview} onChange={setPlanPreview} />}
+
+      {/* Out of AI credit anywhere without a chat, or Top up pressed in one: the credit pop-up */}
+      <CreditsHost />
 
       {toast && (
         <div className={`fixed bottom-6 right-6 left-6 sm:left-auto z-[240] p-4 bg-slate-900 border border-slate-800 text-white rounded-xl shadow-2xl flex items-center gap-3 max-w-md`}>

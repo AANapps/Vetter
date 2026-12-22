@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { AlertTriangle, Briefcase, Building2, Camera, Check, ChevronRight, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Briefcase, Building2, Camera, Check, ChevronRight, Coins, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
 import { DoneMark } from './icons';
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
@@ -11,14 +11,18 @@ import { imageFromFile, isRealImage } from '../lib/imageUpload';
 import { Business } from '../types';
 import { BusinessInfo, BusinessInfoEditor } from './BusinessInfoEditor';
 import { SaveButton, useSave } from './SaveButton';
+import { CreditsPanel } from './CreditsDialog';
+import { NotCharged } from './CreditMeter';
+import { Credit, loadCredit, pounds } from '../lib/aiRequest';
 
 /**
  * Settings (user, 2026-12-17): two tabs. Profile (photo, name, profession, the job they're after, about, and links to
  * the rest of the CV), opened by the one pencil on their profile; Account (email, password, delete account), opened by
  * Account settings in the top-right menu. Company owners also get a Company tab: every company detail (2026-12-19).
+ * Business accounts also get Credits: the AI credit balance, buying more, and what it went on (2026-12-22).
  */
 
-export type SettingsTab = 'profile' | 'account' | 'company';
+export type SettingsTab = 'profile' | 'account' | 'company' | 'credits';
 // The parts of the CV edited in their own editors, opened from the Profile tab
 export type ProfilePart = 'experience' | 'education' | 'studies' | 'cv';
 type Note = { ok: boolean; text: string } | null;
@@ -55,6 +59,34 @@ const Header: React.FC<{ title: string; sub: string }> = ({ title, sub }) => (
     <p className="text-xs text-slate-500">{sub}</p>
   </div>
 );
+
+// Settings → Credits: the balance, the packs to buy and what the credit went on
+const CreditsSection: React.FC = () => {
+  const [credit, setCredit] = useState<Credit | null>(null);
+  useEffect(() => {
+    loadCredit().then(setCredit);
+  }, []);
+  return (
+    <>
+      <Header title="Credits" sub="AI credit for building tests, simulations, training and chatting with Corprax’s AI." />
+      {!credit ? (
+        <p className="text-sm text-slate-400">Checking your credit…</p>
+      ) : !credit.billing ? (
+        <NotCharged />
+      ) : credit.error ? (
+        <p className="text-sm text-rose-700">{credit.error}</p>
+      ) : (
+        <>
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-baseline justify-between gap-3">
+            <span className="text-sm text-slate-600">Balance</span>
+            <span className="text-2xl font-bold text-slate-900 tabular-nums">{pounds(credit.balance ?? 0)}</span>
+          </div>
+          <CreditsPanel credit={credit} onUpdated={setCredit} flush />
+        </>
+      )}
+    </>
+  );
+};
 
 export type Organisation = { id: string; name: string; detail: string; onLeave?: () => Promise<unknown>; blocked?: string };
 
@@ -132,11 +164,13 @@ export const AccountSettings: React.FC<{
   organisations?: Organisation[];
   // The company owner (and the Corprax team): the Company tab, to edit the company's details
   company?: { business: Business; onSave: (info: BusinessInfo) => void };
-}> = ({ company, organisations, accountKind, name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
+  // Business accounts: the Credits tab, to see and buy AI credit
+  credits?: boolean;
+}> = ({ credits, company, organisations, accountKind, name, email, avatar, profession, onRename, onProfession, onPhoto, onDelete, onClose, tab, targetRole, onTargetRole, bio, onBio, onEditPart }) => {
   const user = firebaseEnabled ? auth().currentUser : null;
   const usesPassword = !!user && hasPassword(user);
   const usesGoogle = !!user && isGoogleSignIn(user);
-  const [section, setSection] = useState<SettingsTab>(tab === 'company' && !company ? 'account' : (tab ?? 'account'));
+  const [section, setSection] = useState<SettingsTab>((tab === 'company' && !company) || (tab === 'credits' && !credits) ? 'account' : (tab ?? 'account'));
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Profile
@@ -246,6 +280,7 @@ export const AccountSettings: React.FC<{
     { id: 'profile', label: 'Profile', Icon: UserRound },
     { id: 'account', label: 'Account', Icon: ShieldCheck },
     ...(company ? [{ id: 'company' as const, label: 'Company', Icon: Building2 }] : []),
+    ...(credits ? [{ id: 'credits' as const, label: 'Credits', Icon: Coins }] : []),
   ];
 
   return (
@@ -392,6 +427,8 @@ export const AccountSettings: React.FC<{
                 <BusinessInfoEditor key={company.business.id} embedded formId="settings-company-form" business={company.business} onSave={(info) => companySave.run(() => company.onSave(info))} onClose={onClose} />
               </>
             )}
+
+            {section === 'credits' && credits && <CreditsSection />}
 
             {section === 'account' && (
               <>
@@ -545,7 +582,7 @@ export const AccountSettings: React.FC<{
             const emailForm = section === 'account' && !(usesGoogle && !usesPassword) && !sentTo;
             const passForm = section === 'account' && usesPassword;
             const note = section === 'profile' ? profileNote : null;
-            if (section === 'account' && !emailForm && !passForm) return null;
+            if ((section === 'account' && !emailForm && !passForm) || section === 'credits') return null;
             return (
               <div className="shrink-0 border-t border-slate-200 bg-white px-5 sm:px-6 py-3 flex flex-wrap items-center justify-end gap-2">
                 {note && <div className="flex-1 min-w-0"><Message note={note} /></div>}

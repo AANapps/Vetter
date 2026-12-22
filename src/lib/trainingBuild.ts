@@ -1,3 +1,4 @@
+import { creditShownInChat } from './creditPrompt';
 import { AssessmentTest, Business, TrainingGuide, TrainingLesson } from '../types';
 import { aiFetch, setAiPurpose, startAiRun } from './aiRequest';
 import { Progress, buildAppPage } from './testChat';
@@ -31,7 +32,10 @@ export async function planTraining(brief: string, business?: Business, change?: 
       company: { name: business?.name, sector: business?.sector },
       ...(change && { change: change.text, current: change.current }),
     });
-    if (res.status === 402) return { needsCredit: true, error: "You've used the AI included in your plan and any credit. Top up or upgrade to carry on." };
+    if (res.status === 402) {
+      creditShownInChat();
+      return { needsCredit: true, error: "You've used the AI included in your plan and any credit. Top up or upgrade to carry on." };
+    }
     const body = await res.json().catch(() => ({}));
     if (!res.ok || body.error) return { error: body.error === 'not-configured' ? "Corprax's AI isn't set up on this server." : body.error || "Couldn't plan the training." };
     return { plan: body as TrainingPlan };

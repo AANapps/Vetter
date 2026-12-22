@@ -14,6 +14,7 @@ import { AiMark } from './Brand';
 import { StarterArt, StarterArtKind } from './StarterArt';
 import type { AppTab } from './Navigation';
 import { aiFetch } from '../lib/aiRequest';
+import { creditShownInChat, openCredits } from '../lib/creditPrompt';
 import { CrmAction, applyActions, describeAction } from '../lib/crmActions';
 import { boardForAi, money, setupCrm } from '../lib/crm';
 import { STATUS_LABEL, runAutomations, withLog } from '../lib/projectAutomations';
@@ -210,6 +211,8 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The last answer failed because the AI credit ran out: the error carries a Top up link
+  const [noCredit, setNoCredit] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const scrollEnd = () => setTimeout(() => endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 50);
 
@@ -299,6 +302,7 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
     setTurns(next);
     setBusy(true);
     setError('');
+    setNoCredit(false);
     scrollEnd();
     try {
       const res = await aiFetch('/api/crm-assistant', {
@@ -310,7 +314,11 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
         messages: next.slice(-12).map(({ role, text }) => ({ role, text })),
       });
       const body = (await res.json().catch(() => ({}))) as { reply?: string; actions?: CrmAction[]; solutions?: Solution[]; error?: string };
-      if (res.status === 402) setError('Your AI credit has run out. Top it up in Hire’s chat to keep going.');
+      if (res.status === 402) {
+        creditShownInChat();
+        setNoCredit(true);
+        setError('Your AI credit has run out.');
+      }
       else if (!res.ok || typeof body.reply !== 'string') setError(body.error === 'not-configured' ? 'Corprax’s AI isn’t switched on here yet.' : body.error || 'The AI couldn’t answer. Try again.');
       else {
         const actions = (Array.isArray(body.actions) ? body.actions : []).filter((a) => a && typeof a.op === 'string');
@@ -497,7 +505,20 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
               <Loader2 className="w-4 h-4 animate-spin" /> Working on it…
             </p>
           )}
-          {error && <p className="text-sm text-rose-600">{error}</p>}
+          {error && (
+            <p className="text-sm text-rose-600">
+              {error}
+              {noCredit && (
+                <>
+                  {' '}
+                  <button onClick={openCredits} className="font-semibold text-indigo-700 hover:text-indigo-900 underline underline-offset-2">
+                    Top up credit
+                  </button>{' '}
+                  to keep going.
+                </>
+              )}
+            </p>
+          )}
           <div ref={endRef} />
         </div>
       ) : (
