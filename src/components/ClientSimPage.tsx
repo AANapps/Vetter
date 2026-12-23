@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Clock } from 'lucide-react';
-import { ClientSim, loadClientSim, simForClient, simRole } from '../lib/clientSims';
+import { ClientSim, loadClientSim, markSeen, simForClient, simRole } from '../lib/clientSims';
 import { firebaseEnabled } from '../lib/firebase';
 import { mainOrigin } from '../lib/hireHost';
 import { BrandWordmark } from './Brand';
@@ -11,8 +11,9 @@ import { TestRunner } from './TestRunner';
 
 /**
  * /sim/<link>: a library job simulation as a client sees it, with their company's name, hiring manager and logo on it
- * (src/lib/clientSims.ts). No account, and nothing they do is saved or watched. Once
- * they finish it's marked, and they see their try ranked among example candidates (ClientResults.tsx).
+ * (src/lib/clientSims.ts). No account, and their answers and score stay in their browser; only that the link was opened,
+ * started or finished is recorded (markSeen). Once they finish it's marked, and they see their try ranked among example
+ * candidates (ClientResults.tsx).
  */
 export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
   // undefined while loading, null when there's no such link
@@ -41,6 +42,14 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
   useEffect(() => {
     if (client && test) document.title = `${simRole(test)} job simulation for ${client.company}`;
   }, [client, test]);
+  const usable = !!(client && test);
+  useEffect(() => {
+    if (usable) void markSeen(id, 'opened');
+  }, [id, usable]);
+  const start = () => {
+    void markSeen(id, 'started');
+    setRunning(true);
+  };
 
   if (failed || client === null || (client && !test))
     return (
@@ -70,6 +79,7 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
         onClose={() => setRunning(false)}
         onComplete={(_testId, score, seconds, _integrity, breakdown, answers) => {
           const done: OwnTry = { score, seconds, completedAt: new Date().toISOString(), answers: answers ?? [], ...(breakdown && { breakdown }) };
+          void markSeen(id, 'finished');
           keepTry(id, done);
           setOwn(done);
           setRunning(false);
@@ -78,7 +88,7 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
       />
     );
 
-  if (own) return <ClientResults client={client} own={own} onAgain={() => setRunning(true)} />;
+  if (own) return <ClientResults client={client} own={own} onAgain={start} />;
 
   const role = simRole(test);
   return (
@@ -96,9 +106,9 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
       </div>
       <p className="flex items-start gap-2 text-sm text-slate-600">
         <Clock className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" />
-        Up to {test.estimatedMinutes} minutes. Submit or leave whenever you like: nothing is saved.
+        Up to {test.estimatedMinutes} minutes. Submit or leave whenever you like. Your answers aren’t saved. We can see if the link was opened, started or finished.
       </p>
-      <button onClick={() => setRunning(true)} className="h-11 px-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+      <button onClick={start} className="h-11 px-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
         Start
         <ArrowRight className="w-4 h-4" />
       </button>

@@ -8,6 +8,9 @@ import {
   ClientList,
   ClientSim,
   ListRow,
+  SEEN_LABELS,
+  SEEN_SINCE,
+  SeenStatus,
   MAX_LIST,
   TypedClient,
   checkTyped,
@@ -22,6 +25,7 @@ import {
   sameClient,
   saveClientSim,
   saveClientSims,
+  seenStatus,
   simRole,
   typedBlank,
 } from '../lib/clientSims';
@@ -48,6 +52,14 @@ const secondary = 'h-10 px-3 inline-flex items-center gap-2 rounded-lg border bo
 const saveCsv = (name: string, rows: unknown[][]) => downloadFile(name, `\ufeff${toCsv(rows)}`);
 const problemOf = (err: unknown) =>
   (err as { code?: string })?.code === 'permission-denied' ? 'The database refused this. The newest Firestore rules need publishing before client links work.' : accountError(err);
+
+const SEEN_STYLES: Record<SeenStatus, string> = {
+  none: 'bg-slate-100 text-slate-600',
+  opened: 'bg-sky-50 text-sky-800',
+  started: 'bg-amber-50 text-amber-800',
+  finished: 'bg-emerald-50 text-emerald-800',
+};
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
 const SimPicker: React.FC<{ value: string; onChange: (id: string) => void; id: string }> = ({ value, onChange, id }) => (
   <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={field}>
@@ -80,6 +92,7 @@ export const ClientLinksAdmin: React.FC = () => {
   const [listSim, setListSim] = useState(DEFAULT_SIM);
   const [table, setTable] = useState<{ name: string; rows: string[][] } | null>(null);
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<SeenStatus | 'all'>('all');
   const [shown, setShown] = useState(PAGE);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState('');
@@ -139,7 +152,7 @@ export const ClientLinksAdmin: React.FC = () => {
   const save = () =>
     run(async () => {
       if (!editing) return '';
-      const next = { ...newClientSim(simId, form), id: editing.id, createdAt: editing.createdAt };
+      const next = { ...newClientSim(simId, form), id: editing.id, createdAt: editing.createdAt, ...(editing.seen && { seen: editing.seen }) };
       if (!next.company) throw new Error('Add the company’s name.');
       await saveClientSim(next);
       setLinks((l) => (l ?? []).map((c) => (c.id === next.id ? next : c)));
@@ -255,6 +268,7 @@ export const ClientLinksAdmin: React.FC = () => {
   // ---------- The links ----------
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = (links ?? []).filter((c) => {
+    if (status !== 'all' && seenStatus(c) !== status) return false;
     const text = `${c.company} ${c.managerName} ${c.managerRole} ${roleOf(c.simId)}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
@@ -492,13 +506,29 @@ export const ClientLinksAdmin: React.FC = () => {
           {found.length > 0 && (
             <button
               type="button"
-              onClick={() => saveCsv('client links.csv', [['Company', 'Hiring manager', 'Job title', 'Job sim', 'Simulation link'], ...(chosen.length ? chosen : found).map((c) => [c.company, c.managerName, c.managerRole, roleOf(c.simId), clientSimLink(c.id)])])}
+              onClick={() => saveCsv('client links.csv', [['Company', 'Hiring manager', 'Job title', 'Job sim', 'Simulation link', 'Status', 'Times opened', 'Last opened', 'Started', 'Finished'], ...(chosen.length ? chosen : found).map((c) => [c.company, c.managerName, c.managerRole, roleOf(c.simId), clientSimLink(c.id), SEEN_LABELS[seenStatus(c)], c.seen?.opens ?? 0, when(c.seen?.openedAt), when(c.seen?.startedAt), when(c.seen?.finishedAt)])])}
               className={secondary}
             >
               <Download className="w-4 h-4" />
               Download {chosen.length || found.length}
             </button>
           )}
+          <select
+            aria-label="Filter by status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as SeenStatus | 'all');
+              setShown(PAGE);
+            }}
+            className={`${field} sm:w-44`}
+          >
+            <option value="all">All statuses</option>
+            {(Object.keys(SEEN_LABELS) as SeenStatus[]).map((k) => (
+              <option key={k} value={k}>
+                {SEEN_LABELS[k]} ({(links ?? []).filter((c) => seenStatus(c) === k).length})
+              </option>
+            ))}
+          </select>
           <div className="relative w-full sm:w-56">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
             <input
@@ -514,6 +544,9 @@ export const ClientLinksAdmin: React.FC = () => {
             />
           </div>
         </div>
+        <p className="text-xs text-slate-500">
+          Opens are counted from {new Date(SEEN_SINCE).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, without your own. Some email systems open links to check them, so Started is the surer sign.
+        </p>
         {!links ? (
           <p className="text-sm text-slate-500">Loading…</p>
         ) : !found.length ? (
@@ -534,6 +567,7 @@ export const ClientLinksAdmin: React.FC = () => {
                   <th className="px-3 py-2 font-semibold">Client</th>
                   <th className="px-3 py-2 font-semibold">Hiring manager</th>
                   <th className="px-3 py-2 font-semibold">Job simulation</th>
+                  <th className="px-3 py-2 font-semibold">Status</th>
                   <th className="px-3 py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -560,6 +594,14 @@ export const ClientLinksAdmin: React.FC = () => {
                       {c.managerRole && <div className="text-xs text-slate-500">{c.managerRole}</div>}
                     </td>
                     <td className="px-3 py-2 text-slate-700">{roleOf(c.simId)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${SEEN_STYLES[seenStatus(c)]}`}>{SEEN_LABELS[seenStatus(c)]}</span>
+                      {c.seen?.openedAt && (
+                        <div className="mt-1 text-xs text-slate-500">
+                          {c.seen.opens ?? 1} {(c.seen.opens ?? 1) === 1 ? 'open' : 'opens'}, last {when(c.seen.openedAt)}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
                         <button type="button" onClick={() => copy(c.id)} className="h-9 px-3 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-indigo-700 hover:bg-indigo-50 whitespace-nowrap">

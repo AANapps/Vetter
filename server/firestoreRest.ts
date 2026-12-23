@@ -112,3 +112,33 @@ export async function whereEq<T = Record<string, unknown>>(env: Env, coll: strin
   if (!r.ok) throw new Error(`Couldn’t read ${coll}: ${r.json?.[0]?.error?.message ?? r.json?.error?.message ?? r.status}`);
   return (Array.isArray(r.json) ? r.json : []).filter((x: any) => x.document).map((x: any) => fromFields(x.document.fields ?? {}) as T);
 }
+
+// Some fields of a document that already exists changed in one write, the rest left alone; false when there's no such
+// document. Field names may be paths ('seen.openedAt'); add: numbers to count up
+export async function patchDoc(env: Env, path: string, set: Record<string, string>, add: Record<string, number> = {}): Promise<boolean> {
+  const fields: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(set)) {
+    const names = field.split('.');
+    const last = names.pop()!;
+    let at = fields;
+    for (const n of names) at = (at[n] ??= {}) as Record<string, unknown>;
+    at[last] = value;
+  }
+  const name = `${base(env)}/${path}`.split('/v1/')[1];
+  const r = await call(env, `${base(env)}:commit`, {
+    method: 'POST',
+    body: JSON.stringify({
+      writes: [
+        {
+          update: { name, fields: (toValue(fields) as any).mapValue.fields },
+          updateMask: { fieldPaths: Object.keys(set) },
+          updateTransforms: Object.entries(add).map(([fieldPath, n]) => ({ fieldPath, increment: toValue(n) })),
+          currentDocument: { exists: true },
+        },
+      ],
+    }),
+  });
+  if (r.ok) return true;
+  if (r.status === 404 || r.json?.error?.status === 'FAILED_PRECONDITION') return false;
+  throw new Error(`Couldn’t update ${path}: ${r.json?.error?.message ?? r.status}`);
+}

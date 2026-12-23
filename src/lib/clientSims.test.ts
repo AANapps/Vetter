@@ -4,7 +4,7 @@ import { STANDARD_ASSESSMENTS } from '../data/mockData';
 import { JOB_SIM_ANSWERS } from '../data/modules/jobSimAnswers';
 import { brokenReferences, nodeExec } from '../data/modules/jobSimHarness';
 import { isJobSim } from '../types';
-import { CASTS, MADE_UP_FIRST, checkTyped, cleanName, madeUpManager, newClientSim, personaliseSim, readClientList, readPaste, simForClient, swapAll, swapper } from './clientSims';
+import { CASTS, MADE_UP_FIRST, checkTyped, cleanName, madeUpManager, newClientSim, personaliseSim, readClientList, readPaste, seenStatus, simForClient, swapAll, swapper } from './clientSims';
 import { checkDesktop } from './desktop';
 import { deskTestsPassed } from './deskCode';
 import { xlsxRows } from './documentText';
@@ -116,5 +116,14 @@ describe('a list of clients', () => {
     const b = readFileSync(new URL('./__fixtures__/systems.xlsx', import.meta.url));
     const rows = await xlsxRows(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
     expect(rows).toEqual([['System', 'Owner', 'Users'], ['Helpdesk', 'Support team', '12']]);
+  });
+});
+
+describe('seenStatus', () => {
+  it('is the furthest the client got, whatever they did last', () => {
+    expect(seenStatus({})).toBe('none');
+    expect(seenStatus({ seen: { opens: 1, openedAt: '2026-12-24' } })).toBe('opened');
+    expect(seenStatus({ seen: { opens: 3, openedAt: '2026-12-26', startedAt: '2026-12-24' } })).toBe('started');
+    expect(seenStatus({ seen: { openedAt: '2026-12-26', startedAt: '2026-12-25', finishedAt: '2026-12-24' } })).toBe('finished');
   });
 });

@@ -38,7 +38,7 @@ export const PRIVACY: LegalPage = {
   path: '/privacy/',
   title: 'Privacy policy',
   description: 'What personal information Corprax collects, why, who sees it, where it goes and your rights, for candidates, companies and visitors.',
-  updated: UPDATED,
+  updated: '2026-12-23',
   sections: [
     {
       heading: 'Who we are',
@@ -57,6 +57,7 @@ export const PRIVACY: LegalPage = {
         'Integrity monitoring during tests: whether you leave the test tab or window, leave full screen, copy, cut or paste, right-click, press screenshot keys, resize the window or change screens, how long you are inactive, and how many characters you type compared with what you paste. We do not use your camera or microphone, record your screen, or record what you type outside the test.',
         'Applications and hiring: the jobs you apply to or are invited to, the stage a company moves you to, notes a company adds, and, if you are hired, the company\'s answers to check-ins 30 and 90 days later (a rating of how you are doing, whether you are still employed, and an optional note).',
         'Company accounts: your company\'s name and details, your work email, job ads, tests you make, people you invite to your team, and billing details. Card details are held by Stripe; we never see your full card number.',
+        'Example simulations sent to businesses: if we send you a link to a job simulation, the business name, contact name and job title we put on it, and when the link was opened, started or finished. We do not receive your answers or score.',
         'Your device: your browser keeps your sign-in session, your settings, and a test you took before signing up (for up to 24 hours, so it can be added to your new account). We do not use advertising or analytics cookies.',
       ],
     },

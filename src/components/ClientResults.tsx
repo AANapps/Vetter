@@ -90,7 +90,7 @@ export const ClientResults: React.FC<{ client: ClientSim; own: OwnTry; onAgain: 
         <p role="note" className="ai-pastel flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm">
           <BrandSparkle className="w-5 h-5" />
           <span className="text-slate-700">
-            <strong className="ai-text font-bold">Not real data.</strong> These candidates and their results are made up to show how Corprax works. Only “Your try” is real, and nothing is saved.
+            <strong className="ai-text font-bold">Not real data.</strong> These candidates and their results are made up to show how Corprax works. Only “Your try” is real, and your answers aren’t saved.
           </span>
         </p>
 

@@ -29,6 +29,7 @@ import { fillAction, mapAgent } from './mapAgent.js';
 import { connectors } from './connectors.js';
 import { agentCron } from './agentCron.js';
 import { candidateDetails } from './candidateDetails.js';
+import { clientSeen } from './clientSeen.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking, canHire } from './credits.js';
 import { affiliate } from './affiliates.js';
@@ -247,6 +248,7 @@ export const API_ROUTES: Record<string, Handler> = {
   '/api/billing': logged('billing', billing),
   // Candidates' full profiles for companies on a paid plan; a free company gets its own applicants' results
   '/api/candidate-details': logged('candidate-details', (body, env, meta) => candidateDetails(env, meta?.authorization, body)),
+  '/api/client-seen': logged('client-seen', (body, env, meta) => clientSeen(body, env, meta?.authorization)),
   '/api/affiliate': logged('affiliate', (body, env, meta) => affiliate(body, env, meta?.authorization, meta?.origin)),
   '/api/generate-test': logged('generate-test', billed('generate-test', (body, env) => generateTest(body, env.ANTHROPIC_API_KEY, testModel(env)))),
   '/api/test-chat': logged('test-chat', billed('test-chat', (body, env) => testChat(body, env.ANTHROPIC_API_KEY, testModel(env)))),

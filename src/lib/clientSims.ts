@@ -1,10 +1,11 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { AssessmentTest, JobPosting, isJobSim } from '../types';
 import { STANDARD_ASSESSMENTS } from '../data/mockData';
 import { mainOrigin } from './hireHost';
 import { withJobAi } from './jobTests';
 import { parseCsv } from './csv';
-import { db } from './firebase';
+import { signedInHeaders } from './aiRequest';
+import { auth, db, firebaseEnabled } from './firebase';
 
 /**
  * Client links (user, 2026-12-22): a library job simulation sent to a business with its own name, hiring manager and
@@ -26,6 +27,8 @@ export interface ClientSim extends ClientDetails {
   simId: string;
   createdAt: string;
   updatedAt: string;
+  // What's been done with the link, written only by the server (server/clientSeen.ts). Times are the latest of each
+  seen?: { opens?: number; openedAt?: string; startedAt?: string; finishedAt?: string };
 }
 
 // ---------- The swap ----------
@@ -168,7 +171,8 @@ export function newClientSim(simId: string, d: ClientDetails): ClientSim {
   };
 }
 
-export const saveClientSim = (c: ClientSim) => setDoc(ref(c.id), c);
+// An edit leaves what's been seen alone: the server may have added to it since the list was loaded
+export const saveClientSim = ({ seen: _, ...c }: ClientSim) => setDoc(ref(c.id), { ...c, logo: c.logo ?? deleteField() }, { merge: true });
 export const deleteClientSim = (id: string) => deleteDoc(ref(id));
 
 // Many at once, in batches Firestore takes. onBatch: the ones just done, so a failure part way loses nothing
@@ -183,6 +187,40 @@ async function inBatches<T>(items: T[], write: (batch: ReturnType<typeof writeBa
 }
 export const saveClientSims = (list: ClientSim[], onBatch: (done: ClientSim[]) => void) => inBatches(list, (b, c) => b.set(ref(c.id), c), onBatch);
 export const deleteClientSims = (ids: string[], onBatch: (done: string[]) => void) => inBatches(ids, (b, id) => b.delete(ref(id)), onBatch);
+
+// ---------- Opened, started, finished (user, 2026-12-23) ----------
+
+// Opens before this day weren't recorded
+export const SEEN_SINCE = '2026-12-23';
+export const SEEN_LABELS = { none: 'Not opened', opened: 'Opened', started: 'Started', finished: 'Finished' } as const;
+export type SeenStatus = keyof typeof SEEN_LABELS;
+// The furthest they've got
+export const seenStatus = ({ seen }: Pick<ClientSim, 'seen'>): SeenStatus =>
+  seen?.finishedAt ? 'finished' : seen?.startedAt ? 'started' : seen?.openedAt ? 'opened' : 'none';
+
+// Tells the server, once per tab for each step, so a refresh isn't another open. The sign-in goes with it so the Corprax
+// team's own visits aren't counted. It never gets in the client's way: a failure is only logged
+export async function markSeen(id: string, step: Exclude<SeenStatus, 'none'>): Promise<void> {
+  const k = `client-seen:${id}:${step}`;
+  try {
+    if (sessionStorage.getItem(k)) return;
+    sessionStorage.setItem(k, '1');
+  } catch {
+    // Storage is off: it may count twice
+  }
+  try {
+    if (firebaseEnabled) await auth().authStateReady();
+    const res = await fetch('/api/client-seen', { method: 'POST', headers: await signedInHeaders(), body: JSON.stringify({ id, step }), keepalive: true });
+    if (!res.ok) throw new Error(`client-seen ${res.status}`);
+  } catch (err) {
+    console.warn('Couldn’t record the visit', err);
+    try {
+      sessionStorage.removeItem(k);
+    } catch {
+      // As above
+    }
+  }
+}
 
 // ---------- A list of clients (Excel or CSV) ----------
 
