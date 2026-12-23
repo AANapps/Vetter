@@ -182,11 +182,13 @@ const CellMark: React.FC<{ value: Cell }> = ({ value }) =>
     <span className="text-slate-700">{value}</span>
   );
 
+// short: only the plans, without the comparison and questions under them (a client's results page)
 // current: the company's plan, when it's signed in (its card says so); busy: the plan being opened for payment
-export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval: 'month' | 'year') => void; current?: PlanId; busy?: string | null }> = ({
+export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval: 'month' | 'year') => void; current?: PlanId; busy?: string | null; short?: boolean }> = ({
   onChoosePlan,
   current,
   busy,
+  short,
 }) => {
   const [billing, setBilling] = useState<Billing>('annual');
   const PLANS = plansNow();
@@ -306,6 +308,8 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
         </button>
       </div>
 
+      {!short && (
+      <>
       {/* Full comparison */}
       <section className="mt-20">
         <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 text-center">Compare plans</h2>
@@ -367,6 +371,8 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
           Create a company account
         </button>
       </section>
+      </>
+      )}
     </section>
   );
 };

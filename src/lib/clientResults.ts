@@ -11,6 +11,8 @@ import { gradeTest } from './grading';
  */
 
 export const YOU = 'you';
+// On every made-up candidate, wherever they show
+export const NOT_REAL = 'Not real';
 
 export interface OwnTry {
   score: number;
@@ -90,9 +92,9 @@ export async function clientResults(client: ClientSim, own: OwnTry): Promise<Cli
     const codes = { [q.id]: JSON.stringify(swapAll(answer, swap)) };
     const graded = await gradeTest(test, codes);
     const at = new Date(Date.parse(own.completedAt) - who.daysAgo * 86_400_000).toISOString();
-    people.push(person(who.id, who.name, { location: who.location, yearsExperience: who.years, email: `${who.name.toLowerCase().replace(' ', '.')}@example.com` }, { score: graded.score, at, seconds: who.minutes * 60 }));
+    people.push(person(who.id, who.name, { location: `${NOT_REAL} · ${who.location}`, yearsExperience: who.years, email: `${who.name.toLowerCase().replace(' ', '.')}@example.com` }, { score: graded.score, at, seconds: who.minutes * 60 }));
     submissions.push(submission(who.id, who.name, graded.score, at, answerRecords(test, codes, graded.perQuestion, graded.feedback, graded.runs, {})));
-    tags[who.id] = 'Example';
+    tags[who.id] = NOT_REAL;
   }
 
   const first = new Date(Date.parse(own.completedAt) - 5 * 86_400_000).toISOString();

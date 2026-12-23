@@ -94,8 +94,9 @@ export const JobResults: React.FC<{
   const pendingEmails = (job.invitedEmails ?? []).filter((e) => !accountEmails.has(e));
 
   const downloadCsv = () => {
-    const header = ['Tier', 'Name', 'Email', 'Got it by', 'Status', 'Not submitted', ...jobTests.map((t) => versionTitle(t)), 'Overall', 'Minutes', 'Last activity'];
+    const header = [...(example ? ['Real or not'] : []), 'Tier', 'Name', 'Email', 'Got it by', 'Status', 'Not submitted', ...jobTests.map((t) => versionTitle(t)), 'Overall', 'Minutes', 'Last activity'];
     const lines = rows.map((r) => [
+      ...(example ? [example.tags[r.candidate.id]] : []),
       TIERS[tiers.get(r)!].label,
       r.candidate.name,
       r.candidate.email,
@@ -118,7 +119,7 @@ export const JobResults: React.FC<{
   return (
     <>
       {reviewFor && (
-        <ResultsReview businessId={job.businessId ?? ""} candidateId={reviewFor.id} candidateName={reviewFor.name} testIds={job.testIds} tests={tests} submissions={example?.submissions} onClose={() => setReviewFor(null)} />
+        <ResultsReview businessId={job.businessId ?? ""} candidateId={reviewFor.id} candidateName={reviewFor.name} testIds={job.testIds} tests={tests} submissions={example?.submissions} tag={example?.tags[reviewFor.id]} onClose={() => setReviewFor(null)} />
       )}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
@@ -180,7 +181,7 @@ export const JobResults: React.FC<{
             {rows.length === 0 ? "Nobody has been sent this job's tests yet. Use Share tests to send them." : 'Nobody here.'}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100">
@@ -255,7 +256,7 @@ export const JobResults: React.FC<{
                           <span className="min-w-0">
                             <span className="block font-semibold text-slate-900 group-hover:text-indigo-700 whitespace-nowrap">
                               {r.candidate.name}
-                              {example?.tags[r.candidate.id] && <span className="ml-1.5 px-1.5 py-px rounded bg-slate-100 text-slate-600 text-[10px] font-semibold align-middle">{example.tags[r.candidate.id]}</span>}
+                              {example?.tags[r.candidate.id] && <span className="ml-1.5 px-1.5 py-px rounded bg-amber-100 text-amber-900 text-[10px] font-semibold align-middle">{example.tags[r.candidate.id]}</span>}
                             </span>
                             <span className="block text-slate-500 whitespace-nowrap">
                               <span title={r.invitation.emailedTo ? `Emailed to ${r.invitation.emailedTo}` : undefined}>

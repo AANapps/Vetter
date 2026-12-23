@@ -339,7 +339,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
   return (
     <div className="space-y-4">
       {reviewOf && tests && (
-        <ResultsReview businessId={reviewOf.job.businessId ?? ''} candidateId={reviewOf.candidate.id} candidateName={reviewOf.candidate.name} testIds={reviewOf.job.testIds} tests={tests} submissions={submissions} onClose={() => setReviewOf(null)} />
+        <ResultsReview businessId={reviewOf.job.businessId ?? ''} candidateId={reviewOf.candidate.id} candidateName={reviewOf.candidate.name} testIds={reviewOf.job.testIds} tests={tests} submissions={submissions} tag={submissions && reviewOf.candidate.location.split(' · ')[0]} onClose={() => setReviewOf(null)} />
       )}
       {/* Each stage with how many are in it; click one to show only that stage */}
       <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">

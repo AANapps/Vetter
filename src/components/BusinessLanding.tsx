@@ -178,6 +178,15 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   useEffect(() => {
     if (window.location.hash === '#/pricing' || window.location.hash === '#pricing') document.getElementById('pricing')?.scrollIntoView();
   }, []);
+  // From a client's example results (ClientPitch.tsx), a plan picked there: sign-up opens straight away, once
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const plan = url.searchParams.get('join');
+    if (!plan) return;
+    url.searchParams.delete('join');
+    window.history.replaceState(window.history.state, '', url);
+    choosePlan(plan);
+  }, []);
   const choosePlan = (plan: string) =>
     onJoin(
       plan === 'enterprise'

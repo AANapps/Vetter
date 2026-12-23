@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight, ChevronDown, Info, RotateCcw } from 'lucide-react';
 import { Lead } from '../types';
 import { ClientResultSet, OwnTry, clientResults } from '../lib/clientResults';
 import { ClientSim } from '../lib/clientSims';
@@ -7,6 +7,7 @@ import { mainOrigin } from '../lib/hireHost';
 import { jobFunnel, jobTracking } from '../lib/jobTests';
 import { LeadRow, buildLeadRows } from '../lib/leads';
 import { BrandWordmark } from './Brand';
+import { ClientPitch } from './ClientPitch';
 import { FunnelBar, JobResults } from './JobResults';
 import { LeadChange, LeadsView } from './LeadsView';
 import { LoadingScreen } from './Pulse';
@@ -14,7 +15,8 @@ import { ResultsReview } from './ResultsReview';
 
 /**
  * After a client finishes the simulation they were sent: the page a company gets for a job, with their own marked try
- * ranked among example candidates, every results sheet opening, and a pipeline to drag them through.
+ * ranked among made-up candidates (labelled as not real), every results sheet opening, and a pipeline to drag them
+ * through; then what Corprax offers and the plans (ClientPitch.tsx). In Corprax's branding, not the client's.
  */
 export const ClientResults: React.FC<{ client: ClientSim; own: OwnTry; onAgain: () => void }> = ({ client, own, onAgain }) => {
   const [set, setSet] = useState<ClientResultSet | null>(null);
@@ -64,7 +66,7 @@ export const ClientResults: React.FC<{ client: ClientSim; own: OwnTry; onAgain: 
     <div className="min-h-screen bg-slate-50 font-sans">
       <header className="h-14 px-5 flex items-center justify-between border-b border-slate-200 bg-white">
         <a href={mainOrigin()} aria-label="Corprax">
-          <BrandWordmark size="sm" />
+          <BrandWordmark />
         </a>
         <a href={`${mainOrigin()}/hiring/`} className="h-9 px-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
           See Corprax for hiring
@@ -74,14 +76,9 @@ export const ClientResults: React.FC<{ client: ClientSim; own: OwnTry; onAgain: 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1.5">
-            {client.logo ? (
-              <img src={client.logo} alt={client.company} referrerPolicy="no-referrer" className="max-h-10 max-w-[180px] object-contain" />
-            ) : (
-              <div className="text-xs font-semibold text-indigo-700">{client.company}</div>
-            )}
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{job.title}: your candidates</h1>
             <p className="text-sm text-slate-600 max-w-2xl">
-              This is what you’d see for a job at {client.company}. Your own try is marked and ranked with five example candidates, who aren’t real people. Open anyone’s results to see their work and how it was marked.
+              Your simulation is marked. This is the page you’d get for a job at {client.company}: everyone ranked, with each person’s work to open.
             </p>
           </div>
           <button onClick={onAgain} className="h-9 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
@@ -90,21 +87,34 @@ export const ClientResults: React.FC<{ client: ClientSim; own: OwnTry; onAgain: 
           </button>
         </div>
 
+        <p role="note" className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <Info className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>
+            <strong>Not real data.</strong> These candidates and their results are made up to show how Corprax works. Only “Your try” is real, and nothing is saved.
+          </span>
+        </p>
+
         <section className="bg-white border border-slate-200 rounded-xl p-5">
           <FunnelBar funnel={jobFunnel(job, jobTracking(job, people), people)} />
         </section>
 
         <JobResults job={job} candidates={people} tests={[test]} leadRows={leadRows} onUpdateLead={onUpdateLead} onOpenPerson={setOpenId} example={{ submissions, tags }} />
 
-        <section className="space-y-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">This job&rsquo;s pipeline</h2>
-            <p className="text-xs text-slate-500">Drag people between stages, or open one to rate it, add a date and notes. Nothing here is saved.</p>
+        <details className="group bg-white border border-slate-200 rounded-xl">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4">
+            <span>
+              <span className="block text-base font-bold text-slate-900">This job&rsquo;s pipeline</span>
+              <span className="block text-xs text-slate-500">Move people from applied to hired, rate them and add notes. Not real data.</span>
+            </span>
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="px-5 pb-5">
+            <LeadsView rows={leadRows} jobs={[job]} fixedJob={job} onUpdateLead={onUpdateLead} onOpenPerson={setOpenId} tests={[test]} submissions={submissions} />
           </div>
-          <LeadsView rows={leadRows} jobs={[job]} fixedJob={job} onUpdateLead={onUpdateLead} onOpenPerson={setOpenId} tests={[test]} submissions={submissions} />
-        </section>
+        </details>
       </main>
-      {opened && <ResultsReview businessId={job.id} candidateId={opened.id} candidateName={opened.name} testIds={job.testIds} tests={[test]} submissions={submissions} onClose={() => setOpenId(null)} />}
+      <ClientPitch role={job.title} company={client.company} />
+      {opened && <ResultsReview businessId={job.id} candidateId={opened.id} candidateName={opened.name} testIds={job.testIds} tests={[test]} submissions={submissions} tag={tags[opened.id]} onClose={() => setOpenId(null)} />}
     </div>
   );
 };
