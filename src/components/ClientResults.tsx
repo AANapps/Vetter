@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Info, RotateCcw } from 'lucide-react';
+import { ArrowRight, ChevronDown, RotateCcw } from 'lucide-react';
 import { Lead } from '../types';
 import { ClientResultSet, OwnTry, clientResults } from '../lib/clientResults';
 import { ClientSim } from '../lib/clientSims';
 import { mainOrigin } from '../lib/hireHost';
 import { jobFunnel, jobTracking } from '../lib/jobTests';
 import { LeadRow, buildLeadRows } from '../lib/leads';
-import { BrandWordmark } from './Brand';
+import { BrandSparkle, BrandWordmark } from './Brand';
 import { ClientPitch } from './ClientPitch';
 import { FunnelBar, JobResults } from './JobResults';
 import { LeadChange, LeadsView } from './LeadsView';
@@ -87,10 +87,10 @@ export const ClientResults: React.FC<{ client: ClientSim; own: OwnTry; onAgain: 
           </button>
         </div>
 
-        <p role="note" className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <Info className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>
-            <strong>Not real data.</strong> These candidates and their results are made up to show how Corprax works. Only “Your try” is real, and nothing is saved.
+        <p role="note" className="ai-pastel flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm">
+          <BrandSparkle className="w-5 h-5" />
+          <span className="text-slate-700">
+            <strong className="ai-text font-bold">Not real data.</strong> These candidates and their results are made up to show how Corprax works. Only “Your try” is real, and nothing is saved.
           </span>
         </p>
 

@@ -256,7 +256,7 @@ export const JobResults: React.FC<{
                           <span className="min-w-0">
                             <span className="block font-semibold text-slate-900 group-hover:text-indigo-700 whitespace-nowrap">
                               {r.candidate.name}
-                              {example?.tags[r.candidate.id] && <span className="ml-1.5 px-1.5 py-px rounded bg-amber-100 text-amber-900 text-[10px] font-semibold align-middle">{example.tags[r.candidate.id]}</span>}
+                              {example?.tags[r.candidate.id] && <span className="ml-1.5 ai-pastel px-2 py-0.5 rounded-full text-[10px] font-semibold align-middle">{example.tags[r.candidate.id]}</span>}
                             </span>
                             <span className="block text-slate-500 whitespace-nowrap">
                               <span title={r.invitation.emailedTo ? `Emailed to ${r.invitation.emailedTo}` : undefined}>

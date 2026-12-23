@@ -101,7 +101,7 @@ export const ResultsReview: React.FC<{
       <div role="dialog" aria-modal="true" aria-label={`${candidateName}'s results`} onClick={(e) => e.stopPropagation()} className="flex-1 min-h-0 flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden" data-ref="results-review">
         <div className="px-4 py-2.5 border-b border-slate-200 flex items-center gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 truncate">{candidateName}&rsquo;s results{tag && <span className="ml-2 px-1.5 py-px rounded bg-amber-100 text-amber-900 text-[10px] font-semibold align-middle">{tag}</span>}</div>
+            <div className="text-sm font-bold text-slate-900 truncate">{candidateName}&rsquo;s results{tag && <span className="ml-2 ai-pastel px-2 py-0.5 rounded-full text-[10px] font-semibold align-middle">{tag}</span>}</div>
             <div className="text-xs text-slate-500">Their work as they submitted it. Click a check to see that spot in their desktop.</div>
           </div>
           {subs && subs.length > 1 && (
