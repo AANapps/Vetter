@@ -256,7 +256,8 @@ export const JobResults: React.FC<{
                           <span className="min-w-0">
                             <span className="block font-semibold text-slate-900 group-hover:text-indigo-700 whitespace-nowrap">
                               {r.candidate.name}
-                              {example?.tags[r.candidate.id] && <span className="ml-1.5 ai-pastel px-2 py-0.5 rounded-full text-[10px] font-semibold align-middle">{example.tags[r.candidate.id]}</span>}
+                              {/* Made-up people aren't labelled row by row (user, 2026-12-23): the note above says so, and their sheets and the download do */}
+                              {example?.tags[r.candidate.id] === 'You' && <span className="ml-1.5 ai-pastel px-2 py-0.5 rounded-full text-[10px] font-semibold align-middle">{example.tags[r.candidate.id]}</span>}
                             </span>
                             <span className="block text-slate-500 whitespace-nowrap">
                               <span title={r.invitation.emailedTo ? `Emailed to ${r.invitation.emailedTo}` : undefined}>
