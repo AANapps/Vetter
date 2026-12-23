@@ -146,7 +146,8 @@ export function toNumber(v: unknown): number | null {
 // HTML from a document, kept to plain formatting: no scripts, styles, links or attributes. Documents are shown to the
 // company reviewing the work, so nothing a candidate writes may run there.
 const KEEP = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span']);
-export function cleanHtml(html: string): string {
+// With links (a company's own Docs & notes), web and email addresses are kept too.
+export function cleanHtml(html: string, links = false): string {
   if (typeof DOMParser === 'undefined') return esc(htmlToText(html)).replace(/\n/g, '<br>');
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   const walk = (node: Node): string => {
@@ -156,6 +157,12 @@ export function cleanHtml(html: string): string {
     const tag = el.tagName.toLowerCase();
     if (['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template', 'head', 'meta', 'link'].includes(tag)) return '';
     const inner = [...el.childNodes].map(walk).join('');
+    if (links && tag === 'a') {
+      const href = (el.getAttribute('href') ?? '').trim();
+      return /^(https?:\/\/|mailto:)/i.test(href) ? `<a href="${esc(href).replace(/"/g, '&quot;')}">${inner}</a>` : inner;
+    }
+    // Google Docs wraps everything it copies in a <b> that isn't bold
+    if (tag === 'b' && /font-weight:\s*(normal|400)/i.test(el.getAttribute('style') ?? '')) return inner;
     if (!KEEP.has(tag)) return inner;
     if (tag === 'br' || tag === 'hr') return `<${tag}>`;
     return `<${tag}>${inner}</${tag}>`;

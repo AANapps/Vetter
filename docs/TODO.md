@@ -390,3 +390,8 @@ Companies without a work email open at once; anyone still waiting opens automati
 - [x] Work for a job seeker on a team always opens the company's Work screen (last company used), no Switch to needed (2026-12-18). Old job-seeker Work page only for people not on a team (invitations)
 - [ ] Try live: job seeker on a team → Me → Work → company's Home chat; My work → start sent training, open a sent course, sign a document
 
+
+## Docs & notes in Project manager (asked and built 2026-12-23)
+- [x] Shared company pages (src/lib/companyNotes.ts, src/components/CompanyNotes.tsx): search, pin, starters, tables, links, autosave, a choice when two people edit at once; the home chat reads the start of the latest 20
+- [ ] Deploy firestore.rules (companyNotes); until then the page can't load or save on the live site
+- [ ] Fix or update the rules check "cannot pass herself off as a company" (tests/rules.test.mjs, not to do with Docs & notes)

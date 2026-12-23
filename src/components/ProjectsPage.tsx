@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { Building2, ContactRound, FolderKanban, Handshake, ListTodo, Magnet, Plus, Search, X } from 'lucide-react';
+import { Building2, ContactRound, FolderKanban, Handshake, ListTodo, Magnet, NotebookText, Plus, Search, X } from 'lucide-react';
 import { Business, Project, ProjectTask } from '../types';
 import { BoardPerson, GROUP_COLOURS, ProjectBoard, TASK_STATUS, newProject } from './ProjectBoard';
 import { setupCrm } from '../lib/crm';
 import { WorkspaceSetupDialog } from './WorkspaceSetupDialog';
+import { CompanyNotes } from './CompanyNotes';
 import { HoverRail, RAIL_ROOM, RailGroup, RailItem } from './HoverRail';
 
 /**
  * Project Manager → Projects: the company's workspace, laid out like monday CRM. A sidebar lists the CRM's boards
  * (Leads, Contacts, Accounts, Deals) and the project boards, with search and New; the open board fills the rest of the
- * screen. Set up CRM makes the four linked boards in one go; templates start a project. The board opened last opens
+ * screen. Docs & notes holds the company's shared pages. Set up CRM makes the four linked boards in one go; templates start a project. The board opened last opens
  * again, and a linked item on another board opens that board on it.
  */
 
@@ -83,6 +84,7 @@ export const ProjectsPage: React.FC<{
   const [openTask, setOpenTask] = useState<{ projectId: string; taskId: string; n: number } | null>(null);
   const setOpenId = (id: string) => {
     setOpenIdState(id);
+    setShowStart(false);
     store.set(key, id);
   };
   const [naming, setNaming] = useState<string | null>(null);
@@ -92,12 +94,20 @@ export const ProjectsPage: React.FC<{
   const others = projects.filter((p) => !crm.includes(p));
   const open = projects.find((p) => p.id === openId) ?? crm.find((p) => p.kind === 'deals') ?? projects[0];
   const onMyWork = !!myWork && openId === MY_WORK;
+  const onDocs = !noBoards && openId === DOCS;
   const openExtra = extraNav?.find((x) => openId === `extra:${x.id}`);
   const mine = projectTasks.filter((t) => t.ownerUids.includes(me.uid) && projects.some((p) => p.id === t.projectId));
   const mineOpen = mine.filter((t) => t.status !== 'done');
   const term = q.trim().toLowerCase();
   const match = (p: Project) => !term || p.name.toLowerCase().includes(term);
   const openCount = (p: Project) => projectTasks.filter((t) => t.projectId === p.id && (p.kind && p.kind !== 'project' ? true : t.status !== 'done')).length;
+
+  // Templates, from wherever they are (My work and Docs & notes included)
+  const toggleStart = () => {
+    const elsewhere = onMyWork || onDocs || !!openExtra;
+    if (elsewhere) setOpenIdState(null);
+    setShowStart((v) => elsewhere || !v);
+  };
 
   const create = (p: Project) => {
     onSaveProject(p);
@@ -114,7 +124,7 @@ export const ProjectsPage: React.FC<{
 
   const boardButton = (p: Project, i: number) => {
     const Icon = p.kind && CRM_ICON[p.kind] ? CRM_ICON[p.kind] : FolderKanban;
-    const on = !onMyWork && !openExtra && open?.id === p.id;
+    const on = !onMyWork && !onDocs && !openExtra && !showStart && open?.id === p.id;
     const n = openCount(p);
     return (
       <button
@@ -210,6 +220,7 @@ export const ProjectsPage: React.FC<{
                   </div>
                 ))}
               {myWork && <RailItem collapsed={collapsed} icon={ListTodo} label="My work" active={onMyWork} count={mineOpen.length + (myWork.extraCount ?? 0)} onClick={pick(() => setOpenIdState(MY_WORK))} />}
+              {!noBoards && <RailItem collapsed={collapsed} icon={NotebookText} label="Docs & notes" active={onDocs} onClick={pick(() => setOpenId(DOCS))} />}
               {!noBoards && (
                 <>
                   <RailGroup collapsed={collapsed} label="Workspaces" />
@@ -220,7 +231,7 @@ export const ProjectsPage: React.FC<{
                       icon={p.kind && CRM_ICON[p.kind] ? CRM_ICON[p.kind] : FolderKanban}
                       tone={p.kind && CRM_ICON[p.kind] ? undefined : GROUP_COLOURS[i % GROUP_COLOURS.length].text}
                       label={p.name}
-                      active={!onMyWork && !openExtra && open?.id === p.id}
+                      active={!onMyWork && !onDocs && !openExtra && !showStart && open?.id === p.id}
                       count={openCount(p)}
                       onClick={pick(() => setOpenId(p.id))}
                     />
@@ -251,7 +262,7 @@ export const ProjectsPage: React.FC<{
                   )}
                   <RailGroup collapsed={collapsed} label="Set up" />
                   {crm.length === 0 && <RailItem collapsed={collapsed} icon={Handshake} tone="text-indigo-600" label="Set up sales boards" onClick={pick(makeCrm)} />}
-                  <RailItem collapsed={collapsed} icon={FolderKanban} label="Templates" active={showStart} onClick={pick(() => setShowStart((v) => !v))} />
+                  <RailItem collapsed={collapsed} icon={FolderKanban} label="Templates" active={showStart && !onMyWork && !onDocs && !openExtra} onClick={pick(toggleStart)} />
                   {people.length <= 1 && onInviteTeam && <RailItem collapsed={collapsed} icon={Plus} label="Invite your team" onClick={pick(onInviteTeam)} />}
                 </>
               )}
@@ -301,6 +312,14 @@ export const ProjectsPage: React.FC<{
             </button>
           )}
           {!noBoards && (<>
+          <button
+            onClick={() => setOpenId(DOCS)}
+            aria-current={onDocs ? 'page' : undefined}
+            className={`w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-left ${onDocs ? 'bg-indigo-50 text-indigo-800 font-semibold' : 'text-slate-700 hover:bg-slate-100'}`}
+          >
+            <NotebookText className={`w-4 h-4 shrink-0 ${onDocs ? 'text-indigo-600' : 'text-slate-400'}`} />
+            <span className="flex-1 truncate">Docs &amp; notes</span>
+          </button>
           {<div className="space-y-0.5">
             <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <FolderKanban className="w-3 h-3" />
@@ -343,7 +362,7 @@ export const ProjectsPage: React.FC<{
                 Set up sales boards
               </button>
             )}
-            {<button onClick={() => setShowStart((s) => !s)} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
+            {<button onClick={toggleStart} className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-slate-600 hover:bg-slate-100">
               <FolderKanban className="w-4 h-4" />
               Templates
             </button>}
@@ -398,6 +417,8 @@ export const ProjectsPage: React.FC<{
             extra={myWork?.extra}
           />
           )
+        ) : onDocs ? (
+          <CompanyNotes key={business.id} businessId={business.id} company={business.name} me={me} canDeleteAny={canDeleteBoards} />
         ) : openExtra ? (
           openExtra.render()
         ) : noBoards ? (
@@ -431,6 +452,7 @@ export const ProjectsPage: React.FC<{
 };
 
 const MY_WORK = '__my-work';
+const DOCS = '__docs';
 
 // monday's My work: every item on the company's boards that's theirs, open ones first by due date, each with its board
 // and a status to change in place; then the training and tests the company sent (extra)

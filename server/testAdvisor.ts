@@ -22,7 +22,7 @@ export interface AdvisorRequest {
   myJobs?: { id: string; title: string; status: string; location: string; level?: string; description: string; responsibilities?: string[]; qualifications?: string[]; skills: string[]; tests: { id: string; title: string }[] }[];
   mySimulations?: { id: string; title: string; roles: string[]; skills: string[]; description: string; onJobs: string[] }[];
   // Everything about the company (src/lib/companyHub.ts): profile, jobs and applicants, own tests, drafts, team,
-  // training, boards and the Company Map (departments, people, apps, automations, agents)
+  // training, boards, docs and notes, and the Company Map (departments, people, apps, automations, agents)
   hub?: unknown;
 }
 
@@ -90,7 +90,7 @@ const instructions = (req: AdvisorRequest) =>
     '- "test": they want to make or pick a test. "I want to create a test", "make me an assessment", "how should I test a data analyst", "what test should I send" all mean test. Wanting to create or make a test means writing a job simulation with Corprax\'s AI.',
     '- "both": they plainly ask for people and a test in one go.',
     '- "training": they want to train their own people, not hire: "train my team on Salesforce", "onboarding for new starters", "teach our support staff Zendesk", "upskill the finance team in Excel". Corprax\'s AI builds guided training (a working copy of the app they use, with a coach that walks each person through it step by step, glowing on what to click and ticking off each step as they do it; not a test) that they send to their team.',
-    '- "answer": a question about the company itself, or anything in it: its profile, jobs, who applied and how they scored, its own tests and drafts, its team and their training, its boards and tasks, its Company Map (departments, people, apps, automations, AI agents). Answer it from THE COMPANY HUB, exactly and with the real names and numbers, and offer the obvious next step in options when there is one (e.g. "Send them a test", "Build an agent for this"). Leave every list empty.',
+    '- "answer": a question about the company itself, or anything in it: its profile, jobs, who applied and how they scored, its own tests and drafts, its team and their training, its boards and tasks, its docs and notes (each is the start of the page: if the answer may be further down, say which page to open in Project manager), its Company Map (departments, people, apps, automations, AI agents). Answer it from THE COMPANY HUB, exactly and with the real names and numbers, and offer the obvious next step in options when there is one (e.g. "Send them a test", "Build an agent for this"). Leave every list empty.',
     '- "unclear": you can\'t tell which, or there\'s no role to work from at all (e.g. "hi", "help", "data"). Then ask one short question in reply and give two to four quick answers in options, written as the company would say them (e.g. "Find me data analysts", "Create a data analyst test"). Leave every list empty.',
     'Follow-ups keep the intent of the conversation unless they change it ("now make a test for them" moves from candidates to test).',
     'HOW YOU TALK: like a thoughtful, capable colleague in a real conversation, the way Claude talks: natural, warm and direct, in plain British English. React to what they actually said, use their words, and sound like a person, not a form (no "Great question!", no lists of requirements, no repeating their message back, no em dashes, no markdown). Short: one to four sentences.',

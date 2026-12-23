@@ -321,6 +321,20 @@ service cloud.firestore {
       allow delete: if isAdmin() || (atCompany(resource.data.businessId) && leadsWork(resource.data.businessId));
     }
 
+    // Project manager → Docs & notes (src/lib/companyNotes.ts): anyone at the company reads, writes and edits its pages;
+    // whoever wrote a page, or a manager up, deletes it
+    match /companyNotes/{noteId} {
+      allow read: if signedIn() && (isAdmin() || atCompany(resource.data.businessId));
+      allow create: if (isAdmin() || atCompany(request.resource.data.businessId))
+        && request.resource.data.id == noteId && request.resource.data.createdBy == uid()
+        && request.resource.data.title is string && request.resource.data.body is string;
+      allow update: if (isAdmin() || atCompany(resource.data.businessId))
+        && changed().hasOnly(['title', 'body', 'pinned', 'updatedBy', 'updatedByName', 'updatedAt', 'rev'])
+        && request.resource.data.title is string && request.resource.data.body is string
+        && request.resource.data.updatedBy is string && (!changed().hasAny(['title', 'body']) || request.resource.data.updatedBy == uid());
+      allow delete: if isAdmin() || (atCompany(resource.data.businessId) && (resource.data.createdBy == uid() || leadsWork(resource.data.businessId)));
+    }
+
     // A document sent to someone on the team to read and sign: from manager up sends and takes back an unsigned one; only
     // the person signs, once
     match /docSigns/{signId} {

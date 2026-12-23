@@ -1,11 +1,13 @@
 import type { Assignment, AssessmentTest, Business, JobPosting, Project, ProjectTask, TeamMember, TestDraft, User } from '../types';
 import { storeFor, type MapSource } from './modelStore';
 import type { CompanyModel } from './companyModel';
+import { companyNotesNow } from './companyNotes';
+import { htmlToText } from './deskData';
 
 /**
  * Everything about the company, cut down for the home chat (user, 2026-12-11: "the AI chat is a central hub"): its
  * profile, jobs and who applied, its own tests and drafts, training and who it's assigned to, the team, Project manager
- * boards and the Company Map (departments, people, apps, automations, AI agents). Sent with every message so the chat
+ * boards, its docs and notes, and the Company Map (departments, people, apps, automations, AI agents). Sent with every message so the chat
  * can answer anything about the company and act on it.
  */
 export interface HubInput {
@@ -62,7 +64,7 @@ export async function companyHub(input: HubInput): Promise<Record<string, unknow
   const projects = mine(input.projects);
   const team = mine(input.team);
   const nameOfMember = (id: string) => team.find((m) => m.id === id)?.name ?? 'someone';
-  const map = await mapNow(input.mapSource);
+  const [map, notes] = await Promise.all([mapNow(input.mapSource), business ? companyNotesNow(business.id).catch(() => []) : []]);
   const nodeName = (id?: string) => (id && map?.nodes.find((n) => n.id === id)?.name) || undefined;
   const ofKind = (...kinds: string[]) => (map?.nodes ?? []).filter((n) => kinds.includes(n.kind));
 
@@ -153,5 +155,7 @@ export async function companyHub(input: HubInput): Promise<Record<string, unknow
             .map((n) => n.name),
         }
       : 'not set up yet',
+    // Project manager → Docs & notes: pinned and latest first, the start of each
+    docsAndNotes: notes.slice(0, 20).map((n) => ({ title: n.title || 'Untitled', changed: n.updatedAt.slice(0, 10), by: n.updatedByName, text: cut(htmlToText(n.body), 700) })),
   };
 }

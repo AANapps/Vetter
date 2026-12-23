@@ -269,6 +269,7 @@ export async function adminCloseCompany(companyId: string, onStep: (step: string
     by('trainingBookings'),
     by('trainingRequests'),
     by('companyDocs'),
+    by('companyNotes'),
     by('docSigns'),
     by('submissions'),
     by('applications'),
