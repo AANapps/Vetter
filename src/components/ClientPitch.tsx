@@ -6,8 +6,8 @@ import { BrandWordmark } from './Brand';
 import { DoneMark } from './icons';
 import { PricingSection } from './PricingSection';
 
-// Opens Corprax's hiring page with company sign-up up (BusinessLanding.tsx reads join)
-const joinLink = (plan: string) => `${mainOrigin()}/hiring/?join=${encodeURIComponent(plan)}`;
+// Opens Corprax's hiring page with company sign-up up (BusinessLanding.tsx reads pick)
+const joinLink = (plan: string) => `${mainOrigin()}/hiring/?pick=${encodeURIComponent(plan)}`;
 
 // Everything a company can change about a simulation, and what it can be changed to
 const CUSTOM = [

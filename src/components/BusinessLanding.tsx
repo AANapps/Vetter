@@ -181,9 +181,9 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
   // From a client's example results (ClientPitch.tsx), a plan picked there: sign-up opens straight away, once
   useEffect(() => {
     const url = new URL(window.location.href);
-    const plan = url.searchParams.get('join');
+    const plan = url.searchParams.get('pick');
     if (!plan) return;
-    url.searchParams.delete('join');
+    url.searchParams.delete('pick');
     window.history.replaceState(window.history.state, '', url);
     choosePlan(plan);
   }, []);
