@@ -6,6 +6,7 @@ import { LEAD_STAGES, LeadRow } from '../lib/leads';
 import { Submission } from '../lib/submissions';
 import { versionTitle } from '../lib/testLevels';
 import { TIERS, tiersOf } from '../lib/tiers';
+import { CandidateMenu } from './CandidateMenu';
 import { LeadChange } from './LeadsView';
 import { Pic } from './Pic';
 import { ResultsReview } from './ResultsReview';
@@ -75,9 +76,11 @@ export const JobResults: React.FC<{
   leadRows: LeadRow[];
   onUpdateLead: (row: LeadRow, change: LeadChange) => void;
   onOpenPerson: (personId: string) => void;
+  // The ⋯ beside each name: invite them onto the company's team
+  onInviteToTeam?: (candidate: User) => void;
   // A client's page: the answers are given, not loaded, and each person is marked as theirs or an example
   example?: { submissions: Submission[]; tags: Record<string, string> };
-}> = ({ job, candidates, tests, leadRows, onUpdateLead, onOpenPerson, example }) => {
+}> = ({ job, candidates, tests, leadRows, onUpdateLead, onOpenPerson, onInviteToTeam, example }) => {
   const [filter, setFilter] = useState<TrackingStatus | 'all'>('all');
   // Ticked people in the results table, to move to a stage together (user, 2026-12-12)
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -251,6 +254,7 @@ export const JobResults: React.FC<{
                       </td>
                       <td className="px-2 py-3 font-mono text-slate-400 tabular-nums">{place ?? '–'}</td>
                       <td className="px-2 py-3">
+                        <span className="flex items-center gap-2">
                         <button onClick={() => onOpenPerson(r.candidate.id)} className="flex items-center gap-2.5 text-left group">
                           <Pic src={r.candidate.avatarUrl} alt="" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover bg-slate-100 shrink-0" />
                           <span className="min-w-0">
@@ -267,6 +271,8 @@ export const JobResults: React.FC<{
                             </span>
                           </span>
                         </button>
+                        {onInviteToTeam && <CandidateMenu name={r.candidate.name} onInvite={() => onInviteToTeam(r.candidate)} />}
+                        </span>
                       </td>
                       <td className="px-2 py-3">
                         <span className={`px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${STATUS_STYLES[r.status]}`}>{TRACKING_LABELS[r.status]}</span>

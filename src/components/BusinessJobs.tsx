@@ -754,7 +754,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
         />
       </section>
 
-      <JobResults job={job} candidates={candidates} tests={tests} leadRows={leadRows} onUpdateLead={onUpdateLead} onOpenPerson={onOpenPerson} />
+      <JobResults job={job} candidates={candidates} tests={tests} leadRows={leadRows} onUpdateLead={onUpdateLead} onOpenPerson={onOpenPerson} onInviteToTeam={onInviteToTeam} />
 
       <SkillRanking job={job} candidates={candidates} tests={tests} onUpdateJobRequirements={onUpdateJobRequirements} />
 

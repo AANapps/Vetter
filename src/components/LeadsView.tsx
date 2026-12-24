@@ -16,8 +16,6 @@ import {
   Tag,
   Trash2,
   X,
-  MoreHorizontal,
-  UserPlus,
 } from 'lucide-react';
 import { ArchiveReason, AssessmentTest, JobPosting, Lead, LeadStage } from '../types';
 import { ResultsReview } from './ResultsReview';
@@ -41,6 +39,7 @@ import {
   stageInfo,
 } from '../lib/leads';
 import { CANDIDATE_LEVELS, CAREER_STAGES } from '../lib/audience';
+import { CandidateMenu } from './CandidateMenu';
 import { IntegrityBadge } from './IntegrityBadge';
 
 export type LeadChange = Partial<Pick<Lead, 'stage' | 'rating' | 'note' | 'archiveReason' | 'dueDate' | 'tags' | 'checkIns'>>;
@@ -57,44 +56,11 @@ interface LeadsViewProps {
   onOpenJobLeads?: (jobId: string) => void;
   // The tests, for See results: a candidate's work on the job's tests with the marking (user, 2026-12-12)
   tests?: AssessmentTest[];
-  // The row's ⋯ menu: invite the candidate onto the company's team (user, 2026-12-18)
+  // The ⋯ beside each name: invite the candidate onto the company's team (user, 2026-12-18)
   onInviteToTeam?: (candidate: LeadRow['candidate']) => void;
   // The answers See results opens, when they're already here (a client's page)
   submissions?: Submission[];
 }
-
-// A row's ⋯ menu
-const RowMenu: React.FC<{ name: string; onInvite: () => void }> = ({ name, onInvite }) => {
-  const [open, setOpen] = React.useState(false);
-  React.useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, [open]);
-  return (
-    <span className="relative inline-block" onClick={(e) => e.stopPropagation()}>
-      <button onClick={() => setOpen((v) => !v)} aria-label={`More for ${name}`} aria-expanded={open} className="w-7 h-7 rounded-lg grid place-items-center text-slate-400 hover:text-slate-900 hover:bg-slate-100">
-        <MoreHorizontal className="w-4 h-4" />
-      </button>
-      {open && (
-        <div role="menu" className="absolute right-0 top-8 z-20 w-44 py-1 bg-white border border-slate-200 rounded-lg shadow-lg text-left">
-          <button
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onInvite();
-            }}
-            className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2"
-          >
-            <UserPlus className="w-3.5 h-3.5 text-indigo-600" />
-            Invite to team
-          </button>
-        </div>
-      )}
-    </span>
-  );
-};
 
 // "Jane Doe" as "Jane D.", to keep a card to two short lines
 const shortName = (name: string) => {
@@ -316,6 +282,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
             </span>
           </div>
         </div>
+        {onInviteToTeam && <CandidateMenu name={r.candidate.name} onInvite={() => onInviteToTeam(r.candidate)} />}
       </div>
       {(r.integrity.length > 0 || r.progress.done > 0) && (
         <div>
@@ -652,7 +619,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
               </button>
             </div>
           )}
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-slate-500 border-b border-slate-100 bg-white">
@@ -676,7 +643,6 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
                   <th className="px-2 py-2.5 font-medium">Added</th>
                   <th className="px-2 py-2.5 font-medium whitespace-nowrap">Last activity</th>
                   {tests && <th className="pr-4 py-2.5"><span className="sr-only">Results</span></th>}
-                  {onInviteToTeam && <th className="pr-3 py-2.5 w-10"><span className="sr-only">More</span></th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -705,6 +671,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
                           <span className="block font-semibold text-slate-900 whitespace-nowrap">{r.candidate.name}</span>
                           <span className="block text-slate-500 whitespace-nowrap">{r.candidate.location}</span>
                         </span>
+                        {onInviteToTeam && <CandidateMenu name={r.candidate.name} onInvite={() => onInviteToTeam(r.candidate)} />}
                         <span className="ml-1" onClick={(e) => e.stopPropagation()}>
                           <IntegrityBadge sittings={r.integrity} />
                         </span>
@@ -750,11 +717,6 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ rows, jobs, fixedJob, onUp
                             See results
                           </button>
                         )}
-                      </td>
-                    )}
-                    {onInviteToTeam && (
-                      <td className="pr-3 py-2.5 text-right">
-                        <RowMenu name={r.candidate.name} onInvite={() => onInviteToTeam(r.candidate)} />
                       </td>
                     )}
                   </tr>
