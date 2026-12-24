@@ -11,18 +11,21 @@ import {
   PlanId,
   PlanStatus,
   RANK,
+  TIERS_FIELD,
   TierSettings,
   applyTiers,
   storedLimit,
 } from '../../server/plans';
 
 const TIERS: PlanId[] = RANK;
-type Row = { key: 'monthly' | 'jobs' | 'applicantsPerJob' | 'seats' | 'aiAllowance'; label: string; pounds?: boolean; limit?: boolean };
+type Row = { key: 'monthly' | 'yearly' | 'customSims' | 'jobs' | 'applicantsPerJob' | 'seats' | 'aiAllowance'; label: string; pounds?: boolean; limit?: boolean };
 const ROWS: Row[] = [
-  { key: 'monthly', label: 'Price (£ a month; per job: £ a pass)' },
+  { key: 'monthly', label: 'Price (A$ a month; pay per role: A$ a pass)' },
+  { key: 'yearly', label: 'Price for a year (A$, paid at once)' },
   { key: 'jobs', label: 'Open jobs', limit: true },
   { key: 'applicantsPerJob', label: 'Candidates shown per job', limit: true },
   { key: 'seats', label: 'Seats', limit: true },
+  { key: 'customSims', label: 'New custom job simulations (a month; pay per role: per pass)', limit: true },
   { key: 'aiAllowance', label: 'AI included (£ a month, £1 = 100 credits; free: once)', pounds: true },
 ];
 
@@ -37,7 +40,7 @@ export const PlanTiersAdmin: React.FC = () => {
   useEffect(() => {
     getDoc(doc(db(), 'settings', 'plans'))
       .then((snap) => {
-        applyTiers((snap.data()?.tiers as TierSettings | undefined) ?? null);
+        applyTiers((snap.data()?.[TIERS_FIELD] as TierSettings | undefined) ?? null);
         setDraft(Object.fromEntries(TIERS.map((id) => [id, { ...PLANS[id], features: [...PLANS[id].features] }])) as Record<PlanId, typeof PLANS.free>);
       })
       .catch((err) => setError(String(err?.message ?? err)));
@@ -54,11 +57,11 @@ export const PlanTiersAdmin: React.FC = () => {
     const tiers: TierSettings = Object.fromEntries(
       TIERS.map((id) => {
         const t = draft[id];
-        return [id, { monthly: t.monthly, jobs: storedLimit(t.jobs), applicantsPerJob: storedLimit(t.applicantsPerJob), seats: storedLimit(t.seats), aiAllowance: t.aiAllowance, features: t.features }];
+        return [id, { monthly: t.monthly, yearly: t.yearly, customSims: storedLimit(t.customSims), jobs: storedLimit(t.jobs), applicantsPerJob: storedLimit(t.applicantsPerJob), seats: storedLimit(t.seats), aiAllowance: t.aiAllowance, features: t.features }];
       })
     );
     try {
-      await setDoc(doc(db(), 'settings', 'plans'), { tiers });
+      await setDoc(doc(db(), 'settings', 'plans'), { [TIERS_FIELD]: tiers }, { merge: true });
       applyTiers(tiers);
       setState('saved');
     } catch (err) {
@@ -276,7 +279,7 @@ const CompanyBilling: React.FC<{ company: CompanyRow; onPlanSaved: (plan?: PlanI
         <p className="text-slate-600">
           On <b className="text-slate-900">{PLANS[status.plan]?.name ?? status.plan}</b>
           {status.renewsAt && ` (subscription, ${status.cancelsAtEnd ? 'ends' : 'renews'} ${new Date(status.renewsAt).toLocaleDateString()})`}
-          {status.passes?.length ? ` · ${status.passes.length} job pass${status.passes.length === 1 ? '' : 'es'}` : ''}
+          {status.passes?.length ? ` · ${status.passes.length} role pass${status.passes.length === 1 ? '' : 'es'}` : ''}
           {ai && ` · AI ${pounds(ai.used)} of ${pounds(ai.allowance)} used · credit ${pounds(ai.credit)}`}
         </p>
       )}

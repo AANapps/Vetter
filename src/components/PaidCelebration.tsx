@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Briefcase, Check, PartyPopper, X } from 'lucide-react';
 import { PLANS, PlanId } from '../lib/plan';
-import { creditsText } from '../../server/plans';
+import { PASS_DAYS, creditsText } from '../../server/plans';
 
 const COLOURS = ['#6366f1', '#1DE2A8', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7'];
 const many = (n: number) => (n === Infinity ? 'Unlimited' : String(n));
@@ -32,10 +32,11 @@ export const PaidCelebration: React.FC<{ plan: PlanId | null; onClose: () => voi
 
   const perks = info
     ? [
-        pass ? 'One more open job for 30 days' : `${many(info.jobs)} open job${info.jobs === 1 ? '' : 's'} at once`,
+        pass ? `One more open job for ${PASS_DAYS} days` : `${many(info.jobs)} open job${info.jobs === 1 ? '' : 's'} at once`,
         'See every candidate who applies',
         'Full reports: integrity, answers, job sim replays and why they fit',
         `${creditsText(info.aiAllowance).replace(' ', ' AI ')} ${pass ? 'with this pass' : 'included every month'}`,
+        ...(info.customSims ? [`${many(info.customSims)} custom job simulation${info.customSims === 1 ? '' : 's'}${pass ? '' : ' a month'}, built with AI`] : []),
         `${many(info.seats)} people on your account`,
         ...(info.features.includes('pool-search') ? ['Search and invite tested candidates'] : []),
         ...(info.features.includes('library-job-sims') ? ['Corprax’s ready-made job simulations'] : []),
@@ -78,7 +79,7 @@ export const PaidCelebration: React.FC<{ plan: PlanId | null; onClose: () => voi
         </div>
         <h2 className="mt-4 text-2xl font-extrabold text-slate-900">Congratulations!</h2>
         <p className="mt-2 text-sm text-slate-600">
-          {info ? (pass ? 'Your job pass is ready.' : `You’re now on ${info.name}.`) : 'Your payment went through.'} Thanks for choosing Corprax.
+          {info ? (pass ? 'Your role pass is ready.' : `You’re now on ${info.name}.`) : 'Your payment went through.'} Thanks for choosing Corprax.
         </p>
         {perks.length > 0 && (
           <ul className="mt-5 space-y-2 text-left text-sm text-slate-700">

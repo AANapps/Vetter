@@ -110,8 +110,8 @@ export const CreditsPanel: React.FC<{ credit: Credit; onUpdated: (credit: Credit
           ) : mustUpgrade ? (
             <div className="space-y-3">
               <p className="text-sm text-slate-600">
-                The free plan includes {creditsText(PLANS.free.aiAllowance)} to try Corprax. Choose a plan to keep building tests and job simulations: Starter includes{' '}
-                {creditsText(PLANS.starter.aiAllowance)} a month, Growth {creditsText(PLANS.growth.aiAllowance)}, and you can top up any time.
+                The free plan includes {creditsText(PLANS.free.aiAllowance)} to try Corprax. Choose a plan to carry on: Starter includes{' '}
+                {creditsText(PLANS.starter.aiAllowance)} a month, Growth {creditsText(PLANS.growth.aiAllowance)} and custom job simulations built for you, and you can top up any time.
               </p>
               <button
                 onClick={() => {

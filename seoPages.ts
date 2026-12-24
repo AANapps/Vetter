@@ -369,24 +369,25 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
         site({
           path: '/pricing/',
           title: 'Pricing | Corprax',
-          description: `Corprax pricing: Free for one job, then from £${PLANS.starter.monthly} a month. Or £${PLANS['per-job'].monthly} for a single job. Skills tests and job simulations for hiring.`,
+          description: `Corprax pricing: Free for one job, then from A$${PLANS.starter.monthly} a month. Or A$${PLANS['per-job'].monthly} for a single role. Skills tests and job simulations for hiring.`,
           head:
             crumbs([{ name: 'Pricing', path: '/pricing/' }]) +
             seo.jsonLdScript({
               ...APP,
-              offers: tiers.map((p) => ({ '@type': 'Offer', name: p.name, price: String(p.monthly), priceCurrency: 'GBP', description: `${lim(p.jobs, 'open jobs')}, ${lim(p.seats, 'seats')}` })),
+              offers: tiers.map((p) => ({ '@type': 'Offer', name: p.name, price: String(p.monthly), priceCurrency: 'AUD', description: `${lim(p.jobs, 'open jobs')}, ${lim(p.seats, 'seats')}` })),
             }),
           body:
-            `<h1>Pricing</h1><p class="answer">Start free with one open job. Paid plans start at £${PLANS.starter.monthly} a month; a single job is £${PLANS['per-job'].monthly}. Prices exclude VAT.</p>` +
+            `<h1>Pricing</h1><p class="answer">Start free with one open job. Paid plans start at A$${PLANS.starter.monthly} a month; a single role is A$${PLANS['per-job'].monthly}. Prices are in Australian dollars and exclude any GST or VAT.</p>` +
             `<div class="table"><table><thead><tr><th></th>${tiers.map((p) => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>` +
-            `<tr><th scope="row">Price</th>${tiers.map((p) => `<td>${p.monthly ? `£${p.monthly}/month` : 'Free'}</td>`).join('')}</tr>` +
+            `<tr><th scope="row">Price</th>${tiers.map((p) => `<td>${p.monthly ? `A$${p.monthly}/month` : 'Free'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Open jobs</th>${tiers.map((p) => `<td>${Number.isFinite(p.jobs) ? p.jobs : 'Unlimited'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Candidates per job</th>${tiers.map((p) => `<td>${Number.isFinite(p.applicantsPerJob) ? `First ${p.applicantsPerJob}` : 'Unlimited'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Team seats</th>${tiers.map((p) => `<td>${Number.isFinite(p.seats) ? p.seats : 'Unlimited'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">AI credits each month</th>${tiers.map((p) => `<td>${p.aiAllowance.toLocaleString('en-GB')}${p.id === 'free' ? ' to try' : ''}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Ready-made job simulations</th>${tiers.map((p) => `<td>${p.features.includes('library-job-sims') ? 'Yes' : '—'}</td>`).join('')}</tr>` +
+            `<tr><th scope="row">New custom job simulations each month</th>${tiers.map((p) => `<td>${p.customSims ? (Number.isFinite(p.customSims) ? p.customSims : 'Unlimited') : '—'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Search and invite tested candidates</th>${tiers.map((p) => `<td>${p.features.includes('pool-search') ? 'Yes' : '—'}</td>`).join('')}</tr>` +
-            `</tbody></table></div><p>Annual billing is ten months' price for twelve. See the full comparison and sign up in the app.</p><p><a class="button" href="/">Start free</a></p>`,
+            `</tbody></table></div><p>Paying yearly gives you about two months free. See the full comparison and sign up in the app.</p><p><a class="button" href="/">Start free</a></p>`,
         })
       );
 

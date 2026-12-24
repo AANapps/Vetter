@@ -13,7 +13,7 @@ interface Plan {
   tagline: string;
   // Price per month; annual plans show the monthly equivalent and the yearly total
   price: { monthly: number; annual: number };
-  // What an annual plan costs for the year: ten months' price
+  // What an annual plan costs for the year: about ten months' price
   billedYearly?: number;
   unit: string;
   cta: string;
@@ -23,8 +23,8 @@ interface Plan {
 
 // Prices and limits come from server/plans.ts, the list Stripe charges from
 const priced = (id: PlanId) => {
-  const m = PRICES[id].monthly;
-  return { price: { monthly: m, annual: Math.round((m * 10) / 12) }, ...(m && { billedYearly: m * 10 }) };
+  const { monthly, yearly } = PRICES[id];
+  return { price: { monthly, annual: Math.round(yearly / 12) }, ...(yearly && { billedYearly: yearly }) };
 };
 const aiCredits = (id: PlanId) => creditsText(PRICES[id].aiAllowance).replace(' ', ' AI ');
 const ai = (id: PlanId) => `${aiCredits(id)} ${id === 'free' ? 'to try' : 'a month'}`;
@@ -48,6 +48,7 @@ function highlights(id: PlanId): string[] {
     count(t.jobs, 'open job', 'open jobs'),
     Number.isFinite(t.applicantsPerJob) ? `First ${t.applicantsPerJob} candidates per job` : 'Unlimited candidates',
     ...(id === 'free' ? ['Corprax’s library of skills tests', 'Ranked by score'] : []),
+    ...(t.customSims ? [`${Number.isFinite(t.customSims) ? t.customSims : 'Unlimited'} new custom job simulation${t.customSims === 1 ? '' : 's'} a month, built with AI`] : []),
     ...added,
     count(t.seats, 'team seat', 'team seats'),
     ai(id),
@@ -78,7 +79,7 @@ const plansNow = (): Plan[] => [
   {
     id: 'growth',
     name: 'Growth',
-    tagline: 'For teams hiring every month',
+    tagline: 'For teams hiring regularly',
     ...priced('growth'),
     highlights: highlights('growth'),
     unit: 'per month',
@@ -117,7 +118,7 @@ const comparisonNow = (): { group: string; rows: { label: string; cells: [Cell, 
     rows: [
       { label: 'Corprax’s library of skills tests', cells: [true, true, true, true] },
       { label: 'Corprax’s ready-made job simulations', cells: has('library-job-sims') },
-      { label: 'AI-built tests and job simulations', cells: ['Trial', true, true, true] },
+      { label: 'Custom job simulations, built with AI for your role', cells: COLUMNS.map((id) => (PRICES[id].customSims ? `${lim(PRICES[id].customSims)} new/mo` : false)) as [Cell, Cell, Cell, Cell] },
       {
         label: 'AI credits included',
         cells: [`${PRICES.free.aiAllowance.toLocaleString('en-GB')} once`, `${PRICES.starter.aiAllowance.toLocaleString('en-GB')}/mo`, `${PRICES.growth.aiAllowance.toLocaleString('en-GB')}/mo`, `${PRICES.scale.aiAllowance.toLocaleString('en-GB')}/mo`],
@@ -146,7 +147,7 @@ const comparisonNow = (): { group: string; rows: { label: string; cells: [Cell, 
   },
 ];
 
-const faqsNow = (price: (pounds: number) => string) => [
+const faqsNow = (price: (dollars: number) => string) => [
   {
     q: 'Do candidates pay anything?',
     a: 'No. Corprax is free for candidates, always. They keep their scores and can use them for other jobs.',
@@ -157,19 +158,23 @@ const faqsNow = (price: (pounds: number) => string) => [
   },
   {
     q: 'Can I change plans later?',
-    a: 'Yes, at any time. You pay or are credited the difference for the rest of the month, and can cancel whenever you like.',
+    a: 'Yes, at any time. You pay or are credited the difference for the rest of the period, and can cancel whenever you like.',
   },
   {
     q: 'What are AI credits?',
-    a: 'Building and changing tests and job simulations with Corprax’s AI uses credits, and so does chatting with it. Bigger, more complex builds use more. Library tests, candidates taking tests and marking use none. Your included credits reset each month; if you run out you can top up, and bought credits never expire.',
+    a: 'Building and changing job simulations with Corprax’s AI uses credits, and so does chatting with it. Bigger, more complex builds use more. Library tests and simulations, candidates taking tests and marking use none. Your included credits reset each month; if you run out you can top up, and bought credits never expire.',
+  },
+  {
+    q: 'What is a custom job simulation?',
+    a: 'One built by Corprax’s AI for your role and set at your company. Plans include a number of new ones each month; changing one doesn’t count as new. Need more? Build them with AI credits you buy.',
   },
   {
     q: 'Hiring just once?',
-    a: `Buy a job pass for ${price(PRICES['per-job'].monthly)}: one more open job for ${PASS_DAYS} days with unlimited candidates, full reports and ${aiCredits('per-job')}. No subscription.`,
+    a: `Buy a role pass for ${price(PRICES['per-job'].monthly)}: one more open job for ${PASS_DAYS} days with a custom job simulation, unlimited candidates, full reports and ${aiCredits('per-job')}. No subscription.`,
   },
   {
-    q: 'Do you add VAT?',
-    a: 'You’re charged in pounds sterling; prices in other currencies are a guide. Enter your VAT number at checkout and it appears on every invoice.',
+    q: 'Which currency and tax?',
+    a: 'Plans and role passes are charged in Australian dollars, and extra AI credits in pounds sterling; prices in other currencies are a guide. Prices exclude any GST or VAT. Enter your tax number at checkout and it appears on every invoice.',
   },
 ];
 
@@ -193,9 +198,9 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
   const [billing, setBilling] = useState<Billing>('annual');
   const PLANS = plansNow();
   const COMPARISON = comparisonNow();
-  // Plans are priced in pounds and shown in the visitor's currency
+  // Plans are priced in Australian dollars and shown in the visitor's currency
   const { code, money } = useCurrency();
-  const formatPrice = (n: number) => money(n);
+  const formatPrice = (n: number) => money(n, 'AUD');
   const FAQS = faqsNow(formatPrice);
 
   return (
@@ -204,7 +209,7 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
         <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Pricing</p>
         <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">Simple pricing, first job free</h2>
         <p className="mt-3 text-slate-600">
-          Pay per job when you hire now and then, or monthly when you hire all the time. Free for candidates, always.
+          Pay per role when you hire now and then, or monthly when you hire regularly. Free for candidates, always.
         </p>
 
         <div role="radiogroup" aria-label="Billing" className="mt-8 inline-flex items-center p-1 rounded-full bg-slate-100 text-sm font-semibold">
@@ -223,7 +228,7 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
         </div>
         <div className="mt-4 flex flex-col items-center gap-1">
           <CurrencyPicker />
-          {code !== 'GBP' && <p className="text-[11px] text-slate-500">Approximate prices in {code}, converted from pounds sterling. You’re charged in pounds.</p>}
+          <p className="text-[11px] text-slate-500">{code === 'AUD' ? 'Prices in Australian dollars, excluding any GST.' : `Approximate prices in ${code}. You’re charged in Australian dollars.`}</p>
         </div>
       </header>
 
@@ -277,10 +282,10 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
       <div className="mt-4 rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
         <div className="flex-1">
           <h2 className="text-lg font-bold text-slate-900">
-            Per job <span className="text-slate-500 font-semibold tabular-nums">{formatPrice(PRICES['per-job'].monthly)}</span>
+            Pay per role <span className="text-slate-500 font-semibold tabular-nums">{formatPrice(PRICES['per-job'].monthly)}</span>
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Hiring just once? One more open job for {PASS_DAYS} days, with unlimited candidates, full reports and {aiCredits('per-job')}. Pay once, no subscription.
+            Hiring just once? One more open job for {PASS_DAYS} days, with a custom job simulation, unlimited candidates, full reports and {aiCredits('per-job')}. Pay once, no subscription.
           </p>
         </div>
         <button
@@ -288,7 +293,7 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
           disabled={!!busy}
           className="shrink-0 px-5 py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold text-center hover:bg-slate-700 disabled:opacity-60"
         >
-          {busy === 'per-job' ? 'Opening…' : 'Buy a job pass'}
+          {busy === 'per-job' ? 'Opening…' : 'Buy a role pass'}
         </button>
       </div>
 
@@ -297,7 +302,7 @@ export const PricingSection: React.FC<{ onChoosePlan: (planId: string, interval:
         <div className="flex-1">
           <h2 className="text-lg font-bold">Enterprise</h2>
           <p className="mt-1 text-sm text-slate-300">
-            Tests written for your roles by the Corprax team, single sign-on, ATS integration and invoicing. Priced for your hiring volume.
+            Unlimited roles for each division, simulations written for your roles and an account manager. From {formatPrice(25000)} a year, starting with a three-month pilot for {formatPrice(5000)} that comes off your first year.
           </p>
         </div>
         <button

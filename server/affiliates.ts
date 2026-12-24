@@ -55,9 +55,14 @@ async function query(env: Env, token: string, collection: string, where?: [strin
   return ((await res.json()) as { document?: Doc }[]).flatMap((r) => (r.document ? [r.document] : []));
 }
 
+// Plans are charged in Australian dollars since 2026-12-24 and commissions are in pounds: the site's fixed rate
+// (src/lib/currency.ts)
+const AUD_PER_GBP = 1.93;
+const inPence = (ch: Charge) => Math.round((ch.amount - ch.amount_refunded) / (ch.currency === 'aud' ? AUD_PER_GBP : 1));
+
 type Sale = { company: string; at: number; pence: number };
 type Customer = { id: string; name?: string | null };
-type Charge = { status: string; paid: boolean; amount: number; amount_refunded: number; created: number };
+type Charge = { status: string; paid: boolean; amount: number; amount_refunded: number; created: number; currency?: string };
 
 // What the companies an affiliate brought in have paid, after refunds
 async function salesOf(env: Env, code: string): Promise<{ sales: Sale[]; customers: number }> {
@@ -67,7 +72,7 @@ async function salesOf(env: Env, code: string): Promise<{ sales: Sale[]; custome
       const charges = await stripe<{ data: Charge[] }>(env, 'GET', '/charges', { customer: c.id, limit: 100 });
       return charges.data
         .filter((ch) => ch.status === 'succeeded' && ch.paid && ch.amount > ch.amount_refunded)
-        .map((ch) => ({ company: c.name || 'A company', at: ch.created, pence: ch.amount - ch.amount_refunded }));
+        .map((ch) => ({ company: c.name || 'A company', at: ch.created, pence: inPence(ch) }));
     })
   );
   return { sales: lists.flat(), customers: found.data.length };

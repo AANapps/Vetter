@@ -33,8 +33,9 @@ import { clientSeen } from './clientSeen.js';
 import { metered } from './meter.js';
 import { PACKS, adjustAllowance, billingOn, charge, confirmTopUp, grantCredit, hasEnough, penceFor, startTopUp, usageFor, whoIsAsking, canHire } from './credits.js';
 import { affiliate } from './affiliates.js';
-import { aiLeft, billingFor, buyPass, canTopUp, closeBilling, forget, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
+import { aiLeft, billingFor, buyPass, canTopUp, closeBilling, forget, inPounds, loadTiers, portal, publicStatus, spent, subscribe } from './billing.js';
 import { PLANS, PlanId, PlanPreview, RANK, SUBSCRIPTIONS, hasFeature, PAYWALLS_OFF, creditsText } from './plans.js';
+import { simCover, simRequest } from './simLimit.js';
 
 // The AI endpoints, answered by server.ts in production and the Vite dev server in development
 type Env = Record<string, string | undefined>;
@@ -101,8 +102,12 @@ const logged =
     return result;
   };
 
+const isChange = (sim: ReturnType<typeof simRequest>) => !!sim && !sim.planning && sim.change;
+
 // Writing tests is paid for from the company's credit (server/credits.ts): it needs some left to start, and is charged
 // what it really cost once it's done. The Corprax team isn't charged; with no Stripe key set up, nobody is
+const NO_CUSTOM_SIMS = `Job simulations made for you by Corprax’s AI come with Growth and above, or with a role pass. Corprax’s ready-made job simulations are included in your plan.`;
+
 const billed =
   (name: string, handler: Handler): Handler =>
   async (body, env, meta) => {
@@ -116,6 +121,7 @@ const billed =
         const p = meta.preview;
         const left = Math.max(0, PLANS[p.plan].aiAllowance - p.used) + Math.max(0, p.credit);
         if (!hasEnough(left)) return { status: 402, json: { error: 'no-credit', balance: left, plan: p.plan, canTopUp: hasFeature(p.plan, 'ai-top-ups') } };
+        if (PLANS[p.plan].customSims === 0 && simRequest(name, body) && !isChange(simRequest(name, body))) return { status: 403, json: { error: NO_CUSTOM_SIMS } };
         return handler(body, env, meta);
       }
     }
@@ -126,12 +132,29 @@ const billed =
     // The plan's included AI is spent first (server/billing.ts), then bought credit
     let period = '';
     let included = 0;
+    // A new job simulation counts towards the plan's number a month (server/simLimit.ts)
+    const sim = simRequest(name, body);
+    let mark: Record<string, string> | undefined;
+    let counted: string[] = [];
     try {
       const plan = await billingFor(env, caller.companyId, caller.token);
       const left = aiLeft(plan);
       if (!hasEnough(left)) return { status: 402, json: { error: 'no-credit', balance: left, plan: plan.plan, canTopUp: canTopUp(plan) } };
       period = plan.period;
       included = Math.max(0, plan.ai.allowance - plan.ai.used);
+      if (sim && !isChange(sim)) {
+        if (plan.simLimit <= 0) return { status: 403, json: { error: NO_CUSTOM_SIMS } };
+        if (!sim.planning) {
+          counted = plan.builtSims;
+          if (simCover(counted, plan.simLimit, sim.key) === 'extra') {
+            // Past the plan's number: bought credit pays for all of it
+            included = 0;
+            if (!hasEnough(plan.ai.credit))
+              return { status: 403, json: { error: `You’ve built the ${plan.simLimit} custom job simulation${plan.simLimit === 1 ? '' : 's'} your plan includes${plan.plan === 'per-job' ? '' : ' this month'}. To build another, buy AI credits in Settings → Credits${plan.plan === 'scale' ? '' : ', or upgrade your plan'}. Your plan is kept, so you can build it then.` } };
+          }
+          if (sim.starts && !counted.includes(sim.key)) mark = { 'metadata[customSim]': sim.key };
+        }
+      }
     } catch (err) {
       console.error(`[${name}] couldn't read the plan or credit`, err);
       return { status: 503, json: { error: BUSY } };
@@ -139,7 +162,9 @@ const billed =
     const { result, usd } = await metered(() => handler(body, env, meta));
     const pence = penceFor(usd, env);
     try {
-      await charge(env, caller.companyId, pence, name, meta?.purpose ?? '', { pence: included, period });
+      await charge(env, caller.companyId, pence, name, meta?.purpose ?? '', { pence: included, period }, result.status < 400 ? mark : undefined);
+      // The next stage sees it as begun, without waiting for the plan to be read again
+      if (mark && result.status < 400 && sim && !sim.planning && !counted.includes(sim.key)) counted.push(sim.key);
       spent(caller.companyId, pence);
       console.log(`[${name}] ${caller.companyId} charged ${pence}p (${Math.min(pence, included)}p included; $${usd.toFixed(3)} at cost)`);
     } catch (err) {
@@ -196,6 +221,8 @@ async function billing(body: unknown, env: Env, meta?: RequestMeta): Promise<{ s
     if (['subscribe', 'pass', 'portal'].includes(req.action ?? '') && plan.ownerUid && plan.ownerUid !== caller.uid)
       return { status: 403, json: { error: 'Only the person who set up your company’s account can change its plan. Ask them to do it.' } };
     const origin = meta?.origin ?? '';
+    if ((req.action === 'subscribe' || req.action === 'pass') && inPounds(plan))
+      return { status: 409, json: { error: 'Your subscription is on our earlier prices in pounds, and keeps its price and limits. To move to a new plan, cancel it in Manage billing, then choose the new plan once it ends.' } };
     if (req.action === 'subscribe') {
       if (!(SUBSCRIPTIONS as string[]).includes(req.plan ?? '')) return { status: 400, json: { error: 'Pick one of the plans.' } };
       const out = await subscribe(env, caller.companyId, plan, req.plan as PlanId, req.interval === 'year' ? 'year' : 'month', origin);

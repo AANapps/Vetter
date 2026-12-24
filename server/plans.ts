@@ -2,7 +2,8 @@
  * Corprax's company plans: what each costs and what it unlocks. One list, read by the server (what Stripe charges, the
  * AI allowance) and the site (the pricing page and every paywall), so the two can't disagree.
  *
- * Agreed 2026-11-21 (docs/pricing.md, "Recommended plan for launch"). Candidates are always free.
+ * Agreed 2026-12-24 (docs/pricing.md, "Price list from 2026-12-24"), in Australian dollars. Candidates are always free.
+ * Subscriptions sold before that, in pounds, keep their price and limits (LEGACY_LIMITS).
  */
 
 export type PlanId = 'free' | 'per-job' | 'starter' | 'growth' | 'scale' | 'enterprise';
@@ -24,8 +25,9 @@ export type Feature =
 export interface PlanInfo {
   id: PlanId;
   name: string;
-  // Pounds a month (a year is ten months); per-job is pounds per job
+  // Australian dollars a month, and for a year paid at once; per-job is dollars per role, once
   monthly: number;
+  yearly: number;
   // Open jobs at once; Infinity for no limit. Per job is one per pass
   jobs: number;
   // Applicants a company can see on each job; the rest wait behind an upgrade
@@ -34,45 +36,57 @@ export interface PlanInfo {
   seats: number;
   // AI credit included, in pence: each month (free: once, per job: per pass)
   aiAllowance: number;
+  // New AI-built job simulations included: each month (per job: per pass). Past them, each is paid from bought credit;
+  // none means the plan can't build them. Changing one already built never counts
+  customSims: number;
   features: Feature[];
 }
 
-const PAID: Feature[] = ['full-reports', 'ai-top-ups'];
+// What plans and passes are charged in (AI credit packs are still sold in pounds: a credit is a penny of the ledger)
+export const PLAN_CURRENCY = 'aud';
+
+const PAID: Feature[] = ['library-job-sims', 'full-reports', 'ai-top-ups'];
 
 export const PLANS: Record<PlanId, PlanInfo> = {
-  free: { id: 'free', name: 'Free', monthly: 0, jobs: 1, applicantsPerJob: 15, seats: 1, aiAllowance: 200, features: [] },
-  'per-job': { id: 'per-job', name: 'Per job', monthly: 149, jobs: 1, applicantsPerJob: Infinity, seats: 2, aiAllowance: 1000, features: PAID },
-  starter: { id: 'starter', name: 'Starter', monthly: 99, jobs: 3, applicantsPerJob: Infinity, seats: 2, aiAllowance: 1000, features: PAID },
+  free: { id: 'free', name: 'Free', monthly: 0, yearly: 0, jobs: 1, applicantsPerJob: 15, seats: 1, aiAllowance: 200, customSims: 0, features: ['library-job-sims'] },
+  'per-job': { id: 'per-job', name: 'Pay per role', monthly: 499, yearly: 0, jobs: 1, applicantsPerJob: Infinity, seats: 2, aiAllowance: 1000, customSims: 1, features: PAID },
+  starter: { id: 'starter', name: 'Starter', monthly: 199, yearly: 1980, jobs: 1, applicantsPerJob: Infinity, seats: 2, aiAllowance: 1000, customSims: 0, features: PAID },
   growth: {
     id: 'growth',
     name: 'Growth',
-    monthly: 249,
-    jobs: 10,
+    monthly: 399,
+    yearly: 3960,
+    jobs: 3,
     applicantsPerJob: Infinity,
     seats: 5,
     aiAllowance: 2500,
-    features: [...PAID, 'library-job-sims', 'pool-search'],
+    customSims: 2,
+    features: [...PAID, 'pool-search'],
   },
   scale: {
     id: 'scale',
     name: 'Scale',
-    monthly: 549,
-    jobs: Infinity,
+    monthly: 990,
+    yearly: 9900,
+    jobs: 10,
     applicantsPerJob: Infinity,
     seats: Infinity,
     aiAllowance: 6000,
-    features: [...PAID, 'library-job-sims', 'pool-search', 'csv-export', 'branding'],
+    customSims: 8,
+    features: [...PAID, 'pool-search', 'csv-export', 'branding'],
   },
   // Set by the Corprax team after a sales call; everything, with an allowance agreed per company
   enterprise: {
     id: 'enterprise',
     name: 'Enterprise',
     monthly: 0,
+    yearly: 0,
     jobs: Infinity,
     applicantsPerJob: Infinity,
     seats: Infinity,
     aiAllowance: 10000,
-    features: [...PAID, 'library-job-sims', 'pool-search', 'csv-export', 'branding'],
+    customSims: Infinity,
+    features: [...PAID, 'pool-search', 'csv-export', 'branding'],
   },
 };
 
@@ -86,11 +100,21 @@ export const creditsText = (pence: number) => {
   return `${n.toLocaleString('en-GB')} credit${n === 1 ? '' : 's'}`;
 };
 
-// How long a per-job pass keeps its job open
-export const PASS_DAYS = 30;
+// How long a per-job pass keeps its job open; one bought before 2026-12-24 (no passDays on its payment) keeps its 30
+export const PASS_DAYS = 60;
+export const OLD_PASS_DAYS = 30;
 
-// Pence Stripe charges: a year is ten months' price (two months free)
-export const pricePence = (plan: PlanId, interval: Interval) => PLANS[plan].monthly * 100 * (interval === 'year' ? 10 : 1);
+// Cents Stripe charges
+export const priceCents = (plan: PlanId, interval: Interval) => Math.round((interval === 'year' ? PLANS[plan].yearly : PLANS[plan].monthly) * 100);
+
+// Subscribers from before 2026-12-24 pay in pounds and keep the limits they signed up to (what's unlocked follows the
+// plan now, which only adds to theirs)
+const LEGACY_LIMITS: Partial<Record<PlanId, Partial<PlanInfo>>> = {
+  starter: { jobs: 3, seats: 2, customSims: Infinity },
+  growth: { jobs: 10, seats: 5, customSims: Infinity },
+  scale: { jobs: Infinity, seats: Infinity, customSims: Infinity },
+};
+export const planInfo = (plan: PlanId, legacy?: boolean): PlanInfo => (legacy ? { ...PLANS[plan], ...LEGACY_LIMITS[plan] } : PLANS[plan]);
 
 export const hasFeature = (plan: PlanId, feature: Feature) => PLANS[plan].features.includes(feature);
 // The cheapest plan with a feature, for "Upgrade to Growth" buttons
@@ -107,6 +131,10 @@ export interface PlanStatus {
   cancelsAtEnd?: boolean;
   // Payment failed: the plan holds while Stripe retries
   pastDue?: boolean;
+  // Subscribed before 2026-12-24, in pounds, with that plan's limits
+  legacy?: boolean;
+  // New AI-built job simulations this month (or on the pass): built, and included (null: no limit)
+  sims?: { included: number | null; used: number };
   // Per-job passes still open, newest first
   passes: { id: string; endsAt: string }[];
   // Jobs that can be open at once, free one included
@@ -126,8 +154,11 @@ export const higher = (a: PlanId, b: PlanId): PlanId => (RANK.indexOf(a) >= RANK
 
 // The team can change each tier's price, limits, AI allowance and features from the admin page. Kept in one
 // Firestore document anyone can read; -1 or null means no limit (Firestore can't store Infinity everywhere)
-export type TierChange = Partial<Pick<PlanInfo, 'monthly' | 'jobs' | 'applicantsPerJob' | 'seats' | 'aiAllowance' | 'features'>>;
+export type TierChange = Partial<Pick<PlanInfo, 'monthly' | 'yearly' | 'customSims' | 'jobs' | 'applicantsPerJob' | 'seats' | 'aiAllowance' | 'features'>>;
 export type TierSettings = Partial<Record<PlanId, TierChange>>;
+// The field of settings/plans they're in. The older 'tiers' field holds pound prices and is never read, so £99 can't be
+// taken for A$99
+export const TIERS_FIELD = 'tiersAud';
 
 const copy = (p: PlanInfo): PlanInfo => ({ ...p, features: [...p.features] });
 export const DEFAULT_PLANS: Record<PlanId, PlanInfo> = Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, copy(v)])) as Record<PlanId, PlanInfo>;
@@ -151,6 +182,9 @@ export function applyTiers(settings: TierSettings | null | undefined) {
     PLANS[id] = {
       ...copy(base),
       monthly: typeof c.monthly === 'number' && c.monthly >= 0 ? c.monthly : base.monthly,
+      // A year not set beside a changed month is ten months' price
+      yearly: typeof c.yearly === 'number' && c.yearly >= 0 ? c.yearly : typeof c.monthly === 'number' && c.monthly !== base.monthly ? c.monthly * 10 : base.yearly,
+      customSims: limit(c.customSims, base.customSims),
       jobs: limit(c.jobs, base.jobs),
       applicantsPerJob: limit(c.applicantsPerJob, base.applicantsPerJob),
       seats: limit(c.seats, base.seats),

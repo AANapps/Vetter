@@ -1,9 +1,11 @@
 import { isMember, MEMBERSHIP_PLAN } from './affiliates.js';
 import { Env, allowanceUsed, balanceFor, billingOn, catalogProduct, ledger, stripe, taxFields } from './credits.js';
-import { Interval, PASS_DAYS, PLANS, PlanId, PlanStatus, RANK, SUBSCRIPTIONS, TierSettings, applyTiers, hasFeature, higher, planFromRecord, pricePence } from './plans.js';
+import { Interval, OLD_PASS_DAYS, PASS_DAYS, PLANS, PLAN_CURRENCY, PlanId, PlanStatus, RANK, SUBSCRIPTIONS, TIERS_FIELD, TierSettings, applyTiers, hasFeature, higher, planFromRecord, planInfo, priceCents } from './plans.js';
+import { builtSims, monthWindow } from './simLimit.js';
 
 /**
- * Plans paid online with Stripe: Starter, Growth and Scale as subscriptions, Per job as a one-off 30-day pass.
+ * Plans paid online with Stripe: Starter, Growth and Scale as subscriptions, Pay per role as a one-off 60-day pass, in
+ * Australian dollars. Subscriptions from before 2026-12-24 are in pounds and stay so.
  *
  * Nothing is copied into Firestore (the server has no Firebase admin key): each request reads the company's plan from
  * Stripe, so a company can't give itself a plan, and there's no webhook to miss. The plan the Corprax team sets on the
@@ -29,15 +31,15 @@ async function billingCustomer(env: Env, companyId: string, name = companyId): P
 // new one takes the key, and existing subscribers stay on what they signed up at until they change plan
 export async function priceFor(env: Env, plan: PlanId, interval: Interval): Promise<string> {
   const key = `corprax_${plan}_${interval}`;
-  const amount = pricePence(plan, interval);
-  const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
-  if (found.data[0]?.unit_amount === amount) return found.data[0].id;
+  const amount = priceCents(plan, interval);
+  const found = await stripe<{ data: { id: string; unit_amount: number; currency: string }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
+  if (found.data[0]?.unit_amount === amount && found.data[0].currency === PLAN_CURRENCY) return found.data[0].id;
   const price = await stripe<{ id: string }>(
     env,
     'POST',
     '/prices',
     {
-      currency: 'gbp',
+      currency: PLAN_CURRENCY,
       unit_amount: amount,
       'recurring[interval]': interval,
       'product_data[name]': `Corprax ${PLANS[plan].name}`,
@@ -46,24 +48,25 @@ export async function priceFor(env: Env, plan: PlanId, interval: Interval): Prom
       transfer_lookup_key: 'true',
       'metadata[plan]': plan,
     },
-    `corprax-price-${key}-${amount}`
+    `corprax-price-${key}-${PLAN_CURRENCY}-${amount}`
   );
   return price.id;
 }
 
-// The job pass's one-off price, in Stripe's product catalogue as "Corprax job pass", made the first time it's sold
+// The job pass's one-off price, in Stripe's product catalogue as "Corprax role pass" (its own product: the older job
+// pass says 30 days), made the first time it's sold
 export async function passPrice(env: Env): Promise<string> {
   const key = 'corprax_job_pass';
-  const amount = PLANS['per-job'].monthly * 100;
-  const found = await stripe<{ data: { id: string; unit_amount: number }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
-  if (found.data[0]?.unit_amount === amount) return found.data[0].id;
-  const product = await catalogProduct(env, 'corprax_job_pass', `Corprax job pass (${PASS_DAYS} days)`, `One more open job for ${PASS_DAYS} days, unlimited candidates, full reports and AI allowance. No subscription.`);
+  const amount = priceCents('per-job', 'month');
+  const found = await stripe<{ data: { id: string; unit_amount: number; currency: string }[] }>(env, 'GET', '/prices', { 'lookup_keys[]': key, active: 'true' });
+  if (found.data[0]?.unit_amount === amount && found.data[0].currency === PLAN_CURRENCY) return found.data[0].id;
+  const product = await catalogProduct(env, 'corprax_role_pass', `Corprax role pass (${PASS_DAYS} days)`, `One more open job for ${PASS_DAYS} days with a custom job simulation, unlimited candidates and full reports. No subscription.`);
   const price = await stripe<{ id: string }>(
     env,
     'POST',
     '/prices',
-    { currency: 'gbp', unit_amount: amount, product, lookup_key: key, transfer_lookup_key: 'true' },
-    `corprax-price-${key}-${amount}`
+    { currency: PLAN_CURRENCY, unit_amount: amount, product, lookup_key: key, transfer_lookup_key: 'true' },
+    `corprax-price-${key}-${PLAN_CURRENCY}-${amount}`
   );
   return price.id;
 }
@@ -77,7 +80,7 @@ type Subscription = {
   metadata?: Record<string, string>;
   current_period_start?: number;
   current_period_end?: number;
-  items: { data: { id: string; current_period_start?: number; current_period_end?: number; price: { recurring?: { interval: Interval } } }[] };
+  items: { data: { id: string; current_period_start?: number; current_period_end?: number; price: { currency?: string; recurring?: { interval: Interval } } }[] };
 };
 const LIVE = ['active', 'trialing', 'past_due'];
 
@@ -95,12 +98,12 @@ const periodOf = (s: Subscription) => ({
 
 type Session = { id: string; created: number; payment_status: string; metadata?: Record<string, string> };
 
-async function passesOf(env: Env, customer: Customer): Promise<{ id: string; endsAt: number }[]> {
+async function passesOf(env: Env, customer: Customer): Promise<{ id: string; startedAt: number; endsAt: number }[]> {
   const list = await stripe<{ data: Session[] }>(env, 'GET', '/checkout/sessions', { customer: customer.id, status: 'complete', limit: 100 });
   const now = Date.now() / 1000;
   return list.data
     .filter((s) => (s.metadata?.corpraxPass === 'true' || s.metadata?.praxaPass === 'true') && s.payment_status === 'paid')
-    .map((s) => ({ id: s.id, endsAt: s.created + PASS_DAYS * 86400 }))
+    .map((s) => ({ id: s.id, startedAt: s.created, endsAt: s.created + (Number(s.metadata?.passDays) || OLD_PASS_DAYS) * 86400 }))
     .filter((p) => p.endsAt > now);
 }
 
@@ -120,6 +123,9 @@ export interface Billing extends PlanStatus {
   period: string;
   ownerUid: string;
   name: string;
+  // The custom job simulations counted against the plan, oldest first, and how many it includes
+  builtSims: string[];
+  simLimit: number;
   subscription: Subscription | null;
   customer: Customer;
 }
@@ -139,7 +145,7 @@ export async function loadTiers(env: Env, fresh = false) {
   try {
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/settings/plans`);
     const fields = res.ok ? (((await res.json()) as { fields?: Record<string, Value> }).fields ?? {}) : {};
-    applyTiers(fields.tiers ? (decode(fields.tiers) as TierSettings) : null);
+    applyTiers(fields[TIERS_FIELD] ? (decode(fields[TIERS_FIELD]) as TierSettings) : null);
     tiersAt = Date.now();
   } catch (err) {
     console.error('[billing] couldn’t read the tier settings', err);
@@ -170,7 +176,11 @@ export async function billingFor(env: Env, companyId: string, token: string): Pr
   const member = record.ownerUid ? await isMember(env, record.ownerUid).catch(() => false) : false;
   const base = higher(higher(record.plan, subPlan), member ? MEMBERSHIP_PLAN : 'free');
   const plan = passes.length && base === 'free' ? 'per-job' : base;
-  const period = subscription ? periodOf(subscription) : null;
+  // A year's subscription still gets its AI and simulations month by month
+  const period = subscription ? monthWindow(periodOf(subscription), Date.now() / 1000) : null;
+  // Sold in pounds before 2026-12-24: that plan's limits, unless what the team gave is higher
+  const legacy = !!subscription && subPlan === base && (subscription.items.data[0]?.price.currency ?? PLAN_CURRENCY) !== PLAN_CURRENCY;
+  const info = planInfo(base, legacy);
 
   // The allowance: a subscription's resets each period; the team's plan each calendar month; passes together while
   // the same ones are open; the free trial once
@@ -193,24 +203,33 @@ export async function billingFor(env: Env, companyId: string, token: string): Pr
   } else if (passes.length) {
     allowance = PLANS['per-job'].aiAllowance * passes.length;
     key = `passes:${passes.map((p) => p.id.slice(-8)).sort().join(',')}`;
-    since = Math.min(...passes.map((p) => p.endsAt)) - PASS_DAYS * 86400;
+    since = Math.min(...passes.map((p) => p.startedAt));
   } else {
     allowance = PLANS.free.aiAllowance;
     key = 'free';
   }
-  const used = allowanceUsed(await ledger(env, companyId, since), key);
+  // A plan with no custom simulations of its own counts them over its passes, any other over its month
+  const simsSince = passes.length && info.customSims === 0 ? Math.min(...passes.map((p) => p.startedAt)) : since;
+  const entries = await ledger(env, companyId, Math.min(since, simsSince));
+  const used = allowanceUsed(entries, key);
+  const sims = builtSims(entries, simsSince);
+  const simLimit = info.customSims + passes.length;
 
   const value: Billing = {
     billing: true,
     plan,
     ...(subscription && {
       interval: subscription.items.data[0]?.price.recurring?.interval ?? 'month',
-      renewsAt: new Date((subscription.cancel_at || period!.end) * 1000).toISOString(),
+      renewsAt: new Date((subscription.cancel_at || periodOf(subscription).end) * 1000).toISOString(),
       cancelsAtEnd: subscription.cancel_at_period_end || !!subscription.cancel_at,
       pastDue: subscription.status === 'past_due',
     }),
     passes: passes.map((p) => ({ id: p.id, endsAt: new Date(p.endsAt * 1000).toISOString() })),
-    jobLimit: PLANS[base].jobs + passes.length,
+    ...(legacy && { legacy: true }),
+    sims: { included: Number.isFinite(simLimit) ? simLimit : null, used: sims.length },
+    builtSims: sims,
+    simLimit,
+    jobLimit: info.jobs + passes.length,
     ai: { allowance, used, credit, ...(resets && { resets: new Date(resets * 1000).toISOString() }) },
     period: key,
     ownerUid: record.ownerUid,
@@ -242,12 +261,18 @@ export const publicStatus = (b: Billing): PlanStatus => ({
   ...(b.renewsAt && { renewsAt: b.renewsAt }),
   ...(b.cancelsAtEnd && { cancelsAtEnd: true }),
   ...(b.pastDue && { pastDue: true }),
+  ...(b.legacy && { legacy: true }),
+  ...(b.sims && { sims: b.sims }),
   passes: b.passes,
   jobLimit: b.jobLimit,
   ai: b.ai,
 });
 
 // --- Paying ---
+
+// Stripe won't mix currencies on one customer while a subscription runs, so one in pounds has to end before anything is
+// bought in dollars
+export const inPounds = (b: Billing) => !!b.subscription && (b.subscription.items.data[0]?.price.currency ?? PLAN_CURRENCY) !== PLAN_CURRENCY;
 
 // A subscription: a Checkout page for a new one, or the plan changed in place (charged or credited the difference
 // for the rest of the period)
@@ -288,7 +313,7 @@ export async function subscribe(env: Env, companyId: string, b: Billing, plan: P
   return { url: session.url };
 }
 
-// A per-job pass: one more open job for 30 days, with full reports and its own AI allowance
+// A per-job pass: one more open job for 60 days, with full reports and its own AI allowance
 export async function buyPass(env: Env, companyId: string, b: Billing, origin: string): Promise<string> {
   const back = SITE(env, origin);
   const session = await stripe<{ url: string }>(env, 'POST', '/checkout/sessions', {
@@ -297,6 +322,7 @@ export async function buyPass(env: Env, companyId: string, b: Billing, origin: s
     'line_items[0][quantity]': 1,
     'line_items[0][price]': await passPrice(env),
     'metadata[corpraxPass]': 'true',
+    'metadata[passDays]': PASS_DAYS,
     'metadata[companyId]': companyId,
     'invoice_creation[enabled]': 'true',
     allow_promotion_codes: 'true',

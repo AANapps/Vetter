@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { doc, onSnapshot } from 'firebase/firestore';
 import { aiFetch, setAiPreview } from './aiRequest';
 import { db, firebaseEnabled } from './firebase';
-import { Feature, Interval, PLANS, PlanId, PlanInfo, PlanPreview, PlanStatus, TierSettings, applyTiers, cheapestWith, hasFeature, PAYWALLS_OFF } from '../../server/plans';
+import { Feature, Interval, PLANS, PlanId, PlanInfo, PlanPreview, PlanStatus, TierSettings, applyTiers, cheapestWith, hasFeature, planInfo, PASS_DAYS, PAYWALLS_OFF, TIERS_FIELD } from '../../server/plans';
 
 /**
  * The signed-in company's plan, as the server reads it from Stripe (server/billing.ts), and every paywall's check.
@@ -65,7 +65,7 @@ export function useTiers(): number {
     return onSnapshot(
       doc(db(), 'settings', 'plans'),
       (snap) => {
-        applyTiers((snap.data()?.tiers as TierSettings | undefined) ?? null);
+        applyTiers((snap.data()?.[TIERS_FIELD] as TierSettings | undefined) ?? null);
         setVersion((v) => v + 1);
       },
       () => {}
@@ -105,7 +105,8 @@ export const previewStatus = (p: PlanPreview): PlanStatus => ({
   billing: true,
   plan: p.plan,
   ...(p.plan !== 'free' && p.plan !== 'per-job' && { interval: 'month' as const, renewsAt: new Date(Date.now() + 30 * 86400000).toISOString() }),
-  passes: p.plan === 'per-job' ? [{ id: 'preview', endsAt: new Date(Date.now() + 30 * 86400000).toISOString() }] : [],
+  passes: p.plan === 'per-job' ? [{ id: 'preview', endsAt: new Date(Date.now() + PASS_DAYS * 86400000).toISOString() }] : [],
+  sims: { included: Number.isFinite(PLANS[p.plan].customSims) ? PLANS[p.plan].customSims : null, used: 0 },
   jobLimit: p.plan === 'per-job' ? PLANS.free.jobs + 1 : PLANS[p.plan].jobs,
   ai: { allowance: PLANS[p.plan].aiAllowance, used: p.used, credit: p.credit },
 });
@@ -141,7 +142,7 @@ export function useCompanyPlan(company: string | null, onUpgrade: (reason?: stri
     return { status: s, info: PLANS[s.plan], can: (f) => hasFeature(s.plan, f), upgrade: onUpgrade, refresh: () => {} };
   }
   return company && status.billing
-    ? { status, info: PLANS[status.plan], can: (f) => hasFeature(status.plan, f), upgrade: onUpgrade, refresh: () => refresh(true) }
+    ? { status, info: planInfo(status.plan, status.legacy), can: (f) => hasFeature(status.plan, f), upgrade: onUpgrade, refresh: () => refresh(true) }
     : { ...UNLOCKED, loadError: company ? loadError : undefined, refresh: () => refresh(true) };
 }
 

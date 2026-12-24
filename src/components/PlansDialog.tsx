@@ -86,7 +86,8 @@ export const PlansDialog: React.FC<{ reason: string; access: PlanAccess; onClose
               <p className="text-xs text-slate-500">
                 You&rsquo;re on <b className="text-slate-800">{info.name}</b>
                 {status.renewsAt && (status.cancelsAtEnd ? `, ending ${date(status.renewsAt)}` : `, renews ${date(status.renewsAt)}`)}
-                {status.passes.length > 0 && ` · ${status.passes.length} job pass${status.passes.length === 1 ? '' : 'es'} (next ends ${date(status.passes.at(-1)?.endsAt)})`}
+                {status.passes.length > 0 && ` · ${status.passes.length} role pass${status.passes.length === 1 ? '' : 'es'} (next ends ${date(status.passes.at(-1)?.endsAt)})`}
+                {!!status.sims?.included && ` · ${Math.min(status.sims.used, status.sims.included)} of ${status.sims.included} custom job simulation${status.sims.included === 1 ? '' : 's'} built${status.plan === 'per-job' ? '' : ' this month'}`}
                 {` · ${left.toLocaleString('en-GB')} of ${creditsText(status.ai.allowance).replace(' ', ' included AI ')} left${status.ai.credit > 0 ? `, plus ${creditsText(status.ai.credit)} bought` : ''}`}
               </p>
             )}

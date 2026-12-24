@@ -1,6 +1,6 @@
 import { billingOn } from './credits.js';
 import { billingFor } from './billing.js';
-import { PAYWALLS_OFF, PLANS } from './plans.js';
+import { PAYWALLS_OFF, PLANS, planInfo } from './plans.js';
 import { fromFields, serverLogin } from './firestoreRest.js';
 
 /**
@@ -80,7 +80,7 @@ export async function enforcePlanLimits(env: Env): Promise<{ checked: number; jo
         out.jobsPaused++;
       }
       // The owner takes one seat
-      const seats = PLANS[b.plan].seats;
+      const seats = planInfo(b.plan, b.legacy).seats;
       for (const m of overLimit(membersOf.get(companyId) ?? [], seats - 1, (f) => String(f.data.approvedAt ?? f.data.requestedAt ?? ''))) {
         const uid = m.path.split('/').pop()!;
         await patch(env, m.path, { status: 'pending-approval', seatFreedAt: now });

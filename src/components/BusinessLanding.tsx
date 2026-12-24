@@ -519,7 +519,7 @@ export const BusinessLanding: React.FC<{ top?: React.ReactNode; onJoin: (reason?
             Try it on <span className="ai-text">your next hire</span>
           </h2>
           <p className="mt-4 text-slate-300 max-w-xl mx-auto">
-            Paste one job description and see the job simulation Corprax would build. Your first job is free.
+            Post a job with one of Corprax’s ready-made job simulations and see who can do the work. Your first job is free.
           </p>
           <button
             onClick={startFree}

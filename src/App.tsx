@@ -1,7 +1,7 @@
 import { CANDIDATE_SCORES } from './lib/features';
 import { fullscreenElement, fullscreenEnabled, requestFullscreen } from './lib/fullscreen';
 import { isRealImage } from './lib/imageUpload';
-import { PAYWALLS_OFF, hasFeature } from '../server/plans';
+import { PASS_DAYS, PAYWALLS_OFF, PLANS, cheapestWith, hasFeature } from '../server/plans';
 import { TrainingCatalogue } from './components/TrainingCatalogue';
 import type { IntegrityReport } from './lib/integrity';
 import { PublicTestReview } from './components/PublicTestReview';
@@ -791,13 +791,14 @@ export default function App() {
   const previewing = adminAsCompany && activeRole === 'recruiter';
   const [planPreview, setPlanPreview] = usePlanPreview(previewing);
   const planAccess = useCompanyPlan(activeRole === 'recruiter' && !adminAsCompany ? recruiterBusiness?.id ?? null : null, (reason) => setPlansReason(reason ?? ''), planPreview);
-  // Corprax's ready-made job simulations come with Growth and above; ones already on a job stay
+  // Corprax's ready-made job simulations, on plans that leave them out (none do since 2026-12-24, unless the team
+  // changes a tier); ones already on a job stay
   const libraryJobSimHit = (testIds: string[], before: string[] = []) => {
     if (planAccess.can('library-job-sims')) return false;
     const added = testIds.filter((id) => !before.includes(id)).map((id) => tests.find((t) => t.id === id));
     const sim = added.find((t) => t && t.type === 'standard' && isJobSim(t));
     if (!sim) return false;
-    setPlansReason(`${sim.title} is one of Corprax’s ready-made job simulations, which come with Growth and above. Your own AI-built simulations work on every plan.`);
+    setPlansReason(`${sim.title} is one of Corprax’s ready-made job simulations, which come with ${PLANS[cheapestWith('library-job-sims')].name} and above.`);
     return true;
   };
   // Jobs open at once, against the plan's limit; editing one already open never counts twice
@@ -806,7 +807,7 @@ export default function App() {
     const open = allJobs.filter((j) => j.businessId === recruiterBusiness.id && j.status === 'active' && j.id !== jobId).length;
     if (open < planAccess.status.jobLimit) return false;
     setPlansReason(
-      `Your ${planAccess.info.name} plan has room for ${planAccess.status.jobLimit} open job${planAccess.status.jobLimit === 1 ? '' : 's'}. Close one, buy a 30-day job pass or upgrade to post this one.`
+      `Your ${planAccess.info.name} plan has room for ${planAccess.status.jobLimit} open job${planAccess.status.jobLimit === 1 ? '' : 's'}. Close one, buy a ${PASS_DAYS}-day role pass or upgrade to post this one.`
     );
     return true;
   };

@@ -225,15 +225,15 @@ export const STEP_NAMES: Record<string, string> = {
 };
 
 // step: the route; purpose: the test it was for, as the browser named it. covered: the part the plan's AI allowance
-// pays for, under its period: recorded as the charge and the plan paying it back, so the balance is untouched but the
+// pays for (mark: extra metadata on the charge, e.g. a new custom simulation, server/simLimit.ts), under its period: recorded as the charge and the plan paying it back, so the balance is untouched but the
 // usage (and what's left of the allowance) is in one ledger that parallel requests can't overwrite
-export async function charge(env: Env, companyId: string, pence: number, step: string, purpose: string, covered?: { pence: number; period: string }): Promise<void> {
+export async function charge(env: Env, companyId: string, pence: number, step: string, purpose: string, covered?: { pence: number; period: string }, mark?: Record<string, string>): Promise<void> {
   if (pence <= 0) return;
   const customer = await customerFor(env, companyId);
   const description = `Corprax AI: ${STEP_NAMES[step] ?? step}${purpose ? ` (${purpose})` : ''}`.slice(0, 350);
   const plan = Math.min(pence, covered?.pence ?? 0);
   if (plan > 0 && covered) {
-    const meta = { 'metadata[step]': step, 'metadata[for]': purpose.slice(0, 200), 'metadata[allowance]': covered.period };
+    const meta = { 'metadata[step]': step, 'metadata[for]': purpose.slice(0, 200), 'metadata[allowance]': covered.period, ...mark };
     await stripe(env, 'POST', `/customers/${customer.id}/balance_transactions`, { amount: plan, currency: 'gbp', description, ...meta });
     await stripe(env, 'POST', `/customers/${customer.id}/balance_transactions`, {
       amount: -plan,
@@ -249,6 +249,7 @@ export async function charge(env: Env, companyId: string, pence: number, step: s
     description,
     'metadata[step]': step,
     'metadata[for]': purpose.slice(0, 200),
+    ...mark,
   });
 }
 

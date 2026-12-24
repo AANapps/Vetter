@@ -66,8 +66,9 @@ pay for writing and changing tests with credit they buy in advance. Without it, 
 ### Plans and paywalls
 
 The same `STRIPE_SECRET_KEY` turns on paid plans. Prices, limits and features are in one file, `server/plans.ts`
-(Free, Starter £99, Growth £249, Scale £549 a month, Per job £149 for 30 days; a year is ten months). Without the key
-nothing is locked.
+(Australian dollars: Free, Starter A$199, Growth A$399, Scale A$990 a month, Pay per role A$499 for 60 days; yearly
+A$1,980 / A$3,960 / A$9,900). Without the key nothing is locked. Subscriptions sold in pounds before 2026-12-24 keep
+their price and limits (`LEGACY_LIMITS`), and AI credit packs are still sold in pounds.
 
 - Subscriptions are sold with Stripe Checkout (`/api/billing`); plan changes happen in place, with the difference
   charged or credited at once. Stripe products and prices are made automatically the first time a plan is sold (lookup

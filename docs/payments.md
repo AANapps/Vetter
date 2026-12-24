@@ -1,5 +1,8 @@
 # Payments and paywalls (2026-11-23)
 
+> Prices and limits changed on 2026-12-24 to Australian dollars: see "Price list from 2026-12-24" in docs/pricing.md. The
+> £ figures below are the earlier plans.
+
 Built and pushed to main (commit `205bbe1`). The billing code passed all 13 checks against a fake Stripe, but it hasn't
 been run against real Stripe yet. Nothing is locked until `STRIPE_SECRET_KEY` is set in Vercel, so the live site behaves
 as before for now.
