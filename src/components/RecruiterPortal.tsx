@@ -132,7 +132,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const vetterTests = tests.filter(
     (t) => isPublic(t) && isMainVersion(t) && (isPraxa ? t.type !== 'custom' : t.businessId !== business.id) && inCompanySector(sector)(t) && (isPraxa || !testHidden(visibility, t))
   );
-  const allRoleGroups = industriesFor(sector)
+  const allRoleGroups = industriesFor(sector, vetterTests.filter((t) => t.questions.some((q) => q.scene3d)).flatMap((t) => t.roles ?? []))
     .map((g) => (isPraxa ? g : { ...g, roles: g.roles.filter((r) => !roleHidden(visibility, r)) }))
     .filter((g) => g.roles.length > 0);
   // For the Corprax team, Your tests starts with the library tests it made in the app (with the AI or by hand), newest

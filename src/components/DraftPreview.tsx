@@ -7,6 +7,7 @@ import { QUESTION_STYLES, blankQuestion, groupQuestions, isAnswerType, isGroupTy
 import { CaseMaterial, TestRunner } from './TestRunner';
 import { AnswerInput } from './AnswerInputs';
 import { AppWindow } from './AppWindow';
+import { Sim3D } from './sim3d/Sim3D';
 import { CaseBrief } from './CaseBrief';
 import { DatabaseWindow } from './DatabaseWindow';
 import { QuestionEditor } from './QuestionEditors';
@@ -362,6 +363,8 @@ const PreviewGroup: React.FC<{
               databaseName={first.contextData || 'Database'}
               files={test.scenario?.files}
             />
+          ) : first.scene3d ? (
+            <Sim3D key={first.id} scene={first.scene3d} value={answers[first.id] ?? ''} onChange={(v) => setAnswer(first.id, v)} />
           ) : (
             <AppWindow key={`${first.id}-${first.appHtml?.length ?? 0}-${first.starterCode?.length ?? 0}`} value={answers[first.id] ?? ''} onChange={(v) => setAnswer(first.id, v)} html={first.appHtml ?? ''} appName={first.contextData || first.title} callouts={first.callouts} />
           )}

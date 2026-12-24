@@ -25,7 +25,7 @@ export function taskSlot(q: Question): { id: string; label: string; look: DeskAp
     case 'sql':
       return { id: 'code', label: q.type === 'sql' ? 'SQL editor' : 'Code editor', look: q.type === 'sql' ? 'sql' : 'code' };
     default:
-      return { id: 'task-app', label: q.contextData || q.title, look: 'crm' };
+      return { id: 'task-app', label: q.contextData || q.title, look: q.scene3d ? 'mcp' : 'crm' };
   }
 }
 

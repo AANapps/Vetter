@@ -94,7 +94,7 @@ import { AFFILIATES_OPEN, WORKSPACES_OPEN, WORK_CRM_OPEN, WORK_MAP_OPEN, WORK_OP
 import { AgentTestsPage } from './components/AgentTestsPage';
 import { WorkComingSoon, type WorkPage as WorkSoonPage } from './components/WorkComingSoon';
 import { openWorkOnMain, sideAddress, takeWorkSignIn, authFromAddress, authOnMain, candidateOrigin, hireOrigin, onHireHost, sendToOwnSite, inviteLink, mainOrigin, BUSINESS_LANDING, SEEKERS_LANDING, isBusinessLandingUrl, isSeekersLandingUrl } from './lib/hireHost';
-import { testHidden, useLibraryVisibility } from './lib/libraryVisibility';
+import { awaitingApproval, testHidden, useLibraryVisibility } from './lib/libraryVisibility';
 import { InviteToJobDialog } from './components/InviteToJobDialog';
 import { SendToStaffDialog } from './components/SendToStaffDialog';
 import { SendToCandidatesDialog } from './components/SendToCandidatesDialog';
@@ -455,9 +455,13 @@ export default function App() {
   // Every job loaded; what this viewer may see of them is `jobs`, below
   const allJobs = cloud ? cloud.jobs : localJobs;
   // Corprax's library is in the code; the Corprax team's edits to it and tests made in the app come from Firebase
-  const tests = cloud
+  // Tests waiting for the Corprax team's approval don't exist for anyone else (src/lib/libraryVisibility.ts)
+  const libraryVisibility = useLibraryVisibility();
+  const seesUnapproved = account?.role === 'admin' || (!firebaseEnabled && activeRole === 'admin');
+  const tests = (cloud
     ? [...STANDARD_ASSESSMENTS.map((t) => cloud.tests.find((c) => c.id === t.id) ?? t), ...cloud.tests.filter((c) => !STANDARD_ASSESSMENTS.some((t) => t.id === c.id))]
-    : localTests;
+    : localTests
+  ).filter((t) => seesUnapproved || !awaitingApproval(libraryVisibility, t.familyId ?? t.id));
   const cloudBusinesses = cloud ? cloud.businesses : INITIAL_BUSINESSES;
   // Company info changed here shows at once, before (or without) the cloud catching up
   const [businessEdits, setBusinessEdits] = useState<Record<string, BusinessInfo>>({});
@@ -2492,7 +2496,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const coursePage = COURSES.find((c) => c.id === coursePageId);
   // What the Corprax team hid from the library (Admin panel > Library visibility) isn't listed to candidates, visitors or
   // companies; a company still sees its own tests, and a hidden test still opens from a job or a direct link
-  const libraryVisibility = useLibraryVisibility();
   const listed = (t: AssessmentTest) => activeRole === 'admin' || (!!recruiterBusiness && t.businessId === recruiterBusiness.id) || !testHidden(libraryVisibility, t);
   const listedTests = tests.filter(listed);
   // What the candidate's browsing pages list, in the sector picked

@@ -17,9 +17,11 @@ export interface LibraryVisibility {
   hiddenTests: string[];
   // Retired tests (below) the Corprax team has brought back into the library
   shownTests: string[];
+  // Tests that wait for the Corprax team (AWAITING_APPROVAL) and have been approved
+  approvedTests: string[];
 }
 
-export const EMPTY_VISIBILITY: LibraryVisibility = { hiddenIndustries: [], hiddenRoles: [], hiddenTests: [], shownTests: [] };
+export const EMPTY_VISIBILITY: LibraryVisibility = { hiddenIndustries: [], hiddenRoles: [], hiddenTests: [], shownTests: [], approvedTests: [] };
 
 /**
  * Tests taken out of the library to keep each category short (user, 2026-12-10): Data Analysis down to its 10 most
@@ -36,6 +38,16 @@ export const RETIRED_TESTS = new Set([
   // AI at Work: 9 of 11. AI Tools and MCP is covered by Building AI Agents; APIs and Integrations by Workflow Automation
   'test-ai-api', 'test-ai-tools',
 ]);
+
+/**
+ * New library tests the Corprax team tries before anyone else can (user, 2026-12-24). Until an admin approves one (Admin
+ * panel > Approvals, or its own page), nobody else gets it at all: not in a list, a search, a job or by its address.
+ * Approved, it's in the library like any other test, and can be hidden and shown the same way.
+ */
+export const AWAITING_APPROVAL = new Set(['test-sim-el-01']);
+export const awaitingApproval = (v: LibraryVisibility, id: string) => AWAITING_APPROVAL.has(id) && !v.approvedTests.includes(id);
+export const approveTest = (v: LibraryVisibility, id: string): LibraryVisibility => ({ ...v, approvedTests: [...new Set([...v.approvedTests, id])] });
+
 const LOCAL_KEY = 'vetter-library-visibility';
 
 const clean = (v: Partial<LibraryVisibility> | undefined): LibraryVisibility => ({
@@ -43,6 +55,7 @@ const clean = (v: Partial<LibraryVisibility> | undefined): LibraryVisibility => 
   hiddenRoles: Array.isArray(v?.hiddenRoles) ? v!.hiddenRoles : [],
   hiddenTests: Array.isArray(v?.hiddenTests) ? v!.hiddenTests : [],
   shownTests: Array.isArray(v?.shownTests) ? v!.shownTests : [],
+  approvedTests: Array.isArray(v?.approvedTests) ? v!.approvedTests : [],
 });
 
 const readLocal = (): LibraryVisibility => {
@@ -95,8 +108,8 @@ export const roleHidden = (v: LibraryVisibility, role: TestRole) => v.hiddenRole
 export const testHidden = (v: LibraryVisibility, t: AssessmentTest) =>
   hiddenOnItsOwn(v, t.familyId ?? t.id) || (!!t.roles?.length && t.roles.every((r) => roleHidden(v, r)));
 
-// Hidden by name: hidden by the Corprax team, or retired and not brought back
-export const hiddenOnItsOwn = (v: LibraryVisibility, id: string) => v.hiddenTests.includes(id) || (RETIRED_TESTS.has(id) && !v.shownTests.includes(id));
+// Hidden by name: not approved yet, hidden by the Corprax team, or retired and not brought back
+export const hiddenOnItsOwn = (v: LibraryVisibility, id: string) => awaitingApproval(v, id) || v.hiddenTests.includes(id) || (RETIRED_TESTS.has(id) && !v.shownTests.includes(id));
 
 // Hide a test by name, or show it again
 export const toggleTestHidden = (v: LibraryVisibility, id: string): LibraryVisibility =>

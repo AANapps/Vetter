@@ -27,6 +27,7 @@ import { groupQuestions, hasAnswer, isAnswerType, isWorkspaceType } from '../lib
 import { SpreadsheetWindow } from './SpreadsheetWindow';
 import { DatabaseWindow } from './DatabaseWindow';
 import { AppWindow } from './AppWindow';
+import { Sim3D } from './sim3d/Sim3D';
 import { CodeField } from './CodeField';
 import { ANY_LANGUAGE, LANGUAGES, answerLanguage, languageById, packAnswer, unpackAnswer } from '../lib/languages';
 import { CaseBrief } from './CaseBrief';
@@ -716,6 +717,8 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
       <SpreadsheetWindow key={currentQ.id} value={currentCode || currentQ.starterCode} onChange={handleCodeChange} fileName={currentQ.contextData || `${currentQ.title}.xlsx`} files={ctx.files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
     ) : currentQ.type === 'database' ? (
       <DatabaseWindow key={currentQ.id} value={currentCode || currentQ.starterCode} onChange={handleCodeChange} tables={currentQ.tables ?? []} databaseName={currentQ.contextData || 'Database'} files={ctx.files.filter((f) => /\.(csv|tsv)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
+    ) : currentQ.scene3d ? (
+      <Sim3D key={currentQ.id} scene={currentQ.scene3d} value={currentCode} onChange={handleCodeChange} />
     ) : (
       <AppWindow key={currentQ.id} value={currentCode} onChange={handleCodeChange} html={currentQ.appHtml ?? ''} appName={currentQ.contextData || currentQ.title} callouts={currentQ.callouts} files={ctx.files} onSaveFile={(f) => ctx.saveFile(f)} />
     );

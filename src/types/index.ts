@@ -374,6 +374,9 @@ export interface Question {
   tables?: DataTable[];
   // App simulations: the simulated product as one HTML page (its name is in contextData). Checks read its saved state
   appHtml?: string;
+  // A hands-on 3D simulation built into Corprax (src/components/sim3d) in place of an app's page: the answer is its saved
+  // state, and checks read it like an app's
+  scene3d?: 'fuse-board';
   // The app from Corprax's app library this page was built on, and its version then
   libraryApp?: { id: string; version: number };
   // Stored (src/lib/appRefs.ts): a page that is that library version unchanged plus its data keeps only the data

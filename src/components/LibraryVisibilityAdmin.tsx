@@ -5,7 +5,7 @@ import { Eye, EyeOff, Search } from 'lucide-react';
 import { AssessmentTest, TestRole, isPublic, levelName } from '../types';
 import { ROLE_GROUPS } from '../lib/testRoles';
 import { isMainVersion } from '../lib/testLevels';
-import { LibraryVisibility, hiddenOnItsOwn, roleHidden, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
+import { LibraryVisibility, awaitingApproval, hiddenOnItsOwn, roleHidden, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { STANDARD_ASSESSMENTS } from '../data/mockData';
 
 /**
@@ -170,7 +170,13 @@ export const LibraryVisibilityAdmin: React.FC = () => {
                     {byRole && ' · hidden with its role or category'}
                   </div>
                 </div>
-                <Switch shown={!own} disabled={busy} label={t.title} onClick={() => update(toggleTestHidden(v, id))} />
+                {awaitingApproval(v, id) ? (
+                  <a href="#approvals" className="text-xs font-semibold text-indigo-700 hover:underline">
+                    Waiting for approval
+                  </a>
+                ) : (
+                  <Switch shown={!own} disabled={busy} label={t.title} onClick={() => update(toggleTestHidden(v, id))} />
+                )}
               </li>
             );
           })}

@@ -4,7 +4,7 @@ import React from 'react';
 import { BackButton } from './BackButton';
 import { Bot, Eye, GitFork, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, UsersRound } from 'lucide-react';
 import { AiSpark } from './icons';
-import { hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
+import { approveTest, awaitingApproval, hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
 import { getLeaderboard, getTestStats } from '../lib/leaderboard';
@@ -101,6 +101,7 @@ export const TestPage: React.FC<TestPageProps> = ({
   // The Corprax team can hide a library test from candidates and companies, or show it again (src/lib/libraryVisibility.ts)
   const visibility = useLibraryVisibility();
   const hiddenFromLibrary = testHidden(visibility, test);
+  const waiting = awaitingApproval(visibility, test.familyId ?? test.id);
   // Hidden with its whole role or category, not on its own: that's changed in Admin panel > Library visibility
   const hiddenByRole = hiddenFromLibrary && !hiddenOnItsOwn(visibility, test.familyId ?? test.id);
   const retakeFrom = !adminRun && viewerRole === 'candidate' && you && isPublic(test) ? nextAttemptAt(you, test.id) : null;
@@ -235,7 +236,20 @@ export const TestPage: React.FC<TestPageProps> = ({
             </button>
           )}
 
-          {viewerRole === 'admin' && isPublic(test) && (
+          {viewerRole === 'admin' && waiting && (
+            <button
+              onClick={() => {
+                if (!window.confirm(`Approve ${test.title}? Every company and candidate will see it in the library.`)) return;
+                saveLibraryVisibility(approveTest(visibility, test.familyId ?? test.id)).catch(() => alert("Couldn't save the approval. Try again."));
+              }}
+              title="Only the Corprax team can see this test until it's approved"
+              className="px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Approve for the library</span>
+            </button>
+          )}
+          {viewerRole === 'admin' && !waiting && isPublic(test) && (
             <button
               disabled={hiddenByRole}
               onClick={() => {

@@ -4,6 +4,12 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## 3D hands-on simulations (asked 2026-12-24, first one built)
+- [x] Fuse board: isolate, wire in a garage socket, test it (src/components/sim3d, rules and marking in src/lib/fuseBoard.ts). Corprax team only until approved in Admin > Approvals
+- [ ] A qualified electrician checks the job pack's figures, the steps and the marking against the current BS 7671, before it's approved
+- [ ] Companies see the finished board in 3D in the results (now: the checks and the saved state)
+- [ ] Later: bending and cutting conduit, more faults, other trades
+
 ## Connectors (MCP) for Claude, ChatGPT and Google Gemini (asked 2026-12-11, NEXT, not started)
 User asked: "need to create mcp for claude and chatgpt and google". Plan already in docs/ai-agents.md (remote MCP at /mcp as a Vercel API route, Connect your AI page, registries, directories).
 Two decisions to get from the user first (they wanted to clarify before answering):

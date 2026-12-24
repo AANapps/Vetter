@@ -28,6 +28,7 @@ import { TrainingRequestsAdmin } from "./TrainingRequestsAdmin";
 import { LoadingScreen } from "./Pulse";
 import { SimulationLibraryAdmin } from "./SimulationLibraryAdmin";
 import { LibraryVisibilityAdmin } from "./LibraryVisibilityAdmin";
+import { NewTestsAdmin } from "./NewTestsAdmin";
 import { AdminTestLab } from "./AdminTestLab";
 import { AdminAppEditor } from "./AdminAppEditor";
 import { CompanyPlansAdmin, PlanTiersAdmin } from "./PlansAdmin";
@@ -583,6 +584,7 @@ export const AdminPage: React.FC = () => {
             <AdminTabs tab={tab} onTab={setTab} />
             <div className="flex-1 min-w-0">
               <div hidden={tab !== "approvals"} className="space-y-3">
+                <NewTestsAdmin />
                 <CompaniesQueue />
                 <TestsQueue />
                 <SimulationLibraryAdmin />

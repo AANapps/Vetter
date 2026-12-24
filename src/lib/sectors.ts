@@ -116,6 +116,8 @@ const HANDS_ON_WORDS: [SectorId, RegExp][] = [
 // A test's sector: the trades, hospitality or retail when its title or roles say it's that hands-on work, else its category's
 export const testSector = (test: AssessmentTest): SectorId => {
   const own = CATEGORY_SECTOR[test.category];
+  // So do its 3D hands-on simulations, which the Corprax team approves one by one
+  if (test.type === 'standard' && test.questions.some((q) => q.scene3d)) return 'all';
   // Corprax's own job simulations show in every sector: accountants, project managers and marketers are hired everywhere
   if (own !== 'tech' && test.type === 'standard' && isJobSim(test)) return 'all';
   if (own && own !== 'tech' && own !== 'business' && own !== 'marketing') return own;
@@ -140,8 +142,9 @@ export const aiSimulationsFor = (business?: { sector?: SectorId }) => {
 };
 export const inCompanySector = (sector?: SectorId | '') => (test: AssessmentTest) => !sector || sector === 'all' || inSector(sector, testSector(test));
 // The sector's industries, and from the others only the roles with a job simulation
-export const industriesFor = (sector?: SectorId | '') =>
-  ROLE_GROUPS.map((g) => (!sector || inSector(sector, industrySector(g.industry)) ? g : { ...g, roles: g.roles.filter(hasJobSim) })).filter((g) => g.roles.length);
+// (or, in alsoRoles, another test open to every sector)
+export const industriesFor = (sector?: SectorId | '', alsoRoles: TestRole[] = []) =>
+  ROLE_GROUPS.map((g) => (!sector || inSector(sector, industrySector(g.industry)) ? g : { ...g, roles: g.roles.filter((r) => hasJobSim(r) || alsoRoles.includes(r)) })).filter((g) => g.roles.length);
 
 // The categories and roles a company's new tests can be filed under: its sector's alone
 export const categoriesFor = (sector?: SectorId | '') =>
