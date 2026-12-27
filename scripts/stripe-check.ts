@@ -32,12 +32,12 @@ const fresh = async () => { forget(co); return billingFor(env, co, 'none'); };
     ok(!!r.url?.includes('checkout.stripe.com'), 'Starter checkout link made');
     // simulate the paid checkout: card on file + subscription on the billing customer
     const price = (await stripe(env, 'GET', '/prices', { 'lookup_keys[]': 'corprax_starter_month', active: 'true' })).data[0];
-    ok(price?.unit_amount === 19900 && price?.currency === 'aud', `Starter price A$199 (${price?.unit_amount} ${price?.currency})`);
+    ok(price?.unit_amount === 29900 && price?.currency === 'aud', `Starter price A$299 (${price?.unit_amount} ${price?.currency})`);
     const pm = await stripe(env, 'POST', '/payment_methods/pm_card_visa/attach', { customer: b.customer.id });
     await stripe(env, 'POST', `/customers/${b.customer.id}`, { 'invoice_settings[default_payment_method]': pm.id });
     await stripe(env, 'POST', '/subscriptions', { customer: b.customer.id, 'items[0][price]': price.id, 'metadata[plan]': 'starter', 'metadata[companyId]': co });
     b = await fresh();
-    ok(b.plan === 'starter' && b.ai.allowance === 1000 && b.ai.used === 0 && b.jobLimit === 1 && b.simLimit === 0, `Starter active (plan=${b.plan} allowance=${b.ai.allowance} used=${b.ai.used} jobs=${b.jobLimit})`);
+    ok(b.plan === 'starter' && b.ai.allowance === 1000 && b.ai.used === 0 && b.jobLimit === 2 && b.simLimit === 0, `Starter active (plan=${b.plan} allowance=${b.ai.allowance} used=${b.ai.used} jobs=${b.jobLimit})`);
     await charge(env, co, 300, 'generate', 'test', { pence: 300, period: b.period });
     b = await fresh();
     ok(b.ai.used === 300 && b.ai.credit === 500, `Starter allowance used before credit (used=${b.ai.used} credit=${b.ai.credit})`);

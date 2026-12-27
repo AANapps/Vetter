@@ -79,7 +79,7 @@ const plansNow = (): Plan[] => [
   {
     id: 'growth',
     name: 'Growth',
-    tagline: 'For teams hiring regularly',
+    tagline: `${lim(PRICES.growth.jobs)} open jobs and your own job simulations, for a little more than Starter`,
     ...priced('growth'),
     highlights: highlights('growth'),
     unit: 'per month',

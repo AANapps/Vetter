@@ -7,12 +7,15 @@ Australian dollars, excluding GST. Set in `server/plans.ts`.
 | Plan | Monthly | Yearly | Open jobs | New custom job sims | Seats | AI credits |
 |---|---|---|---|---|---|---|
 | Free | $0 | – | 1 (first 15 applicants) | None | Unlimited | 200 once |
-| Starter | $199 | $1,980 | 1 | None | Unlimited | 1,000/mo |
-| Growth | $399 | $3,960 | 3 | 2/mo | Unlimited | 2,500/mo |
-| Scale | $990 | $9,900 | 10 | 8/mo | Unlimited | 6,000/mo |
+| Starter | $299 | $2,990 | 2 | None | Unlimited | 1,000/mo |
+| Growth | $399 | $3,960 | 10 | 2/mo | Unlimited | 2,500/mo |
+| Scale | $990 | $9,900 | Unlimited | 8/mo | Unlimited | 6,000/mo |
 | Pay per role | $499 once | – | +1 for 60 days | 1 | Unlimited | 1,000 per pass |
 | Enterprise | From $25,000/year | | Unlimited per division | By contract | Unlimited | By contract |
 
+- Changed 2026-12-27: Starter was $199 with 1 open job, Growth had 3, Scale 10. Growth is now the one to pick: $100 over
+  Starter for five times the jobs, custom simulations and candidate search. Anyone who subscribed before keeps their price.
+- Open jobs are counted at once, not per month: closing or deleting a job makes room. Closing keeps its results.
 - Seats: unlimited on every plan since 2026-12-27, same price. The seat code is kept, so limits can come back from the
   admin page; decide then who keeps unlimited, and count people with Hire access.
 - Ready-made (library) job simulations are on every plan. Pool search from Growth; CSV export and branding on Scale.

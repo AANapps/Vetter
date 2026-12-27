@@ -52,13 +52,13 @@ const PAID: Feature[] = ['library-job-sims', 'full-reports', 'ai-top-ups'];
 export const PLANS: Record<PlanId, PlanInfo> = {
   free: { id: 'free', name: 'Free', monthly: 0, yearly: 0, jobs: 1, applicantsPerJob: 15, seats: Infinity, aiAllowance: 200, customSims: 0, features: ['library-job-sims'] },
   'per-job': { id: 'per-job', name: 'Pay per role', monthly: 499, yearly: 0, jobs: 1, applicantsPerJob: Infinity, seats: Infinity, aiAllowance: 1000, customSims: 1, features: PAID },
-  starter: { id: 'starter', name: 'Starter', monthly: 199, yearly: 1980, jobs: 1, applicantsPerJob: Infinity, seats: Infinity, aiAllowance: 1000, customSims: 0, features: PAID },
+  starter: { id: 'starter', name: 'Starter', monthly: 299, yearly: 2990, jobs: 2, applicantsPerJob: Infinity, seats: Infinity, aiAllowance: 1000, customSims: 0, features: PAID },
   growth: {
     id: 'growth',
     name: 'Growth',
     monthly: 399,
     yearly: 3960,
-    jobs: 3,
+    jobs: 10,
     applicantsPerJob: Infinity,
     seats: Infinity,
     aiAllowance: 2500,
@@ -70,7 +70,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     name: 'Scale',
     monthly: 990,
     yearly: 9900,
-    jobs: 10,
+    jobs: Infinity,
     applicantsPerJob: Infinity,
     seats: Infinity,
     aiAllowance: 6000,
@@ -92,6 +92,8 @@ export const PLANS: Record<PlanId, PlanInfo> = {
   },
 };
 
+// Growth is priced to be the one picked: $100 over Starter for five times the open jobs and custom simulations (user,
+// 2026-12-27). Jobs are counted open at once, so closing or deleting one makes room
 // Subscriptions sold online, cheapest first
 export const SUBSCRIPTIONS: PlanId[] = ['starter', 'growth', 'scale'];
 export const RANK: PlanId[] = ['free', 'per-job', 'starter', 'growth', 'scale', 'enterprise'];

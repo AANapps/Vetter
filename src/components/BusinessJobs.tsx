@@ -5,7 +5,7 @@ import { Pic } from './Pic';
 import { JobAuthor } from './JobAuthor';
 import { BackButton } from './BackButton';
 import { backOr } from '../lib/back';
-import { AssessmentTest, Business, JobPosting, TestDraft, TrialResult, User } from '../types';
+import { AssessmentTest, Business, JobPosting, TestDraft, TrialResult, User, isClosedJob } from '../types';
 import { BulletList, JobDetailsModal } from './JobDetails';
 import { SectorSelect } from './SectorPicker';
 import { FOCUS_SECTOR, SectorId, jobSector, sectorLabel as sectorName } from '../lib/sectors';
@@ -89,6 +89,8 @@ interface BusinessJobsProps {
   leadRows: LeadRow[];
   onUpdateLead: (row: LeadRow, change: LeadChange) => void;
   // Takes the job down for good, with who it was sent to
+  onCloseJob: (jobId: string) => void;
+  onReopenJob: (jobId: string) => void;
   onDeleteJob: (jobId: string) => void;
   // The company taking one of the job's tests itself, as a candidate would; its score is saved as a trial
   onTryTest: (test: AssessmentTest, jobId: string) => void;
@@ -201,7 +203,8 @@ const JobList: React.FC<BusinessJobsProps> = ({
 }) => {
   // Drafts are listed on their own, each with the AI tests being written for it; the rest are the company's jobs
   const drafts = allJobsIn.filter((j) => j.status === 'draft');
-  const jobs = allJobsIn.filter((j) => j.status !== 'draft');
+  // Closed ones last
+  const jobs = allJobsIn.filter((j) => j.status !== 'draft').sort((a, b) => Number(isClosedJob(a)) - Number(isClosedJob(b)));
   // The page always opens as the page; the form opens only from Post a job (jobs load after the page on Firebase, so
   // opening it when the list looked empty popped it up over companies that have jobs)
   const [isCreating, setIsCreating] = useState(false);
@@ -380,7 +383,7 @@ const JobList: React.FC<BusinessJobsProps> = ({
                           <span className="text-base font-bold text-slate-900 group-hover:text-indigo-700">{job.title}</span>
                           <JobAuthor job={job} />
                           {job.status !== 'active' && (
-                            <span className="text-[10px] font-semibold uppercase text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{job.status}</span>
+                            <span className="text-[10px] font-semibold uppercase text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Closed</span>
                           )}
                           {job.visibility === 'invite' && (
                             <span className="text-[10px] font-semibold uppercase text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded">Invite only</span>
@@ -394,7 +397,7 @@ const JobList: React.FC<BusinessJobsProps> = ({
                         </div>
                       </div>
                       <div className="shrink-0 flex items-center gap-1">
-                        {job.testIds.length > 0 && (
+                        {job.testIds.length > 0 && !isClosedJob(job) && (
                           <ShareButton
                             onClick={() => setSharing(job)}
                             className="shrink-0 px-3 py-1.5 text-xs text-slate-700 bg-white border border-slate-300 hover:border-indigo-400 rounded-lg"
@@ -511,6 +514,8 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   leadRows,
   onUpdateLead,
   onDeleteJob,
+  onCloseJob,
+  onReopenJob,
   onTryTest,
   trials,
   trialUser,
@@ -533,6 +538,7 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
   const rows = jobTracking(job, candidates).sort(byScore);
   const funnel = jobFunnel(job, rows, candidates);
   const jobTests = jobTestsOf(job, tests);
+  const closed = isClosedJob(job);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -577,11 +583,13 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
             >
               See it as a candidate
             </button>
-            <ShareButton
-              onClick={() => setShowSteps(true)}
-              label="Share tests"
-              className="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs"
-            />
+            {!closed && (
+              <ShareButton
+                onClick={() => setShowSteps(true)}
+                label="Share tests"
+                className="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs"
+              />
+            )}
           </div>
         </div>
         <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -623,6 +631,17 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
         </p>
       </div>
 
+
+      {closed && (
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-sm text-slate-700">
+            <b className="text-slate-900">This job is closed.</b> No one new can apply or take its tests, and it doesn&rsquo;t count towards your open jobs. Its candidates and results are kept.
+          </p>
+          <button onClick={() => onReopenJob(job.id)} className="shrink-0 px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:border-indigo-400 rounded-lg">
+            Reopen job
+          </button>
+        </div>
+      )}
 
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
@@ -759,7 +778,17 @@ const JobDetail: React.FC<BusinessJobsProps & { job: JobPosting }> = ({
       <SkillRanking job={job} candidates={candidates} tests={tests} onUpdateJobRequirements={onUpdateJobRequirements} />
 
       {/* Last on the page, away from everyday actions */}
-      <div className="pt-6 border-t border-slate-200 flex justify-end">
+      <div className="pt-6 border-t border-slate-200 flex justify-end gap-2">
+        {!closed && (
+          <button
+            onClick={() =>
+              window.confirm(`Close ${job.title}? It comes off the job board and no one new can apply or take its tests. Its candidates and results are kept, and you can reopen it.`) && onCloseJob(job.id)
+            }
+            className="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:border-indigo-400 rounded-lg"
+          >
+            Close job
+          </button>
+        )}
         <button
           onClick={() => {
             if (!confirmDeleteJob(job, candidates)) return;

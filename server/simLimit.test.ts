@@ -54,19 +54,20 @@ describe('price list', () => {
   afterEach(() => applyTiers(null));
   it('charges the agreed Australian prices, in cents', () => {
     expect((['starter', 'growth', 'scale'] as const).map((p) => [priceCents(p, 'month'), priceCents(p, 'year')])).toEqual([
-      [19900, 198000],
+      [29900, 299000],
       [39900, 396000],
       [99000, 990000],
     ]);
     expect(priceCents('per-job', 'month')).toBe(49900);
   });
   it('keeps the limits of subscriptions sold in pounds', () => {
-    expect([planInfo('growth').jobs, planInfo('growth', true).jobs]).toEqual([3, 10]);
+    expect([planInfo('growth').jobs, planInfo('growth', true).jobs]).toEqual([10, 10]);
+    expect([planInfo('starter').jobs, planInfo('scale').jobs]).toEqual([2, Infinity]);
     expect(planInfo('starter', true)).toMatchObject({ jobs: 3, customSims: Infinity });
   });
   it('makes the year ten months when only the month is changed', () => {
     applyTiers({ growth: { monthly: 450 } });
     expect(PLANS.growth.yearly).toBe(4500);
-    expect(PLANS.starter.yearly).toBe(1980);
+    expect(PLANS.starter.yearly).toBe(2990);
   });
 });

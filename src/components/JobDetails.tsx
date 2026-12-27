@@ -6,7 +6,7 @@ import { Pic } from './Pic';
 import { BackButton } from './BackButton';
 import { ChevronLeft, ChevronRight, MapPin, Play, Send, X } from 'lucide-react';
 import { DoneMark } from './icons';
-import { AssessmentTest, Business, CandidateJobMatch, JobPosting, User } from '../types';
+import { AssessmentTest, Business, CandidateJobMatch, JobPosting, User, isClosedJob } from '../types';
 import { attemptsAt, jobTestProgress, jobTestsOf } from '../lib/jobTests';
 
 const DAY_MS = 86400000;
@@ -271,7 +271,7 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
             <DoneMark className="w-4 h-4 text-indigo-600" />
             <span>Applied with these scores</span>
           </div>
-        ) : (
+        ) : isClosedJob(job) ? null : (
           <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
             <span className="text-slate-900 font-medium">You've taken every test for this job</span>
             <button
@@ -440,6 +440,8 @@ export const JobHeader: React.FC<{
               <DoneMark className="w-4 h-4" />
               <span>Applied</span>
             </span>
+          ) : isClosedJob(job) ? (
+            <span className="h-11 px-5 rounded-full bg-slate-100 text-sm font-semibold text-slate-600 inline-flex items-center">No longer taking applications</span>
           ) : (
             <button
               onClick={onApply}
@@ -521,7 +523,8 @@ export const JobDetailsModal: React.FC<JobDetailsProps & { onClose: () => void; 
 // visitor from a company's link sees step 1 first; someone signed in sees where they're up to and the one thing to do
 const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; onSignIn: () => void } }> = ({ job, candidate, tests, isApplied, onApply, onStartJobTest, visitor }) => {
   const jobTests = getJobTests(job, candidate, tests);
-  if (!onApply) return null;
+  // Closed: nothing to do here unless they've already applied (the header says it's closed)
+  if (!onApply || (isClosedJob(job) && !isApplied)) return null;
   const minutes = jobTests.reduce((sum, t) => sum + (t.test.estimatedMinutes ?? 0), 0);
   const next = jobTests.find((t) => t.score === undefined && t.attemptsLeft !== 0);
   const done = jobTests.filter((t) => t.score !== undefined).length;

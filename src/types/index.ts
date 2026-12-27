@@ -644,6 +644,7 @@ export interface JobPosting {
   invitedEmails?: string[];
   applicantCount: number;
   // draft: still being written (by the company, or while a test for it is built with AI); only the company sees it
+  // filled: closed by the company (or paused, unused); off the job board, takes no one new, keeps its results
   status: 'active' | 'paused' | 'filled' | 'draft';
   // Put back to a draft by the server because the company's plan has no room for it (server/planLimits.ts)
   planPaused?: boolean;
@@ -654,6 +655,8 @@ export interface JobPosting {
 }
 
 // Whether a job is on the job board for everyone
+// Closed by the company: no new applicants, tests or invitations, and it doesn't count towards the plan's open jobs
+export const isClosedJob = (job: Pick<JobPosting, 'status'>) => job.status === 'filled' || job.status === 'paused';
 export const isListed = (job: Pick<JobPosting, 'visibility'>) => job.visibility !== 'invite';
 
 export interface SkillMatchBreakdown {

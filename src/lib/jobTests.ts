@@ -1,5 +1,5 @@
 import { candidateOrigin } from './hireHost';
-import { AiMode, AssessmentTest, JobInvitation, JobPosting, JobTestAttempt, TestResult, User, isJobSim, timerOf } from '../types';
+import { AiMode, AssessmentTest, JobInvitation, JobPosting, JobTestAttempt, TestResult, User, isClosedJob, isJobSim, timerOf } from '../types';
 import { jobPath } from './jobSeo';
 import { AGENTS_NOTE } from '../data/modules/jobSimKit';
 
@@ -150,6 +150,8 @@ export function invitesFor(candidate: User, jobs: JobPosting[]) {
   return jobs
     .filter((j) => j.testIds.length > 0 && j.invitations.some((i) => i.candidateId === candidate.id))
     .map((job) => ({ job, progress: jobTestProgress(job, candidate) }))
+    // A closed job they never finished has nothing left to do
+    .filter((i) => !isClosedJob(i.job) || i.progress.score !== undefined)
     .sort((a, b) => {
       const aOpen = a.progress.score === undefined;
       const bOpen = b.progress.score === undefined;

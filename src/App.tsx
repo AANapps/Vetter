@@ -9,7 +9,7 @@ import { AnswerRecord, saveSubmission } from './lib/submissions';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BrandWordmark } from './components/Brand';
 import { CurrencyPicker } from './components/CurrencyPicker';
-import { User, UserRole, Assignment, Project, ProjectTask, TeamMember, AssessmentTest, JobPosting, Business, SocialState, AppNotification, JobInvitation, Lead, TestDraft, TestKind, TestRole, TrialResult, ResultBreakdown, hasAiTests, madeWithAI, isPublic, isListed, isJobSim } from './types';
+import { User, UserRole, Assignment, Project, ProjectTask, TeamMember, AssessmentTest, JobPosting, Business, SocialState, AppNotification, JobInvitation, Lead, TestDraft, TestKind, TestRole, TrialResult, ResultBreakdown, hasAiTests, madeWithAI, isPublic, isClosedJob, isListed, isJobSim } from './types';
 import { INITIAL_RECRUITER, INITIAL_BUSINESSES, STANDARD_ASSESSMENTS } from './data/mockData';
 import { loadData, saveData, clearData, createSeedData } from './lib/store';
 import { initialsAvatar } from './data/seedCandidates';
@@ -1486,7 +1486,15 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   // Sending a job's tests to people on Corprax emails them at their login address, puts the job on their Home and notifies them
+  // A closed job sends to no one new, or it would be an open job the plan doesn't count
+  const closedToInvites = (jobId: string) => {
+    const job = allJobs.find((j) => j.id === jobId);
+    if (!job || !isClosedJob(job)) return false;
+    showToast(`${job.title} is closed. Reopen it to send it to anyone.`);
+    return true;
+  };
   const handleInviteToJob = (jobId: string, candidateIds: string[]) => {
+    if (closedToInvites(jobId)) return;
     const emailOf = (id: string) => allCandidates.find((c) => c.id === id)?.email || undefined;
     setJobs((prev) =>
       prev.map((j) =>
@@ -1567,7 +1575,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const remindJobTest = (jobId: string, testId: string, personId: string) => {
     const job = ourJobs.find((j) => j.id === jobId);
     const test = tests.find((t) => t.id === testId);
-    if (!job) return;
+    if (!job || closedToInvites(jobId)) return;
     if (!job.invitations.some((i) => i.candidateId === personId)) handleInviteToJob(job.id, [personId]);
     else notifyInvited(job.id, [personId]);
     const name = allCandidates.find((c) => c.id === personId)?.name.split(' ')[0] ?? 'them';
@@ -1577,7 +1585,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // Emailing the link: people with a Corprax account are tracked from now, the rest once they sign up
   const handleEmailJob = (jobId: string, emails: string[]) => {
     const job = jobs.find((j) => j.id === jobId);
-    if (!job) return;
+    if (!job || closedToInvites(jobId)) return;
     const already = new Set(job.invitations.map((i) => i.candidateId));
     const withAccounts = allCandidates.filter((c) => emails.includes(c.email.toLowerCase()) && !already.has(c.id)).map((c) => c.id);
     setJobs((prev) =>
@@ -2292,6 +2300,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
     }
     const job = jobs.find((j) => j.id === jobId);
     if (!job) return;
+    if (isClosedJob(job)) return showToast(`${job.companyName} has closed this job, so its tests can't be started.`);
     const { used, limit, left } = attemptsAt(job, candidate, test.id);
     if (left === 0) {
       showToast(`You've used all ${limit} ${limit === 1 ? 'attempt' : 'attempts'} ${job.companyName} allows at "${test.title}".`);
@@ -3469,6 +3478,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onTryTest={startJobTest}
               trials={ourTrials}
               trialUser={trialUser}
+              onCloseJob={(jobId) => {
+                setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: 'filled' } : j)));
+                showToast('Job closed. Its candidates and results are kept, and you can reopen it.');
+              }}
+              onReopenJob={(jobId) => {
+                const job = allJobs.find((j) => j.id === jobId);
+                if (!job || jobLimitHit(jobId) || libraryJobSimHit(job.testIds, job.testIds)) return;
+                setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: 'active' } : j)));
+                showToast('Job reopened.');
+              }}
               onDeleteJob={(jobId) => {
                 const job = jobs.find((j) => j.id === jobId);
                 setJobs((prev) => prev.filter((j) => j.id !== jobId));
@@ -3630,7 +3649,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       {attachTestId && (
         <AttachToJobDialog
           title={tests.find((t) => t.id === attachTestId)?.title ?? 'This simulation'}
-          jobs={ourJobs.filter((j) => j.status !== 'filled')}
+          jobs={ourJobs.filter((j) => !isClosedJob(j))}
           onPickJob={(jobId) => {
             // They already said which test: it's added as the job is set up, with no picking again, then straight to sending
             // (user, 2026-12-22). The job's test settings stay as they are, and can be changed from the job
