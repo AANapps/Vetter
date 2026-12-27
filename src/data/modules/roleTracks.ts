@@ -31,6 +31,8 @@ import { PM_JOB_SIM } from './pmJobSim';
 import { FA_JOB_SIM } from './faJobSim';
 import { ACCOUNTANT_JOB_SIM } from './accountantJobSim';
 import { MARKETING_JOB_SIM } from './marketingJobSim';
+import { TECH_SKILL_TESTS } from './roleSkillsTech';
+import { BUSINESS_SKILL_TESTS } from './roleSkillsBusiness';
 import { DATA_FUNDAMENTALS_TEST, DATA_FUNDAMENTALS_MODULE } from './dataFundamentals';
 
 // Tests for the 2026 role tracks (data analyst, SOC analyst, AI engineer, AI consultant, software developer, data
@@ -66,6 +68,8 @@ export const ROLE_TRACK_TESTS: AssessmentTest[] = [
   BA_JOB_SIM,
   PM_JOB_SIM,
   FA_JOB_SIM,
+  ...TECH_SKILL_TESTS,
+  ...BUSINESS_SKILL_TESTS,
   ACCOUNTANT_JOB_SIM,
   MARKETING_JOB_SIM,
 ];

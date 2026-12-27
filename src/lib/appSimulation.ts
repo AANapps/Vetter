@@ -163,6 +163,30 @@ html, body { overflow: auto !important; overscroll-behavior: none !important; }
 </style>
 <script>
 window.vetterSaved = ${json};
+// The frame's sandbox stops the browser's own form submits before the page hears of them, so a dialog's Save button or a
+// command line's Enter did nothing. The page gets its submit event here instead; nothing is ever sent anywhere
+(function () {
+  function submit(form, by) {
+    if (!form.noValidate && !(by && by.formNoValidate) && !form.reportValidity()) return;
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: by || null }));
+  }
+  window.addEventListener('click', function (e) {
+    var b = !e.defaultPrevented && e.target.closest && e.target.closest('button, input');
+    if (!b || b.disabled || !b.form || (b.type !== 'submit' && b.type !== 'image')) return;
+    e.preventDefault();
+    submit(b.form, b);
+  });
+  // Enter in a form with no submit button (with one, the browser clicks it)
+  window.addEventListener('keydown', function (e) {
+    var i = e.target;
+    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || i.tagName !== 'INPUT' || !i.form || /^(button|checkbox|radio|file|submit|reset|image)$/.test(i.type)) return;
+    var has = Array.prototype.some.call(i.form.elements, function (x) { return x.type === 'submit' || x.type === 'image'; });
+    if (has) return;
+    e.preventDefault();
+    submit(i.form);
+  });
+  HTMLFormElement.prototype.requestSubmit = function (by) { submit(this, by); };
+})();
 window.vetter = { saved: window.vetterSaved, save: function (state) { parent.postMessage({ source: 'vetter-app', state: JSON.parse(JSON.stringify(state)) }, '*'); } };
 // The same hook under Corprax's name; pages written before the rename call vetter.save, and both keep working
 window.praxaSaved = window.vetterSaved;

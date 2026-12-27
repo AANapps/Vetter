@@ -14,6 +14,16 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [ ] Time a few real people on the bigger data: are 20 minutes still right?
 - [ ] Do the same (emails, bigger data) for the other roles' skills tests
 
+## Library up to date for every target role (asked 2026-12-27, built)
+- [x] BI dashboards in the Data Analyst, Financial Analyst and Digital Marketer job simulations
+- [x] A skills test each for IT Support, Network, Systems Analyst, Cloud, UX/UI, Business Analyst, Project Manager, Financial Analyst, Accountant and Digital Marketer (src/data/modules/roleSkills*.ts), done in the role's own app; every app worked by hand-written clicks in a browser
+- [x] Library apps: dialogs' Save buttons and the command line's Enter did nothing inside the test (the frame's sandbox stopped them); fixed in appSimulation.ts
+- [ ] Someone tries the 10 new tests, then approves them in Admin > Approvals (hidden from everyone else until then)
+- [ ] Results of job sims taken before 2026-12-27 in the library apps may be too low, because of the Save fault: look at them before relying on them
+- [ ] A second and third skills test for each of those 10 roles
+- [ ] Older-style tests, no sections: Backend, Full Stack, Platform & DevOps, Data Engineer, Consultant, Sales, Healthcare, AI Consultant
+- [ ] No library tests: Nurse, Dental Nurse, Care Worker, trades except Electrician, hospitality, retail
+
 ## 3D hands-on simulations (asked 2026-12-24, first one built)
 - [x] Fuse board: isolate, wire in a garage socket, test it (src/components/sim3d, rules and marking in src/lib/fuseBoard.ts). Corprax team only until approved in Admin > Approvals
 - [ ] A qualified electrician checks the job pack's figures, the steps and the marking against the current BS 7671, before it's approved
@@ -85,7 +95,7 @@ Full plan, phases and rules: docs/company-model.md.
 
 ## The 15 target roles (user, 2026-11-26; job sims done 2026-12-22)
 **2026-12-22: all 15 roles now have a 40-min desktop job sim in the library** (10 added: IT Support, Network, Systems Analyst, Cloud, UX/UI, Business Analyst, Project Manager, Financial Analyst, Accountant, Digital Marketer), with 6 new apps in library-apps/: Keystone (IT admin), Cirrus (cloud console + terminal), Tallybook (accounts), Beacon (ads + analytics), Framekit (design), Patchbay (network map + switch command line). Job sims and their roles show whatever FOCUS_SECTOR is; other non-tech tests stay hidden.
-Still to do: try the 10 new sims with a real person and the AI marker; skills tests in the DA shape for these roles. The table below is from 2026-11-26: its "no sim" gaps are closed.
+Still to do: try the 10 new sims with a real person and the AI marker; more skills tests in the DA shape for these roles (one each since 2026-12-27). The table below is from 2026-11-26: its "no sim" gaps are closed.
 Corprax is built for: Software Developer, Data Analyst, Cybersecurity Analyst, IT Support Specialist, Systems Analyst, Business Analyst, AI/ML Engineer, Cloud Engineer, UX/UI Designer, Project Manager, Financial Analyst, Accountant, Digital Marketing Specialist, Network Engineer, QA Engineer / Tester.
 "Done" = the Data Analyst shape: role sections, skills tests (2 question sets + 2 sim tasks, 20 min), a 40-min desktop job sim with the AI overlay.
 

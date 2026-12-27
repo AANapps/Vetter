@@ -46,7 +46,12 @@ export const RETIRED_TESTS = new Set([
  * panel > Approvals, or its own page), nobody else gets it at all: not in a list, a search, a job or by its address.
  * Approved, it's in the library like any other test, and can be hidden and shown the same way.
  */
-export const AWAITING_APPROVAL = new Set(['test-sim-el-01', 'test-da-ai']);
+export const AWAITING_APPROVAL = new Set([
+  'test-sim-el-01', 'test-da-ai',
+  // One skills test for each role that had a job simulation alone (2026-12-27)
+  'test-its-accounts', 'test-net-switching', 'test-sa-mapping', 'test-cloud-ops', 'test-ux-interface',
+  'test-ba-process', 'test-pm-planning', 'test-fa-forecasting', 'test-acc-bookkeeping', 'test-dm-ads',
+]);
 export const awaitingApproval = (v: LibraryVisibility, id: string) => AWAITING_APPROVAL.has(id) && !v.approvedTests.includes(id);
 export const approveTest = (v: LibraryVisibility, id: string): LibraryVisibility => ({ ...v, approvedTests: [...new Set([...v.approvedTests, id])] });
 

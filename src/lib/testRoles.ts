@@ -99,17 +99,52 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
     },
     { id: 'project', label: 'Final Project', blurb: 'Advise a small business: where to use AI, the ROI, the risks and a rollout.', testIds: ['test-sim-aic-01'] },
   ],
-  // Roles whose track so far is the job simulation alone
-  'IT Support Specialist': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on an architects’ IT desk on a full desktop: tickets, accounts, a suspicious request and a leaver.', testIds: ['test-sim-its-01'] }],
-  'Network Engineer': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning keeping a college online in exam week on a full desktop, with real switch command lines.', testIds: ['test-sim-net-01'] }],
-  'Systems Analyst': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning finding out why two systems don’t agree on a full desktop: failures, field mapping, test results and options.', testIds: ['test-sim-sa-01'] }],
-  'Cloud Engineer': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning running a ticket seller’s cloud on a full desktop: an outage, a public bucket, access and costs.', testIds: ['test-sim-cloud-01'] }],
-  'UX/UI Designer': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on a booking app in a real design tool: usability findings, accessible fixes and developer handoff.', testIds: ['test-sim-ux-01'] }],
-  'Business Analyst': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on an online repairs project on a full desktop: process data, user stories, scope and test defects.', testIds: ['test-sim-ba-01'] }],
-  'Project Manager': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning running an exhibition project on a full desktop: the plan, the budget, a late supplier and the status report.', testIds: ['test-sim-pm-01'] }],
-  'Financial Analyst': [{ id: 'project', label: 'Job Simulation', blurb: 'A morning on monthly results on a full desktop: variances, price and volume, an investment case and the commentary.', testIds: ['test-sim-fa-01'] }],
-  Accountant: [{ id: 'project', label: 'Job Simulation', blurb: 'Month end at a bakery in real accounts software: the bank, bills, journals and a payment fraud.', testIds: ['test-sim-acc-01'] }],
-  'Digital Marketer': [{ id: 'project', label: 'Job Simulation', blurb: 'A December morning running a shop’s ads on a full desktop: search terms, budgets, broken tracking and ad copy.', testIds: ['test-sim-dm-01'] }],
+  // Roles with one skills test so far, and the job simulation
+  'QA Engineer': [
+    { id: 'cases', label: 'Test Cases', blurb: 'Writing cases that catch the bugs.', testIds: ['test-qatc-01'] },
+    { id: 'data', label: 'Data & APIs', blurb: 'Checking the data and the API behind the screen.', testIds: ['test-qasql-01', 'test-qaapi-01'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A day as the tester at an online bookshop.', testIds: ['test-sim-qa-01'] },
+  ],
+  'IT Support Specialist': [
+    { id: 'skills', label: 'Accounts & Devices', blurb: 'Access, licences and a lost laptop in an IT admin console.', testIds: ['test-its-accounts'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning on an architects’ IT desk on a full desktop: tickets, accounts, a suspicious request and a leaver.', testIds: ['test-sim-its-01'] },
+  ],
+  'Network Engineer': [
+    { id: 'skills', label: 'Switching & Access Rules', blurb: 'VLANs, trunks, access lists and routes on real switch command lines.', testIds: ['test-net-switching'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning keeping a college online in exam week on a full desktop, with real switch command lines.', testIds: ['test-sim-net-01'] },
+  ],
+  'Systems Analyst': [
+    { id: 'skills', label: 'Data Mapping & Testing', blurb: 'What won’t load into a new system, and whether it does what was asked.', testIds: ['test-sa-mapping'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning finding out why two systems don’t agree on a full desktop: failures, field mapping, test results and options.', testIds: ['test-sim-sa-01'] },
+  ],
+  'Cloud Engineer': [
+    { id: 'skills', label: 'Operations & Security', blurb: 'A bad release, scaling, and closing what was left open.', testIds: ['test-cloud-ops'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning running a ticket seller’s cloud on a full desktop: an outage, a public bucket, access and costs.', testIds: ['test-sim-cloud-01'] },
+  ],
+  'UX/UI Designer': [
+    { id: 'skills', label: 'Interface Design & Accessibility', blurb: 'Screens people can read, tap and understand, in a design tool.', testIds: ['test-ux-interface'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning on a booking app in a real design tool: usability findings, accessible fixes and developer handoff.', testIds: ['test-sim-ux-01'] },
+  ],
+  'Business Analyst': [
+    { id: 'skills', label: 'Process Data & Requirements', blurb: 'A dashboard on a slow process, and requirements a team can build.', testIds: ['test-ba-process'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning on an online repairs project on a full desktop: process data, user stories, scope and test defects.', testIds: ['test-sim-ba-01'] },
+  ],
+  'Project Manager': [
+    { id: 'skills', label: 'Planning & Risk', blurb: 'A schedule with its slack, and an honest status report.', testIds: ['test-pm-planning'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning running an exhibition project on a full desktop: the plan, the budget, a late supplier and the status report.', testIds: ['test-sim-pm-01'] },
+  ],
+  'Financial Analyst': [
+    { id: 'skills', label: 'Forecasting & Dashboards', blurb: 'A forecast that moves with its assumptions, and a costs dashboard explained.', testIds: ['test-fa-forecasting'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A morning on monthly results on a full desktop: variances, price and volume, an investment case and the commentary.', testIds: ['test-sim-fa-01'] },
+  ],
+  Accountant: [
+    { id: 'skills', label: 'Bookkeeping & Month End', blurb: 'The bank, bills, VAT and adjustments in accounts software.', testIds: ['test-acc-bookkeeping'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'Month end at a bakery in real accounts software: the bank, bills, journals and a payment fraud.', testIds: ['test-sim-acc-01'] },
+  ],
+  'Digital Marketer': [
+    { id: 'skills', label: 'Paid Ads & Dashboards', blurb: 'An ads account by the numbers, and a dashboard of every channel.', testIds: ['test-dm-ads'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A December morning running a shop’s ads on a full desktop: search terms, budgets, broken tracking and ad copy.', testIds: ['test-sim-dm-01'] },
+  ],
 };
 
 // The sections the Tests page shows for a field: only when it is one role that has them

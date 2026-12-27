@@ -1,11 +1,11 @@
 import { DesktopConfig } from '../../lib/desktop';
 import { libraryPage } from '../../lib/libraryApps';
-import { workbookStarter } from '../../lib/spreadsheet';
+import { toCsv } from '../../lib/csv';
 import { jobSimulation } from './jobSimKit';
 
 /**
  * The Digital Marketing Specialist job simulation: a Tuesday in December at Wren & Moss, an online candle shop. Three
- * environments: Beacon (the ads account with web analytics and tracking tags), the Spreadsheet (the fortnightly report) and
+ * environments: Beacon (the ads account with web analytics and tracking tags), BI (the fortnight's dashboard) and
  * the Browser (the marketing playbook).
  *
  * Core: the search terms report (block the wasteful, keep the refill searches that just have no sale yet), a disapproved
@@ -90,11 +90,29 @@ const BEACON = {
   ],
 };
 
+// The dashboard's data: each campaign by week, with the fortnight before still in the file
+const RESULTS_FILE = 'campaign_results.csv';
+const [NOW, BEFORE] = ['24 Nov to 7 Dec', '10 Nov to 23 Nov'];
+const EARLIER: Record<string, [number, number, number]> = { brand: [371, 109, 3706], shopping: [829, 119, 4165], gifts: [655, 44, 1584], display: [840, 15, 495] };
+const RESULTS_CSV = toCsv([
+  ['Period', 'Week', 'Campaign', 'Cost', 'Conversions', 'Revenue'],
+  ...[BEFORE, NOW].flatMap((period) =>
+    [1, 2].flatMap((week) =>
+      BEACON.campaigns.map((c) => {
+        const totals = period === NOW ? [c.cost, c.conv, c.value] : EARLIER[c.id];
+        return [period, `Week ${week}`, c.name, ...totals.map((n) => (week === 1 ? Math.round(n * 0.54) : n - Math.round(n * 0.54)))];
+      })
+    )
+  ),
+]);
+
 const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Riley Shaw', email: ME, role: 'Digital Marketing Specialist' },
   company: 'Wren & Moss',
   time: 'Tue 09:10',
-  apps: ['mail', 'beacon', 'sheet', 'browser', 'files', 'ai'],
+  apps: ['mail', 'beacon', 'bi', 'browser', 'files', 'ai'],
+  files: [{ name: RESULTS_FILE, content: RESULTS_CSV }],
+  work: { bi: { name: 'Wren & Moss marketing' } },
   customApps: [{ id: 'beacon', label: 'Beacon Ads', html: libraryPage('beacon', BEACON) }],
   contacts: [
     { name: 'Tess Bright', role: 'Head of Marketing', email: TESS },
@@ -104,14 +122,6 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
     { name: 'Poppy at Home', role: 'Influencer, 42,000 followers', email: POPPY },
   ],
   homepage: PLAYBOOK,
-  workbook: workbookStarter([
-    { name: 'Report', rows: [['Last 14 days, all campaigns', ''], ['Cost (£)', ''], ['Conversions', ''], ['Conversion value (£)', ''], ['Cost per conversion (£)', ''], ['Return on ad spend (value / cost)', '']] },
-    {
-      name: 'Campaigns',
-      rows: [['Campaign', 'Daily budget', 'Clicks', 'Cost', 'Conversions', 'Value', 'Return'], ...BEACON.campaigns.map((c) => [c.name, c.budget, c.clicks, c.cost, c.conv, c.value, ''])],
-    },
-  ]),
-  workbookName: 'fortnightly_marketing_report.xlsx',
   inbox: [
     {
       id: 'm-tess',
@@ -119,7 +129,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 09:00',
       subject: 'Ads this morning',
-      body: `Morning Riley,\n\nCan you do the fortnightly tidy-up of the ads account? The rules are in the playbook (${PLAYBOOK}).\n\n1. Search terms: block the ones wasting money, and only those.\n2. The gifts ad was disapproved. Fix the wording and send it back for review.\n3. Budgets: we spend £200 a day in total and that can’t change, but move money to where it earns most.\n4. Fill in the Report sheet for the 14 days (cost, conversions, value, cost per conversion, return).\n\nTess`,
+      body: `Morning Riley,\n\nCan you do the fortnightly tidy-up of the ads account? The rules are in the playbook (${PLAYBOOK}).\n\n1. Search terms: block the ones wasting money, and only those.\n2. The gifts ad was disapproved. Fix the wording and send it back for review.\n3. Budgets: we spend £200 a day in total and that can’t change, but move money to where it earns most.\n4. Build the fortnight’s dashboard in BI from ${RESULTS_FILE}, with three visuals titled exactly: Cost and Conversions (cards), and Revenue by campaign (bars, largest first). 24 November to 7 December only: the file still has the fortnight before in it.\n\nTess`,
     },
     {
       id: 'm-imogen',
@@ -195,22 +205,22 @@ export const MARKETING_JOB_SIM = jobSimulation({
   company: 'Wren & Moss',
   day: 'Tuesday at Wren & Moss',
   description:
-    'A December morning running an online shop’s ads, in five timed parts on a full desktop: clean up search terms, fix a disapproved ad and move budget by return; work out why conversions fell to zero before anyone pauses a campaign; write an ad to the limits, and handle an influencer and a bought list by the rules; then write the fortnightly report. 40 minutes.',
-  skillsTested: ['Paid Search', 'Budget Management', 'Analytics & Tracking', 'Ad Copy', 'Marketing Compliance', 'Reporting'],
+    'A December morning running an online shop’s ads, in five timed parts on a full desktop: clean up search terms, fix a disapproved ad and move budget by return and build the fortnight’s dashboard; work out why conversions fell to zero before anyone pauses a campaign; write an ad to the limits, and handle an influencer and a bought list by the rules; then write the fortnightly report. 40 minutes.',
+  skillsTested: ['Paid Search', 'Budget Management', 'Analytics & Tracking', 'Dashboards', 'Ad Copy', 'Marketing Compliance', 'Reporting'],
   roles: ['Digital Marketer'],
   category: 'Marketing',
   scenario: `You're Riley Shaw, Digital Marketing Specialist at Wren & Moss, an online candle shop. It's Tuesday 8 December, the busiest month of the year.
 
-Your work computer has Mail, Beacon Ads (campaigns, search terms, ads, web analytics and tracking tags), the Spreadsheet, the Browser (the marketing playbook), Files and an AI assistant.`,
+Your work computer has Mail, Beacon Ads (campaigns, search terms, ads, web analytics and tracking tags), BI (dashboards), the Browser (the marketing playbook), Files and an AI assistant.`,
   briefing: `You're Riley Shaw, Digital Marketing Specialist at Wren & Moss, an online candle shop. It's 9:10 on Tuesday 8 December.
 
 Your manager: Tess Bright, Head of Marketing.
-Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, tracking tags), the Spreadsheet (fortnightly_marketing_report.xlsx), the Browser (the marketing playbook), Files and an AI assistant.`,
+Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, tracking tags), BI (dashboards, with campaign_results.csv), the Browser (the marketing playbook), Files and an AI assistant.`,
   briefs: {
-    core: 'Read Tess’s email. In Beacon: block the wasteful search terms, fix the disapproved ad and move budget by the playbook, keeping £200 a day. Then fill in the Report sheet.',
+    core: 'Read Tess’s email. In Beacon: block the wasteful search terms, fix the disapproved ad and move budget by the playbook, keeping £200 a day. Then build the fortnight’s dashboard in BI, titled as Tess asks.',
     curveball: 'The founder wants every campaign paused. Find out what’s really happened, get it fixed, and answer her.',
     juggling: 'Write the last-order ad in Beacon. Reply to Poppy about her post, and to Joel about his list.',
-    report: 'Email Tess the fortnightly report: results, what you changed and why, what went wrong, and what you recommend next.',
+    report: 'Email Tess the fortnightly report: results (cost, conversions, cost per conversion and return on ad spend), what the dashboard shows, what you changed and why, what went wrong, and what you recommend next.',
   },
   desktop: DESKTOP,
   checks: [
@@ -220,9 +230,9 @@ Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, track
     ['core', 'The total is still £200 a day', 'app:beacon:totalBudget', '200'],
     ['core', 'The gifts ad is back in review', 'app:beacon:ads.ad-gifts.status', 'In review'],
     ['core', 'The new wording of the gifts ad', 'app:beacon:ads.ad-gifts.text', { rubric: ['The health claim is gone: nothing about curing or treating anxiety or stress', 'Still sells the candles honestly: hand-poured soy candles, gifts, free delivery over £30', 'Reads well, with a reason to click'] }],
-    ['core', 'Cost for the 14 days', 'sheet:=Report!B2', '2756'],
-    ['core', 'Cost per conversion', 'sheet:=Report!B5', '9.13'],
-    ['core', 'Return on ad spend', 'sheet:=Report!B6', '3.79|3.8|3.795'],
+    ['core', 'Dashboard: cost, this fortnight only', 'chartdata:Cost', '2756'],
+    ['core', 'Dashboard: conversions, this fortnight only', 'chartdata:Conversions', '302'],
+    ['core', 'Dashboard: revenue by campaign, largest first', 'chartdata:Revenue by campaign', [...BEACON.campaigns].sort((a, b) => b.value - a.value).map((c) => `${c.name} ${c.value}`).join(', ')],
     ['curveball', 'Told Finn which tag broke and why, and got it fixed', 'received:finn-fix', 'true'],
     ['curveball', 'The answer to Imogen', `mail:${IMOGEN}`, {
       rubric: [

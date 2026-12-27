@@ -1320,6 +1320,12 @@ export class Calc {
       case 'COUNTIF': {
         const range = arg(0);
         if (!(range instanceof Range)) return err('#VALUE!');
+        // Several criteria at once, as in =SUMPRODUCT(1/COUNTIF(A2:A9,A2:A9)) for counting different values
+        const many = name === 'COUNTIF' ? arg(1) : null;
+        if (many && this.isMulti(many)) {
+          const cells = this.grid(range).flat();
+          return new Arr(this.mat(many).map((row) => row.map((c) => cells.filter(criterion(c)).length)));
+        }
         const test = criterion(one(1));
         const checked = this.grid(range);
         if (name === 'COUNTIF') return checked.flat().filter(test).length;

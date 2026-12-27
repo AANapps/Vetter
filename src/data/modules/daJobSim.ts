@@ -61,6 +61,11 @@ const SALES = (() => {
 const q1 = (id: string) => sum(SALES.filter((r) => r.store_id === id).map((r) => r.sales));
 const pct = (id: string) => q1(id) / STORES.find((s) => s.id === id)!.target;
 
+// The dashboard's data (BI): the same weekly sales as the q1_sales sheet
+const SALES_FILE = 'q1_weekly_sales.csv';
+const SALES_CSV = toCsv([['Store', 'Region', 'Week', 'Sales'], ...SALES.map((r) => [r.store_name, STORES.find((s) => s.id === r.store_id)!.region, r.week, r.sales])]);
+const shown = (pairs: [string | number, number][]) => pairs.map(([l, v]) => `${l} ${v}`).join(', ');
+
 const TARGETS_CSV = toCsv([['store_id', 'q1_target'], ...STORES.map((s) => [s.id, s.target])]);
 
 // March's till export: some orders synced twice, and Region typed by hand
@@ -224,16 +229,18 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Jamie Lee', email: ME, role: 'Data Analyst' },
   company: 'Ridgeway Coffee',
   time: 'Mon 09:00',
-  apps: ['mail', 'sheet', 'browser', 'agents', 'files', 'ai'],
+  apps: ['mail', 'sheet', 'bi', 'browser', 'agents', 'files', 'ai'],
   contacts,
   // Pre-loaded: the portal's weekly sales, Finance's targets and Priya's till export, beside the Summary to fill in
   workbook: workbookStarter([
-    { name: 'Summary', rows: [['Store ID', 'Store', 'Q1 Sales', 'Q1 Target', '% of Target', 'Status'], ...STORES.map((s) => [s.id, s.name])] },
+    { name: 'Summary', rows: [['Store ID', 'Store', 'Q1 Sales', 'Q1 Target', '% of Target', 'Status'], // Targets are looked up already, so the time goes on the dashboard
+      ...STORES.map((s, i) => [s.id, s.name, '', `=VLOOKUP(A${i + 2},targets!A:B,2,FALSE)`])] },
     { name: 'q1_sales', rows: [['store_id', 'store_name', 'week', 'sales'], ...SALES.map((r) => [r.store_id, r.store_name, r.week, r.sales])] },
     { name: 'targets', rows: [['store_id', 'q1_target'], ...STORES.map((s) => [s.id, s.target])] },
     { name: TILL_SHEET, rows: TILL_ROWS },
   ]),
   workbookName: WORKBOOK,
+  files: [{ name: SALES_FILE, content: SALES_CSV }],
   homepage: `${PORTAL}`,
   inbox: [
     {
@@ -252,7 +259,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       cc: [RAJ],
       date: 'Mon 08:52',
       subject: 'Q1 store performance for Friday’s board',
-      body: `Hi Jamie,\n\nThe board wants to know how each store did in Q1 against its target. Everything’s in your workbook: weekly sales from the portal (q1_sales) and Raj’s targets.\n\nPlease fill in the Summary sheet, and find out why any store missed (the intranet has store notices and company news).\n\nI’ll want a short summary from you later this morning.\n\nThanks,\nHannah`,
+      body: `Hi Jamie,\n\nThe board wants to know how each store did in Q1 against its target. Everything’s in your workbook: weekly sales from the portal (q1_sales) and Raj’s targets.\n\nPlease fill in the Summary sheet, and find out why any store missed (the intranet has store notices and company news).\n\nI’d also like a small dashboard I can put on the screen on Friday, in BI from ${SALES_FILE}: total Q1 sales, sales by store, and Brighton Lanes week by week. I’ve heard something happened there and I want to see when.\n\nI’ll want a short summary from you later this morning.\n\nThanks,\nHannah`,
     },
     {
       id: 'm-raj-v2',
@@ -305,7 +312,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       otherwise: { from: `Hannah Okafor <${HANNAH}>`, subject: 'Re: Q1 store performance', body: 'Thanks Jamie, could you attach your workbook too? Raj wants to check the numbers before Friday. Hannah' },
     },
   ],
-  work: { agents: AGENTS },
+  work: { agents: AGENTS, bi: { name: 'Q1 store performance' } },
   // Agent-enabled as written: a job can run it under another AI condition (src/lib/jobTests.ts withJobAi)
   aiMode: 'agents',
   pages: [
@@ -363,34 +370,34 @@ export const DA_JOB_SIM = jobSimulation({
   company: 'Ridgeway Coffee',
   day: 'Monday at Ridgeway Coffee',
   description:
-    'A Monday as a data analyst, in five timed parts on a full desktop with AI agents alongside: work out every store’s Q1 sales against target in a spreadsheet and find why stores missed on the intranet; adapt when Finance corrects a target; brief an agent to tidy a messy till export and check its work, catch an AI figure before Marketing uses it and decide on an AI recommendation that hides a store’s miss; then check an AI-drafted board summary and report to the Operations Director. 40 minutes.',
-  skillsTested: ['Data Analysis', 'Excel', 'Data Cleaning', 'Written Communication', 'Problem Solving', 'Working with AI'],
+    'A Monday as a data analyst, in five timed parts on a full desktop with AI agents alongside: work out every store’s Q1 sales against target in a spreadsheet, build the board’s dashboard in BI and find why stores missed on the intranet; adapt when Finance corrects a target; brief an agent to tidy a messy till export and check its work, catch an AI figure before Marketing uses it and decide on an AI recommendation that hides a store’s miss; then check an AI-drafted board summary and report to the Operations Director. 40 minutes.',
+  skillsTested: ['Data Analysis', 'Excel', 'Dashboards', 'Data Cleaning', 'Written Communication', 'Problem Solving', 'Working with AI'],
   roles: ['Data Analyst'],
   category: 'Data Analysis',
   scenario: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's Monday morning.
 
-Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), the company intranet in the Browser, the company's AI agents (Agents), Files and an AI assistant.`,
+Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), BI (dashboards), the company intranet in the Browser, the company's AI agents (Agents), Files and an AI assistant.`,
   scenarioWithoutAi: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's Monday morning.
 
-Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), the company intranet in the Browser and Files.`,
+Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), BI (dashboards), the company intranet in the Browser and Files.`,
   briefing: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's 9am on Monday and the board meets on Friday.
 
 Your manager: Hannah Okafor, Operations Director.
-Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, targets and a till export already loaded), the intranet in the Browser, Files and an AI assistant.
+Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, targets and a till export already loaded), BI (dashboards), the intranet in the Browser, Files and an AI assistant.
 Your AI agents (Agents): Ada, the insight agent, and Dex, the data agent. They're quick but make mistakes: what they hand over is yours to check.`,
   briefingWithoutAi: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's 9am on Monday and the board meets on Friday.
 
 Your manager: Hannah Okafor, Operations Director.
-Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, targets and a till export already loaded), the intranet in the Browser and Files.`,
+Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, targets and a till export already loaded), BI (dashboards), the intranet in the Browser and Files.`,
   briefs: {
-    core: 'Read Hannah’s email. On the Summary sheet, fill in Q1 Sales (C), Q1 Target (D), % of Target (E, as a fraction) and Status (F: Missed or Met) for every store, with formulas. Then find out on the intranet why any store missed.',
+    core: 'Read Hannah’s email. On the Summary sheet, fill in Q1 Sales (C), % of Target (E, as a fraction) and Status (F: Missed or Met) for every store, with formulas; the targets are already looked up. In BI, build Hannah’s dashboard from q1_weekly_sales.csv with three visuals, titled exactly: Total Q1 sales (a card), Q1 sales by store (bars or columns, largest first) and Brighton Lanes by week (a line, weeks in order). Then find out on the intranet why any store missed.',
     curveball: 'Raj has corrected a target. Update your Summary so it uses the signed-off targets.',
     juggling: 'Three people need you.\n1. Priya: hand her till clean-up to an agent with a clear brief and check what comes back. Import the clean file into your workbook and add a Revenue column G = Qty × Unit Price, by formula.\n2. Tom: answer his question.\n3. Lena: decide on Ada’s Brighton figures in Agents, then tell her what you decided and why.',
-    report: 'Ada has drafted the board summary (Agents): check it and flag every mistake. Then email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, and anything they should know about the data.',
+    report: 'Ada has drafted the board summary (Agents): check it and flag every mistake. Then email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, and anything they should know about the data.',
   },
   briefsWithoutAi: {
     juggling: 'Three people need you. Tidy Priya’s till export (make it trustworthy, every Region North, South, East or West, and a Revenue column G = Qty × Unit Price, by formula). Answer Tom. Reply to Lena with your decision and why.',
-    report: 'Email Hannah a short summary for the board, with your workbook attached: which stores missed, by how much and why, and anything they should know about the data.',
+    report: 'Email Hannah a short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, and anything they should know about the data.',
   },
   desktop: DESKTOP,
   checks: [
@@ -398,6 +405,10 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
     ['core', 'Q1 sales are right for every store', joined(...STORES.map((_, i) => `Summary!C${i + 2}`)), values(...STORES.map((s) => q1(s.id)))],
     ['core', '% of target is worked out for every store', `sheet:=COUNT(Summary!E2:E${STORES.length + 1})`, String(STORES.length)],
     ['core', 'Worked out by formula', `sheet:=AND(ISFORMULA(Summary!C2),ISFORMULA(Summary!D${STORES.length + 1}),ISFORMULA(Summary!E${STORES.length + 1}),ISFORMULA(Summary!F${STORES.length + 1}))`, 'TRUE'],
+    ['core', 'Dashboard: total Q1 sales', 'chartdata:Total Q1 sales', String(sum(STORES.map((s) => q1(s.id))))],
+    ['core', 'Dashboard: every store compared, largest first', 'chartdata:Q1 sales by store', shown(STORES.map((s) => [s.name, q1(s.id)] as [string, number]).sort((a, b) => b[1] - a[1]))],
+    ['core', 'Dashboard: Brighton’s 13 weeks in order', 'chartdata:Brighton Lanes by week', shown(SALES.filter((r) => r.store_id === BRIGHTON).map((r) => [r.week, r.sales]))],
+    ['core', 'and shown as a line', 'chartkind:Brighton Lanes by week', 'line'],
     ['core', 'Looked for the reasons on the intranet', `visited:${PORTAL}/news`, 'true'],
     ['curveball', 'Targets are the signed-off ones, Manchester’s included', joined(...STORES.map((_, i) => `Summary!D${i + 2}`)), values(...STORES.map((s) => target(s.id)))],
     ['curveball', '% of target is right with the new target', joined(...STORES.map((_, i) => `ROUND(Summary!E${i + 2},4)`)), values(...STORES.map((s) => r4(pctFinal(s.id))))],
@@ -424,6 +435,7 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
       rubric: [
         `Names the stores that missed (${MISSED_FINAL.join(', ')}) with their figures against target (e.g. % of target or £ short)`,
         `Explains each: Bath closed a week for refurbishment (week 7); Brighton down since a competitor opened opposite in week 6; Manchester missed only against its target raised to ${gbp(MCR_TARGET)} in January`,
+        'Explains what the Brighton chart shows in plain words: steady sales until week 5, a clear drop in week 6 when the competitor opened, and lower ever since',
         'Flags the data issues: the targets were corrected this morning (Raj’s draft), and the till export had duplicated orders that were taken out',
         'Short and clear for a director: the headline first, the other stores met target, and a suggested next step (e.g. Brighton needs a response)',
       ],

@@ -119,7 +119,8 @@ export const testSector = (test: AssessmentTest): SectorId => {
   // So do its 3D hands-on simulations, which the Corprax team approves one by one
   if (test.type === 'standard' && test.questions.some((q) => q.scene3d)) return 'all';
   // Corprax's own job simulations show in every sector: accountants, project managers and marketers are hired everywhere
-  if (own !== 'tech' && test.type === 'standard' && isJobSim(test)) return 'all';
+  // and so do those roles' own skills tests, done on the same desktop
+  if (own !== 'tech' && test.type === 'standard' && (isJobSim(test) || (test.module && test.questions.some((q) => q.type === 'desktop')))) return 'all';
   if (own && own !== 'tech' && own !== 'business' && own !== 'marketing') return own;
   const text = `${test.title} ${(test.roles ?? []).join(' ')}`;
   return HANDS_ON_WORDS.find(([, re]) => re.test(text))?.[0] ?? own ?? 'tech';
