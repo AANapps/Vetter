@@ -50,7 +50,7 @@ function highlights(id: PlanId): string[] {
     ...(id === 'free' ? ['Corprax’s library of skills tests', 'Ranked by score'] : []),
     ...(t.customSims ? [`${Number.isFinite(t.customSims) ? t.customSims : 'Unlimited'} new custom job simulation${t.customSims === 1 ? '' : 's'} a month, built with AI`] : []),
     ...added,
-    count(t.seats, 'team seat', 'team seats'),
+    count(t.seats, 'team member', 'team members'),
     ai(id),
     ...(id === 'scale' ? ['Priority support'] : []),
   ];
@@ -140,7 +140,7 @@ const comparisonNow = (): { group: string; rows: { label: string; cells: [Cell, 
   {
     group: 'Team and support',
     rows: [
-      { label: 'Team seats', cells: COLUMNS.map((id) => lim(PRICES[id].seats)) as [Cell, Cell, Cell, Cell] },
+      { label: 'Team members', cells: COLUMNS.map((id) => lim(PRICES[id].seats)) as [Cell, Cell, Cell, Cell] },
       { label: 'Your branding on tests', cells: has('branding') },
       { label: 'Support', cells: ['Email', 'Email', 'Email', 'Priority'] },
     ],

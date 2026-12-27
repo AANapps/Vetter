@@ -33,6 +33,8 @@ export interface PlanInfo {
   // Applicants a company can see on each job; the rest wait behind an upgrade
   applicantsPerJob: number;
   // People on the company's account, the owner included
+  // No limit on any plan for now (user, 2026-12-27). To bring limits back, set a number here or in the admin page's
+  // tiers; keep companies already over it unlimited, or server/planLimits.ts sends their newest colleagues back to pending
   seats: number;
   // AI credit included, in pence: each month (free: once, per job: per pass)
   aiAllowance: number;
@@ -48,9 +50,9 @@ export const PLAN_CURRENCY = 'aud';
 const PAID: Feature[] = ['library-job-sims', 'full-reports', 'ai-top-ups'];
 
 export const PLANS: Record<PlanId, PlanInfo> = {
-  free: { id: 'free', name: 'Free', monthly: 0, yearly: 0, jobs: 1, applicantsPerJob: 15, seats: 1, aiAllowance: 200, customSims: 0, features: ['library-job-sims'] },
-  'per-job': { id: 'per-job', name: 'Pay per role', monthly: 499, yearly: 0, jobs: 1, applicantsPerJob: Infinity, seats: 2, aiAllowance: 1000, customSims: 1, features: PAID },
-  starter: { id: 'starter', name: 'Starter', monthly: 199, yearly: 1980, jobs: 1, applicantsPerJob: Infinity, seats: 2, aiAllowance: 1000, customSims: 0, features: PAID },
+  free: { id: 'free', name: 'Free', monthly: 0, yearly: 0, jobs: 1, applicantsPerJob: 15, seats: Infinity, aiAllowance: 200, customSims: 0, features: ['library-job-sims'] },
+  'per-job': { id: 'per-job', name: 'Pay per role', monthly: 499, yearly: 0, jobs: 1, applicantsPerJob: Infinity, seats: Infinity, aiAllowance: 1000, customSims: 1, features: PAID },
+  starter: { id: 'starter', name: 'Starter', monthly: 199, yearly: 1980, jobs: 1, applicantsPerJob: Infinity, seats: Infinity, aiAllowance: 1000, customSims: 0, features: PAID },
   growth: {
     id: 'growth',
     name: 'Growth',
@@ -58,7 +60,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     yearly: 3960,
     jobs: 3,
     applicantsPerJob: Infinity,
-    seats: 5,
+    seats: Infinity,
     aiAllowance: 2500,
     customSims: 2,
     features: [...PAID, 'pool-search'],
@@ -110,8 +112,8 @@ export const priceCents = (plan: PlanId, interval: Interval) => Math.round((inte
 // Subscribers from before 2026-12-24 pay in pounds and keep the limits they signed up to (what's unlocked follows the
 // plan now, which only adds to theirs)
 const LEGACY_LIMITS: Partial<Record<PlanId, Partial<PlanInfo>>> = {
-  starter: { jobs: 3, seats: 2, customSims: Infinity },
-  growth: { jobs: 10, seats: 5, customSims: Infinity },
+  starter: { jobs: 3, seats: Infinity, customSims: Infinity },
+  growth: { jobs: 10, seats: Infinity, customSims: Infinity },
   scale: { jobs: Infinity, seats: Infinity, customSims: Infinity },
 };
 export const planInfo = (plan: PlanId, legacy?: boolean): PlanInfo => (legacy ? { ...PLANS[plan], ...LEGACY_LIMITS[plan] } : PLANS[plan]);

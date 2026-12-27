@@ -37,7 +37,7 @@ export const PaidCelebration: React.FC<{ plan: PlanId | null; onClose: () => voi
         'Full reports: integrity, answers, job sim replays and why they fit',
         `${creditsText(info.aiAllowance).replace(' ', ' AI ')} ${pass ? 'with this pass' : 'included every month'}`,
         ...(info.customSims ? [`${many(info.customSims)} custom job simulation${info.customSims === 1 ? '' : 's'}${pass ? '' : ' a month'}, built with AI`] : []),
-        `${many(info.seats)} people on your account`,
+        Number.isFinite(info.seats) ? `${info.seats} people on your account` : 'Your whole team, at no extra cost',
         ...(info.features.includes('pool-search') ? ['Search and invite tested candidates'] : []),
         ...(info.features.includes('library-job-sims') ? ['Corprax’s ready-made job simulations'] : []),
         ...(info.features.includes('csv-export') ? ['CSV export'] : []),

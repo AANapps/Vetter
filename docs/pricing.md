@@ -6,13 +6,15 @@ Australian dollars, excluding GST. Set in `server/plans.ts`.
 
 | Plan | Monthly | Yearly | Open jobs | New custom job sims | Seats | AI credits |
 |---|---|---|---|---|---|---|
-| Free | $0 | – | 1 (first 15 applicants) | None | 1 | 200 once |
-| Starter | $199 | $1,980 | 1 | None | 2 | 1,000/mo |
-| Growth | $399 | $3,960 | 3 | 2/mo | 5 | 2,500/mo |
+| Free | $0 | – | 1 (first 15 applicants) | None | Unlimited | 200 once |
+| Starter | $199 | $1,980 | 1 | None | Unlimited | 1,000/mo |
+| Growth | $399 | $3,960 | 3 | 2/mo | Unlimited | 2,500/mo |
 | Scale | $990 | $9,900 | 10 | 8/mo | Unlimited | 6,000/mo |
-| Pay per role | $499 once | – | +1 for 60 days | 1 | 2 | 1,000 per pass |
+| Pay per role | $499 once | – | +1 for 60 days | 1 | Unlimited | 1,000 per pass |
 | Enterprise | From $25,000/year | | Unlimited per division | By contract | Unlimited | By contract |
 
+- Seats: unlimited on every plan since 2026-12-27, same price. The seat code is kept, so limits can come back from the
+  admin page; decide then who keeps unlimited, and count people with Hire access.
 - Ready-made (library) job simulations are on every plan. Pool search from Growth; CSV export and branding on Scale.
 - Past the included number, a new custom simulation is paid from bought AI credit. Changing one never counts. Kept on the
   server (`server/simLimit.ts`), from the Stripe ledger.

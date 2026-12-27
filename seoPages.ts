@@ -374,7 +374,7 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
             crumbs([{ name: 'Pricing', path: '/pricing/' }]) +
             seo.jsonLdScript({
               ...APP,
-              offers: tiers.map((p) => ({ '@type': 'Offer', name: p.name, price: String(p.monthly), priceCurrency: 'AUD', description: `${lim(p.jobs, 'open jobs')}, ${lim(p.seats, 'seats')}` })),
+              offers: tiers.map((p) => ({ '@type': 'Offer', name: p.name, price: String(p.monthly), priceCurrency: 'AUD', description: `${lim(p.jobs, 'open jobs')}, ${lim(p.seats, 'team members')}` })),
             }),
           body:
             `<h1>Pricing</h1><p class="answer">Start free with one open job. Paid plans start at A$${PLANS.starter.monthly} a month; a single role is A$${PLANS['per-job'].monthly}. Prices are in Australian dollars and exclude any GST or VAT.</p>` +
@@ -382,7 +382,7 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
             `<tr><th scope="row">Price</th>${tiers.map((p) => `<td>${p.monthly ? `A$${p.monthly}/month` : 'Free'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Open jobs</th>${tiers.map((p) => `<td>${Number.isFinite(p.jobs) ? p.jobs : 'Unlimited'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Candidates per job</th>${tiers.map((p) => `<td>${Number.isFinite(p.applicantsPerJob) ? `First ${p.applicantsPerJob}` : 'Unlimited'}</td>`).join('')}</tr>` +
-            `<tr><th scope="row">Team seats</th>${tiers.map((p) => `<td>${Number.isFinite(p.seats) ? p.seats : 'Unlimited'}</td>`).join('')}</tr>` +
+            `<tr><th scope="row">Team members</th>${tiers.map((p) => `<td>${Number.isFinite(p.seats) ? p.seats : 'Unlimited'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">AI credits each month</th>${tiers.map((p) => `<td>${p.aiAllowance.toLocaleString('en-GB')}${p.id === 'free' ? ' to try' : ''}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Ready-made job simulations</th>${tiers.map((p) => `<td>${p.features.includes('library-job-sims') ? 'Yes' : '—'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">New custom job simulations each month</th>${tiers.map((p) => `<td>${p.customSims ? (Number.isFinite(p.customSims) ? p.customSims : 'Unlimited') : '—'}</td>`).join('')}</tr>` +

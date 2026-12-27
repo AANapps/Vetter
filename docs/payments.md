@@ -14,7 +14,7 @@ as before for now.
 | Open jobs | 1 | 3 | 10 | Unlimited | +1 for 30 days |
 | Candidates per job | first 15 | all | all | all | all |
 | AI included | £2 once | £10/mo | £25/mo | £60/mo | £10 |
-| Seats | 1 | 2 | 5 | Unlimited | 2 |
+| Seats (since 2026-12-27) | Unlimited | Unlimited | Unlimited | Unlimited | Unlimited |
 
 - **Yearly** costs 10 months' price and is the default on the pricing page.
 - **Full reports** (integrity report, answers, job sim replay, why they fit) come with every paid plan.

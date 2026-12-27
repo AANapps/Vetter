@@ -434,7 +434,7 @@ export const TeamRequests: React.FC<{
             <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold grid place-items-center tabular-nums">{pending.length}</span>
           </h2>
           <p className="text-xs text-slate-500">
-            {pending.length === 1 ? 'Someone wants' : `${pending.length} people want`} to join {company.name}. A business account takes a seat; a job seeker joins your team for work and training, without hiring.
+            {pending.length === 1 ? 'Someone wants' : `${pending.length} people want`} to join {company.name}. A business account joins as a colleague; a job seeker joins your team for work and training, without hiring.
           </p>
         </div>
       </div>
