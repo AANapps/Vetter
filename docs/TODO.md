@@ -4,6 +4,12 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Realistic analyst tests, desktop and apps (asked 2026-12-27, built)
+- [x] Data Analyst library tests: 70 to 330 rows a task, colleagues' emails in the inbox, realistic mess; model answers checked in daModules.test.ts
+- [x] Desktop, Mail, Browser, Spreadsheet, Database, Lumen BI, Vizly and the library apps made to look and work like the real thing
+- [ ] Time a few real people on the bigger data: are 20 minutes still right?
+- [ ] Do the same (emails, bigger data) for the other roles' skills tests
+
 ## 3D hands-on simulations (asked 2026-12-24, first one built)
 - [x] Fuse board: isolate, wire in a garage socket, test it (src/components/sim3d, rules and marking in src/lib/fuseBoard.ts). Corprax team only until approved in Admin > Approvals
 - [ ] A qualified electrician checks the job pack's figures, the steps and the marking against the current BS 7671, before it's approved

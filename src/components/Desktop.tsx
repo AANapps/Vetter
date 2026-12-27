@@ -54,6 +54,8 @@ import { AutomationsApp } from './desk/AutomationsApp';
 import { ApiConsoleApp } from './desk/ApiConsoleApp';
 import { McpApp } from './desk/McpApp';
 import { BrandSparkle, LOGO_NAME } from './Brand';
+import { AppIcon, BinIcon, FileIcon } from './desk/AppIcon';
+import { ContextMenu, EDGES, NotificationPanel, RecycleBin, SnapMenu, SnapPreview, SnapSide, TitleBarSlot, Wallpaper } from './desk/DeskChrome';
 import { BoardApp } from './desk/BoardApp';
 import { freeName, gridFromClipboard, gridToText } from '../lib/deskData';
 import { Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, Volume2, BatteryMedium, Bell } from 'lucide-react';
@@ -220,13 +222,27 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   // Which is in front: kept apart from open so bringing a window forward never moves it in the page (an app in a frame
   // would reload)
   const [stack, setStack] = useState<string[]>(first ? [first] : []);
-  const [placed, setPlaced] = useState<Record<string, { x: number; y: number }>>({});
+  const [placed, setPlaced] = useState<Record<string, { x: number; y: number; w?: number; h?: number }>>({});
   // Every window opens filling the screen (user, 2026-12-04: windowed, a sheet showed about 10 rows); Restore down
   // puts it beside the shortcuts
   const [maxed, setMaxed] = useState<string[]>(first ? [first] : []);
+  // Snapped to half the screen, so two apps can be used side by side
+  const [snapped, setSnapped] = useState<Record<string, 'left' | 'right'>>({});
+  const [snapTo, setSnapTo] = useState<SnapSide | null>(null);
+  // A window being moved or resized: a sheet over the apps keeps the pointer (an app in a frame would swallow it)
+  const [moving, setMoving] = useState(false);
+  // Each window's title bar, where its app can put its own buttons (InTitleBar)
+  const [slots, setSlots] = useState<Record<string, HTMLElement>>({});
+  const [panel, setPanel] = useState(false);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [bigIcons, setBigIcons] = useState(false);
+  const [bin, setBin] = useState<CaseFile[]>([]);
+  const [binOpen, setBinOpen] = useState(false);
+  // An email picked in the notifications, opened in Mail
+  const [openMail, setOpenMail] = useState<{ id: string; n: number } | null>(null);
   // Where a window opens: beside the shortcuts, each new one a step down and right
   const spot = (n: number) => ({ x: 96 + 24 * (n % 3), y: 10 + 20 * (n % 3) });
-  const posOf = (app: string) => placed[app] ?? spot(Math.max(open.indexOf(app), 0));
+  const posOf = (app: string): { x: number; y: number; w?: number; h?: number } => placed[app] ?? spot(Math.max(open.indexOf(app), 0));
   const [selected, setSelected] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   // Where the arrow sits: over that app on the taskbar, measured from the screen's left
@@ -275,25 +291,90 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     setMinimised((prev) => prev.filter((a) => a !== app));
     if (active === app) setActive(topmost(app, next));
   };
-  const toggleMaximise = (app: string) => setMaxed((prev) => (prev.includes(app) ? prev.filter((a) => a !== app) : [...prev, app]));
-  // Dragging a restored window by its title bar
+  const toggleMaximise = (app: string) => {
+    setSnapped(({ [app]: _, ...rest }) => rest);
+    setMaxed((prev) => (prev.includes(app) && !snapped[app] ? prev.filter((a) => a !== app) : [...prev.filter((a) => a !== app), app]));
+  };
+  const snap = (app: string, side: SnapSide) => {
+    if (side === 'full') {
+      setSnapped(({ [app]: _, ...rest }) => rest);
+      setMaxed((prev) => [...prev.filter((a) => a !== app), app]);
+    } else {
+      setMaxed((prev) => prev.filter((a) => a !== app));
+      setSnapped((prev) => ({ ...prev, [app]: side }));
+    }
+  };
   const screenRef = useRef<HTMLDivElement>(null);
-  const drag = (app: string, e: React.PointerEvent) => {
-    if (maxed.includes(app) || (e.target as HTMLElement).closest('button')) return;
-    const from = posOf(app);
-    const start = { x: e.clientX, y: e.clientY };
-    const box = screenRef.current?.getBoundingClientRect();
-    const move = (ev: PointerEvent) => {
-      const x = Math.max(-200, Math.min((box?.width ?? 1000) - 120, from.x + ev.clientX - start.x));
-      const y = Math.max(0, Math.min((box?.height ?? 600) - 40, from.y + ev.clientY - start.y));
-      setPlaced((prev) => ({ ...prev, [app]: { x, y } }));
-    };
+  const track = (onMove: (ev: PointerEvent) => void, onEnd?: () => void) => {
     const up = () => {
-      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      setMoving(false);
+      onEnd?.();
     };
-    window.addEventListener('pointermove', move);
+    window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+  // Dragging a window by its title bar: a full or snapped one comes away at its own size, and letting go at the top or
+  // a side fills the screen or half of it
+  const drag = (app: string, e: React.PointerEvent) => {
+    const box = screenRef.current?.getBoundingClientRect();
+    if (e.button !== 0 || !box || box.width < 700 || (e.target as HTMLElement).closest('button')) return;
+    const was = posOf(app);
+    const width = was.w ?? box.width - 160;
+    const docked = maxed.includes(app) || !!snapped[app];
+    const from = docked ? { x: Math.max(0, e.clientX - box.left - width / 2), y: 0 } : was;
+    const start = { x: e.clientX, y: e.clientY };
+    let moved = false;
+    let side: SnapSide | null = null;
+    track(
+      (ev) => {
+        if (!moved && Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) < 6) return;
+        if (!moved) {
+          moved = true;
+          setMoving(true);
+          setMaxed((prev) => prev.filter((a) => a !== app));
+          setSnapped(({ [app]: _, ...rest }) => rest);
+        }
+        const x = Math.max(-200, Math.min(box.width - 120, from.x + ev.clientX - start.x));
+        const y = Math.max(0, Math.min(box.height - 40, from.y + ev.clientY - start.y));
+        setPlaced((prev) => ({ ...prev, [app]: { ...was, x, y } }));
+        side = ev.clientX - box.left < 14 ? 'left' : box.right - ev.clientX < 14 ? 'right' : ev.clientY - box.top < 6 ? 'full' : null;
+        setSnapTo(side);
+      },
+      () => {
+        setSnapTo(null);
+        if (side) snap(app, side);
+      }
+    );
+  };
+  // Pulling a window's edge or corner
+  const stretch = (app: string, edge: string, e: React.PointerEvent) => {
+    const box = screenRef.current?.getBoundingClientRect();
+    if (!box) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const at = posOf(app);
+    const from = { x: at.x, y: at.y, w: at.w ?? box.width - 160, h: at.h ?? box.height - 66 };
+    const start = { x: e.clientX, y: e.clientY };
+    setMoving(true);
+    track((ev) => {
+      const dx = ev.clientX - start.x;
+      const dy = ev.clientY - start.y;
+      const next = { ...from };
+      if (edge.includes('e')) next.w = Math.max(420, from.w + dx);
+      if (edge.includes('s')) next.h = Math.max(260, from.h + dy);
+      if (edge.includes('w')) (next.w = Math.max(420, from.w - dx)), (next.x = from.x + from.w - next.w);
+      if (edge.includes('n')) (next.h = Math.max(260, Math.min(from.y + from.h, from.h - dy))), (next.y = from.y + from.h - next.h);
+      setPlaced((prev) => ({ ...prev, [app]: next }));
+    });
+  };
+  const showDesktop = () => {
+    const all = open.every((a) => minimised.includes(a));
+    setMinimised(all ? [] : [...open]);
+    setActive(all ? stack[stack.length - 1] ?? null : null);
   };
   // The computer's clock: the day's start time (e.g. "Mon 09:00"), moving on in real time
   const [mountedAt] = useState(() => Date.now());
@@ -310,9 +391,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   })();
   const titleOf = (app: string) => {
     const label = appInfo(cfg, app).label;
-    if (app === 'mail') return `Inbox · ${cfg.user.email}`;
-    if (app === 'sheet') return `${cfg.workbookName ?? 'Book1'} · ${label}`;
-    if (app === 'sql') return `${cfg.databaseName ?? 'Database'} · ${label}`;
+    if (slot && app === slot.id) return q.contextData && slot.look && ['sheet', 'sql'].includes(slot.look) ? `${q.contextData} - ${label}` : label;
+    if (app === 'mail') return `Inbox - ${cfg.user.email} - ${label}`;
+    if (app === 'sheet') return `${cfg.workbookName ?? 'Book1'} - ${label}`;
+    if (app === 'sql') return `${cfg.databaseName ?? 'Database'} - ${label}`;
     return label;
   };
 
@@ -370,7 +452,12 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     state,
     files,
     saveFile,
-    removeFile: (name) => (save({ myFiles: (latest.current.myFiles ?? []).filter((x) => x.name !== name) }), setToast(`${name} deleted`)),
+    removeFile: (name) => {
+      const gone = (latest.current.myFiles ?? []).find((x) => x.name === name);
+      save({ myFiles: (latest.current.myFiles ?? []).filter((x) => x.name !== name) });
+      if (gone && !readOnly) setBin((prev) => [...prev.filter((x) => x.name !== name), gone]);
+      setToast(`${name} moved to the Recycle Bin`);
+    },
     openFile,
     toast: setToast,
     setWork: (app, next) => save({ desk: { ...(latest.current.desk ?? {}), [app]: next } }),
@@ -393,6 +480,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
           appName={custom.label}
           files={files}
           onSaveFile={(f) => saveFile(f)}
+          inWindow
         />
       );
     switch (app) {
@@ -406,7 +494,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             composeTo={composeTo}
             onComposed={() => setComposeTo(null)}
             focusSent={focus?.app === 'mail' && focus.mail ? { to: focus.mailTo, n: focus.n } : null}
+            openMail={openMail}
             onRead={(id) => !state.read.includes(id) && save({ read: [...state.read, id] })}
+            onUnread={(id) => save({ read: state.read.filter((x) => x !== id) })}
+            onApp={launch}
             onSend={sendEmail}
             onOpenFile={(name) => (setFocusFile(name), launch('files'))}
           />
@@ -456,6 +547,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             files={files.filter((f) => /\.(csv|tsv)$/i.test(f.name))}
             onSaveFile={saveFile}
             incoming={incoming?.app === 'sql' ? incoming : undefined}
+            inWindow
           />
         );
       case 'chat':
@@ -510,38 +602,47 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
       <div
         ref={screenRef}
         className="relative flex-1 min-h-0 overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(ellipse at 70% 110%, rgba(56,189,248,0.55) 0, transparent 55%), radial-gradient(ellipse at 15% -10%, rgba(129,140,248,0.55) 0, transparent 50%), linear-gradient(160deg, #1e3a8a 0%, #2563eb 45%, #0ea5e9 100%)',
-        }}
+        style={{ background: '#14397a' }}
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) {
             setSelected(null);
             setStartOpen(false);
           }
         }}
+        onContextMenu={(e) => {
+          if ((e.target as HTMLElement).closest('section, [role="dialog"], button, input')) return;
+          e.preventDefault();
+          const box = e.currentTarget.getBoundingClientRect();
+          setMenuAt({ x: Math.min(e.clientX - box.left, box.width - 232), y: Math.max(0, Math.min(e.clientY - box.top, box.height - 200)) });
+        }}
       >
+        <Wallpaper />
         {/* A logo in the middle of the wallpaper, as on a work laptop (user, 2026-12-10): Corprax's on its own tests and
             job simulations, the company's (or its name, without a logo) on a company's own */}
         <div className="absolute inset-0 grid place-items-center pointer-events-none" aria-hidden="true">
-          <div className="rounded-3xl bg-white/90 shadow-2xl ring-1 ring-white/40 px-8 py-6 sm:px-10 sm:py-8 opacity-90">
+          <div className="grid justify-items-center text-white [text-shadow:0_2px_14px_rgba(3,11,36,.55)]">
             {wallpaper?.image ? (
-              <img src={wallpaper.image} alt="" referrerPolicy="no-referrer" className="block w-[min(32vw,320px)] h-[min(22vh,180px)] object-contain" />
+              // Any logo reads on white, whatever its colours
+              <span className="rounded-2xl bg-white/95 shadow-2xl px-7 py-5">
+                <img src={wallpaper.image} alt="" referrerPolicy="no-referrer" className="block w-[min(26vw,240px)] h-[min(16vh,120px)] object-contain" />
+              </span>
             ) : wallpaper?.name ? (
               // The whole name, however long: smaller the longer it is, over as many lines as it needs
-              <span className={`block max-w-[min(60vw,560px)] text-center text-balance [overflow-wrap:anywhere] leading-tight font-bold tracking-tight text-slate-800 ${wallpaper.name.length > 36 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'}`}>{wallpaper.name}</span>
+              <span className={`block max-w-[min(60vw,560px)] text-center text-balance [overflow-wrap:anywhere] leading-tight font-semibold tracking-tight ${wallpaper.name.length > 36 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'}`}>{wallpaper.name}</span>
             ) : (
               <span className="flex items-center gap-3">
-                <BrandSparkle className="w-12 h-12 sm:w-14 sm:h-14" />
-                <span className="brand-word text-4xl sm:text-5xl">{LOGO_NAME}</span>
+                <span className="w-14 h-14 rounded-2xl bg-white/95 shadow-xl grid place-items-center">
+                  <BrandSparkle className="w-9 h-9" />
+                </span>
+                <span className="text-4xl sm:text-5xl font-semibold tracking-tight">{LOGO_NAME}</span>
               </span>
             )}
             {wallpaper?.powered && (
-              <span className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+              <span className="mt-5 flex items-center justify-center gap-2 text-sm font-medium">
                 Powered by
-                <span className="flex items-center gap-1.5">
-                  <BrandSparkle className="w-5 h-5" />
-                  <span className="brand-word text-lg">{LOGO_NAME}</span>
+                <span className="flex items-center gap-1.5 rounded-lg bg-white/95 px-2 py-1 [text-shadow:none]">
+                  <BrandSparkle className="w-4 h-4" />
+                  <span className="brand-word text-base">{LOGO_NAME}</span>
                 </span>
               </span>
             )}
@@ -550,29 +651,49 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         {briefing && <Briefing cfg={cfg} phases={phases} left={phaseLeft} onStart={() => advance(0)} />}
         {/* Shortcuts down the left, as on any desktop: click to select, double-click (or Enter) to open */}
         <div className="absolute inset-y-0 left-0 p-2 flex flex-col flex-wrap content-start gap-1" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>
-          {cfg.apps.map((app) => {
-            const { label, Icon, tint } = appInfo(cfg, app);
-            return (
-              <button
-                key={app}
-                onClick={() => setSelected(app)}
-                onDoubleClick={() => launch(app)}
-                onKeyDown={(e) => e.key === 'Enter' && launch(app)}
-                title={`Double-click to open ${label}`}
-                className={`w-[76px] py-2 flex flex-col items-center gap-1 rounded border text-white ${
-                  selected === app ? 'bg-white/25 border-white/40' : 'border-transparent hover:bg-white/15'
-                }`}
-                data-ref={`icon-${app}`}
-              >
-                <span className={`relative w-10 h-10 rounded-lg ${tint} grid place-items-center shadow-md ring-1 ring-inset ring-white/25`}>
-                  <Icon className="w-5 h-5" />
-                  {app === 'mail' && unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-bold grid place-items-center">{unread}</span>}
-                </span>
-                <span className="text-[11px] leading-tight text-center [text-shadow:0_1px_2px_rgba(0,0,0,0.7)]">{label}</span>
-              </button>
-            );
-          })}
+          {(
+            [
+              ...cfg.apps.map((app) => {
+                const { label, Icon, tint } = appInfo(cfg, app);
+                return { key: app, label, open: () => launch(app), badge: app === 'mail' ? unread : 0, art: (size: number) => <AppIcon app={slot && app === slot.id ? slot.look ?? app : app} Icon={Icon} tint={tint} size={size} /> };
+              }),
+              // The computer's files sit on the desktop too: the ones they were given and the ones they save
+              ...files
+                .filter((f) => ['mine', 'shared'].includes(origin(f)))
+                .slice(0, 8)
+                .map((f) => ({ key: `file:${f.name}`, label: f.name, open: () => openFile(f.name), badge: 0, art: (size: number) => <FileIcon name={f.name} size={size} /> })),
+              ...(readOnly ? [] : [{ key: 'bin', label: 'Recycle Bin', open: () => setBinOpen(true), badge: 0, art: (size: number) => <BinIcon full={bin.length > 0} size={size} /> }]),
+            ] as { key: string; label: string; open: () => void; badge: number; art: (size: number) => React.ReactNode }[]
+          ).map((it) => (
+            <button
+              key={it.key}
+              onClick={() => setSelected(it.key)}
+              onDoubleClick={it.open}
+              onKeyDown={(e) => e.key === 'Enter' && it.open()}
+              title={`Double-click to open ${it.label}`}
+              className={`${bigIcons ? 'w-[96px]' : 'w-[88px]'} py-1.5 px-1 flex flex-col items-center gap-1 rounded border text-white ${
+                selected === it.key ? 'bg-white/25 border-white/40' : 'border-transparent hover:bg-white/15'
+              }`}
+              data-ref={`icon-${it.key}`}
+            >
+              <span className="relative">
+                {it.art(bigIcons ? 60 : 42)}
+                {it.badge > 0 && <span className="absolute -top-1 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-[10px] font-bold grid place-items-center">{it.badge}</span>}
+              </span>
+              <span className="w-full text-[11.5px] leading-tight text-center line-clamp-2 [overflow-wrap:anywhere] [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.5)]">{it.label}</span>
+            </button>
+          ))}
         </div>
+        {binOpen && (
+          <RecycleBin
+            files={bin}
+            onClose={() => setBinOpen(false)}
+            onRestore={(f) => {
+              saveFile(f, `${f.name} restored to Files`);
+              setBin((prev) => prev.filter((x) => x !== f));
+            }}
+          />
+        )}
         {visible.length === 0 && !briefing && !testMode && (
           <p className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-black/25 text-xs text-white/90 backdrop-blur-sm">
             Double-click an app on the desktop, or pick it on the taskbar. Your inbox is a good place to start.
@@ -581,44 +702,81 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         {open.map((app) => {
           const info = appInfo(cfg, app);
           // Small screens have no room for windows side by side: there every window fills the screen
-          const at = maxed.includes(app) || (screenRef.current?.clientWidth ?? 1000) < 700 ? null : posOf(app);
+          const small = (screenRef.current?.clientWidth ?? 1000) < 700;
+          const half = small ? undefined : snapped[app];
+          const at = maxed.includes(app) || small || half ? null : posOf(app);
           const focused = active === app;
           return (
             <section
               key={app}
               aria-label={info.label}
               onPointerDown={() => !focused && launch(app)}
-              style={{ zIndex: 10 + stack.indexOf(app), ...(at && { left: at.x, top: at.y, width: 'calc(100% - 160px)', height: 'calc(100% - 66px)' }) }}
+              style={{ zIndex: 10 + stack.indexOf(app), ...(at && { left: at.x, top: at.y, width: at.w ?? 'calc(100% - 160px)', height: at.h ?? 'calc(100% - 66px)' }), ...(half && { top: 0, bottom: 0, width: '50%', [half]: 0 }) }}
               // Each app keeps its own light look in dark mode, like the real tools it stands in for: their fixed colours
               // (an Excel ribbon, an Outlook pane) never mix with dark mode's flipped ones (user, 2026-12-08)
               // Windows open by growing into place and minimise by shrinking down to the taskbar (user, 2026-12-12)
-              className={`desk-win theme-light absolute bg-white flex flex-col overflow-hidden select-text border ${at ? 'rounded-lg shadow-2xl' : 'inset-0'} ${
+              className={`desk-win theme-light absolute bg-white flex flex-col overflow-hidden select-text ${at ? 'rounded-lg border shadow-[0_22px_60px_rgba(2,8,30,.5)]' : half ? 'border' : 'inset-0'} ${
                 focused ? 'border-slate-400/70' : 'border-slate-300'
               } ${minimised.includes(app) ? 'desk-win-min' : ''}`}
             >
               <header
                 onPointerDown={(e) => drag(app, e)}
                 onDoubleClick={(e) => !(e.target as HTMLElement).closest('button') && toggleMaximise(app)}
-                className={`h-8 shrink-0 flex items-center gap-2 pl-3 select-none ${focused ? 'bg-slate-100' : 'bg-slate-50 text-slate-400'} ${at ? 'cursor-move' : ''}`}
+                className={`h-8 shrink-0 flex items-center gap-2 pl-2.5 select-none ${focused ? 'bg-[#eef2f8]' : 'bg-[#f3f3f3]'}`}
               >
-                {React.createElement(info.Icon, { className: `w-3.5 h-3.5 ${focused ? 'text-slate-600' : 'text-slate-400'}` })}
-                <span className={`text-xs truncate ${focused ? 'text-slate-700' : 'text-slate-500'}`}>{titleOf(app)}</span>
+                <AppIcon app={slot && app === slot.id ? slot.look ?? app : app} Icon={info.Icon} tint={info.tint} size={17} />
+                <span className={`text-xs truncate ${focused ? 'text-[#1b1b1b]' : 'text-[#8a8a8a]'}`}>{titleOf(app)}</span>
                 <span className="ml-auto flex items-stretch h-full">
-                  <button onClick={() => minimise(app)} aria-label={`Minimise ${info.label}`} title="Minimise" className="w-11 grid place-items-center hover:bg-slate-200 text-slate-600">
-                    <Minus className="w-3.5 h-3.5" />
+                  <span ref={(el) => void (el && slots[app] !== el && setSlots((prev) => ({ ...prev, [app]: el })))} className="flex items-center gap-1 pr-2" />
+                  <button onClick={() => minimise(app)} aria-label={`Minimise ${info.label}`} title="Minimise" className="w-11 grid place-items-center hover:bg-black/10 text-[#1b1b1b]">
+                    <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
-                  <button onClick={() => toggleMaximise(app)} aria-label={at ? `Maximise ${info.label}` : `Restore ${info.label}`} title={at ? 'Maximise' : 'Restore down'} className="w-11 grid place-items-center hover:bg-slate-200 text-slate-600">
-                    {at ? <Square className="w-3 h-3" /> : <Copy className="w-3 h-3 -scale-x-100" />}
-                  </button>
-                  <button onClick={() => close(app)} aria-label={`Close ${info.label}`} title="Close" className="w-11 grid place-items-center hover:bg-rose-600 hover:text-white text-slate-600">
-                    <X className="w-4 h-4" />
+                  <span className="group/snap relative flex">
+                    <button onClick={() => toggleMaximise(app)} aria-label={at || half ? `Maximise ${info.label}` : `Restore ${info.label}`} title={at || half ? 'Maximise' : 'Restore down'} className="w-11 grid place-items-center hover:bg-black/10 text-[#1b1b1b]">
+                      {at || half ? <Square className="w-3 h-3" strokeWidth={1.5} /> : <Copy className="w-3 h-3 -scale-x-100" strokeWidth={1.5} />}
+                    </button>
+                    {!small && <SnapMenu onSnap={(side) => snap(app, side)} />}
+                  </span>
+                  <button onClick={() => close(app)} aria-label={`Close ${info.label}`} title="Close" className="w-11 grid place-items-center hover:bg-[#c42b1c] hover:text-white text-[#1b1b1b]">
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </span>
               </header>
-              <div className="flex-1 min-h-0 overflow-hidden">{appWindow(app)}</div>
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <TitleBarSlot.Provider value={slots[app] ?? null}>{appWindow(app)}</TitleBarSlot.Provider>
+              </div>
+              {at && EDGES.map(({ edge, className }) => <span key={edge} onPointerDown={(e) => stretch(app, edge, e)} className={`absolute z-30 touch-none ${className}`} aria-hidden="true" />)}
             </section>
           );
         })}
+        {snapTo && <SnapPreview side={snapTo} />}
+        {moving && <div className="absolute inset-0 z-[58]" />}
+        {menuAt && (
+          <ContextMenu
+            x={menuAt.x}
+            y={menuAt.y}
+            onClose={() => setMenuAt(null)}
+            items={[
+              { label: 'Large icons', onPick: () => setBigIcons(true), ticked: bigIcons },
+              { label: 'Medium icons', onPick: () => setBigIcons(false), ticked: !bigIcons },
+              { label: 'Open Files', onPick: () => launch('files'), line: true },
+              { label: 'Show desktop', onPick: showDesktop },
+            ]}
+          />
+        )}
+        {panel && (
+          <NotificationPanel
+            unread={[...inbox].reverse().filter((m) => !state.read.includes(m.id))}
+            time={dayClock.time}
+            day={dayClock.day}
+            onClose={() => setPanel(false)}
+            onOpen={(id) => {
+              setPanel(false);
+              setOpenMail((m) => ({ id, n: (m?.n ?? 0) + 1 }));
+              launch('mail');
+            }}
+          />
+        )}
         {/* A filled white arrow bouncing over the app to open first, on the taskbar */}
         {pointAt && pointX !== null && !briefing && (
           <svg viewBox="0 0 24 24" className="open-first absolute bottom-1 z-[96] w-7 h-7 -ml-3.5 pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]" style={{ left: pointX }} aria-hidden="true" data-ref="open-first">
@@ -626,13 +784,11 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
           </svg>
         )}
         {/* The Start menu: every app, and who's signed in */}
-        {startOpen && <StartMenu cfg={cfg} unread={unread} onLaunch={launch} onClose={() => setStartOpen(false)} appInfo={appInfo} />}
+        {startOpen && <StartMenu cfg={cfg} unread={unread} onLaunch={launch} onClose={() => setStartOpen(false)} appInfo={appInfo} lookOf={(app) => (slot && app === slot.id ? slot.look ?? app : app)} />}
         {/* Notifications pop up bottom right, like the computer's own */}
         {toast && (
           <div role="status" className="absolute right-3 bottom-3 z-[60] w-80 max-w-[calc(100%-1.5rem)] bg-white/95 backdrop-blur text-slate-800 rounded-lg shadow-2xl border border-slate-200 p-3 flex gap-3">
-            <span className="w-8 h-8 shrink-0 rounded-md bg-sky-600 text-white grid place-items-center">
-              <Mail className="w-4 h-4" />
-            </span>
+            <AppIcon app={/email/i.test(toast) ? 'mail' : 'files'} Icon={Mail} tint="bg-sky-600" size={30} />
             <span className="min-w-0">
               <span className="block text-[11px] font-semibold text-slate-500">{cfg.company}</span>
               <span className="block text-xs">{toast}</span>
@@ -641,7 +797,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         )}
       </div>
       {/* The taskbar: Start, the apps in the middle (a line under the ones open), and the tray with the clock */}
-      <nav aria-label="Taskbar" className="h-12 shrink-0 bg-slate-100/95 backdrop-blur border-t border-slate-300 flex items-center gap-2 px-2" data-ref="taskbar">
+      <nav aria-label="Taskbar" className="theme-light h-12 shrink-0 bg-[#e9eef6] border-t border-white/70 flex items-center gap-2 pl-2" data-ref="taskbar">
         {/* The apps sit in the middle, as on Windows */}
         <span className="flex-1 basis-0 min-w-0" />
         <TaskbarApps>
@@ -652,7 +808,13 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             title="Start"
             className={`w-10 h-10 grid place-items-center rounded-md ${startOpen ? 'bg-white shadow-sm' : 'hover:bg-white/80'}`}
           >
-            <LayoutGrid className="w-5 h-5 text-sky-600" />
+            <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden="true">
+              <path d="M4 4h7.4v7.4H4zM12.6 4H20v7.4h-7.4zM4 12.6h7.4V20H4zM12.6 12.6H20V20h-7.4z" fill="#1274d1" />
+            </svg>
+          </button>
+          <button onClick={() => setStartOpen(true)} data-keeps-open className="hidden lg:flex items-center gap-2 h-8 w-44 px-3 mx-1 rounded-full bg-white/80 hover:bg-white border border-slate-300/80 text-xs text-slate-600">
+            <Search className="w-3.5 h-3.5" />
+            Search
           </button>
           {[...cfg.apps, ...open.filter((a) => cfg.more?.includes(a) && !cfg.apps.includes(a))].map((app) => {
             const { label, Icon, tint } = appInfo(cfg, app);
@@ -668,9 +830,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                 data-ref={`taskbar-${app}`}
                 className={`relative w-10 h-10 grid place-items-center rounded-md transition-colors ${isActive ? 'bg-white shadow-sm' : 'hover:bg-white/80'}`}
               >
-                <span className={`w-7 h-7 rounded-md ${tint} text-white grid place-items-center`}>
-                  <Icon className="w-4 h-4" />
-                </span>
+                <AppIcon app={slot && app === slot.id ? slot.look ?? app : app} Icon={Icon} tint={tint} size={28} />
                 {app === 'mail' && unread > 0 && (
                   <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold grid place-items-center">{unread}</span>
                 )}
@@ -686,14 +846,15 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             <Volume2 className="w-4 h-4" />
             <BatteryMedium className="w-4 h-4" />
           </span>
-          <span className="h-9 px-2 rounded-md hover:bg-white/80 text-right text-[11px] leading-tight flex flex-col justify-center" title={cfg.user.name}>
-            <span className="font-medium tabular-nums">{dayClock.time}</span>
-            <span className="text-slate-500">{dayClock.day}</span>
-          </span>
-          <button onClick={() => launch('mail')} disabled={!cfg.apps.includes('mail')} aria-label={`Notifications${unread ? `: ${unread} unread emails` : ''}`} className="relative w-9 h-9 grid place-items-center rounded-md hover:bg-white/80 disabled:hover:bg-transparent">
+          <button onClick={() => setPanel((v) => !v)} data-keeps-open aria-expanded={panel} aria-label={`Notifications${unread ? `: ${unread} unread emails` : ''}`} title={cfg.user.name} className="relative h-10 pl-2 pr-2 rounded-md hover:bg-white/80 text-right text-[11.5px] leading-tight flex items-center gap-2">
+            <span className="flex flex-col">
+              <span className="tabular-nums">{dayClock.time}</span>
+              <span>{dayClock.day}</span>
+            </span>
             <Bell className="w-4 h-4" />
-            {unread > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" />}
+            {unread > 0 && <span className="absolute top-2 right-1.5 w-2 h-2 rounded-full bg-rose-600" />}
           </button>
+          <button onClick={showDesktop} aria-label="Show desktop" title="Show desktop" className="w-2 h-12 border-l border-slate-300/80 hover:bg-white/80" />
         </span>
       </nav>
     </div>
@@ -743,7 +904,7 @@ const TaskbarApps: React.FC<{ children: React.ReactNode; left?: boolean }> = ({ 
 };
 
 // The Start menu: the computer's apps (searchable), and the person signed in
-const StartMenu: React.FC<{ cfg: DesktopConfig; unread: number; onLaunch: (app: string) => void; onClose: () => void; appInfo: typeof baseAppInfo }> = ({ cfg, unread, onLaunch, onClose, appInfo }) => {
+const StartMenu: React.FC<{ cfg: DesktopConfig; unread: number; onLaunch: (app: string) => void; onClose: () => void; appInfo: typeof baseAppInfo; lookOf: (app: string) => string }> = ({ cfg, unread, onLaunch, onClose, appInfo, lookOf }) => {
   const [q, setQ] = useState('');
   const apps = [...cfg.apps, ...(cfg.more ?? []).filter((a) => !cfg.apps.includes(a))].filter((a) => appInfo(cfg, a).label.toLowerCase().includes(q.trim().toLowerCase()));
   return (
@@ -770,8 +931,8 @@ const StartMenu: React.FC<{ cfg: DesktopConfig; unread: number; onLaunch: (app: 
               const { label, Icon, tint } = appInfo(cfg, app);
               return (
                 <button key={app} onClick={() => onLaunch(app)} className="py-2.5 rounded-md hover:bg-slate-100 flex flex-col items-center gap-1.5">
-                  <span className={`relative w-9 h-9 rounded-lg ${tint} text-white grid place-items-center`}>
-                    <Icon className="w-5 h-5" />
+                  <span className="relative">
+                    <AppIcon app={lookOf(app)} Icon={Icon} tint={tint} size={36} />
                     {app === 'mail' && unread > 0 && <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-[9px] font-bold grid place-items-center">{unread}</span>}
                   </span>
                   <span className="text-[11px] text-slate-700 text-center leading-tight">{label}</span>
@@ -969,7 +1130,13 @@ const MailApp: React.FC<{
   onComposed?: () => void;
   // Results review: open the last email sent to this address (or the last sent at all)
   focusSent?: { to?: string; n: number } | null;
-}> = ({ cfg, state, inbox, files, onRead, onSend, onOpenFile, composeTo, onComposed, focusSent }) => {
+  // An email picked in the notifications
+  openMail?: { id: string; n: number } | null;
+  onUnread: (id: string) => void;
+  onApp: (app: string) => void;
+}> = ({ cfg, state, inbox, files, onRead, onSend, onOpenFile, composeTo, onComposed, focusSent, openMail, onUnread, onApp }) => {
+  const [find, setFind] = useState('');
+  const [only, setOnly] = useState<'all' | 'unread'>('all');
   const [folder, setFolder] = useState<'inbox' | 'sent'>('inbox');
   const [openId, setOpenId] = useState<string | null>(null);
   // A sent email open to read, by its place in state.sent
@@ -991,9 +1158,22 @@ const MailApp: React.FC<{
     setDraft({ to: composeTo.to, cc: '', subject: '', body: '', attachments: [] });
     onComposed?.();
   }, [composeTo?.n]);
-  const newest = [...inbox].reverse();
+  useEffect(() => {
+    if (!openMail) return;
+    setFolder('inbox');
+    setDraft(null);
+    setFind('');
+    setOpenId(openMail.id);
+    onRead(openMail.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openMail?.n]);
+  const has = (...text: string[]) => text.join(' ').toLowerCase().includes(find.trim().toLowerCase());
+  const newest = [...inbox].reverse().filter((m) => has(m.from, m.subject, m.body, ...(m.attachments ?? []).map((a) => a.name)) && (only === 'all' || !state.read.includes(m.id) || m.id === openId));
+  // Grouped by day, as an inbox is: "Mon 09:16" is today when the day starts on a Monday
+  const dayOf = (date: string) => date.match(/^\S+/)?.[0] ?? '';
+  const today = dayOf(cfg.time);
   const current = inbox.find((m) => m.id === openId);
-  const sentList = [...state.sent].reverse();
+  const sentList = state.sent.map((m, at) => ({ m, at })).reverse().filter(({ m }) => has(...m.to, m.subject, m.body));
   const nameOf = (addr: string) => parseAddress(addr).name || parseAddress(addr).email;
 
   const startReply = (m: DeskEmail, all: boolean) => {
@@ -1007,14 +1187,16 @@ const MailApp: React.FC<{
     <div className="h-full flex flex-col text-sm text-[#242424]" data-ref="mail">
       {/* The mail app's top bar and ribbon */}
       <div className="h-11 shrink-0 bg-[#0f6cbd] text-white flex items-center px-3 gap-3">
-        <span className="text-[15px] font-semibold">Mail</span>
-        <div className="mx-auto w-full max-w-md h-8 rounded bg-white/90 text-[#616161] text-xs flex items-center gap-2 px-2.5">
+        <span className="text-[15px] font-semibold w-44">Mail</span>
+        <label className="w-full max-w-lg h-8 rounded bg-white text-[#424242] text-xs flex items-center gap-2 px-2.5">
           <Search className="w-3.5 h-3.5 text-[#0f6cbd]" />
-          Search
-        </div>
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search mail" aria-label="Search mail" className="flex-1 min-w-0 bg-transparent outline-none" data-ref="mail-search" />
+          {find && <button onClick={() => setFind('')} aria-label="Clear search"><X className="w-3.5 h-3.5" /></button>}
+        </label>
+        <span className="flex-1" />
         <span className="w-8 h-8 rounded-full bg-white/20 grid place-items-center text-[11px] font-semibold">{cfg.user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('')}</span>
       </div>
-      <div className="h-12 shrink-0 bg-[#f5f5f5] border-b border-[#e0e0e0] flex items-center gap-2 px-3">
+      <div className="h-12 shrink-0 bg-[#f5f5f5] border-b border-[#e0e0e0] flex items-center gap-2 px-3 overflow-x-auto [&>*]:shrink-0">
         <button onClick={() => setDraft({ to: '', cc: '', subject: '', body: '', attachments: [] })} className="h-8 px-3 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold flex items-center gap-1.5" data-ref="mail-new">
           <PenSquare className="w-4 h-4" />
           New mail
@@ -1025,12 +1207,22 @@ const MailApp: React.FC<{
             <button onClick={() => startReply(current, false)} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><CornerUpLeft className="w-4 h-4 text-[#0f6cbd]" />Reply</button>
             <button onClick={() => startReply(current, true)} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><ReplyAll className="w-4 h-4 text-[#0f6cbd]" />Reply all</button>
             <button onClick={() => forward(current)} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Forward className="w-4 h-4 text-[#0f6cbd]" />Forward</button>
+            <span className="w-px h-6 bg-[#e0e0e0]" />
+            <button onClick={() => (onUnread(current.id), setOpenId(null))} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Mail className="w-4 h-4 text-[#0f6cbd]" />Mark as unread</button>
           </>
         )}
       </div>
       <div className="flex-1 min-h-0 flex">
-      <aside className="w-48 shrink-0 border-r border-[#e0e0e0] bg-[#f5f5f5] p-2 space-y-0.5">
-        <div className="px-2.5 pb-1 text-[11px] font-semibold text-[#616161]">Folders</div>
+      {/* The rail between the mail app and the others beside it */}
+      {(['calendar', 'people'] as const).some((a) => cfg.apps.includes(a)) && (
+        <nav aria-label="Go to" className="w-12 shrink-0 bg-[#ebebeb] border-r border-[#e0e0e0] flex flex-col items-center gap-1 pt-2">
+          <span className="w-10 h-10 grid place-items-center rounded bg-white text-[#0f6cbd] shadow-sm" aria-current="page" title="Mail"><Mail className="w-5 h-5" /></span>
+          {cfg.apps.includes('calendar') && <button onClick={() => onApp('calendar')} title="Calendar" aria-label="Calendar" className="w-10 h-10 grid place-items-center rounded text-[#616161] hover:bg-white"><CalendarDays className="w-5 h-5" /></button>}
+          {cfg.apps.includes('people') && <button onClick={() => onApp('people')} title="People" aria-label="People" className="w-10 h-10 grid place-items-center rounded text-[#616161] hover:bg-white"><Users className="w-5 h-5" /></button>}
+        </nav>
+      )}
+      <aside className="hidden lg:block w-48 shrink-0 border-r border-[#e0e0e0] bg-[#f5f5f5] p-2 space-y-0.5">
+        <div className="px-2.5 py-1 text-[11px] font-semibold text-[#424242] truncate" title={cfg.user.email}>{cfg.user.email}</div>
         {(['inbox', 'sent'] as const).map((f) => (
           <button key={f} onClick={() => (setFolder(f), setOpenId(null), setSentAt(null))} className={`w-full h-8 px-2.5 rounded flex items-center gap-2 text-xs ${folder === f ? 'bg-[#ebf3fc] text-[#242424] font-semibold' : 'text-[#424242] hover:bg-black/5'}`}>
             {f === 'inbox' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
@@ -1039,33 +1231,51 @@ const MailApp: React.FC<{
           </button>
         ))}
       </aside>
-      <div className="w-80 shrink-0 border-r border-[#e0e0e0] overflow-y-auto bg-white">
-        <div className="h-10 px-3 flex items-end gap-4 border-b border-[#e0e0e0] text-xs">
-          <span className="pb-2 font-semibold border-b-2 border-[#0f6cbd]">Focused</span>
-          <span className="pb-2 text-[#616161]">Other</span>
+      {/* On a phone the list and the open item take turns */}
+      <div className={`w-80 max-sm:w-auto max-sm:flex-1 min-w-0 shrink-0 border-r border-[#e0e0e0] overflow-y-auto bg-white ${draft || sentOpen || current ? 'max-sm:hidden' : ''}`}>
+        <div className="sticky top-0 z-[1] bg-white h-10 px-3 flex items-end gap-4 border-b border-[#e0e0e0] text-xs">
+          {folder === 'inbox' ? (
+            (['all', 'unread'] as const).map((k) => (
+              <button key={k} onClick={() => setOnly(k)} aria-pressed={only === k} className={`pb-2 border-b-2 ${only === k ? 'font-semibold border-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'}`}>
+                {k === 'all' ? 'All' : 'Unread'}
+              </button>
+            ))
+          ) : (
+            <span className="pb-2 font-semibold">Sent items</span>
+          )}
+          {/* Narrow windows have no folder list */}
+          <button onClick={() => (setFolder(folder === 'inbox' ? 'sent' : 'inbox'), setOpenId(null), setSentAt(null))} className="lg:hidden ml-auto pb-2 text-[#0f6cbd]">{folder === 'inbox' ? 'Sent' : 'Inbox'}</button>
         </div>
+        {folder === 'inbox' && newest.length === 0 && <p className="p-4 text-xs text-slate-500">{find ? `Nothing found for “${find}”.` : only === 'unread' ? 'You’re all caught up.' : 'Nothing here yet.'}</p>}
         {folder === 'inbox'
-          ? newest.map((m) => {
+          ? newest.map((m, i) => {
               const unread = !state.read.includes(m.id);
+              const day = dayOf(m.date) === today ? 'Today' : dayOf(m.date);
+              const prev = i > 0 && (dayOf(newest[i - 1].date) === today ? 'Today' : dayOf(newest[i - 1].date));
               return (
-                <button key={m.id} onClick={() => (setOpenId(m.id), onRead(m.id), setDraft(null))} className={`relative w-full text-left pl-4 pr-3 py-2.5 border-b border-[#f0f0f0] ${openId === m.id ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
+                <React.Fragment key={m.id}>
+                {day !== prev && <div className="px-3 pt-2.5 pb-1 text-[11px] font-semibold text-[#616161]">{day}</div>}
+                <button onClick={() => (setOpenId(m.id), onRead(m.id), setDraft(null))} className={`relative w-full text-left pl-3.5 pr-3 py-2.5 flex gap-2.5 border-b border-[#f0f0f0] ${openId === m.id ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
                   {(unread || openId === m.id) && <span className={`absolute left-0 top-0 bottom-0 w-[3px] ${openId === m.id ? 'bg-[#0f6cbd]' : 'bg-[#0f6cbd]/70'}`} />}
-                  <div className="flex items-center gap-1.5">
-                                        <span className={`truncate ${unread ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>{nameOf(m.from)}</span>
+                  <DeskAvatar name={nameOf(m.from)} size={32} />
+                  <span className="block flex-1 min-w-0">
+                  <span className="flex items-center gap-1.5">
+                    <span className={`truncate ${unread ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>{nameOf(m.from)}</span>
                     {m.attachments?.length ? <Paperclip className="w-3.5 h-3.5 ml-auto text-slate-400 shrink-0" /> : null}
-                    <span className={`text-[11px] text-slate-500 shrink-0 ${m.attachments?.length ? 'ml-1' : 'ml-auto'}`}>{m.date}</span>
-                  </div>
-                  <div className={`truncate text-xs ${unread ? 'font-semibold text-[#0f6cbd]' : 'text-[#424242]'}`}>{m.subject}</div>
-                  <div className="truncate text-xs text-slate-400">{m.body.replace(/\s+/g, ' ')}</div>
+                    <span className={`text-[11px] text-slate-500 shrink-0 ${m.attachments?.length ? 'ml-1' : 'ml-auto'}`}>{day === 'Today' ? m.date.replace(/^\S+\s*/, '') : m.date}</span>
+                  </span>
+                  <span className={`block truncate text-xs ${unread ? 'font-semibold text-[#0f6cbd]' : 'text-[#424242]'}`}>{m.subject}</span>
+                  <span className="block truncate text-xs text-[#707070]">{m.body.replace(/\s+/g, ' ')}</span>
+                  </span>
                 </button>
+                </React.Fragment>
               );
             })
           : sentList.length === 0
             ? <p className="p-4 text-xs text-slate-500">Nothing sent yet.</p>
-            : sentList.map((m, i) => {
-                const at = state.sent.length - 1 - i;
+            : sentList.map(({ m, at }) => {
                 return (
-                  <button key={i} onClick={() => (setSentAt(at), setDraft(null))} className={`w-full text-left px-3 py-2.5 border-b border-slate-100 ${sentAt === at ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
+                  <button key={at} onClick={() => (setSentAt(at), setDraft(null))} className={`w-full text-left px-3 py-2.5 border-b border-slate-100 ${sentAt === at ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
                     <div className="truncate text-slate-700">To: {m.to.join(', ')}</div>
                     <div className="truncate text-xs text-slate-800 font-medium">{m.subject || '(no subject)'}</div>
                     <div className="truncate text-xs text-slate-400">{m.attachments.length ? `📎 ${m.attachments.join(', ')} · ` : ''}{m.body.split('\n')[0]}</div>
@@ -1073,7 +1283,10 @@ const MailApp: React.FC<{
                 );
               })}
       </div>
-      <div className="flex-1 min-w-0 overflow-y-auto">
+      <div className={`flex-1 min-w-0 overflow-y-auto ${draft || sentOpen || current ? '' : 'max-sm:hidden'}`}>
+        {!draft && (sentOpen || current) && (
+          <button onClick={() => (setOpenId(null), setSentAt(null))} className="sm:hidden m-3 mb-0 text-xs font-semibold text-[#0f6cbd]">← Back to the list</button>
+        )}
         {draft ? (
           <Composer cfg={cfg} files={files} draft={draft} onDraft={setDraft} onCancel={() => setDraft(null)} onSend={(m) => (onSend(m), setDraft(null))} />
         ) : sentOpen ? (
@@ -1129,7 +1342,13 @@ const MailApp: React.FC<{
             ) : null}
           </article>
         ) : (
-          <div className="h-full grid place-items-center text-xs text-slate-400">Select an item to read</div>
+          <div className="h-full grid place-items-center text-center text-xs text-[#616161]">
+            <div>
+              <Inbox className="w-14 h-14 mx-auto text-[#c7d9ea]" strokeWidth={1} />
+              <p className="mt-2 text-sm font-semibold text-[#242424]">Select an item to read</p>
+              <p className="mt-0.5">Nothing is selected</p>
+            </div>
+          </div>
         )}
       </div>
       </div>
@@ -1162,9 +1381,10 @@ const Composer: React.FC<{
     if (!draft.body.trim()) return setError('Write something before sending.');
     onSend({ to, cc: list(draft.cc), subject: draft.subject.trim(), body: draft.body, attachments: draft.attachments });
   };
-  const field = 'w-full h-9 px-3 border border-slate-200 rounded-md text-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20';
+  const field = 'flex-1 min-w-0 h-9 px-1 border-b border-[#e0e0e0] text-sm focus:outline-none focus:border-[#0f6cbd]';
+  const tag = 'w-14 h-7 shrink-0 rounded border border-[#d1d1d1] grid place-items-center text-xs text-[#424242]';
   return (
-    <div className="p-5 space-y-2.5" data-ref="mail-composer">
+    <div className="p-5 space-y-1.5 min-h-full flex flex-col" data-ref="mail-composer">
       <datalist id="desk-contacts">
         {cfg.contacts.map((c) => (
           <option key={c.email} value={c.email}>
@@ -1173,16 +1393,15 @@ const Composer: React.FC<{
         ))}
       </datalist>
       <label className="flex items-center gap-2">
-        <span className="w-14 text-xs text-slate-500">To</span>
+        <span className={tag}>To</span>
         <input list="desk-contacts" value={draft.to} onChange={(e) => onDraft({ ...draft, to: e.target.value })} className={field} placeholder="name@company.com" data-ref="mail-to" />
       </label>
       <label className="flex items-center gap-2">
-        <span className="w-14 text-xs text-slate-500">Cc</span>
+        <span className={tag}>Cc</span>
         <input list="desk-contacts" value={draft.cc} onChange={(e) => onDraft({ ...draft, cc: e.target.value })} className={field} />
       </label>
       <label className="flex items-center gap-2">
-        <span className="w-14 text-xs text-slate-500">Subject</span>
-        <input value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} className={field} data-ref="mail-subject" />
+        <input value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} className={`${field} font-semibold`} placeholder="Add a subject" aria-label="Subject" data-ref="mail-subject" />
       </label>
       <details className="text-xs">
         <summary className="cursor-pointer text-slate-600 py-1">Address book ({cfg.contacts.length})</summary>
@@ -1211,8 +1430,8 @@ const Composer: React.FC<{
           const at = el.selectionStart ?? draft.body.length;
           onDraft({ ...draft, body: `${draft.body.slice(0, at)}${gridToText(g)}\n${draft.body.slice(el.selectionEnd ?? at)}` });
         }}
-        rows={12} className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm leading-relaxed focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20" data-ref="mail-body" />
-      <div className="flex flex-wrap items-center gap-2">
+        rows={12} aria-label="Message" className="w-full flex-1 min-h-[180px] px-1 py-3 text-sm leading-relaxed resize-none focus:outline-none" data-ref="mail-body" />
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#e0e0e0] pt-3">
         <label className="h-8 pl-2 pr-1 rounded-md border border-slate-200 flex items-center gap-1.5 text-xs text-slate-600">
           <Paperclip className="w-3.5 h-3.5" />
           <select value="" onChange={(e) => e.target.value && !draft.attachments.includes(e.target.value) && onDraft({ ...draft, attachments: [...draft.attachments, e.target.value] })} className="bg-transparent outline-none text-xs" aria-label="Attach a file" data-ref="mail-attach">
@@ -1234,7 +1453,7 @@ const Composer: React.FC<{
         ))}
         <span className="ml-auto flex gap-2">
           <button onClick={onCancel} className="h-9 px-4 rounded-md border border-slate-200 text-xs font-semibold hover:bg-slate-50">Discard</button>
-          <button onClick={send} className="h-9 px-4 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5" data-ref="mail-send">
+          <button onClick={send} className="h-9 px-4 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold flex items-center gap-1.5" data-ref="mail-send">
             <Send className="w-3.5 h-3.5" />
             Send
           </button>
@@ -1247,22 +1466,48 @@ const Composer: React.FC<{
 
 // ---------- Browser ----------
 
+// A site's little mark: its first letter on a colour of its own
+const SITE_TINTS = ['#0b7a75', '#8a3ffc', '#c2410c', '#1d4ed8', '#be185d', '#3f6212', '#7c2d12', '#155e75'];
+const SiteMark: React.FC<{ name: string; size?: number }> = ({ name, size = 16 }) => (
+  <span className="shrink-0 grid place-items-center text-white font-bold" style={{ width: size, height: size, borderRadius: size / 4, fontSize: size * 0.58, background: SITE_TINTS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % SITE_TINTS.length] }} aria-hidden="true">
+    {(name.match(/[a-z0-9]/i)?.[0] ?? '?').toUpperCase()}
+  </span>
+);
+
 const BrowserApp: React.FC<{ cfg: DesktopConfig; onVisit: (url: string) => void; onDownload: (f: CaseFile) => void }> = ({ cfg, onVisit, onDownload }) => {
   const pages = cfg.pages ?? [];
-  const [history, setHistory] = useState<string[]>([cfg.homepage ?? pages[0]?.url ?? 'about:blank']);
-  const [at, setAt] = useState(0);
+  const home = cfg.homepage ?? pages[0]?.url ?? 'about:blank';
+  // Each tab keeps its own way back and forth
+  const [tabs, setTabs] = useState<{ id: number; history: string[]; at: number }[]>([{ id: 0, history: [home], at: 0 }]);
+  const [tabId, setTabId] = useState(0);
+  const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
+  const { history, at } = tab;
+  const setTab = (next: Partial<typeof tab>) => setTabs((prev) => prev.map((t) => (t.id === tab.id ? { ...t, ...next } : t)));
+  const setAt = (fn: (a: number) => number) => setTab({ at: fn(at) });
   const url = history[at];
   const [address, setAddress] = useState(url);
   const norm = (u: string) => u.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase();
-  const page = pages.find((p) => norm(p.url) === norm(url));
+  const pageAt = (u: string) => pages.find((p) => norm(p.url) === norm(u));
+  const page = pageAt(url);
   useEffect(() => {
     setAddress(url);
     if (page) onVisit(page.url);
-  }, [url]);
+  }, [url, tabId]);
   const go = (u: string) => {
     const next = [...history.slice(0, at + 1), u];
-    setHistory(next);
-    setAt(next.length - 1);
+    setTab({ history: next, at: next.length - 1 });
+  };
+  const newTab = (u = home) => {
+    const id = Math.max(...tabs.map((t) => t.id)) + 1;
+    setTabs((prev) => [...prev, { id, history: [u], at: 0 }]);
+    setTabId(id);
+  };
+  const closeTab = (id: number) => {
+    if (tabs.length === 1) return setTabs([{ id, history: [home], at: 0 }]);
+    const i = tabs.findIndex((t) => t.id === id);
+    const left = tabs.filter((t) => t.id !== id);
+    setTabs(left);
+    if (id === tab.id) setTabId(left[Math.max(0, i - 1)].id);
   };
   const block = (b: DeskBlock, i: number) => {
     switch (b.kind) {
@@ -1277,7 +1522,7 @@ const BrowserApp: React.FC<{ cfg: DesktopConfig; onVisit: (url: string) => void;
       case 'link':
         return (
           <p key={i}>
-            <button onClick={() => go(b.url)} className="text-sm text-sky-700 hover:underline font-medium">{b.text}</button>
+            <button onClick={(e) => (e.ctrlKey || e.metaKey ? newTab(b.url) : go(b.url))} onAuxClick={(e) => e.button === 1 && newTab(b.url)} title={`${b.url} (Ctrl+click for a new tab)`} className="text-sm text-sky-700 hover:underline font-medium">{b.text}</button>
           </p>
         );
       case 'download':
@@ -1313,12 +1558,21 @@ const BrowserApp: React.FC<{ cfg: DesktopConfig; onVisit: (url: string) => void;
     <div className="h-full flex flex-col" data-ref="browser">
       {/* The tab strip */}
       <div className="h-9 shrink-0 bg-[#dee1e6] flex items-end px-2 gap-1">
-        <div className="relative h-8 w-56 px-3 rounded-t-lg bg-white flex items-center gap-2 text-xs text-[#202124]">
-          <span className="w-4 h-4 rounded-sm bg-[#5f6368] text-white grid place-items-center text-[9px] font-bold shrink-0">{(page?.site ?? '?')[0]}</span>
-          <span className="truncate">{page?.site ?? url}</span>
-          <span className="ml-auto text-[#5f6368]" aria-hidden="true">×</span>
-        </div>
-        <span className="h-8 w-8 grid place-items-center text-[#5f6368] text-lg" aria-hidden="true">+</span>
+        {tabs.map((t) => {
+          const u = t.history[t.at];
+          const site = pageAt(u)?.site ?? u;
+          const on = t.id === tab.id;
+          return (
+            <div key={t.id} className={`h-8 min-w-0 flex-[0_1_224px] pl-3 pr-1.5 rounded-t-lg flex items-center gap-2 text-xs text-[#202124] ${on ? 'bg-white' : 'hover:bg-white/50'}`}>
+              <button onClick={() => setTabId(t.id)} aria-current={on ? 'page' : undefined} className="min-w-0 flex-1 h-full flex items-center gap-2 text-left">
+                <SiteMark name={site} />
+                <span className="truncate">{site}</span>
+              </button>
+              <button onClick={() => closeTab(t.id)} aria-label={`Close ${site}`} className="w-5 h-5 shrink-0 grid place-items-center rounded-full hover:bg-black/10 text-[#5f6368]"><X className="w-3 h-3" /></button>
+            </div>
+          );
+        })}
+        <button onClick={() => newTab()} aria-label="New tab" title="New tab" className="h-7 w-7 mb-0.5 grid place-items-center rounded-full hover:bg-black/10 text-[#5f6368] text-lg leading-none">+</button>
       </div>
       <div className="h-10 shrink-0 flex items-center gap-1 px-2 bg-white border-b border-[#dadce0]">
         <button onClick={() => setAt((a) => Math.max(0, a - 1))} disabled={at === 0} aria-label="Back" className="w-8 h-8 grid place-items-center rounded-full hover:bg-slate-200 disabled:opacity-30"><ArrowLeft className="w-4 h-4" /></button>
@@ -1335,12 +1589,20 @@ const BrowserApp: React.FC<{ cfg: DesktopConfig; onVisit: (url: string) => void;
           <input value={address} onChange={(e) => setAddress(e.target.value)} className="flex-1 min-w-0 text-sm outline-none bg-transparent" aria-label="Address" data-ref="browser-address" />
         </form>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto bg-white">
+      <div className="h-8 shrink-0 flex items-center px-3 bg-white border-b border-[#dadce0] text-xs text-[#3c4043]">
+        <button onClick={() => go(home)} className="h-6 px-2 rounded-full hover:bg-[#f1f3f4] flex items-center gap-1.5"><SiteMark name={pageAt(home)?.site ?? 'Home'} />{pageAt(home)?.site ?? 'Home'}</button>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto bg-[#f6f7f9]">
         {page ? (
-          <>
-            <div className="px-6 py-2.5 border-b border-slate-200 bg-slate-900 text-white text-sm font-semibold">{page.site}</div>
-            <div className="px-6 py-5 max-w-4xl space-y-3">{page.blocks.map(block)}</div>
-          </>
+          <div className="min-h-full flex flex-col">
+            <div className="border-b border-slate-200 bg-white">
+              <div className="mx-auto max-w-5xl px-8 h-14 flex items-center gap-3">
+                <SiteMark name={page.site} size={28} />
+                <span className="text-[15px] font-semibold text-slate-900">{page.site}</span>
+              </div>
+            </div>
+            <div className="flex-1 mx-auto w-full max-w-5xl bg-white border-x border-slate-200 px-8 py-7 space-y-3.5">{page.blocks.map(block)}</div>
+          </div>
         ) : (
           <div className="h-full grid place-items-center text-center px-6">
             <div>

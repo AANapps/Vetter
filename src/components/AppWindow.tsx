@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { exitFullscreen, fullscreenElement, fullscreenEnabled, onFullscreenChange, requestFullscreen } from '../lib/fullscreen';
 import { AlertTriangle, Lightbulb, Lock, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { AppCallout, CaseFile } from '../types';
+import { InTitleBar } from './desk/DeskChrome';
 import { appDocument, parseAppState, readAppMessage } from '../lib/appSimulation';
 
 interface AppWindowProps {
@@ -14,11 +15,13 @@ interface AppWindowProps {
   // On a desktop: its files, which the app can read (praxa.files), and where the app's exports are saved
   files?: CaseFile[];
   onSaveFile?: (f: CaseFile) => void;
+  // In a desktop window, which is the app's own: no second frame around it, and Tips and Reset sit in the title bar
+  inWindow?: boolean;
 }
 
 // A simulated product the candidate works in, framed like a browser window. Its state is saved as they go, and the
 // app resumes from it when they come back to the task
-export const AppWindow: React.FC<AppWindowProps> = ({ value, onChange, html, appName, callouts, files, onSaveFile }) => {
+export const AppWindow: React.FC<AppWindowProps> = ({ value, onChange, html, appName, callouts, files, onSaveFile, inWindow }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   // Full screen: the browser's own where it has one, otherwise the window fills the page (e.g. iPhone Safari)
@@ -100,9 +103,23 @@ export const AppWindow: React.FC<AppWindowProps> = ({ value, onChange, html, app
   return (
     <div
       ref={boxRef}
-      className={`flex flex-col bg-white overflow-hidden ${full ? 'fixed inset-0 z-[100] w-screen h-[100dvh]' : 'h-full border border-slate-300 rounded-lg shadow-sm'}`}
+      className={`flex flex-col bg-white overflow-hidden ${full ? 'fixed inset-0 z-[100] w-screen h-[100dvh]' : `h-full ${inWindow ? '' : 'border border-slate-300 rounded-lg shadow-sm'}`}`}
     >
-      <div className="h-9 px-3 flex items-center gap-3 bg-slate-100 border-b border-slate-200 shrink-0">
+      {inWindow && (
+        <InTitleBar>
+          {!!callouts?.length && (
+            <button onClick={() => frameRef.current?.contentWindow?.postMessage({ source: 'vetter-tips' }, '*')} className="h-6 px-2 rounded hover:bg-black/10 flex items-center gap-1 text-[11px] text-[#424242]" title="Show the tips on the app again">
+              <Lightbulb className="w-3 h-3" />
+              Tips
+            </button>
+          )}
+          <button onClick={reset} className="h-6 px-2 rounded hover:bg-black/10 flex items-center gap-1 text-[11px] text-[#424242]" title="Start the app again from the beginning">
+            <RotateCcw className="w-3 h-3" />
+            Reset
+          </button>
+        </InTitleBar>
+      )}
+      {!inWindow && <div className="h-9 px-3 flex items-center gap-3 bg-slate-100 border-b border-slate-200 shrink-0">
         <div className="flex gap-1.5" aria-hidden="true">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-300" />
           <span className="w-2.5 h-2.5 rounded-full bg-amber-300" />
@@ -135,7 +152,7 @@ export const AppWindow: React.FC<AppWindowProps> = ({ value, onChange, html, app
           <RotateCcw className="w-3 h-3" />
           Reset
         </button>
-      </div>
+      </div>}
       {error && (
         <div className="px-3 py-1.5 bg-indigo-50 border-b border-slate-200 text-[11px] text-slate-800 flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />

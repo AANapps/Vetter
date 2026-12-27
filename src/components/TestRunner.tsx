@@ -714,13 +714,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // A skills task's own window, inside the desktop: its files are the desktop's, and exports are saved there
   const taskWindow = (ctx: DeskCtx) =>
     currentQ.type === 'sheet' ? (
-      <SpreadsheetWindow key={currentQ.id} value={currentCode || currentQ.starterCode} onChange={handleCodeChange} fileName={currentQ.contextData || `${currentQ.title}.xlsx`} files={ctx.files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
+      <SpreadsheetWindow key={currentQ.id} inWindow value={currentCode || currentQ.starterCode} onChange={handleCodeChange} fileName={currentQ.contextData || `${currentQ.title}.xlsx`} files={ctx.files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
     ) : currentQ.type === 'database' ? (
-      <DatabaseWindow key={currentQ.id} value={currentCode || currentQ.starterCode} onChange={handleCodeChange} tables={currentQ.tables ?? []} databaseName={currentQ.contextData || 'Database'} files={ctx.files.filter((f) => /\.(csv|tsv)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
+      <DatabaseWindow key={currentQ.id} inWindow value={currentCode || currentQ.starterCode} onChange={handleCodeChange} tables={currentQ.tables ?? []} databaseName={currentQ.contextData || 'Database'} files={ctx.files.filter((f) => /\.(csv|tsv)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
     ) : currentQ.scene3d ? (
       <Sim3D key={currentQ.id} scene={currentQ.scene3d} value={currentCode} onChange={handleCodeChange} />
     ) : (
-      <AppWindow key={currentQ.id} value={currentCode} onChange={handleCodeChange} html={currentQ.appHtml ?? ''} appName={currentQ.contextData || currentQ.title} callouts={currentQ.callouts} files={ctx.files} onSaveFile={(f) => ctx.saveFile(f)} />
+      <AppWindow key={currentQ.id} inWindow value={currentCode} onChange={handleCodeChange} html={currentQ.appHtml ?? ''} appName={currentQ.contextData || currentQ.title} callouts={currentQ.callouts} files={ctx.files} onSaveFile={(f) => ctx.saveFile(f)} />
     );
   const taskPanel = !currentGroup?.task ? null : (
     <>

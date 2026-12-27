@@ -52,11 +52,22 @@ export interface SheetSlicer {
   selected: string[];
 }
 
+// How a cell looks, as set from the ribbon: never read by a check, only shown
+export interface CellStyle {
+  b?: boolean;
+  i?: boolean;
+  u?: boolean;
+  fill?: string;
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
 export interface Sheet {
   name: string;
   // What was typed in each cell, by address ("B2"): a value, or a formula starting with "="
   cells: Record<string, string>;
   formats?: Record<string, CellFormat>;
+  styles?: Record<string, CellStyle>;
   tables?: SheetTable[];
   filter?: SheetFilter;
   conditional?: CondFormat[];
@@ -145,6 +156,18 @@ export function sheetFromRows(name: string, rows: (string | number | null)[][]):
 // The starting workbook of a spreadsheet task, kept as its starter code
 export const workbookStarter = (sheets: { name: string; rows: (string | number | null)[][] }[]) =>
   JSON.stringify({ sheets: sheets.map((s) => sheetFromRows(s.name, s.rows)) });
+
+// The same, with each sheet's header row in bold on a light fill, as a colleague's workbook usually arrives. A header
+// row is a first row of two or more labels
+export const formattedStarter = (sheets: { name: string; rows: (string | number | null)[][]; formats?: Record<string, CellFormat> }[]) =>
+  JSON.stringify({
+    sheets: sheets.map((s) => {
+      const head = s.rows[0] ?? [];
+      const labels = head.flatMap((v, c) => (typeof v === 'string' && v ? [c] : []));
+      const styles = labels.length > 1 ? Object.fromEntries(labels.map((c) => [cellAddr(0, c), { b: true, fill: '#e2efda' } as CellStyle])) : undefined;
+      return { ...sheetFromRows(s.name, s.rows), ...(styles && { styles }), ...(s.formats && { formats: s.formats }) };
+    }),
+  });
 
 export function parseWorkbook(json: string): Workbook {
   try {
@@ -1888,9 +1911,9 @@ export function shiftCells(wb: Workbook, sheet: number, axis: 'row' | 'col', at:
         if (moved === null) continue;
         cells[axis === 'row' ? cellAddr(moved, p.c) : cellAddr(p.r, moved)] = fixed;
       }
-      const formats = s.formats
+      const moveLooks = <T,>(looks: Record<string, T> | undefined): Record<string, T> | undefined => looks
         ? Object.fromEntries(
-            Object.entries(s.formats).flatMap(([a, f]) => {
+            Object.entries(looks).flatMap(([a, f]): [string, T][] => {
               const p = parseAddr(a)!;
               if (i !== sheet) return [[a, f]];
               const moved = movePoint(axis === 'row' ? p.r : p.c);
@@ -1898,7 +1921,7 @@ export function shiftCells(wb: Workbook, sheet: number, axis: 'row' | 'col', at:
             })
           )
         : undefined;
-      return { ...s, cells, formats };
+      return { ...s, cells, formats: moveLooks(s.formats), ...(s.styles && { styles: moveLooks(s.styles) }) };
     }),
   };
 }
@@ -1908,28 +1931,24 @@ export function shiftCells(wb: Workbook, sheet: number, axis: 'row' | 'col', at:
 export function reorderRows(wb: Workbook, sheet: number, from: number, order: number[], total: number): Workbook {
   const s = wb.sheets[sheet];
   const cells: Record<string, string> = {};
-  const formats: Record<string, CellFormat> = {};
+  // Where each row goes, worked out once, so a sheet of hundreds of rows sorts at once
+  const to = new Map(order.map((src, i) => [from + src, from + i]));
+  const inside = (r: number) => r >= from && r < from + total;
   for (const [a, raw] of Object.entries(s.cells)) {
     const p = parseAddr(a)!;
-    if (p.r < from || p.r >= from + total) cells[a] = raw;
+    if (!inside(p.r)) cells[a] = raw;
+    else if (to.has(p.r)) cells[cellAddr(to.get(p.r)!, p.c)] = shiftFormula(raw, to.get(p.r)! - p.r, 0);
   }
-  for (const [a, f] of Object.entries(s.formats ?? {})) {
-    const p = parseAddr(a)!;
-    if (p.r < from || p.r >= from + total) formats[a] = f;
-  }
-  order.forEach((src, i) => {
-    const dr = i - src;
-    for (const [a, raw] of Object.entries(s.cells)) {
+  const moveLooks = <T,>(looks: Record<string, T>): Record<string, T> => {
+    const out: Record<string, T> = {};
+    for (const [a, look] of Object.entries(looks)) {
       const p = parseAddr(a)!;
-      if (p.r !== from + src) continue;
-      cells[cellAddr(from + i, p.c)] = shiftFormula(raw, dr, 0);
+      if (!inside(p.r)) out[a] = look;
+      else if (to.has(p.r)) out[cellAddr(to.get(p.r)!, p.c)] = look;
     }
-    for (const [a, f] of Object.entries(s.formats ?? {})) {
-      const p = parseAddr(a)!;
-      if (p.r === from + src) formats[cellAddr(from + i, p.c)] = f;
-    }
-  });
-  return { ...wb, sheets: wb.sheets.map((x, i) => (i === sheet ? { ...x, cells, formats } : x)) };
+    return out;
+  };
+  return { ...wb, sheets: wb.sheets.map((x, i) => (i === sheet ? { ...x, cells, formats: moveLooks(s.formats ?? {}), ...(s.styles && { styles: moveLooks(s.styles) }) } : x)) };
 }
 
 // A sheet name that isn't taken yet: "Pivot", "Pivot (2)"...

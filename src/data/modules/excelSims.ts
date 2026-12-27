@@ -1,8 +1,9 @@
 import { AssessmentTest, Question } from '../../types';
-import { workbookStarter } from '../../lib/spreadsheet';
+import { formattedStarter, workbookStarter } from '../../lib/spreadsheet';
 import { toCsv } from '../../lib/csv';
 import { choice, order, short } from '../questionKit';
 import { round2, seeded, sum, tc } from '../simulationKit';
+import { colleague, mail } from './daData';
 
 /**
  * Excel for Data Analysis, simulation only: four workbook tasks in 20 minutes, together covering the ten things an
@@ -32,13 +33,14 @@ const money = (n: number) => {
 };
 
 type Checks = [step: number, description: string, check: string, expected: string][];
-const sheetTask = (id: string, title: string, file: string, prompt: string, sheets: { name: string; rows: (string | number | null)[][] }[], checks: Checks): Question => ({
+const sheetTask = (id: string, title: string, file: string, prompt: string, sheets: { name: string; rows: (string | number | null)[][] }[], checks: Checks, raw = false): Question => ({
   id,
   title,
   type: 'sheet',
   contextData: file,
   prompt,
-  starterCode: workbookStarter(sheets),
+  // A colleague's workbook has a styled header row; the till's raw export has none
+  starterCode: (raw ? workbookStarter : formattedStarter)(sheets),
   testCases: checks.map(([n, d, c, e], i) => tc(`tc-${id}-${i + 1}`, `Step ${n} · ${d}`, c, e)),
   timeLimitMinutes: TASK_MINUTES,
   weight: 21,
@@ -49,18 +51,19 @@ const ask = { minutes: ASK_MINUTES, weight: 2 };
 // Task 1: cleaning a till export, then making it a Table
 // =====================================================================================================
 
-const FIRST = ['asha', 'ben', 'chloe', 'dan', 'ella', 'finn', 'gita', 'harry', 'isla', 'jack', 'kemi', 'liam'];
-const LAST = ['patel', 'cole', 'wu', 'reid', 'shaw', 'moss', 'rao', 'lim', 'kerr', 'byrne', 'ade', 'hughes'];
+const FIRST = ['asha', 'ben', 'chloe', 'dan', 'ella', 'finn', 'gita', 'harry', 'isla', 'jack', 'kemi', 'liam', 'maya', 'noah', 'olivia', 'pete', 'rosa'];
+const LAST = ['patel', 'cole', 'wu', 'reid', 'shaw', 'moss', 'rao', 'lim', 'kerr', 'byrne', 'ade', 'hughes', 'okoro', 'walsh'];
 const messy = (rand: () => number, s: string) => {
   const cased = rand() < 0.33 ? s.toUpperCase() : rand() < 0.5 ? s : s[0].toUpperCase() + s.slice(1);
   return cased;
 };
+const C1_N = 74;
 const C1 = (() => {
   const rand = seeded(7101);
-  return Array.from({ length: 22 }, (_, i) => {
+  return Array.from({ length: C1_N }, (_, i) => {
     const f = FIRST[i % FIRST.length];
     const l = LAST[(i * 5) % LAST.length];
-    const day = 2 + Math.floor((i * 27) / 22);
+    const day = 2 + Math.floor((i * 29) / C1_N);
     const amount = round2(25 + rand() * 340);
     const style = i % 4;
     const date = style === 0 ? `${String(day).padStart(2, '0')}/03/2026` : style === 1 ? `2026-03-${String(day).padStart(2, '0')}` : style === 2 ? `${day} Mar 2026` : `Mar ${day} 2026`;
@@ -77,12 +80,12 @@ const C1 = (() => {
     };
   });
 })();
-const C1_DUPES = ['LK-1004', 'LK-1013'];
+const C1_DUPES = ['LK-1004', 'LK-1013', 'LK-1038', 'LK-1061'];
 const C1_ROWS: (string | number | null)[][] = [];
 C1.forEach((o, i) => {
   C1_ROWS.push([o.id, o.customer, o.region, o.amountText, o.date]);
   if (C1_DUPES.includes(o.id)) C1_ROWS.push([o.id, o.customer, o.region, o.amountText, o.date]);
-  if (i === 10) C1_ROWS.push([null, null, null, null, null]);
+  if (i === 10 || i === 47) C1_ROWS.push([null, null, null, null, null]);
 });
 const C1_TOTAL = round2(sum(C1.map((o) => o.amount)));
 const C1_LAST = C1.length + 1;
@@ -93,16 +96,16 @@ const TASK_CLEAN = sheetTask(
   'xls-t1',
   'Clean the Till Export',
   'till_export_march.xlsx',
-  `The Orders sheet is March's till export, straight out of the system. Clean it so it can be analysed, then make it a Table. Keep the columns where they are (A to E).
+  `For Marcus Bell, who runs the shops. The Orders sheet is March's till export, straight out of the system. Clean it so it can be analysed, then make it a Table. Keep the columns where they are (A to E).
 
-1. Remove the duplicate orders (the same Order ID twice) and the empty row, so each order appears once with no gaps.
+1. Remove the duplicate orders (the same Order ID twice) and the empty rows, so each order appears once with no gaps.
 2. ${C1_TEXT_AMOUNTS} amounts came out as text with " GBP" on the end. Make every amount in column D a number (Find & replace works).
 3. Column F, headed Date: each order's date as a real date, from the mixed formats in column E (DATEVALUE), filled down to the last order.
 4. Column G, headed First name: each customer's first name, with a capital letter and no spaces (Flash Fill with Ctrl+E, or TRIM, PROPER and LEFT/FIND).
 5. Format the data (A1 to G${C1_LAST}) as a Table named Orders.`,
   [{ name: 'Orders', rows: [['Order ID', 'Customer', 'Region', 'Amount', 'Order date'], ...C1_ROWS] }],
   [
-    [1, 'Each repeated order appears once', `=COUNTIF(Orders!A:A,"${C1_DUPES[0]}")+COUNTIF(Orders!A:A,"${C1_DUPES[1]}")`, '2'],
+    [1, 'Each repeated order appears once', `=${C1_DUPES.map((d) => `COUNTIF(Orders!A:A,"${d}")`).join('+')}`, String(C1_DUPES.length)],
     [1, `All ${C1.length} orders kept, with no gap`, '=COUNTA(Orders!A:A)-1&" / "&COUNTBLANK(Orders!A2:A' + C1_LAST + ')', values(C1.length, 0)],
     [2, 'Every amount is a number', `=COUNT(Orders!D2:D${C1_LAST + 3})&" / "&ROUND(SUM(Orders!D:D),2)`, values(C1.length, C1_TOTAL)],
     [3, 'Every date is a real date', `=COUNTIF(Orders!F:F,"2026-03-*")&" / "&Orders!F${C1_LAST}`, values(C1.length, C1[C1.length - 1].iso)],
@@ -110,7 +113,8 @@ const TASK_CLEAN = sheetTask(
     [4, 'First names are clean', joined(...['Asha', 'Chloe', 'Liam'].map((n) => `COUNTIF(Orders!G:G,"${n}")`)), values(firstCount('Asha'), firstCount('Chloe'), firstCount('Liam'))],
     [4, 'No stray spaces in first names', `=SUMPRODUCT(LEN(Orders!G2:G${C1_LAST}))`, String(sum(C1.map((o) => o.first.length)))],
     [5, 'The data is a Table named Orders', '=PRAXA.TABLE("Orders")', `Orders!A1:G${C1_LAST}`],
-  ]
+  ],
+  true
 );
 
 // =====================================================================================================
@@ -126,10 +130,20 @@ const PRODUCTS = [
   ['LO-402', 'Fleece Midlayer', 55],
   ['LO-501', 'Camp Stove', 45],
   ['LO-502', 'Titanium Mug', 22],
+  ['LO-103', 'Bivvy Bag', 89],
+  ['LO-202', 'Self-inflating Mat', 65],
+  ['LO-203', 'Travel Pillow', 18],
+  ['LO-301', 'Hiking Boots', 135],
+  ['LO-303', 'Merino Socks', 16],
+  ['LO-403', 'Waterproof Trousers', 75],
+  ['LO-503', 'Cookset for Two', 38],
+  ['LO-601', 'Head Torch', 32],
+  ['LO-602', '65L Rucksack', 170],
+  ['LO-603', 'Trekking Poles', 48],
 ] as const;
 const C2 = (() => {
   const rand = seeded(7202);
-  const rows = Array.from({ length: 30 }, (_, i) => ({
+  const rows = Array.from({ length: 96 }, (_, i) => ({
     id: `LF-${7001 + i}`,
     sku: pick(rand, PRODUCTS)[0] as string,
     qty: 1 + Math.floor(rand() * 3),
@@ -204,13 +218,13 @@ const TASK_LOOKUPS = sheetTask(
 // =====================================================================================================
 
 const REPS = ['Priya Shah', 'Tom Hale', 'Ana Ruiz', 'Joe Kent', 'Mia Ford', 'Sam Okafor'];
-const ITEMS = ['Tent', 'Sleeping bag', 'Jacket', 'Boots', 'Stove'];
+const ITEMS = ['Tent', 'Sleeping bag', 'Jacket', 'Boots', 'Stove', 'Rucksack', 'Head torch'];
 const C3 = (() => {
   const rand = seeded(7303);
-  return Array.from({ length: 40 }, (_, i) => {
+  return Array.from({ length: 112 }, (_, i) => {
     const units = 1 + Math.floor(rand() * 6);
     return {
-      date: `2026-03-${String(1 + Math.floor((i * 30) / 40)).padStart(2, '0')}`,
+      date: `2026-03-${String(1 + Math.floor((i * 31) / 112)).padStart(2, '0')}`,
       rep: pick(rand, REPS),
       region: pick(rand, REGIONS) as string,
       product: pick(rand, ITEMS),
@@ -221,7 +235,11 @@ const C3 = (() => {
   });
 })();
 // Every revenue different, so sorting has one right answer
-C3.forEach((s, i) => (s.revenue += i % 3));
+const C3_SEEN = new Set<number>();
+C3.forEach((s) => {
+  while (C3_SEEN.has(s.revenue)) s.revenue++;
+  C3_SEEN.add(s.revenue);
+});
 const C3_LAST = C3.length + 1;
 const C3_SORTED = [...C3].sort((a, b) => b.revenue - a.revenue);
 // Rows whose rep and product change when sorted, so keeping rows together is checked on rows that really moved
@@ -236,7 +254,7 @@ const TASK_ANSWERS = sheetTask(
   'xls-t3',
   'Find the Answers',
   'march_sales.xlsx',
-  `The Sales sheet has every sale in March. Your manager has questions; answer them with sorting, filters and dynamic array formulas, then answer the questions beside this task.
+  `The Sales sheet has every sale in March. Your manager, Hester Vaughan, has questions; answer them with sorting, filters and dynamic array formulas, then answer the questions beside this task.
 
 1. Sort the Sales data by Revenue, largest first, keeping each row together.
 2. Turn on the filter and show only North sales that were Refunded. Leave the filter on.
@@ -268,10 +286,10 @@ const MONTHS = [
 const C4 = (() => {
   const rand = seeded(7404);
   return MONTHS.flatMap(([m, mm]) =>
-    Array.from({ length: 12 }, (_, i) => {
+    Array.from({ length: 36 }, (_, i) => {
       const region = pick(rand, REGIONS) as string;
       const units = 2 + Math.floor(rand() * 18);
-      return { month: m, date: `2026-${mm}-${String(1 + i * 2).padStart(2, '0')}`, store: pick(rand, STORES), region, product: pick(rand, ITEMS), units, revenue: Math.round(units * (40 + rand() * 60)) };
+      return { month: m, date: `2026-${mm}-${String(1 + Math.floor((i * 28) / 36)).padStart(2, '0')}`, store: pick(rand, STORES), region, product: pick(rand, ITEMS), units, revenue: Math.round(units * (40 + rand() * 60)) };
     })
   );
 })();
@@ -282,7 +300,7 @@ export const EXCEL_FILES = MONTHS.map(([m]) => {
   const lines: string[][] = [['Date', 'Store', 'Region', 'Product', 'Units', 'Revenue']];
   rows.forEach((s, i) => {
     lines.push([s.date, s.store, typed(s.region, i), s.product, String(s.units), String(s.revenue)]);
-    if (i === 5) lines.push(['', '', '', '', '', '']);
+    if (i === 5 || i === 22) lines.push(['', '', '', '', '', '']);
   });
   return { name: `${m}_store_sales.csv`, content: toCsv(lines) };
 });
@@ -316,6 +334,9 @@ const TASK_REPORT = sheetTask(
 );
 
 // =====================================================================================================
+
+const HESTER = colleague('Larkfield Outdoor', 'Hester Vaughan', 'Head of Retail, your manager. Ask about what the numbers are for');
+const MARCUS = colleague('Larkfield Outdoor', 'Marcus Bell', 'Shops Manager. Ask about the tills and the store files');
 
 export const EXCEL_SIM_TEST: AssessmentTest = (() => {
   const questions: Question[] = [
@@ -352,6 +373,24 @@ export const EXCEL_SIM_TEST: AssessmentTest = (() => {
 
 Use formulas wherever a step asks for them, so the workbook still works when the data changes. Answer the questions beside each task from what your workbook shows.`,
       files: EXCEL_FILES,
+      people: [HESTER, MARCUS],
+      inbox: [
+        mail(MARCUS, 'Fri 17:05', 'Till export and store files', `Hi,
+
+March's till export is your first task. It's a mess, sorry: the till sends some orders twice, puts GBP after some amounts, and writes dates however it likes.
+
+The three monthly store files are in Files. Each shop types its region its own way, and there are blank lines in all of them.
+
+Marcus`),
+        mail(HESTER, 'Mon 08:42', 'What I need this morning', `Morning,
+
+Four things for the quarterly review, in this order: a clean March export, totals for the quarter's orders, a few answers about March's sales, and the store report with a chart.
+
+Please use formulas where the task asks. I'll be dropping April's data into the same workbooks.
+
+Thanks,
+Hester`),
+      ],
     },
     questions: scaled,
     totalQuestions: scaled.length,

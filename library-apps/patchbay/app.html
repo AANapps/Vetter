@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Patchbay</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--pri:#0b7285;--soft:#dff2f5;--ink:#1c2a30;--muted:#63737b;--line:#dde4e7;--line2:#ecf1f2;--line3:#c5d0d4;--bg:#f3f6f7;--panel:#fff;--hover:#f3f8f9;--red:#c0301c;--nav:#122a33;--navink:#b8ced6;--navhover:#1c3a45;--navon:#24505e;--navonink:#fff;--logo:#22b8cf}
+:root{--pri:#006fdd;--soft:#e4f0fd;--ink:#212b36;--muted:#637381;--line:#e1e5ea;--line2:#eef0f3;--line3:#c4ccd4;--bg:#f4f6f8;--panel:#fff;--hover:#f6f9fc;--red:#d0312d;--nav:#1b222b;--navink:#97a3b0;--navhover:#28313c;--navon:#2c3745;--navonink:#4fb0ff;--logo:#006fdd}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;font:13px/1.5 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
@@ -39,6 +39,10 @@ tr.go{cursor:pointer}tr.go:hover td{background:var(--hover)}tr.on td{background:
 .term{background:#0c1a20;color:#d3e2e7;border-radius:10px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px 14px;height:calc(100vh - 150px);min-height:300px;overflow:auto;white-space:pre}
 .term form{display:flex;gap:6px}.term input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;padding:0}.term .p{color:#66d9e8}.term .cmd{color:#fff}
 .map{width:100%;min-width:560px;display:block}.map g.dv{cursor:pointer}
+.shell{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:48px minmax(0,1fr);height:100%}.topb{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;white-space:nowrap;min-width:0}.topb .brand{padding:0}.topb .acc{display:flex;align-items:center;gap:8px;overflow:hidden}.topb .who{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}.fnd{display:flex;align-items:center;gap:8px;flex:0 1 420px;min-width:120px;height:32px;padding:0 10px}.fnd input{border:0;outline:0;background:none;flex:1;min-width:0}.fnd svg,.nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.fnd svg{width:15px;height:15px}.nav>button{align-items:center;justify-content:flex-start;gap:12px}.nav .n{margin-left:auto}@media(max-width:760px){.topb .hide{display:none}}
+.topb{background:#fff;border-bottom:1px solid var(--line)}.topb .brand{font-size:15px}.topb .acc{padding:5px 12px;border:1px solid var(--line);border-radius:6px;font-weight:600}.topb .who{background:#dde8f5;color:#0b4f96}.fnd{background:#f4f6f8;border:1px solid var(--line);border-radius:6px}
+.nav{padding:10px 6px;gap:4px}.nav>button{position:relative;flex-direction:column;justify-content:center;gap:4px;padding:9px 2px;font-size:10.5px;text-align:center;line-height:1.2}.nav svg{width:21px;height:21px}.nav .n{position:absolute;top:4px;right:10px;margin:0;background:#d0312d;color:#fff;border-radius:8px;font-size:10px;padding:0 5px}.nav>button[data-v=devices] .n{background:#46525f}
+.main{padding:18px 20px}.card{border-radius:8px}.map{background-image:radial-gradient(#d9dfe6 1px,transparent 1px);background-size:18px 18px}
 </style></head><body><div id="app"></div><script>
 var D=window.praxaData||{},S=window.praxaSaved||null,ui={},acts={},chg={},inp={},view=function(){return '';},derive=function(){};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -46,7 +50,7 @@ function by(l,id){return (l||[]).filter(function(x){return x.id===id;})[0];}
 function copy(o){return JSON.parse(JSON.stringify(o));}
 function draw(){var a=document.activeElement,id=a&&a.id,p=null,sc={};try{p=a.selectionStart;}catch(e){}
  document.querySelectorAll('[data-sc]').forEach(function(x){sc[x.getAttribute('data-sc')]=[x.scrollTop,x.scrollLeft];});
- document.getElementById('app').innerHTML=view();
+ document.getElementById('app').innerHTML=view();sift();
  document.querySelectorAll('[data-sc]').forEach(function(x){var v=sc[x.getAttribute('data-sc')];if(v){x.scrollTop=v[0];x.scrollLeft=v[1];}});
  if(id){var n=document.getElementById(id);if(n&&n!==document.activeElement){n.focus();try{if(p!=null)n.setSelectionRange(p,p);}catch(e){}}}}
 function commit(msg){derive();window.praxa.save(S);draw();if(msg)toast(msg);}
@@ -65,8 +69,12 @@ function ask(title,text,ok,done){dlg(title,[],ok,function(){done();},text);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-a]');if(b&&!b.disabled&&acts[b.getAttribute('data-a')])acts[b.getAttribute('data-a')](b.getAttribute('data-v'),b,e);});
 document.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k&&chg[k])chg[k](e.target.type==='checkbox'?e.target.checked:e.target.value,e.target.getAttribute('data-v'),e.target);});
 document.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-i');if(k&&inp[k])inp[k](e.target.value,e.target.getAttribute('data-v'),e.target);});
-function navBar(items,foot){return '<nav class="nav" aria-label="Main"><div class="brand"><i>'+esc((D.product||'A')[0])+'</i>'+esc(D.product)+'</div>'+items.map(function(i){return '<button data-a="nav" data-v="'+i[0]+'" data-ref="nav-'+i[0]+'" class="'+(ui.nav===i[0]?'on':'')+'"'+(ui.nav===i[0]?' aria-current="page"':'')+'><span>'+esc(i[1])+'</span>'+(i[2]?'<span>'+esc(i[2])+'</span>':'')+'</button>';}).join('')+'<div class="foot">'+esc(foot||'')+'</div></nav>';}
-acts.nav=function(v){ui.nav=v;ui.sel=null;draw();};
+var NI={map:'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>',alerts:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>',devices:'<rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 7.500h.01M7 16.500h.01M11 7.500h6M11 16.500h6"/>',addresses:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',cli:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>'};
+function navBar(items){var who=D.admin||'';return '<header class="topb"><span class="brand"><i>'+esc((D.product||'A')[0])+'</i>'+esc(D.product)+'</span><span class="acc'+' hide">'+esc(D.site)+'</span><span class="sp"></span><label class="fnd"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="fnd" data-i="find" data-ref="page-search" placeholder="Search this page" aria-label="Search this page" value="'+esc(ui.find||'')+'"></label><span class="sp"></span>'+(who?'<span class="who" title="'+esc(who)+'">'+esc(who.split(' ').map(function(w){return w[0];}).join('').slice(0,2))+'</span>':'')+'</header><nav class="nav" aria-label="Main">'+items.map(function(i){return '<button data-a="nav" data-v="'+i[0]+'" data-ref="nav-'+i[0]+'" class="'+(ui.nav===i[0]?'on':'')+'"'+(ui.nav===i[0]?' aria-current="page"':'')+'>'+(NI[i[0]]?'<svg viewBox="0 0 24 24" aria-hidden="true">'+NI[i[0]]+'</svg>':'')+'<span>'+esc(i[1])+'</span>'+(i[2]?'<span class="n">'+esc(i[2])+'</span>':'')+'</button>';}).join('')+'</nav>';}
+// The bar's search hides the rows of the page's tables that don't mention it
+function sift(){var q=(ui.find||'').trim().toLowerCase();document.querySelectorAll('.main tbody tr').forEach(function(t){t.style.display=!q||t.textContent.toLowerCase().indexOf(q)>=0?'':'none';});}
+inp.find=function(v){ui.find=v;sift();};
+acts.nav=function(v){ui.nav=v;ui.sel=null;ui.find='';draw();};
 function row(cells,attr){return '<tr'+(attr||'')+'>'+cells.map(function(c){return c&&c.n!==undefined?'<td class="num">'+c.n+'</td>':'<td>'+c+'</td>';}).join('')+'</tr>';}
 function table(heads,rows,empty){return '<table><thead><tr>'+heads.map(function(h){return h[0]==='#'?'<th class="num">'+esc(h.slice(1))+'</th>':'<th>'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+heads.length+'" class="muted">'+esc(empty||'Nothing here')+'</td></tr>')+'</tbody></table>';}
 function pill(t,c){return '<span class="pill '+(c||'')+'">'+esc(t)+'</span>';}

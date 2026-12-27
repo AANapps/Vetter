@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownAZ, ArrowDownToLine, ArrowUpZA, ClipboardPaste, Download, FileUp, Layers, Plus, Redo2, Replace, Rows3, Table2, Undo2, X, BarChart3, Filter, Paintbrush, SlidersHorizontal, Grid3x3, Database, RefreshCw } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, BetweenHorizontalStart, BetweenVerticalStart, Bold, Copy, Grid2x2, Italic, PaintBucket, PanelTopClose, Percent, PoundSterling, Scissors, Sigma, Trash2, Underline, ArrowDownAZ, ArrowDownToLine, ArrowUpZA, ClipboardPaste, Download, FileUp, Plus, Redo2, Replace, Rows3, Table2, Undo2, X, BarChart3, Filter, Paintbrush, SlidersHorizontal, Grid3x3, Database, RefreshCw } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { AiSpark } from './icons';
 import { ChartBox, CondFormatDialog, FilterMenu, PickDialog, STYLE_CLASS, SlicerBox, TABLE_STYLE, TableDialog, columnValues } from './SheetExtras';
+import { ContextMenu } from './desk/DeskChrome';
 import { flashFill } from '../lib/flashFill';
 import { PowerQueryEditor } from './PowerQueryEditor';
 import { queryRows, runQuery } from '../lib/powerQuery';
@@ -9,6 +11,7 @@ import { CaseFile } from '../types';
 import {
   Calc,
   CellFormat,
+  CellStyle,
   Workbook,
   cellAddr,
   colIndex,
@@ -77,6 +80,18 @@ const fitWidths = (wb: Workbook): Record<string, number> => {
   return out;
 };
 const ROW_HEIGHT = 22;
+// The ribbon's tabs, and the functions offered on Formulas
+const TABS = ['File', 'Home', 'Insert', 'Formulas', 'Data', 'View'] as const;
+type Tab = (typeof TABS)[number];
+const FUNCTIONS: [string, string[]][] = [
+  ['Logical', ['IF', 'IFS', 'IFERROR', 'AND', 'OR', 'NOT']],
+  ['Lookup & reference', ['XLOOKUP', 'VLOOKUP', 'INDEX', 'MATCH', 'FILTER', 'UNIQUE', 'SORT']],
+  ['Maths & statistics', ['SUM', 'SUMIF', 'SUMIFS', 'SUMPRODUCT', 'AVERAGE', 'AVERAGEIF', 'AVERAGEIFS', 'COUNT', 'COUNTA', 'COUNTIF', 'COUNTIFS', 'MAX', 'MEDIAN', 'MIN', 'ROUND']],
+  ['Text', ['TRIM', 'PROPER', 'UPPER', 'LOWER', 'LEFT', 'RIGHT', 'MID', 'LEN', 'FIND', 'SUBSTITUTE', 'TEXT', 'TEXTJOIN', 'VALUE']],
+  ['Date & time', ['DATE', 'DATEVALUE', 'YEAR', 'MONTH', 'DAY']],
+];
+const FILLS = ['', '#ffff00', '#ffe699', '#f8cbad', '#e2efda', '#c6e0b4', '#ddebf7', '#bdd7ee', '#d9d9d9', '#217346', '#1f4e78', '#c00000'];
+const INKS = ['', '#c00000', '#ff0000', '#ed7d31', '#7f6000', '#217346', '#0070c0', '#1f4e78', '#7030a0', '#7f7f7f', '#ffffff'];
 const POINT_AFTER = /[=(,+\-*/^&<>:]\s*$/;
 
 const quoteSheet = (name: string) => (/^[A-Za-z_][\w.]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`);
@@ -125,11 +140,18 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   // The column whose filter menu is open (its offset in the filtered range)
   const [filterMenu, setFilterMenu] = useState<number | null>(null);
 
+  const [tab, setTab] = useState<Tab>('Home');
+  // How this person looks at the sheet, which isn't part of the answer
+  const [zoom, setZoom] = useState(1);
+  const [gridlines, setGridlines] = useState(true);
+  const [frozen, setFrozen] = useState<Record<number, boolean>>({});
+  const [cellMenu, setCellMenu] = useState<{ x: number; y: number } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const cellInputRef = useRef<HTMLInputElement>(null);
   const barInputRef = useRef<HTMLInputElement>(null);
   const mouse = useRef<null | 'select' | 'point' | 'fill'>(null);
-  const resize = useRef<{ key: string; startX: number; startW: number } | null>(null);
+  const resize = useRef<{ key: string; startX: number; startW: number; zoom: number } | null>(null);
 
   const calc = useMemo(() => new Calc(wb), [wb]);
   const current = wb.sheets[sheet];
@@ -184,7 +206,14 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
 
   const allTables = wb.sheets.flatMap((s) => s.tables ?? []);
   const makeTable = (name: string, ref: string, style: 'blue' | 'green' | 'orange' | 'gray') => {
-    updateSheet((s) => ({ ...s, tables: [...(s.tables ?? []), { name, ref, style }], filter: s.filter ?? { ref, criteria: {} } }));
+    // The table's own header look takes over from any the cells had
+    const area = parseRange(ref);
+    updateSheet((s) => ({
+      ...s,
+      tables: [...(s.tables ?? []), { name, ref, style }],
+      filter: s.filter ?? { ref, criteria: {} },
+      ...(s.styles && area && { styles: Object.fromEntries(Object.entries(s.styles).filter(([a]) => { const p = parseAddr(a)!; return !(p.r === area.r1 && p.c >= area.c1 && p.c <= area.c2); })) }),
+    }));
     setDialog(null);
     flash(`Table ${name} made from ${ref}. Use ${name}[Column] in formulas.`);
     focusGrid();
@@ -352,10 +381,11 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     // Measured by hand: the sticky headers cover the top row and first column
     const b = box.getBoundingClientRect();
     const e = cell.getBoundingClientRect();
-    if (e.top < b.top + ROW_HEIGHT) box.scrollTop -= b.top + ROW_HEIGHT - e.top;
-    else if (e.bottom > b.bottom - 14) box.scrollTop += e.bottom - b.bottom + 14;
-    if (e.left < b.left + 40) box.scrollLeft -= b.left + 40 - e.left;
-    else if (e.right > b.right - 14) box.scrollLeft += e.right - b.right + 14;
+    const top = ROW_HEIGHT * zoom * (frozen[sheet] && end.r > 0 ? 2 : 1);
+    if (e.top < b.top + top) box.scrollTop -= (b.top + top - e.top) / zoom;
+    else if (e.bottom > b.bottom - 14) box.scrollTop += (e.bottom - b.bottom + 14) / zoom;
+    if (e.left < b.left + 40 * zoom) box.scrollLeft -= (b.left + 40 * zoom - e.left) / zoom;
+    else if (e.right > b.right - 14) box.scrollLeft += (e.right - b.right + 14) / zoom;
   }, [end.r, end.c, sheet]);
 
   // Typing goes to the cell, or to the formula bar while a formula points at another sheet
@@ -378,7 +408,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     };
     const move = (e: MouseEvent) => {
       const r = resize.current;
-      if (r) setWidths((w) => ({ ...w, [r.key]: Math.max(36, r.startW + e.clientX - r.startX) }));
+      if (r) setWidths((w) => ({ ...w, [r.key]: Math.max(36, r.startW + (e.clientX - r.startX) / r.zoom) }));
     };
     window.addEventListener('mouseup', up);
     window.addEventListener('mousemove', move);
@@ -589,6 +619,12 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     };
   }, []);
 
+  // The Cut and Copy buttons do what the keys do: the browser's own copy, taken from the grid
+  const copyNow = (what: 'cut' | 'copy') => {
+    gridRef.current?.focus({ preventScroll: true });
+    if (!document.execCommand(what)) flash(`Your browser blocked that: use Ctrl+${what === 'cut' ? 'X' : 'C'}.`);
+  };
+
   const pasteValues = () => {
     if (!clip) return flash('Copy some cells first (Ctrl+C), then paste their values.');
     pasteGrid(clip.values);
@@ -602,6 +638,44 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
         else formats[cellAddr(r, c)] = format;
       }
     commit({ ...wb, sheets: wb.sheets.map((s, i) => (i === sheet ? { ...s, formats } : s)) });
+  };
+
+  const activeStyle: CellStyle = current.styles?.[cellAddr(active.r, active.c)] ?? {};
+  // Bold, fills and so on, on every selected cell (a whole row or column only as far as the grid shows)
+  const setStyle = (change: CellStyle) => {
+    const styles = { ...(current.styles ?? {}) };
+    for (let r = range.r1; r <= range.r2; r++)
+      for (let c = range.c1; c <= range.c2; c++) {
+        const next = Object.fromEntries(Object.entries({ ...styles[cellAddr(r, c)], ...change }).filter(([, v]) => v)) as CellStyle;
+        if (Object.keys(next).length) styles[cellAddr(r, c)] = next;
+        else delete styles[cellAddr(r, c)];
+      }
+    updateSheet((x) => ({ ...x, styles }));
+    focusGrid();
+  };
+
+  // AutoSum: with numbers selected, the total goes under each column; otherwise a formula for the numbers above (or to
+  // the left) is typed in, ready to check and enter
+  const autoSum = (fn = 'SUM') => {
+    const isNumber = (r: number, c: number) => typeof calc.value(sheet, r, c) === 'number';
+    if (range.r2 > range.r1) {
+      const last = Math.min(range.r2, used.rows - 1);
+      const row = range.r2 >= used.rows - 1 ? last + 1 : rawAt(range.r2, range.c1) === '' ? range.r2 : range.r2 + 1;
+      const updates: Record<string, string> = {};
+      for (let c = range.c1; c <= range.c2; c++) {
+        const to = Math.min(last, row - 1);
+        if (Array.from({ length: to - range.r1 + 1 }, (_, i) => range.r1 + i).some((r) => isNumber(r, c)) && rawAt(row, c) === '') updates[cellAddr(row, c)] = `=${fn}(${cellAddr(range.r1, c)}:${cellAddr(to, c)})`;
+      }
+      if (!Object.keys(updates).length) return flash('There are no numbers in the selection, or the cells below it are full.');
+      commit(setCells(wb, sheet, updates));
+      select({ r: row, c: range.c1 });
+      return focusGrid();
+    }
+    let r = active.r;
+    while (r > 0 && isNumber(r - 1, active.c)) r--;
+    let c = active.c;
+    if (r === active.r) while (c > 0 && isNumber(active.r, c - 1)) c--;
+    startEdit(r < active.r ? `=${fn}(${cellAddr(r, active.c)}:${cellAddr(active.r - 1, active.c)})` : c < active.c ? `=${fn}(${cellAddr(active.r, c)}:${cellAddr(active.r, active.c - 1)})` : `=${fn}(`);
   };
 
   const insertOrDelete = (axis: 'row' | 'col', insert: boolean) => {
@@ -734,6 +808,9 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
       } else if (k === 'f' || k === 'h') {
         e.preventDefault();
         setDialog('find');
+      } else if (k === 'b' || k === 'i' || k === 'u') {
+        e.preventDefault();
+        setStyle({ [k]: !activeStyle[k] });
       } else if (k === 'e') {
         e.preventDefault();
         doFlashFill();
@@ -855,7 +932,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     : null;
 
   return (
-    <div className="theme-light flex flex-col h-full min-h-0 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm text-slate-900 select-none">
+    <div ref={rootRef} className={`theme-light relative flex flex-col h-full min-h-0 bg-white overflow-hidden text-slate-900 select-none ${inWindow ? '' : 'border border-slate-300 rounded-lg shadow-sm'}`}>
       {/* Title bar */}
       {!inWindow && (
       <div className="h-8 bg-[#217346] text-white flex items-center justify-between px-3 shrink-0">
@@ -868,78 +945,185 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
       </div>
       )}
       {/* Ribbon tabs */}
-      <div className="h-8 flex items-end gap-0.5 px-2 bg-[#f3f2f1] shrink-0 text-[12px] text-[#424242]" aria-hidden="true">
-        {['File', 'Home', 'Insert', 'Page Layout', 'Formulas', 'Data', 'Review', 'View'].map((t) => (
-          <span key={t} className={`px-3 h-7 grid place-items-center ${t === 'Home' ? 'bg-white rounded-t text-[#217346] font-semibold border-b-2 border-[#217346]' : ''}`}>{t}</span>
+      <div role="tablist" aria-label="Ribbon" className="h-8 flex items-end px-1.5 bg-[#f3f2f1] shrink-0 text-[12.5px] text-[#424242]">
+        {TABS.map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`relative px-3 h-8 ${t === tab ? 'text-[#1b1b1b] font-semibold' : 'hover:bg-white/70'}`}>
+            {t}
+            {t === tab && <span className="absolute inset-x-2.5 bottom-0.5 h-[3px] rounded-full bg-[#217346]" />}
+          </button>
         ))}
       </div>
 
-      {/* Ribbon */}
-      <div className="flex flex-nowrap overflow-x-auto items-stretch gap-x-1 px-2 py-1 border-b border-[#e1dfdd] bg-white shadow-[0_1px_2px_rgba(0,0,0,.06)] shrink-0 text-[11px]">
-        <RibbonGroup label="Edit">
-          <RibbonButton icon={<Undo2 className="w-3.5 h-3.5" />} label="" title="Undo (Ctrl+Z)" onClick={doUndo} disabled={!undo.length} />
-          <RibbonButton icon={<Redo2 className="w-3.5 h-3.5" />} label="" title="Redo (Ctrl+Y)" onClick={doRedo} disabled={!redo.length} />
-          <RibbonButton icon={<ClipboardPaste className="w-3.5 h-3.5" />} label="Paste values" title="Paste the values of the cells you copied, not their formulas" onClick={pasteValues} />
-        </RibbonGroup>
-        <RibbonGroup label="Number">
-          <div className="flex items-center gap-0.5">
-            {(
-              [
-                ['general', 'General'],
-                ['number', '0.00'],
-                ['currency', '£'],
-                ['percent', '%'],
-              ] as [CellFormat, string][]
-            ).map(([f, label]) => (
-              <button
-                key={f}
-                onClick={() => setFormat(f)}
-                className={`px-1.5 py-1 rounded font-semibold ${
-                  (current.formats?.[cellAddr(active.r, active.c)] ?? 'general') === f ? 'bg-emerald-100 text-emerald-800' : 'text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </RibbonGroup>
-        <RibbonGroup label="Cells">
-          <RibbonButton icon={<Rows3 className="w-3.5 h-3.5" />} label="+Row" title="Insert rows above the selection" onClick={() => insertOrDelete('row', true)} />
-          <RibbonButton icon={<Rows3 className="w-3.5 h-3.5" />} label="−Row" title="Delete the selected rows" onClick={() => insertOrDelete('row', false)} />
-          <RibbonButton icon={<Layers className="w-3.5 h-3.5 rotate-90" />} label="+Col" title="Insert columns left of the selection" onClick={() => insertOrDelete('col', true)} />
-          <RibbonButton icon={<Layers className="w-3.5 h-3.5 rotate-90" />} label="−Col" title="Delete the selected columns" onClick={() => insertOrDelete('col', false)} />
-          <RibbonButton icon={<ArrowDownToLine className="w-3.5 h-3.5" />} label="Fill down" title="Copy the top cell down the selection (Ctrl+D)" onClick={() => fill('down')} />
-        </RibbonGroup>
-        <RibbonGroup label="Data">
-          <RibbonButton icon={<ArrowDownAZ className="w-3.5 h-3.5" />} label="Sort A–Z" title="Sort the rows under the header by this column" onClick={() => sortBy(false)} />
-          <RibbonButton icon={<ArrowUpZA className="w-3.5 h-3.5" />} label="Sort Z–A" title="Sort the rows under the header by this column, largest first" onClick={() => sortBy(true)} />
-          <RibbonButton icon={<Rows3 className="w-3.5 h-3.5" />} label="Remove duplicates" onClick={() => setDialog('dupes')} />
-          <RibbonButton icon={<Replace className="w-3.5 h-3.5" />} label="Find & replace" title="Find and replace (Ctrl+H)" onClick={() => setDialog('find')} />
-          <RibbonButton icon={<Filter className="w-3.5 h-3.5" />} label={current.filter ? 'Clear filter' : 'Filter'} title="Filter buttons on the headers (Ctrl+Shift+L)" onClick={toggleFilter} />
-          <RibbonButton icon={<AiSpark className="w-3.5 h-3.5" />} label="Flash Fill" title="Fill the column from the examples you typed (Ctrl+E)" onClick={doFlashFill} />
-        </RibbonGroup>
-        <RibbonGroup label="Get & transform">
-          <RibbonButton icon={<Database className="w-3.5 h-3.5" />} label="Get data" title="Power Query: load, clean and combine files" onClick={() => setDialog('query')} />
-          <RibbonButton icon={<RefreshCw className="w-3.5 h-3.5" />} label="Refresh all" title="Run every query again on the files" onClick={refreshAll} disabled={!wb.queries?.length} />
-        </RibbonGroup>
-        <RibbonGroup label="Insert">
-          <RibbonButton icon={<Grid3x3 className="w-3.5 h-3.5" />} label="Table" title="Format as Table (Ctrl+T)" onClick={() => setDialog('table')} />
-          <RibbonButton icon={<Table2 className="w-3.5 h-3.5" />} label="PivotTable" onClick={() => setDialog('pivot')} />
-          <RibbonButton icon={<BarChart3 className="w-3.5 h-3.5" />} label="Chart" title="A chart of the selected data (labels in the first column)" onClick={addChart} />
-          <RibbonButton
-            icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
-            label="Slicer"
-            title="Buttons that filter a table by one column"
-            onClick={() => (tableAt(active) ? setDialog('slicer') : flash('Click a cell in a table first (Insert > Table), then add a slicer.'))}
-          />
-        </RibbonGroup>
-        <RibbonGroup label="Styles">
-          <RibbonButton icon={<Paintbrush className="w-3.5 h-3.5" />} label="Conditional formatting" title="Colour cells by a rule" onClick={() => setDialog('cf')} />
-        </RibbonGroup>
-        <RibbonGroup label="File">
-          <RibbonButton icon={<FileUp className="w-3.5 h-3.5" />} label="Import CSV" onClick={() => setDialog('import')} />
-          <RibbonButton icon={<Download className="w-3.5 h-3.5" />} label="Export CSV" title={onSaveFile ? 'Save this sheet to Files as a CSV' : 'Download this sheet as a CSV file'} onClick={exportCsv} />
-        </RibbonGroup>
+      {/* Ribbon: the chosen tab's tools */}
+      <div className="bg-[#f3f2f1] px-1.5 pb-1.5 shrink-0">
+        <div className="flex flex-nowrap overflow-x-auto items-stretch h-[88px] px-1.5 pt-1.5 pb-0.5 rounded-lg bg-white shadow-[0_1px_4px_rgba(0,0,0,.16)] text-[11.5px]" data-ref="ribbon">
+          {tab === 'File' && (
+            <RibbonGroup label="This workbook">
+              <RibbonButton big icon={<FileUp className="text-[#217346]" />} label="Import CSV" onClick={() => setDialog('import')} />
+              <RibbonButton big icon={<Download className="text-[#217346]" />} label="Export CSV" title={onSaveFile ? 'Save this sheet to Files as a CSV' : 'Download this sheet as a CSV file'} onClick={exportCsv} />
+            </RibbonGroup>
+          )}
+          {tab === 'Home' && (
+            <>
+              <RibbonGroup label="Undo">
+                <div className="flex flex-col">
+                  <RibbonButton icon={<Undo2 className="w-4 h-4 text-[#2b579a]" />} label="" title="Undo (Ctrl+Z)" onClick={doUndo} disabled={!undo.length} />
+                  <RibbonButton icon={<Redo2 className="w-4 h-4 text-[#2b579a]" />} label="" title="Redo (Ctrl+Y)" onClick={doRedo} disabled={!redo.length} />
+                </div>
+              </RibbonGroup>
+              <RibbonGroup label="Clipboard">
+                <RibbonButton big icon={<ClipboardPaste className="text-[#a4691f]" />} label="Paste values" title="Paste the values of the cells you copied, not their formulas (Ctrl+V pastes everything)" onClick={pasteValues} />
+                <div className="flex flex-col">
+                  <RibbonButton icon={<Scissors className="w-3.5 h-3.5" />} label="Cut" title="Cut (Ctrl+X)" onClick={() => copyNow('cut')} />
+                  <RibbonButton icon={<Copy className="w-3.5 h-3.5" />} label="Copy" title="Copy (Ctrl+C)" onClick={() => copyNow('copy')} />
+                </div>
+              </RibbonGroup>
+              <RibbonGroup label="Font and alignment">
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-0.5">
+                    <Toggle on={!!activeStyle.b} title="Bold (Ctrl+B)" onClick={() => setStyle({ b: !activeStyle.b })}><Bold className="w-4 h-4" /></Toggle>
+                    <Toggle on={!!activeStyle.i} title="Italic (Ctrl+I)" onClick={() => setStyle({ i: !activeStyle.i })}><Italic className="w-4 h-4" /></Toggle>
+                    <Toggle on={!!activeStyle.u} title="Underline (Ctrl+U)" onClick={() => setStyle({ u: !activeStyle.u })}><Underline className="w-4 h-4" /></Toggle>
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    {([['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight]] as const).map(([k, Icon]) => (
+                      <Toggle key={k} on={activeStyle.align === k} title={`Align ${k === 'center' ? 'centre' : k}`} onClick={() => setStyle({ align: activeStyle.align === k ? undefined : k })}><Icon className="w-4 h-4" /></Toggle>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Swatches label="Fill colour" colours={FILLS} none="No fill" onPick={(fill) => setStyle({ fill })}>
+                    <PaintBucket className="w-3.5 h-3.5" />
+                    <span className="block w-4 h-1 border border-black/10" style={{ background: activeStyle.fill || '#fff' }} />
+                  </Swatches>
+                  <Swatches label="Font colour" colours={INKS} none="Automatic" onPick={(color) => setStyle({ color })}>
+                    <span className="block text-[12px] font-semibold leading-[14px]">A</span>
+                    <span className="block w-4 h-1" style={{ background: activeStyle.color || '#1b1b1b' }} />
+                  </Swatches>
+                </div>
+              </RibbonGroup>
+              <RibbonGroup label="Number">
+                <div className="flex flex-col gap-1">
+                  <select value={current.formats?.[cellAddr(active.r, active.c)] ?? 'general'} onChange={(e) => (setFormat(e.target.value as CellFormat), focusGrid())} aria-label="Number format" className="h-6 w-28 px-1 border border-[#c8c6c4] rounded bg-white">
+                    <option value="general">General</option>
+                    <option value="number">Number</option>
+                    <option value="currency">Currency</option>
+                    <option value="percent">Percentage</option>
+                  </select>
+                  <div className="flex items-center gap-0.5">
+                    <Toggle on={false} title="Currency, £" onClick={() => setFormat('currency')}><PoundSterling className="w-3.5 h-3.5" /></Toggle>
+                    <Toggle on={false} title="Percentage" onClick={() => setFormat('percent')}><Percent className="w-3.5 h-3.5" /></Toggle>
+                    <Toggle on={false} title="Two decimal places" onClick={() => setFormat('number')}><span className="text-[11px]">0.00</span></Toggle>
+                  </div>
+                </div>
+              </RibbonGroup>
+              <RibbonGroup label="Styles">
+                <RibbonButton big icon={<Paintbrush className="text-[#c55a11]" />} label="Conditional formatting" title="Colour cells by a rule" onClick={() => setDialog('cf')} />
+                <RibbonButton big icon={<Grid3x3 className="text-[#2b579a]" />} label="Format as Table" title="Format as Table (Ctrl+T)" onClick={() => setDialog('table')} />
+              </RibbonGroup>
+              <RibbonGroup label="Cells">
+                <div className="grid grid-cols-2">
+                  <RibbonButton icon={<BetweenHorizontalStart className="w-3.5 h-3.5 text-[#217346]" />} label="Insert row" title="Insert rows above the selection" onClick={() => insertOrDelete('row', true)} />
+                  <RibbonButton icon={<BetweenVerticalStart className="w-3.5 h-3.5 text-[#217346]" />} label="Insert column" title="Insert columns left of the selection" onClick={() => insertOrDelete('col', true)} />
+                  <RibbonButton icon={<Trash2 className="w-3.5 h-3.5 text-[#c00000]" />} label="Delete row" title="Delete the selected rows" onClick={() => insertOrDelete('row', false)} />
+                  <RibbonButton icon={<Trash2 className="w-3.5 h-3.5 text-[#c00000]" />} label="Delete column" title="Delete the selected columns" onClick={() => insertOrDelete('col', false)} />
+                </div>
+              </RibbonGroup>
+              <RibbonGroup label="Editing">
+                <div className="flex flex-col">
+                  <RibbonButton icon={<Sigma className="w-3.5 h-3.5 text-[#217346]" />} label="AutoSum" title="Add up the numbers above, or the columns selected" onClick={() => autoSum()} />
+                  <RibbonButton icon={<ArrowDownToLine className="w-3.5 h-3.5 text-[#2b579a]" />} label="Fill down" title="Copy the top cell down the selection (Ctrl+D)" onClick={() => fill('down')} />
+                </div>
+                <div className="flex flex-col">
+                  <RibbonButton icon={<ArrowDownAZ className="w-3.5 h-3.5 text-[#2b579a]" />} label="Sort A–Z" title="Sort the rows under the header by this column" onClick={() => sortBy(false)} />
+                  <RibbonButton icon={<Filter className="w-3.5 h-3.5 text-[#2b579a]" />} label={current.filter ? 'Clear filter' : 'Filter'} title="Filter buttons on the headers (Ctrl+Shift+L)" onClick={toggleFilter} />
+                </div>
+                <RibbonButton big icon={<Replace className="text-[#2b579a]" />} label="Find & replace" title="Find and replace (Ctrl+H)" onClick={() => setDialog('find')} />
+              </RibbonGroup>
+            </>
+          )}
+          {tab === 'Insert' && (
+            <>
+              <RibbonGroup label="Tables">
+                <RibbonButton big icon={<Table2 className="text-[#2b579a]" />} label="PivotTable" onClick={() => setDialog('pivot')} />
+                <RibbonButton big icon={<Grid3x3 className="text-[#2b579a]" />} label="Table" title="Format as Table (Ctrl+T)" onClick={() => setDialog('table')} />
+              </RibbonGroup>
+              <RibbonGroup label="Charts">
+                <RibbonButton big icon={<BarChart3 className="text-[#c55a11]" />} label="Chart" title="A chart of the selected data (labels in the first column)" onClick={addChart} />
+              </RibbonGroup>
+              <RibbonGroup label="Filters">
+                <RibbonButton
+                  big
+                  icon={<SlidersHorizontal className="text-[#217346]" />}
+                  label="Slicer"
+                  title="Buttons that filter a table by one column"
+                  onClick={() => (tableAt(active) ? setDialog('slicer') : flash('Click a cell in a table first (Insert > Table), then add a slicer.'))}
+                />
+              </RibbonGroup>
+            </>
+          )}
+          {tab === 'Formulas' && (
+            <>
+              <RibbonGroup label="Quick totals">
+                <RibbonButton big icon={<Sigma className="text-[#217346]" />} label="AutoSum" title="Add up the numbers above, or the columns selected" onClick={() => autoSum()} />
+                <div className="grid grid-cols-2">
+                  {(['AVERAGE', 'COUNT', 'MAX', 'MIN'] as const).map((f) => (
+                    <RibbonButton key={f} icon={null} label={f[0] + f.slice(1).toLowerCase()} title={`${f} of the numbers above, or of the columns selected`} onClick={() => autoSum(f)} />
+                  ))}
+                </div>
+              </RibbonGroup>
+              <RibbonGroup label="Function library">
+                {FUNCTIONS.map(([group, names]) => (
+                  <label key={group} className="flex flex-col gap-1 px-1.5">
+                    <span className="text-[#605e5c]">{group}</span>
+                    <select value="" onChange={(e) => startEdit(`=${e.target.value}(`)} aria-label={`${group} functions`} className="h-6 w-28 px-1 border border-[#c8c6c4] rounded bg-white">
+                      <option value="">Insert…</option>
+                      {names.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </RibbonGroup>
+            </>
+          )}
+          {tab === 'Data' && (
+            <>
+              <RibbonGroup label="Get & transform">
+                <RibbonButton big icon={<Database className="text-[#217346]" />} label="Get data" title="Power Query: load, clean and combine files" onClick={() => setDialog('query')} />
+                <RibbonButton big icon={<FileUp className="text-[#217346]" />} label="Import CSV" onClick={() => setDialog('import')} />
+                <RibbonButton big icon={<RefreshCw className="text-[#2b579a]" />} label="Refresh all" title="Run every query again on the files" onClick={refreshAll} disabled={!wb.queries?.length} />
+              </RibbonGroup>
+              <RibbonGroup label="Sort & filter">
+                <div className="flex flex-col">
+                  <RibbonButton icon={<ArrowDownAZ className="w-4 h-4 text-[#2b579a]" />} label="Sort A–Z" title="Sort the rows under the header by this column" onClick={() => sortBy(false)} />
+                  <RibbonButton icon={<ArrowUpZA className="w-4 h-4 text-[#2b579a]" />} label="Sort Z–A" title="Sort the rows under the header by this column, largest first" onClick={() => sortBy(true)} />
+                </div>
+                <RibbonButton big icon={<Filter className="text-[#2b579a]" />} label={current.filter ? 'Clear filter' : 'Filter'} title="Filter buttons on the headers (Ctrl+Shift+L)" onClick={toggleFilter} />
+              </RibbonGroup>
+              <RibbonGroup label="Data tools">
+                <RibbonButton big icon={<AiSpark />} label="Flash Fill" title="Fill the column from the examples you typed (Ctrl+E)" onClick={doFlashFill} />
+                <RibbonButton big icon={<Rows3 className="text-[#c00000]" />} label="Remove duplicates" onClick={() => setDialog('dupes')} />
+              </RibbonGroup>
+            </>
+          )}
+          {tab === 'View' && (
+            <>
+              <RibbonGroup label="Show">
+                <label className="flex items-center gap-1.5 px-2">
+                  <input type="checkbox" checked={gridlines} onChange={(e) => setGridlines(e.target.checked)} className="accent-[#217346]" />
+                  Gridlines
+                </label>
+              </RibbonGroup>
+              <RibbonGroup label="Window">
+                <RibbonButton big icon={<PanelTopClose className="text-[#2b579a]" />} label={frozen[sheet] ? 'Unfreeze top row' : 'Freeze top row'} title="Keep the first row in view while you scroll" onClick={() => setFrozen((f) => ({ ...f, [sheet]: !f[sheet] }))} />
+              </RibbonGroup>
+              <RibbonGroup label="Zoom">
+                <RibbonButton big icon={<Grid2x2 className="text-[#2b579a]" />} label="100%" title="Back to full size" onClick={() => setZoom(1)} />
+              </RibbonGroup>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Formula bar */}
@@ -971,6 +1155,17 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
         onCopy={(e) => onCopy(e, false)}
         onCut={(e) => onCopy(e, true)}
         onPaste={onPaste}
+        onContextMenu={(e) => {
+          const at = (e.target as HTMLElement).closest('[data-cell]')?.getAttribute('data-cell')?.split(':').map(Number);
+          if (!at || edit) return;
+          e.preventDefault();
+          e.stopPropagation();
+          gridRef.current?.focus({ preventScroll: true });
+          if (at[0] < range.r1 || at[0] > range.r2 || at[1] < range.c1 || at[1] > range.c2) select({ r: at[0], c: at[1] });
+          const box = rootRef.current!.getBoundingClientRect();
+          setCellMenu({ x: Math.min(e.clientX - box.left, box.width - 232), y: Math.max(0, Math.min(e.clientY - box.top, box.height - 400)) });
+        }}
+        style={{ zoom }}
         className="flex-1 min-h-0 overflow-auto focus:outline-none relative bg-white"
         aria-label={`Sheet ${current.name}`}
       >
@@ -996,7 +1191,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                     setEnd({ r: rowCount - 1, c });
                   }}
                   className={`sticky top-0 z-20 border-r border-b border-slate-300 font-normal text-[11px] relative cursor-default ${
-                    c >= range.c1 && c <= range.c2 ? 'bg-emerald-100 text-emerald-900 font-semibold' : 'bg-slate-100 text-slate-600'
+                    c >= range.c1 && c <= range.c2 ? 'bg-[#caead8] text-[#0f5132] font-semibold border-b-2 !border-b-[#217346]' : 'bg-[#f5f5f5] text-[#424242]'
                   }`}
                 >
                   {colName(c)}
@@ -1004,7 +1199,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                     onMouseDown={(e) => {
                       e.stopPropagation();
                       e.preventDefault();
-                      resize.current = { key: `${sheet}:${c}`, startX: e.clientX, startW: widthOf(c) };
+                      resize.current = { key: `${sheet}:${c}`, startX: e.clientX, startW: widthOf(c), zoom };
                     }}
                     className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize"
                   />
@@ -1024,8 +1219,9 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                     setActive({ r: e.shiftKey ? active.r : r, c: 0 });
                     setEnd({ r, c: colCount - 1 });
                   }}
-                  className={`sticky left-0 z-10 border-r border-b border-slate-300 text-center text-[11px] ${
-                    r >= range.r1 && r <= range.r2 ? 'bg-emerald-100 text-emerald-900 font-semibold' : 'bg-slate-100 text-slate-500'
+                  style={r === 0 && frozen[sheet] ? { top: ROW_HEIGHT } : undefined}
+                  className={`sticky left-0 ${r === 0 && frozen[sheet] ? 'z-[12]' : 'z-10'} border-r border-b border-slate-300 text-center text-[11px] ${
+                    r >= range.r1 && r <= range.r2 ? 'bg-[#caead8] text-[#0f5132] font-semibold border-r-2 !border-r-[#217346]' : 'bg-[#f5f5f5] text-[#424242]'
                   } ${hiddenRows.has(r + 1) || (r > 0 && hiddenRows.has(r - 1)) ? 'text-sky-700' : ''}`}
                 >
                   {r + 1}
@@ -1041,6 +1237,8 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                   const numeric = typeof v === 'number';
                   const isErrorValue = isError(v);
                   const cond = editingHere ? null : calc.condStyle(sheet, r, c);
+                  const st = current.styles?.[cellAddr(r, c)];
+                  const pinned = r === 0 && !!frozen[sheet];
                   const look = tableLook.get(`${r}:${c}`) ?? '';
                   const filterCol = filterArea && r === filterArea.r1 && c >= filterArea.c1 && c <= filterArea.c2 ? c - filterArea.c1 : null;
                   const filtered = filterCol !== null && !!current.filter?.criteria[String(filterCol)];
@@ -1053,10 +1251,10 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                       onDoubleClick={() => {
                         if (!edit) startEdit();
                       }}
-                      className={`relative border-r border-b border-slate-200 px-1 overflow-hidden whitespace-nowrap ${numeric ? 'text-right tabular-nums' : 'text-left'} ${look} ${
+                      className={`${pinned ? 'sticky z-[11] !border-b-slate-500 bg-white' : 'relative'} border-r border-b ${gridlines ? 'border-[#e1e1e1]' : 'border-transparent'} px-1 overflow-hidden whitespace-nowrap ${numeric ? 'text-right' : 'text-left'} ${look} ${
                         cond && cond.scale === undefined ? STYLE_CLASS[cond.style] : ''
                       } ${inRange && !isActive ? 'bg-emerald-50 text-slate-900' : ''} ${inFill ? 'bg-emerald-50/70' : ''} ${isErrorValue ? 'text-rose-700' : ''} ${filterCol !== null ? 'pr-5' : ''}`}
-                      style={{ maxWidth: widthOf(c), ...(cond?.scale !== undefined && !inRange && { background: `rgba(16,185,129,${0.1 + 0.55 * cond.scale})` }) }}
+                      style={{ maxWidth: widthOf(c), ...(pinned && { top: ROW_HEIGHT }), ...(st && cellLook(st, !(inRange && !isActive) && !(cond && cond.scale === undefined))), ...(cond?.scale !== undefined && !inRange && { background: `rgba(16,185,129,${0.1 + 0.55 * cond.scale})` }) }}
                     >
                       {editingHere ? (
                         <input
@@ -1197,13 +1395,37 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
       <div className="h-6 flex items-center justify-between px-3 bg-[#f3f2f1] border-t border-[#e1dfdd] text-[11px] text-[#424242] shrink-0">
         <span>{toast ?? mode}</span>
         {stats && (
-          <span className="tabular-nums space-x-4">
+          <span className="ml-auto mr-5 tabular-nums space-x-4">
             {stats.numbers > 0 && <span>Average: {displayValue(stats.sum / stats.numbers)}</span>}
             <span>Count: {stats.count}</span>
             {stats.numbers > 0 && <span>Sum: {displayValue(stats.sum)}</span>}
           </span>
         )}
+        <label className="flex items-center gap-2 shrink-0">
+          <input type="range" min={0.5} max={2} step={0.1} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Zoom" className="w-24 h-1 accent-[#217346]" />
+          <span className="w-9 text-right tabular-nums">{Math.round(zoom * 100)}%</span>
+        </label>
       </div>
+
+      {cellMenu && (
+        <ContextMenu
+          x={cellMenu.x}
+          y={cellMenu.y}
+          onClose={() => setCellMenu(null)}
+          items={[
+            { label: 'Cut', onPick: () => copyNow('cut') },
+            { label: 'Copy', onPick: () => copyNow('copy') },
+            { label: 'Paste values', onPick: pasteValues },
+            { label: 'Insert row above', onPick: () => insertOrDelete('row', true), line: true },
+            { label: 'Insert column left', onPick: () => insertOrDelete('col', true) },
+            { label: 'Delete row', onPick: () => insertOrDelete('row', false) },
+            { label: 'Delete column', onPick: () => insertOrDelete('col', false) },
+            { label: 'Clear contents', onPick: clearRange },
+            { label: 'Sort A–Z', onPick: () => sortBy(false), line: true },
+            { label: 'Sort Z–A', onPick: () => sortBy(true) },
+          ]}
+        />
+      )}
 
       {dialog === 'find' && (
         <FindReplaceDialog
@@ -1418,25 +1640,73 @@ function matches(raw: string, find: string, matchCase: boolean, whole: boolean) 
   return whole ? a === b : a.includes(b);
 }
 
+// A cell's own look; its fill gives way to the selection and to conditional formatting
+const cellLook = (st: CellStyle, fill: boolean): React.CSSProperties => ({
+  ...(st.b && { fontWeight: 700 }),
+  ...(st.i && { fontStyle: 'italic' }),
+  ...(st.u && { textDecoration: 'underline' }),
+  ...(st.color && fill && { color: st.color }),
+  ...(st.fill && fill && { background: st.fill }),
+  ...(st.align && { textAlign: st.align }),
+});
+
 const RibbonGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex flex-col justify-between px-1.5 border-r border-slate-200 last:border-r-0 shrink-0">
-    <div className="flex items-center gap-0.5">{children}</div>
-    <div className="text-[10px] text-[#605e5c] text-center mt-0.5">{label}</div>
+  <div className="flex flex-col justify-between px-1.5 border-r border-[#e1dfdd] last:border-r-0 shrink-0">
+    <div className="flex-1 flex items-center gap-1">{children}</div>
+    <div className="text-[10.5px] text-[#605e5c] text-center">{label}</div>
   </div>
 );
 
-export const RibbonButton: React.FC<{ icon: React.ReactNode; label: string; title?: string; onClick: () => void; disabled?: boolean }> = ({
-  icon,
-  label,
-  title,
-  onClick,
-  disabled,
-}) => (
+const Toggle: React.FC<{ on: boolean; title: string; onClick: () => void; children: React.ReactNode }> = ({ on, title, onClick, children }) => (
+  <button onClick={onClick} title={title} aria-label={title} aria-pressed={on} className={`min-w-6 h-6 px-1 grid place-items-center rounded ${on ? 'bg-[#cfe8da]' : 'hover:bg-[#edebe9]'}`}>
+    {children}
+  </button>
+);
+
+// A colour picker that drops over the sheet (fixed, as the ribbon clips what hangs below it)
+const Swatches: React.FC<{ label: string; none: string; colours: string[]; onPick: (colour: string | undefined) => void; children: React.ReactNode }> = ({ label, none, colours, onPick, children }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const at = ref.current?.getBoundingClientRect();
+  useEffect(() => {
+    if (!open) return;
+    const shut = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) && setOpen(false);
+    document.addEventListener('pointerdown', shut);
+    document.addEventListener('keydown', shut);
+    return () => {
+      document.removeEventListener('pointerdown', shut);
+      document.removeEventListener('keydown', shut);
+    };
+  }, [open]);
+  return (
+    <div ref={ref}>
+      <button onClick={() => setOpen(!open)} title={label} aria-label={label} aria-expanded={open} className="h-6 px-1 flex items-center gap-1 rounded hover:bg-[#edebe9]">
+        <span className="grid justify-items-center">{children}</span>
+        <span className="text-[8px]">▼</span>
+      </button>
+      {open && at && createPortal(
+        <div onPointerDown={(e) => e.stopPropagation()} className="theme-light fixed z-[400] p-2 rounded-md bg-white shadow-xl ring-1 ring-black/10 text-xs text-slate-800" style={{ left: at.left, top: at.bottom + 4 }}>
+          <button onClick={() => (onPick(undefined), setOpen(false))} className="w-full h-7 px-1.5 text-left rounded hover:bg-slate-100">{none}</button>
+          <div className="mt-1 grid grid-cols-6 gap-1">
+            {colours.filter(Boolean).map((c) => (
+              <button key={c} onClick={() => (onPick(c), setOpen(false))} aria-label={`${label} ${c}`} className="w-5 h-5 border border-black/20 hover:ring-2 ring-[#217346]" style={{ background: c }} />
+            ))}
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+};
+
+export const RibbonButton: React.FC<{ icon: React.ReactNode; label: string; title?: string; onClick: () => void; disabled?: boolean; big?: boolean }> = ({ icon, label, title, onClick, disabled, big }) => (
   <button
     onClick={onClick}
     disabled={disabled}
     title={title ?? label}
-    className="flex items-center gap-1 px-1.5 py-1 rounded text-slate-700 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-transparent whitespace-nowrap"
+    className={`rounded text-[#242424] hover:bg-[#edebe9] disabled:opacity-40 disabled:hover:bg-transparent ${
+      big ? 'h-[60px] min-w-[56px] max-w-[84px] px-1.5 flex flex-col items-center justify-start pt-1 gap-1 leading-[13px] text-center [&>svg]:w-6 [&>svg]:h-6 [&>svg]:shrink-0 [&>svg]:stroke-[1.6]' : 'flex items-center gap-1 px-1.5 h-[26px] whitespace-nowrap'
+    }`}
   >
     {icon}
     {label && <span>{label}</span>}

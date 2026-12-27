@@ -250,7 +250,7 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                       <>
                         {inbox && (
                           <p className="text-slate-700">
-                            Like a real day at work, you have an <strong>Inbox</strong> tab: emails with the details your tasks need. Check it as you go.
+                            Like a real day at work, there are <strong>emails in your inbox</strong> about the tasks. Check them as you go.
                           </p>
                         )}
                         {allowed.length > 0 && (
