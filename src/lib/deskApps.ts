@@ -498,7 +498,8 @@ export function chartData(ch: BiChart, ds: Dataset | undefined): { labels: strin
   if (!ds) return { labels: [], values: [], rows: 0 };
   const [head, ...rows] = ds.grid;
   const col = (name?: string) => (name ? head.findIndex((h) => lower(h) === lower(name)) : -1);
-  const xi = col(ch.x);
+  // A card is one number, whatever category was picked before it became one
+  const xi = ch.kind === 'card' ? -1 : col(ch.x);
   const yi = col(ch.y);
   const kept = rows.filter((r) => (ch.filters ?? []).every((f) => !f.values.length || f.values.includes(r[col(f.field)] ?? '')));
   const num = (v: string | undefined) => {
@@ -554,6 +555,8 @@ export function chartData(ch: BiChart, ds: Dataset | undefined): { labels: strin
  *   itemwhere:<board>:<field>=<value>:<field>
  *   items:<board>:<status>           how many items have that status
  *   chart:<words>                    the chart with those words in its title, as "kind x by agg y" (filters too)
+ *   chartkind:<words>                that chart's kind (card, line, bar …)
+ *   chartdata:<words>                the numbers it shows, in its order: "North 120.5, South 98"; a card's one number
  *   charts                           how many charts the dashboard has
  *   agent:<task>:<field>             an agent task: agent (who has it), brief, clean (its latest run fell into no blind
  *                                    spot: true/false), slips (the latest run's blind spots, comma-joined), runs (how
@@ -699,6 +702,16 @@ export function deskAppValue(
     case 'chart': {
       const ch = (work.bi?.charts ?? []).find((c) => lower(c.title).includes(lower(rest)));
       return { known: true, value: ch ? describeChart(ch) : '' };
+    }
+    case 'chartkind':
+    case 'chartdata': {
+      // The title in full first, so "Revenue by month" isn't answered by "May revenue by month"
+      const charts = work.bi?.charts ?? apps.bi?.charts ?? [];
+      const ch = charts.find((c) => lower(c.title) === lower(rest)) ?? charts.find((c) => lower(c.title).includes(lower(rest)));
+      if (!ch) return { known: true, value: '' };
+      if (kind === 'chartkind') return { known: true, value: ch.kind };
+      const d = chartData(ch, datasetsOf(ctx.files, []).find((x) => x.name === ch.source));
+      return { known: true, value: ch.kind === 'card' ? d.values[0] ?? '' : d.labels.map((l, i) => `${l} ${d.values[i]}`).join(', ') };
     }
     case 'agent':
     case 'agentflag':

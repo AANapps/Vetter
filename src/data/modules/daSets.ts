@@ -827,3 +827,102 @@ Customer Sales  = { FIXED [Customer] : SUM([Sales]) }
     ]
   ),
 ];
+
+// =====================================================================================================
+// AI for data analysis: a query AI drafted (joining to order lines repeats each order's amount, the classic fan-out),
+// and which parts of the job to hand it
+// =====================================================================================================
+
+export const AI_SETS: Question[] = [
+  ...questionSet(
+    'ai-s1',
+    'A Query AI Wrote',
+    'AI’s answer',
+    `You asked the AI assistant: "Write SQL for revenue by product category from our orders." It answered with this, which runs without an error:
+
+\`\`\`
+SELECT p.category, SUM(o.amount) AS revenue
+FROM orders o
+JOIN order_items i ON i.order_id = o.order_id
+JOIN products p ON p.product_id = i.product_id
+GROUP BY p.category
+ORDER BY revenue DESC;
+\`\`\`
+
+• orders has one row per order: amount is what the whole order cost, and status is delivered, refunded or cancelled
+• order_items has one row per product in the order: quantity and unit_price
+• Only delivered orders count as revenue`,
+    [
+      multi(
+        'ai-s1-a',
+        'What’s Wrong With It',
+        'What makes this query’s figures wrong? Tick all that apply.',
+        ['An order with three products has its full amount added three times', 'Refunded and cancelled orders are counted', 'GROUP BY should use the order, not the category', 'It can’t join three tables in one query'],
+        [0, 1]
+      ),
+      choice(
+        'ai-s1-b',
+        'The Quickest Check',
+        'Which quick check would have shown that the figures are wrong?',
+        ['Add up the categories and compare with the known total revenue', 'Run the query again to see if it gives the same answer', 'Ask the AI if it’s sure', 'Check that the column names are spelt right'],
+        0
+      ),
+      order('ai-s1-c', 'Using AI for a Query', 'Put these steps for getting a query from AI in order.', [
+        'Tell it the question, the tables and how the business counts revenue',
+        'Read the query it writes, checking the joins and filters',
+        'Run it and compare the total with a figure you trust',
+        'Send the result, saying how it was worked out',
+      ]),
+      written(
+        'ai-s1-d',
+        'Ask It Again',
+        'Write what you’d tell the AI so its next query is right.',
+        [
+          'Says to work out revenue from the order lines (quantity × unit_price) rather than orders.amount, or explains that amount is per order and repeats when joined to the lines',
+          'Says to count only orders with status delivered',
+          'Asks for something that makes it easy to check, such as a total to compare with, or gives the total it should match',
+        ],
+        'Rewrite it to sum i.quantity * i.unit_price per category. orders.amount is for the whole order, so joining it to order_items repeats it on every line. Only include orders where status is delivered. Add a second query with the overall total, so I can compare it with Finance’s figure.'
+      ),
+    ]
+  ),
+  ...questionSet(
+    'ai-s2',
+    'Where AI Helps',
+    'Team notes',
+    `Notes from the analytics team's meeting on using AI:
+
+• "I paste the query's error into it and it finds the problem in seconds."
+• "It wrote descriptions for all 60 columns in the sales table. Four were guesses."
+• "It said sales fell because of the weather. We'd never given it any weather data."
+• "I put the customer export into a free chatbot to remove the duplicates."
+• Refund rate: 12.3% in January, 6.2% in March`,
+    [
+      match('ai-s2-a', 'Who Does What', 'Match each piece of work to the best way to do it.', [
+        ['Working out why a query fails', 'AI suggests a fix, you run it and check'],
+        ['Describing 60 columns', 'AI drafts, someone who knows the data corrects'],
+        ['Deciding what counts as an active customer', 'People agree it, then AI is told'],
+        ['Telling the board why sales fell', 'You explain it, from evidence you’ve checked'],
+      ]),
+      choice(
+        'ai-s2-b',
+        'The Customer Export',
+        'What’s the problem with putting the customer export into a free chatbot?',
+        ['It sends people’s personal data to a company Fernway has no agreement with', 'Chatbots can’t remove duplicates', 'The file would lose its formatting', 'There’s no problem if the names are spelt right'],
+        0
+      ),
+      short('ai-s2-c', 'Say It Right', 'A colleague’s draft says refunds are “down 6.1%”, which isn’t what these figures show. By how many percentage points did the refund rate fall from January to March?', ['6.1', '6.1 points', '6.1 percentage points', '6.1pp', '6.1 pp']),
+      written(
+        'ai-s2-d',
+        'Can It Run Itself?',
+        'Your manager says: “The AI’s weekly report is usually right. Let’s have it go straight to the directors, with nobody checking.” What do you say?',
+        [
+          'Doesn’t agree to it going out unchecked: someone must own what’s sent',
+          'Explains the risk: AI doesn’t know what it hasn’t been told (a price change, a closed shop, a new definition), and it sounds just as sure when it’s wrong',
+          'Offers a practical way to save time: automate the draft, with set checks (totals against the source, unusual changes flagged) and a quick review before it goes',
+        ],
+        'I’d let AI write the draft, but not send it unchecked. It’s right until something changes that nobody told it, like a price rise or a closed shop, and it sounds just as sure when it’s wrong. We could automate the draft and the checks: totals matched to the source, big changes flagged, then I spend ten minutes on it and my name goes on it.'
+      ),
+    ]
+  ),
+];

@@ -7,6 +7,10 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 ## Realistic analyst tests, desktop and apps (asked 2026-12-27, built)
 - [x] Data Analyst library tests: 70 to 330 rows a task, colleagues' emails in the inbox, realistic mess; model answers checked in daModules.test.ts
 - [x] Desktop, Mail, Browser, Spreadsheet, Database, Lumen BI, Vizly and the library apps made to look and work like the real thing
+- [x] Dashboards & Reporting: build a dashboard in BI, then explain it to a managing director by email (was two spreadsheet tasks)
+- [x] Importing and Cleaning joined into one test (test-da-prep), to make room for AI for Data Analysis (test-da-ai): the SQL and dashboard work again with AI agents in it
+- [ ] AI for Data Analysis: top up the Anthropic credit (empty on 2026-12-27), try both agent tasks live, then approve it in Admin > Approvals (hidden from everyone else until then) and suggest it for job ads that mention AI tools (jobAdClassifier.ts)
+- [ ] Analyst duties no test covers well yet: gathering requirements from a vague request, documenting a report, looking after and fixing an existing dashboard
 - [ ] Time a few real people on the bigger data: are 20 minutes still right?
 - [ ] Do the same (emails, bigger data) for the other roles' skills tests
 

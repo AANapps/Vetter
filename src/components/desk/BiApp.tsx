@@ -48,9 +48,7 @@ export const BiApp: React.FC<{ ctx: DeskCtx; cfg: BiConfig }> = ({ ctx, cfg }) =
       </div>
       <div className="shrink-0 bg-white border-b border-[#e1dfdd]">
         <div className="flex gap-4 px-3 pt-1 text-xs text-[#605e5c]" aria-hidden="true">
-          {['File', 'Home', 'Insert', 'Modeling', 'View', 'Help'].map((t) => (
-            <span key={t} className={`pb-1 ${t === 'Home' ? 'text-[#252423] font-semibold border-b-2 border-[#f2c811]' : ''}`}>{t}</span>
-          ))}
+          <span className="pb-1 text-[#252423] font-semibold border-b-2 border-[#f2c811]">Home</span>
         </div>
         <div className="h-[60px] flex items-stretch gap-1 px-2 py-1 border-t border-[#edebe9]">
           <button className="w-16 rounded hover:bg-[#f3f2f1] flex flex-col items-center justify-center gap-1 text-[11px]" onClick={() => setAdding(true)} title="Add a CSV or a pasted table as data">
@@ -362,8 +360,10 @@ const ChartEditor: React.FC<{ datasets: Dataset[]; chart: BiChart; onClose: () =
   const ds = datasets.find((d) => d.name === c.source);
   const cols = ds?.grid[0] ?? [];
   const data = chartData(c, ds);
-  const filter = c.filters?.[0];
-  const values = filter?.field && ds ? [...new Set(ds.grid.slice(1).map((r) => r[cols.indexOf(filter.field)] ?? ''))].sort().slice(0, 60) : [];
+  const filters = c.filters ?? [];
+  const valuesOf = (field: string) => (ds ? [...new Set(ds.grid.slice(1).map((r) => r[cols.indexOf(field)] ?? ''))].sort().slice(0, 60) : []);
+  // Up to three filters, all of which a row must meet; clearing one's field takes it away
+  const setFilter = (i: number, f: { field: string; values: string[] } | null) => setC({ ...c, filters: f ? (i < filters.length ? filters.map((x, j) => (j === i ? f : x)) : [...filters, f]) : filters.filter((_, j) => j !== i) });
   return (
     <Modal
       title={chart.title ? `Edit ${chart.title}` : 'New visual'}
@@ -425,23 +425,23 @@ const ChartEditor: React.FC<{ datasets: Dataset[]; chart: BiChart; onClose: () =
         <Labeled label="Top N (blank for all)">
           <input type="number" min={1} value={c.top ?? ''} onChange={(e) => setC({ ...c, top: e.target.value ? Number(e.target.value) : undefined })} className="w-full h-8 px-2.5 border border-slate-200 rounded-md" />
         </Labeled>
-        <Labeled label="Filter on">
-          <Select value={filter?.field ?? ''} onChange={(v) => setC({ ...c, filters: v ? [{ field: v, values: [] }] : [] })} options={cols} empty="(no filter)" label="Filter field" />
-        </Labeled>
-        {filter?.field && (
-          <div className="sm:col-span-2 max-h-28 overflow-y-auto border border-slate-200 rounded-md p-2 grid grid-cols-2 sm:grid-cols-3 gap-1 text-xs">
-            {values.map((v) => (
-              <label key={v} className="flex items-center gap-1.5">
-                <input
-                  type="checkbox"
-                  checked={filter.values.includes(v)}
-                  onChange={(e) => setC({ ...c, filters: [{ field: filter.field, values: e.target.checked ? [...filter.values, v] : filter.values.filter((x) => x !== v) }] })}
-                />
-                <span className="truncate">{v || '(blank)'}</span>
-              </label>
-            ))}
-          </div>
-        )}
+        {[...filters, null].slice(0, 3).map((f, i) => (
+          <React.Fragment key={i}>
+            <Labeled label={i ? 'And filter on' : 'Filter on'}>
+              <Select value={f?.field ?? ''} onChange={(v) => setFilter(i, v ? { field: v, values: [] } : null)} options={cols} empty="(no filter)" label={`Filter field ${i + 1}`} />
+            </Labeled>
+            {f?.field && (
+              <div className="sm:col-span-2 max-h-28 overflow-y-auto border border-slate-200 rounded-md p-2 grid grid-cols-2 sm:grid-cols-3 gap-1 text-xs">
+                {valuesOf(f.field).map((v) => (
+                  <label key={v} className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={f.values.includes(v)} onChange={(e) => setFilter(i, { field: f.field, values: e.target.checked ? [...f.values, v] : f.values.filter((x) => x !== v) })} />
+                    <span className="truncate">{v || '(blank)'}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </React.Fragment>
+        ))}
       </div>
       <div className="border border-slate-200 rounded-md p-2 bg-white">
         <ChartView chart={c} labels={data.labels} values={data.values} />

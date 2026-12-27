@@ -43,10 +43,10 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
     { id: 'sql', label: 'SQL', blurb: 'Querying, joining and checking data in a database.', testIds: ['test-da-sql'] },
     { id: 'power-bi', label: 'Power BI', blurb: 'Power Query, data models, DAX and reports.', testIds: ['test-da-powerbi'] },
     { id: 'python', label: 'Python', blurb: 'pandas for loading, cleaning and aggregating data.', testIds: ['test-da-python'] },
-    { id: 'importing', label: 'Data Importing', blurb: 'Getting messy files and sources in without losing a row.', testIds: ['test-da-importing'] },
-    { id: 'cleaning', label: 'Data Cleaning', blurb: 'Finding and fixing bad data before it reaches a decision.', testIds: ['test-da-cleaning'] },
-    { id: 'reporting', label: 'Dashboards & Reporting', blurb: 'KPIs and reports people can act on.', testIds: ['test-da-reporting'] },
+    { id: 'preparing', label: 'Importing & Cleaning', blurb: 'Getting messy files in without losing a row, and fixing bad data before it reaches a decision.', testIds: ['test-da-prep'] },
+    { id: 'reporting', label: 'Dashboards & Reporting', blurb: 'Building a dashboard, and explaining it to the people who act on it.', testIds: ['test-da-reporting'] },
     { id: 'metrics', label: 'Metrics & Statistics', blurb: 'Business metrics, A/B tests and the statistics behind them.', testIds: ['test-da-metrics'] },
+    { id: 'ai', label: 'AI for Analysts', blurb: 'Checking the queries, figures and summaries AI writes, and knowing where it helps.', testIds: ['test-da-ai'] },
     { id: 'project', label: 'Job Simulation', blurb: 'A day as a coffee chain’s analyst on a full desktop: emails, the intranet, files and a spreadsheet.', testIds: ['test-da-sim'] },
   ],
   'Software Developer': [

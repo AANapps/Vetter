@@ -29,12 +29,14 @@ export const EMPTY_VISIBILITY: LibraryVisibility = { hiddenIndustries: [], hidde
  * jobs and direct links still work); the Corprax team can show one again from its test page or Library visibility.
  */
 export const RETIRED_TESTS = new Set([
-  // Data Analysis: kept Fundamentals, Excel, SQL, Python, Importing, Cleaning, Reporting, Metrics & Statistics,
-  // Power BI and the job simulation. The older one-off tests overlap those (Python: Time Series and Statistics moved
+  // Data Analysis: kept Fundamentals, Excel, SQL, Python, Importing & Cleaning, Reporting, Metrics & Statistics,
+  // Power BI, AI and the job simulation. The older one-off tests overlap those (Python: Time Series and Statistics moved
   // to Data Science instead)
   'test-excel-01', 'test-excel-02', 'test-sql-02', 'test-sql-03', 'test-clean-01', 'test-clean-02', 'test-dash-01',
   'test-dash-02', 'test-da-01', 'test-import-01', 'test-pbi-01', 'test-pbi-02', 'test-tab-01', 'test-tab-02',
   'test-py-01', 'test-sim-da-01', 'test-sim-da-02', 'test-da-tableau',
+  // Joined as Importing & Cleaning (test-da-prep), making room for AI for Data Analysis (user, 2026-12-27)
+  'test-da-importing', 'test-da-cleaning',
   // AI at Work: 9 of 11. AI Tools and MCP is covered by Building AI Agents; APIs and Integrations by Workflow Automation
   'test-ai-api', 'test-ai-tools',
 ]);
@@ -44,7 +46,7 @@ export const RETIRED_TESTS = new Set([
  * panel > Approvals, or its own page), nobody else gets it at all: not in a list, a search, a job or by its address.
  * Approved, it's in the library like any other test, and can be hidden and shown the same way.
  */
-export const AWAITING_APPROVAL = new Set(['test-sim-el-01']);
+export const AWAITING_APPROVAL = new Set(['test-sim-el-01', 'test-da-ai']);
 export const awaitingApproval = (v: LibraryVisibility, id: string) => AWAITING_APPROVAL.has(id) && !v.approvedTests.includes(id);
 export const approveTest = (v: LibraryVisibility, id: string): LibraryVisibility => ({ ...v, approvedTests: [...new Set([...v.approvedTests, id])] });
 

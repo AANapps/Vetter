@@ -3,6 +3,8 @@ import { DA_MODULE_TESTS } from './daModules';
 import { EXCEL_FILES } from './excelSims';
 import { Question } from '../../types';
 import { parseCsv } from '../../lib/csv';
+import { checkDesktop, emptyDesktop } from '../../lib/desktop';
+import { BiChart } from '../../lib/deskApps';
 import { queryRows, runQuery } from '../../lib/powerQuery';
 import { Query, Sheet, Workbook, checkSheet, parseWorkbook, sheetFromRows } from '../../lib/spreadsheet';
 
@@ -28,6 +30,9 @@ const region = (v: string) => {
   return ({ wset: 'West', nrth: 'North', soth: 'South' } as Record<string, string>)[t] ?? t[0].toUpperCase() + t.slice(1);
 };
 const unique = (rows: string[][]) => rows.filter((r, i) => r[0] && rows.findIndex((x) => x[0] === r[0]) === i);
+
+// Importing & Cleaning uses two of the tasks again, under its own ids
+const own = (id: string) => id.replace(/^prep-/, '');
 
 const ANSWERS: Record<string, (wb: Workbook) => void> = {
   'xls-t1': (wb) => {
@@ -91,22 +96,6 @@ const ANSWERS: Record<string, (wb: Workbook) => void> = {
     fill(s, 'F', '=IF(D#<0,"Credit","Invoice")');
     s.cells.I2 = '=SUMIFS(D:D,F:F,"Invoice")';
   },
-  'rp-t1': (wb) => {
-    const k = sheet(wb, 'KPI').cells;
-    k.B2 = '=SUMIFS(Orders!F:F,Orders!B:B,"2026-05")';
-    k.B3 = '=COUNTIFS(Orders!B:B,"2026-05")';
-    k.B4 = '=B2/B3';
-    k.B5 = '=B2/SUMIFS(Orders!F:F,Orders!B:B,"2026-04")-1';
-    fill(sheet(wb, 'Report'), 'B', '=SUMIFS(Orders!$F:$F,Orders!$C:$C,$A#,Orders!$B:$B,B$1)');
-    fill(sheet(wb, 'Report'), 'C', '=SUMIFS(Orders!$F:$F,Orders!$C:$C,$A#,Orders!$B:$B,C$1)');
-  },
-  'rp-t2': (wb) => {
-    fill(sheet(wb, 'Targets'), 'D', '=C#/B#');
-    fill(sheet(wb, 'Targets'), 'E', '=IF(D#>=1,"Green",IF(D#>=0.9,"Amber","Red"))');
-    const p = sheet(wb, 'Products');
-    fill(p, 'C', '=B#/$B$19', 17);
-    p.cells.B21 = '=INDEX(A2:A17,MATCH(MAX(B2:B17),B2:B17,0))';
-  },
   'mt-t1': (wb) => {
     const s = sheet(wb, 'Test');
     fill(s, 'E', '=C#/B#', 3);
@@ -136,7 +125,7 @@ describe('data analyst spreadsheet tasks', () => {
   const sheets = DA_MODULE_TESTS.flatMap((t) => t.questions).filter((q) => q.type === 'sheet');
 
   it('has a model answer for every one', () => {
-    expect(sheets.map((q) => q.id).sort()).toEqual(Object.keys(ANSWERS).sort());
+    expect([...new Set(sheets.map((q) => own(q.id)))].sort()).toEqual(Object.keys(ANSWERS).sort());
   });
 
   for (const q of sheets) {
@@ -144,7 +133,7 @@ describe('data analyst spreadsheet tasks', () => {
       const start = parseWorkbook(q.starterCode);
       expect(q.testCases.length - failures(q, start).length).toBe(0);
       const wb = parseWorkbook(q.starterCode);
-      ANSWERS[q.id](wb);
+      ANSWERS[own(q.id)](wb);
       expect(failures(q, wb)).toEqual([]);
     });
   }
@@ -152,11 +141,54 @@ describe('data analyst spreadsheet tasks', () => {
 
 describe('data analyst workplaces', () => {
   it('every test has colleagues, and every email in the inbox comes from one of them', () => {
-    for (const t of DA_MODULE_TESTS.filter((x) => x.id !== 'test-da-tableau')) {
+    for (const t of DA_MODULE_TESTS.filter((x) => x.scenario?.inbox)) {
       const people = (t.scenario?.people ?? []).map((p) => `${p.name} <${p.email}>`);
       expect(people.length, t.id).toBeGreaterThan(0);
       expect(t.scenario?.inbox?.length, t.id).toBeGreaterThan(0);
       t.scenario!.inbox!.forEach((m) => expect(people).toContain(m.from));
     }
+  });
+});
+
+describe('data analyst dashboard and AI tasks', () => {
+  const task = (id: string) => DA_MODULE_TESTS.flatMap((t) => t.questions).find((q) => q.id === id)!;
+  const built = (charts: Omit<BiChart, 'id' | 'source'>[]) => {
+    const q = task('rp-d1');
+    const answer = { ...emptyDesktop(q.desktop!), desk: { bi: { charts: charts.map((c, i) => ({ ...c, id: `c${i}`, source: 'orders_2026.csv' })) } } };
+    return checkDesktop(q, JSON.stringify(answer)).filter((r) => !r.passed).map((r) => `${r.description}: ${r.actual}`);
+  };
+  const delivered = { field: 'Status', values: ['Delivered'] };
+  const may = { field: 'Month', values: ['2026-05'] };
+  const page = (filters: BiChart['filters'], trend: BiChart['filters']): Omit<BiChart, 'id' | 'source'>[] => [
+    // A card keeps whatever category the new visual started with
+    { title: 'May revenue', kind: 'card', x: 'Order ID', y: 'Revenue', agg: 'sum', filters },
+    { title: 'May orders', kind: 'card', agg: 'count', filters },
+    { title: 'Revenue by month', kind: 'line', x: 'Month', y: 'Revenue', agg: 'sum', filters: trend },
+    { title: 'May revenue by region', kind: 'column', x: 'Region', y: 'Revenue', agg: 'sum', sort: 'value-desc', filters },
+    { title: 'Top 5 products in May', kind: 'bar', x: 'Product', y: 'Revenue', agg: 'sum', sort: 'value-desc', top: 5, filters },
+  ];
+
+  it('the dashboard built as asked earns every mark', () => {
+    expect(built(page([delivered, may], [delivered]))).toEqual([]);
+  });
+
+  it('leaving the refunded orders in loses every figure', () => {
+    expect(built(page([may], [])).length).toBe(5);
+  });
+
+  it('an untouched desktop earns nothing on any of them', () => {
+    for (const id of ['rp-d1', 'rp-d2', 'ai-da-t1', 'ai-da-t2'])
+      for (const r of checkDesktop(task(id), '')) expect([r.passed, r.credit ?? 0], `${id} ${r.description}`).toEqual([false, 0]);
+  });
+
+  it('every file an agent works from is on the computer', () => {
+    for (const id of ['ai-da-t1', 'ai-da-t2']) {
+      const cfg = task(id).desktop!;
+      for (const t of cfg.work!.agents!.tasks) for (const f of t.data ?? []) expect(cfg.files!.map((x) => x.name)).toContain(f);
+    }
+  });
+
+  it('question ids are unique within a test', () => {
+    for (const t of DA_MODULE_TESTS) expect(new Set(t.questions.map((q) => q.id)).size, t.id).toBe(t.questions.length);
   });
 });

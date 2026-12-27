@@ -2,7 +2,7 @@ import { AssessmentTest, DataTable, Question, TestScenario } from '../../types';
 import { formattedStarter, workbookStarter } from '../../lib/spreadsheet';
 import { databaseStarter } from '../../lib/databaseWork';
 import { parseCsv, toCsv } from '../../lib/csv';
-import { SQL_SETS, PYTHON_SETS, CLEANING_SETS, REPORTING_SETS, METRICS_SETS, IMPORTING_SETS, POWERBI_SETS, TABLEAU_SETS } from './daSets';
+import { AI_SETS, SQL_SETS, PYTHON_SETS, CLEANING_SETS, REPORTING_SETS, METRICS_SETS, IMPORTING_SETS, POWERBI_SETS, TABLEAU_SETS } from './daSets';
 import { simTask } from './simKit';
 import { forField } from './moduleField';
 import { EXCEL_SIM_TEST } from './excelSims';
@@ -10,6 +10,7 @@ import { powerBiApp } from './powerbiApp';
 import { tableauApp } from './tableauApp';
 import { round2, seeded, sum, tc } from '../simulationKit';
 import { colleague, fullName, mail } from './daData';
+import { AI_COMMENTARY_TASK, BUILD_DASHBOARD, EXPLAIN_DASHBOARD, aiFiguresTask } from './daDashboards';
 
 /**
  * The Data Analyst modules: one Mid-level test per tool or skill, about 20 minutes. Every question is about the
@@ -115,7 +116,7 @@ const moduleTest = (id: string, title: string, description: string, skillsTested
     scenario,
     questions,
     totalQuestions: questions.filter((q) => q.type !== 'case').length,
-    estimatedMinutes: 20,
+    estimatedMinutes: questions.reduce((n, q) => n + q.timeLimitMinutes, 0),
   };
 };
 
@@ -626,109 +627,17 @@ Q4. In I2, the total of invoices only, leaving credit notes out.`,
 // Dashboards & Reporting
 // =====================================================================================================
 
-const RP_ORDERS = (() => {
-  const rand = seeded(9393);
-  return Array.from({ length: 168 }, (_, i) => {
-    const [, product, , price] = pick(rand, FW_PRODUCTS);
-    const units = 1 + Math.floor(rand() ** 2 * 5);
-    return { id: 51874 + i, month: i < 76 ? '2026-04' : '2026-05', region: pick(rand, REGIONS) as string, product, units, revenue: round2(units * price + (rand() < 0.35 ? 4.95 : 0)) };
-  });
-})();
-const rpRev = (m: string, r?: string) => round2(sum(RP_ORDERS.filter((o) => o.month === m && (!r || o.region === r)).map((o) => o.revenue)));
-const RP_APR = rpRev('2026-04');
-const RP_MAY = rpRev('2026-05');
-const RP_MAY_N = RP_ORDERS.filter((o) => o.month === '2026-05').length;
-// One exactly on 90% and one exactly on target, where a careless rule goes wrong
-const RP_TARGETS = [
-  ['Scotland', 18500, 19240], ['North East', 12000, 10800], ['North West', 24500, 23120], ['Yorkshire', 21000, 21000], ['East Midlands', 16500, 14190], ['West Midlands', 22000, 22660],
-  ['East of England', 19500, 17940], ['London', 48000, 51360], ['South East', 36500, 31755], ['South West', 20500, 20090], ['Wales', 13500, 11610],
-] as const;
-const rag = (pct: number) => (pct >= 1 ? 'Green' : pct >= 0.9 ? 'Amber' : 'Red');
-const RP_PRODUCTS = [
-  ['Monstera Deliciosa', 14280], ['Fiddle Leaf Fig', 12960], ['Golden Pothos', 6146], ['Peace Lily', 5035], ['Calathea Orbifolia', 7398], ['ZZ Plant', 8120], ['Rubber Plant', 6890], ['Snake Plant', 15642],
-  ['String of Pearls', 3215], ['Aloe Vera', 2980], ['Terracotta Pot 15cm', 4097], ['Glazed Planter 20cm', 9384], ['Hanging Basket', 3630], ['Peat-free Compost 10L', 5283], ['Liquid Plant Food', 2415], ['Brass Mister', 1926],
-] as const;
-const RP_P_LAST = RP_PRODUCTS.length + 1;
-const RP_P_TOTAL = RP_P_LAST + 2;
-const RP_P_TOP = RP_P_LAST + 4;
-const RP_TOTAL = sum(RP_PRODUCTS.map((p) => p[1]));
-
 const REPORTING_TEST = moduleTest(
   'test-da-reporting',
   'Dashboards & Reporting',
-  'Two tasks of four questions each building a real KPI report in a spreadsheet (headline KPIs, month on month, region by month, performance against target, share of total and the top seller), then four questions on dashboards people can act on.',
-  ['Dashboards', 'KPIs', 'Reporting', 'Data Visualisation'],
+  'Two question sets (reviewing a dashboard, defining KPIs), then the two halves of dashboard work: build a monthly sales dashboard from raw orders in a BI app, and explain one to a managing director who’s about to present it, including what it doesn’t show.',
+  ['Dashboards', 'KPIs', 'Data Visualisation', 'Explaining Data', 'Stakeholder Communication'],
   {
     company: 'Fernway',
     role: 'Data Analyst',
-    brief: `Fernway's leadership team gets a one-page KPI report every month. You're building May's. Each task opens its own workbook; use formulas so next month's report only needs new data.`,
-    people: [FW.grace, FW.tom],
-    inbox: [
-      mail(FW.grace, 'Mon 08:32', 'May KPI pack', `Hi,
-
-The leadership pack goes out at noon and May's page is still blank. I need revenue, orders, average order value and the change on April, then the regions side by side.
-
-Formulas please, not typed numbers. Last month someone pasted values in and June's page started with April's figures.
-
-Grace`),
-      mail(FW.tom, 'Mon 08:49', 'Targets', `Morning,
-
-Can the targets page show red, amber and green? On target or better is green, 90% and up is amber, anything lower is red. A region that lands exactly on 90% is amber; we had that argument last month.
-
-Tom`),
-    ],
+    brief: `Fernway sells houseplants online and in shops. Its leaders look at one dashboard every month and act on it, so it has to be right, and somebody has to be able to explain it. That's you. Your colleagues' emails say what they need and what they know.`,
   },
-  [
-    sheetTask(
-      'rp-t1',
-      'May’s KPIs',
-      'kpi_may.xlsx',
-      `Grace Oduya in Finance needs May's page of the leadership pack. The Orders sheet has April's and May's orders. Answer with formulas.
-
-Q1. KPI sheet, B2: May revenue.
-Q2. KPI sheet, B3: May orders, and B4: May average order value.
-Q3. KPI sheet, B5: revenue change from April to May, as a fraction (e.g. 0.12 for +12%).
-Q4. Report sheet, B2:C5: each region's revenue for April (column B) and May (column C), with one formula you can fill across and down.`,
-      [
-        { name: 'Orders', rows: [['Order ID', 'Month', 'Region', 'Product', 'Units', 'Revenue'], ...RP_ORDERS.map((o) => [o.id, o.month, o.region, o.product, o.units, o.revenue])] },
-        { name: 'KPI', rows: [['KPI', 'May'], ['Revenue'], ['Orders'], ['Average order value'], ['Change vs April']] },
-        { name: 'Report', rows: [['Region', '2026-04', '2026-05'], ...REGIONS.map((r) => [r])] },
-      ],
-      [
-        [1, 'May revenue is right', '=ROUND(KPI!B2,2)', String(RP_MAY)],
-        [2, 'May orders and average order value are right', joined('KPI!B3', 'ROUND(KPI!B4,2)'), values(RP_MAY_N, round2(RP_MAY / RP_MAY_N))],
-        [3, 'The change on April is right', '=KPI!B5', `${RP_MAY / RP_APR - 1}|${(RP_MAY / RP_APR - 1) * 100}`],
-        [3, 'The KPIs are formulas', '=AND(ISFORMULA(KPI!B2),ISFORMULA(KPI!B4),ISFORMULA(KPI!B5))', 'TRUE'],
-        [4, 'April by region is right', joined(...REGIONS.map((_, i) => `ROUND(Report!B${i + 2},2)`)), values(...REGIONS.map((r) => rpRev('2026-04', r)))],
-        [4, 'May by region is right', joined(...REGIONS.map((_, i) => `ROUND(Report!C${i + 2},2)`)), values(...REGIONS.map((r) => rpRev('2026-05', r)))],
-        [4, 'Worked out by formula', '=AND(ISFORMULA(Report!B2),ISFORMULA(Report!C5))', 'TRUE'],
-      ]
-    ),
-    sheetTask(
-      'rp-t2',
-      'Targets and Top Sellers',
-      'targets.xlsx',
-      `The second page of the pack: how each region did against its May target, and what sold. Answer with formulas.
-
-Q1. Targets sheet, column D: each region's actual as a fraction of its target (e.g. 1.05).
-Q2. Targets sheet, column E: status Green at or above target, Amber from 90% up to target, Red below 90%.
-Q3. Products sheet, column C: each product's share of total revenue as a fraction, with one formula filled down that always divides by the total in B${RP_P_TOTAL}.
-Q4. Products sheet, B${RP_P_TOP}: the name of the product with the highest revenue, found by formula (so it updates when the numbers change).`,
-      [
-        { name: 'Targets', rows: [['Region', 'Target', 'Actual', '% of Target', 'Status'], ...RP_TARGETS.map((r) => [...r])] },
-        { name: 'Products', rows: [['Product', 'Revenue', 'Share'], ...RP_PRODUCTS.map((p) => [...p]), [null, null], ['Total', `=SUM(B2:B${RP_P_LAST})`], [null, null], ['Top product']] },
-      ],
-      [
-        [1, 'Percent of target is right', joined(...RP_TARGETS.map((_, i) => `ROUND(Targets!D${i + 2},4)`)), values(...RP_TARGETS.map(([, t, a]) => r4(a / t)))],
-        [2, 'Statuses are right', joined(...RP_TARGETS.map((_, i) => `Targets!E${i + 2}`)), values(...RP_TARGETS.map(([, t, a]) => rag(a / t)))],
-        [2, 'Worked out by formula', `=AND(ISFORMULA(Targets!D${RP_TARGETS.length + 1}),ISFORMULA(Targets!E${RP_TARGETS.length + 1}))`, 'TRUE'],
-        [3, 'Shares add up to 1', `=ROUND(SUM(Products!C2:C${RP_P_LAST}),6)`, '1'],
-        [3, 'Each share is right', joined('ROUND(Products!C2,4)', `ROUND(Products!C${RP_P_LAST},4)`), values(r4(RP_PRODUCTS[0][1] / RP_TOTAL), r4(RP_PRODUCTS[RP_PRODUCTS.length - 1][1] / RP_TOTAL))],
-        [4, 'The top product is found', `=Products!B${RP_P_TOP}`, 'Snake Plant'],
-        [4, 'It’s a formula', `=ISFORMULA(Products!B${RP_P_TOP})`, 'TRUE'],
-      ]
-    ),
-  ],
+  [BUILD_DASHBOARD, EXPLAIN_DASHBOARD],
   REPORTING_SETS
 );
 
@@ -1187,7 +1096,53 @@ Q4. Build a view of Profit Ratio by Region (Region on Rows, Profit Ratio on Colu
   TABLEAU_SETS
 );
 
+// =====================================================================================================
+// Importing & Cleaning: one test from the two above, so the category keeps to its ten
+// =====================================================================================================
+
+// A question used again in another test, under its own id (and its set's)
+const again = (prefix: string, qs: Question[]) => qs.map((q) => ({ ...q, id: `${prefix}-${q.id}`, ...(q.taskId && { taskId: `${prefix}-${q.taskId}` }) }));
+const inSet = (qs: Question[], id: string) => qs.filter((q) => q.id === id || q.taskId === id);
+const taskOf = (t: AssessmentTest, id: string) => t.questions.filter((q) => q.id === id).map((q) => ({ ...q, weight: TASK_WEIGHT }));
+
+const PREPARING_TEST = moduleTest(
+  'test-da-prep',
+  'Importing & Cleaning',
+  'Two question sets (a file that arrived, choosing the fix), then two spreadsheet tasks of four questions each: bring in supplier files without losing a code, a price or a date, and clean a member export so a new system can load it.',
+  ['Data Importing', 'Data Cleaning', 'Data Quality', 'Data Types'],
+  {
+    company: 'Northgate Data Services',
+    role: 'Data Analyst',
+    brief: `You prepare data for other companies: today a plant shop's supplier files and a gym chain's member export. Each task opens its own workbook, and the people waiting for it have emailed you.
+
+Files shared with you: suppliers.csv`,
+    files: IMPORTING_TEST.scenario!.files,
+    people: [FW.luca, BW.leah],
+    inbox: [IMPORTING_TEST.scenario!.inbox![0], CLEANING_TEST.scenario!.inbox![1]],
+  },
+  again('prep', [...taskOf(IMPORTING_TEST, 'im-t1'), ...taskOf(CLEANING_TEST, 'cl-t1')]),
+  again('prep', [...inSet(IMPORTING_SETS, 'im-s1'), ...inSet(CLEANING_SETS, 'cl-s2')])
+);
+
+// =====================================================================================================
+// AI for Data Analysis: the SQL and dashboard work again, with AI in it
+// =====================================================================================================
+
+const AI_TEST = moduleTest(
+  'test-da-ai',
+  'AI',
+  'How an analyst works with AI. Two question sets (a query AI wrote, where AI helps and where it doesn’t), then two live pieces of work: check an AI agent’s revenue figures against the database, and an AI-written dashboard summary against what the business knows. Find what’s wrong, get it put right and send only what you’d put your name to.',
+  ['Working with AI', 'Verifying AI Output', 'SQL', 'Dashboards', 'Data Privacy'],
+  {
+    company: 'Fernway',
+    role: 'Data Analyst',
+    brief: `Fernway's analysts use AI every day: to draft queries, work out figures and write up dashboards. It's fast and its sums are right, but it only knows what it's given. What goes out is yours.`,
+  },
+  [aiFiguresTask(SQ_TABLES, SQ_ORDERS, SQ_CUSTOMERS), AI_COMMENTARY_TASK],
+  AI_SETS
+);
+
 // Each module is made for data analysis: Excel for Data Analysis, SQL for Data Analysis …
-export const DA_MODULE_TESTS: AssessmentTest[] = [EXCEL_SIM_TEST, SQL_TEST, PYTHON_TEST, CLEANING_TEST, REPORTING_TEST, METRICS_TEST, IMPORTING_TEST, POWERBI_TEST, TABLEAU_TEST].map((t) =>
+export const DA_MODULE_TESTS: AssessmentTest[] = [EXCEL_SIM_TEST, SQL_TEST, PYTHON_TEST, CLEANING_TEST, REPORTING_TEST, METRICS_TEST, IMPORTING_TEST, POWERBI_TEST, TABLEAU_TEST, PREPARING_TEST, AI_TEST].map((t) =>
   forField(t, t.title, 'Data Analysis')
 );
