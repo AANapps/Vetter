@@ -361,7 +361,7 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
       );
 
       // Pricing, from the same list Stripe charges from
-      const { PLANS } = await load<typeof Plans>('server/plans.ts');
+      const { PLANS, PASS_DAYS } = await load<typeof Plans>('server/plans.ts');
       const lim = (n: number, word: string) => (Number.isFinite(n) ? `${n} ${word}` : `Unlimited ${word}`);
       const tiers = (['free', 'starter', 'growth', 'scale'] as const).map((id) => PLANS[id]);
       await write(
@@ -377,7 +377,7 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
               offers: tiers.map((p) => ({ '@type': 'Offer', name: p.name, price: String(p.monthly), priceCurrency: 'AUD', description: `${lim(p.jobs, 'open jobs')}, ${lim(p.seats, 'team members')}` })),
             }),
           body:
-            `<h1>Pricing</h1><p class="answer">Start free with one open job. Paid plans start at A$${PLANS.starter.monthly} a month; a single role is A$${PLANS['per-job'].monthly}. Prices are in Australian dollars and exclude any GST or VAT.</p>` +
+            `<h1>Pricing</h1><p class="answer">Start free with one open job. Paid plans start at A$${PLANS.starter.monthly} a month; a single role is A$${PLANS['per-job'].monthly} for ${PASS_DAYS} days, with unlimited applicants. Prices are in Australian dollars and exclude any GST or VAT.</p>` +
             `<div class="table"><table><thead><tr><th></th>${tiers.map((p) => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>` +
             `<tr><th scope="row">Price</th>${tiers.map((p) => `<td>${p.monthly ? `A$${p.monthly}/month` : 'Free'}</td>`).join('')}</tr>` +
             `<tr><th scope="row">Open jobs</th>${tiers.map((p) => `<td>${Number.isFinite(p.jobs) ? p.jobs : 'Unlimited'}</td>`).join('')}</tr>` +
@@ -489,7 +489,7 @@ export function seoPages(siteUrl: string, firebase?: { projectId: string; apiKey
       await write(
         'llms.txt',
         `# Corprax\n\n> ${PRAXA_DESCRIPTION}\n\n` +
-          `Corprax is for hiring teams that want to see what candidates can do before interviewing them. Skills tests take about 20 minutes and are mostly hands-on tasks in realistic tools (spreadsheet, SQL workbench, code editor, help desk, CRM); job simulations take about 40 minutes on a realistic desktop in five timed parts. Companies choose whether candidates can use an AI assistant in job simulations. Pricing: free for one open job; paid plans from £${PLANS.starter.monthly} a month; £${PLANS['per-job'].monthly} for a single job.\n\n` +
+          `Corprax is for hiring teams that want to see what candidates can do before interviewing them. Skills tests take about 20 minutes and are mostly hands-on tasks in realistic tools (spreadsheet, SQL workbench, code editor, help desk, CRM); job simulations take about 40 minutes on a realistic desktop in five timed parts. Companies choose whether candidates can use an AI assistant in job simulations. Pricing: free for one open job; paid plans from A$${PLANS.starter.monthly} a month; A$${PLANS['per-job'].monthly} for a single role, covering ${PASS_DAYS} days and unlimited applicants. Prices are in Australian dollars.\n\n` +
           `## Key pages\n\n- [About Corprax](${siteUrl}/about/)\n- [Test library](${siteUrl}/tests/)\n- [Pricing](${siteUrl}/pricing/)\n- [Resources](${siteUrl}/resources/)\n\n` +
           `## Resources\n\n` +
           ARTICLES.map((a) => `- [${a.title}](${siteUrl}${articlePath(a)}): ${a.answer}`).join('\n') +

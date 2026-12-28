@@ -10,9 +10,7 @@
 export const LEGAL_DETAILS = {
   // The company that runs Corprax, as registered
   entity: 'Ad Astra Network Ltd',
-  address: '[Registered address]',
   companyNumber: '16418208',
-  icoNumber: '[ICO registration number]',
   // Where privacy questions and requests go
   email: 'info@adastranetwork.co.uk',
 };
@@ -38,12 +36,12 @@ export const PRIVACY: LegalPage = {
   path: '/privacy/',
   title: 'Privacy policy',
   description: 'What personal information Corprax collects, why, who sees it, where it goes and your rights, for candidates, companies and visitors.',
-  updated: '2026-12-23',
+  updated: '2026-12-28',
   sections: [
     {
       heading: 'Who we are',
       paragraphs: [
-        `Corprax is run by ${D.entity}, ${D.address} (company number ${D.companyNumber}), registered with the UK Information Commissioner's Office (${D.icoNumber}). In this policy "Corprax", "we" and "us" mean ${D.entity}.`,
+        `Corprax is run by ${D.entity} (company number ${D.companyNumber}). In this policy "Corprax", "we" and "us" mean ${D.entity}.`,
         `We decide how your personal information is used on Corprax (we are the "controller"). When a company uses Corprax to hire or train people, that company also decides how it uses what it receives: see "Companies you apply to or work with". Questions and requests: ${D.email}.`,
       ],
     },
@@ -150,12 +148,12 @@ export const TERMS: LegalPage = {
   path: '/terms/',
   title: 'Terms of service',
   description: 'The terms for using Corprax, for candidates and for companies.',
-  updated: UPDATED,
+  updated: '2026-12-28',
   sections: [
     {
       heading: 'About these terms',
       paragraphs: [
-        `These terms are an agreement between you and ${D.entity} (${D.address}, company number ${D.companyNumber}), which runs Corprax. By creating an account or using Corprax you agree to them, to our privacy policy, and, if you use Corprax for a company, to the candidate data terms. If you use Corprax for a company, you confirm you may agree on its behalf, and "you" includes the company.`,
+        `These terms are an agreement between you and ${D.entity} (company number ${D.companyNumber}), which runs Corprax. By creating an account or using Corprax you agree to them, to our privacy policy, and, if you use Corprax for a company, to the candidate data terms. If you use Corprax for a company, you confirm you may agree on its behalf, and "you" includes the company.`,
         'You must be 16 or over to use Corprax.',
       ],
     },
