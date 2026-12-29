@@ -1,4 +1,5 @@
 import { cutOff } from './stop.js';
+import { TASK_CLARITY_RULES } from './taskClarity.js';
 import { curveballGuide } from './curveballs.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
@@ -142,6 +143,7 @@ to that case or task's ref, and every other item has taskRef "". brief: 2 to 4 s
 detail or trap it turns on, what a strong answer shows, and which competency it serves. Vary the situations, so no two
 items test the same thing. points and minutes as the rules below say (minutes is timeLimitMinutes; a case is 0 points).
 blueprint: one line per competency, written "skill | weight | why it matters | how the test proves it".
+${TASK_CLARITY_RULES}
 ${
     req.kind === 'standalone'
       ? `company, setting and people: the simulation's company, setting and cast, as the rules below say; inbox is []. The
@@ -240,6 +242,7 @@ title: the item's name above plus a colon and what happens, e.g. "Core task: Q1 
 brief: 2 to 4 sentences: exactly what the candidate does, with whom (from the cast), in which app, on what data, and
 what a strong answer shows. Plant one or two issues nobody mentions (duplicate rows, a wrong figure, a missing detail,
 a failing edge case): say in the brief where they are; the report back is marked on naming them.
+${TASK_CLARITY_RULES}
 
 MADE FOR THIS COMPANY AND THIS JOB
 - The day is set AT the hiring company (company = its name), using what the company told you: its products, customers,

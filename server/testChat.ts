@@ -1,3 +1,4 @@
+import { TASK_CLARITY_RULES } from './taskClarity.js';
 import { cutOff } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
@@ -225,6 +226,7 @@ ${stylesNote(req)}THE DRAFT
   conversation, section by section.
 - The size and sections are set out under BLUEPRINT and SECTIONS below. difficulty is one of: ${req.levels.join(', ')}; ${levelPick(req)}.
 ${styleGuide(req)}
+${TASK_CLARITY_RULES}
 software: the one product, device or equipment the app simulations copy (e.g. "Xero" or "iPhone 13"), or "" when the draft has none.
 lookUp: when this turn should add (or rewrite) an app simulation of a product, device or equipment that the RESEARCH below doesn't cover${research ? '' : ' (there is no research yet)'}, put its name here (with the procedure for a device, e.g. "iPhone 13 screen replacement") and send only reply "" and existing, with no test; Corprax researches it and asks you again. Otherwise "".
 

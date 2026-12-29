@@ -86,7 +86,7 @@ type Tab = (typeof TABS)[number];
 const FUNCTIONS: [string, string[]][] = [
   ['Logical', ['IF', 'IFS', 'IFERROR', 'AND', 'OR', 'NOT']],
   ['Lookup & reference', ['XLOOKUP', 'VLOOKUP', 'INDEX', 'MATCH', 'FILTER', 'UNIQUE', 'SORT']],
-  ['Maths & statistics', ['SUM', 'SUMIF', 'SUMIFS', 'SUMPRODUCT', 'AVERAGE', 'AVERAGEIF', 'AVERAGEIFS', 'COUNT', 'COUNTA', 'COUNTIF', 'COUNTIFS', 'MAX', 'MEDIAN', 'MIN', 'ROUND']],
+  ['Maths & statistics', ['SUM', 'SUMIF', 'SUMIFS', 'SUMPRODUCT', 'AVERAGE', 'AVERAGEIF', 'AVERAGEIFS', 'COUNT', 'COUNTA', 'COUNTIF', 'COUNTIFS', 'FORECAST.LINEAR', 'INTERCEPT', 'MAX', 'MEDIAN', 'MIN', 'ROUND', 'SLOPE']],
   ['Text', ['TRIM', 'PROPER', 'UPPER', 'LOWER', 'LEFT', 'RIGHT', 'MID', 'LEN', 'FIND', 'SUBSTITUTE', 'TEXT', 'TEXTJOIN', 'VALUE']],
   ['Date & time', ['DATE', 'DATEVALUE', 'YEAR', 'MONTH', 'DAY']],
 ];

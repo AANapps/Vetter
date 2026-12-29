@@ -1,21 +1,19 @@
 import { AssessmentTest, Question } from '../../types';
 import { formattedStarter, workbookStarter } from '../../lib/spreadsheet';
 import { toCsv } from '../../lib/csv';
-import { choice, order, short } from '../questionKit';
+import { choice, written } from '../questionKit';
 import { round2, seeded, sum, tc } from '../simulationKit';
 import { colleague, mail } from './daData';
 
 /**
- * Excel for Data Analysis, simulation only: four workbook tasks in 20 minutes, together covering the ten things an
- * analyst does in Excel every week: cleaning data (duplicates, blanks, numbers and dates stored as text, TRIM and
- * Flash Fill), Excel Tables, sorting and filtering, SUM/AVERAGE/MEDIAN/MIN/MAX/COUNT/COUNTA, IF/SUMIFS/COUNTIFS/
- * AVERAGEIFS, XLOOKUP, FILTER/UNIQUE/SORT, PivotTables, Power Query, and charts with conditional formatting and
- * slicers. Each task's numbered steps are marked on the finished workbook; the questions beside it are answered from
- * what the candidate's own work shows (a number typed, an option picked, a list put in order).
+ * Excel for Data Analysis: five workbook tasks and the findings from them in 20 minutes, each titled with the part of
+ * the job it tests (user, 2026-12-29: not just sums). Together they cover what an analyst does in Excel every week: cleaning data (duplicates, blanks, numbers and dates stored as text, TRIM and
+ * Flash Fill), Excel Tables, sorting and filtering, SUM/AVERAGE/MEDIAN, IF/SUMIFS/COUNTIFS, XLOOKUP, FILTER,
+ * PivotTables, Power Query, charts with conditional formatting and slicers, forecasting, and saying what it all means. Each task's numbered steps are marked on the finished workbook; the questions beside it are answered from
+ * what the candidate's own work shows (an option picked, or findings written for the manager).
  * The data comes from fixed seeds, so every candidate gets the same workbooks, and every answer is worked out here.
  */
 
-const TASK_MINUTES = 4;
 const ASK_MINUTES = 0.5;
 const REGIONS = ['North', 'South', 'East', 'West'] as const;
 const pick = <T,>(rand: () => number, xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
@@ -25,15 +23,10 @@ const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
 };
-// Every way a sum of money might be typed
-const money = (n: number) => {
-  const two = n.toFixed(2);
-  const grouped = Number(two).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return [...new Set([two, String(round2(n)), grouped, `£${two}`, `£${grouped}`])];
-};
+const pounds = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
 
 type Checks = [step: number, description: string, check: string, expected: string][];
-const sheetTask = (id: string, title: string, file: string, prompt: string, sheets: { name: string; rows: (string | number | null)[][] }[], checks: Checks, raw = false): Question => ({
+const sheetTask = (id: string, title: string, file: string, prompt: string, sheets: { name: string; rows: (string | number | null)[][] }[], checks: Checks, minutes: number, raw = false): Question => ({
   id,
   title,
   type: 'sheet',
@@ -42,8 +35,8 @@ const sheetTask = (id: string, title: string, file: string, prompt: string, shee
   // A colleague's workbook has a styled header row; the till's raw export has none
   starterCode: (raw ? workbookStarter : formattedStarter)(sheets),
   testCases: checks.map(([n, d, c, e], i) => tc(`tc-${id}-${i + 1}`, `Step ${n} · ${d}`, c, e)),
-  timeLimitMinutes: TASK_MINUTES,
-  weight: 21,
+  timeLimitMinutes: minutes,
+  weight: minutes * 5,
 });
 const ask = { minutes: ASK_MINUTES, weight: 2 };
 
@@ -94,7 +87,7 @@ const C1_TEXT_AMOUNTS = C1.filter((_, i) => i % 5 === 2).length;
 
 const TASK_CLEAN = sheetTask(
   'xls-t1',
-  'Clean the Till Export',
+  'Data Cleaning: the Till Export',
   'till_export_march.xlsx',
   `For Marcus Bell, who runs the shops. The Orders sheet is March's till export, straight out of the system. Clean it so it can be analysed, then make it a Table. Keep the columns where they are (A to E).
 
@@ -114,6 +107,7 @@ const TASK_CLEAN = sheetTask(
     [4, 'No stray spaces in first names', `=SUMPRODUCT(LEN(Orders!G2:G${C1_LAST}))`, String(sum(C1.map((o) => o.first.length)))],
     [5, 'The data is a Table named Orders', '=PRAXA.TABLE("Orders")', `Orders!A1:G${C1_LAST}`],
   ],
+  4,
   true
 );
 
@@ -161,20 +155,19 @@ const LARGE = 150;
 const inR = (r: string) => C2.filter((o) => o.region === r);
 const webSales = (r: string) => sum(inR(r).filter((o) => o.channel === 'Web').map(line));
 const bigOrders = (r: string) => inR(r).filter((o) => line(o) >= LARGE).length;
-const avgOrder = (r: string) => round2(sum(inR(r).map(line)) / inR(r).length);
 const TOP_WEB = [...REGIONS].sort((a, b) => webSales(b) - webSales(a))[0];
 
 const TASK_LOOKUPS = sheetTask(
   'xls-t2',
-  'Lookups, Rules and Totals',
+  'Data Analysis: Lookups, Rules and Summary',
   'orders_q1.xlsx',
   `The Orders sheet has this quarter's orders; the Products sheet lists every product and its price. Use formulas throughout, filled down to the last order (row ${C2_LAST}).
 
 1. Orders column F (Product): the product name for each SKU, looked up from Products with XLOOKUP (or VLOOKUP or INDEX/MATCH), showing Not found when the SKU isn't listed.
 2. Orders column G (Line total): Qty × the product's price, or 0 when the SKU isn't found.
 3. Orders column H (Size): Large when the line total is £${LARGE} or more, otherwise Small (IF).
-4. Summary sheet, B2 to B7: the total of all line totals (SUM), the average (AVERAGE), the median (MEDIAN), the largest (MAX), the smallest (MIN), and how many orders there are (COUNTA of the Order IDs).
-5. Summary sheet, rows 11 to 14, for each region: column B the Web channel's sales (SUMIFS), column C the number of Large orders (COUNTIFS), column D the average line total (AVERAGEIFS).`,
+4. Summary sheet, B2 to B4: total sales, the average order and the median order.
+5. Summary sheet, rows 8 to 11, for each region: column B the Web channel's sales (SUMIFS), column C the number of Large orders (COUNTIFS).`,
   [
     { name: 'Orders', rows: [['Order ID', 'SKU', 'Qty', 'Region', 'Channel', 'Product', 'Line total', 'Size'], ...C2.map((o) => [o.id, o.sku, o.qty, o.region, o.channel])] },
     { name: 'Products', rows: [['SKU', 'Product', 'Price'], ...PRODUCTS.map((p) => [...p])] },
@@ -185,12 +178,9 @@ const TASK_LOOKUPS = sheetTask(
         ['Total sales'],
         ['Average order'],
         ['Median order'],
-        ['Largest order'],
-        ['Smallest order'],
-        ['Number of orders'],
         [],
         [],
-        ['Region', 'Web sales', 'Large orders', 'Average order'],
+        ['Region', 'Web sales', 'Large orders'],
         ...REGIONS.map((r) => [r]),
       ],
     },
@@ -202,19 +192,19 @@ const TASK_LOOKUPS = sheetTask(
     [3, 'Sizes are right, by formula', `=COUNTIF(Orders!H:H,"Large")&" / "&COUNTIF(Orders!H:H,"Small")&" / "&ISFORMULA(Orders!H${C2_LAST})`, values(C2_LINES.filter((n) => n >= LARGE).length, C2_LINES.filter((n) => n < LARGE).length, 'TRUE')],
     [
       4,
-      'Total, average, median, largest, smallest and count',
-      joined('ROUND(Summary!B2,2)', 'ROUND(Summary!B3,2)', 'ROUND(Summary!B4,2)', 'Summary!B5', 'Summary!B6', 'Summary!B7'),
-      values(sum(C2_LINES), round2(sum(C2_LINES) / C2_LINES.length), median(C2_LINES), Math.max(...C2_LINES), Math.min(...C2_LINES), C2.length),
+      'Total, average and median',
+      joined('ROUND(Summary!B2,2)', 'ROUND(Summary!B3,2)', 'ROUND(Summary!B4,2)'),
+      values(sum(C2_LINES), round2(sum(C2_LINES) / C2_LINES.length), median(C2_LINES)),
     ],
-    [4, 'The measures are formulas', '=AND(ISFORMULA(Summary!B2),ISFORMULA(Summary!B4),ISFORMULA(Summary!B7))', 'TRUE'],
-    [5, 'Web sales by region (SUMIFS)', joined('Summary!B11', 'Summary!B12', 'Summary!B13', 'Summary!B14'), values(...REGIONS.map(webSales))],
-    [5, 'Large orders by region (COUNTIFS)', joined('Summary!C11', 'Summary!C12', 'Summary!C13', 'Summary!C14'), values(...REGIONS.map(bigOrders))],
-    [5, 'Average order by region (AVERAGEIFS)', joined(...REGIONS.map((_, i) => `ROUND(Summary!D${11 + i},2)`)), values(...REGIONS.map(avgOrder))],
-  ]
+    [4, 'The measures are formulas', '=AND(ISFORMULA(Summary!B2),ISFORMULA(Summary!B3),ISFORMULA(Summary!B4))', 'TRUE'],
+    [5, 'Web sales by region (SUMIFS)', joined('Summary!B8', 'Summary!B9', 'Summary!B10', 'Summary!B11'), values(...REGIONS.map(webSales))],
+    [5, 'Large orders by region (COUNTIFS)', joined('Summary!C8', 'Summary!C9', 'Summary!C10', 'Summary!C11'), values(...REGIONS.map(bigOrders))],
+  ],
+  3
 );
 
 // =====================================================================================================
-// Task 3: sorting, filtering and dynamic arrays to answer questions
+// Task 3: sorting, filtering and a dynamic array to explore the data
 // =====================================================================================================
 
 const REPS = ['Priya Shah', 'Tom Hale', 'Ana Ruiz', 'Joe Kent', 'Mia Ford', 'Sam Okafor'];
@@ -247,30 +237,27 @@ const C3_MOVED = C3_SORTED.map((x, i) => i).filter((i) => C3[i].rep !== C3_SORTE
 const NORTH_REFUNDS = C3.filter((s) => s.region === 'North' && s.status === 'Refunded').length;
 const BIG = 500;
 const BIG_PAID = C3.filter((s) => s.status === 'Paid' && s.revenue > BIG).length;
-const REPS_AZ = [...new Set(C3.map((s) => s.rep))].sort();
-const REGION_REVENUE = [...REGIONS].sort((a, b) => sum(C3.filter((s) => s.region === b).map((s) => s.revenue)) - sum(C3.filter((s) => s.region === a).map((s) => s.revenue)));
 
 const TASK_ANSWERS = sheetTask(
   'xls-t3',
-  'Find the Answers',
+  'Exploring Data: Sort, Filter and Find',
   'march_sales.xlsx',
-  `The Sales sheet has every sale in March. Your manager, Hester Vaughan, has questions; answer them with sorting, filters and dynamic array formulas, then answer the questions beside this task.
+  `The Sales sheet has every sale in March. Your manager, Hester Vaughan, wants to look into refunds and big sales.
 
 1. Sort the Sales data by Revenue, largest first, keeping each row together.
 2. Turn on the filter and show only North sales that were Refunded. Leave the filter on.
-3. Lists sheet, A2: one formula that lists every rep once, A to Z (SORT and UNIQUE).
-4. Lists sheet, C2: one formula that returns every Paid sale with revenue over £${BIG}, all seven columns (FILTER).`,
+3. Lists sheet, A2: one formula that returns every Paid sale with revenue over £${BIG}, all seven columns (FILTER).`,
   [
     { name: 'Sales', rows: [['Date', 'Rep', 'Region', 'Product', 'Units', 'Revenue', 'Status'], ...C3.map((s) => [s.date, s.rep, s.region, s.product, s.units, s.revenue, s.status])] },
-    { name: 'Lists', rows: [['Reps (A to Z)', '', `Paid sales over £${BIG}`]] },
+    { name: 'Lists', rows: [[`Paid sales over £${BIG}`]] },
   ],
   [
     [1, 'Sorted by revenue, largest first', joined('Sales!F2', 'Sales!F3', `Sales!F${C3_LAST}`), values(C3_SORTED[0].revenue, C3_SORTED[1].revenue, C3_SORTED[C3.length - 1].revenue)],
     [1, 'Each row kept together', joined(...C3_MOVED.map((i) => `Sales!B${i + 2}&"-"&Sales!D${i + 2}`)), values(...C3_MOVED.map((i) => `${C3_SORTED[i].rep}-${C3_SORTED[i].product}`))],
     [2, 'The filter shows North refunds only', '=PRAXA.VISIBLE("Sales")', String(NORTH_REFUNDS)],
-    [3, 'Reps listed once, A to Z, by one formula', `=Lists!A2&" / "&ROWS(Lists!A2#)&" / "&ISFORMULA(Lists!A2)`, values(REPS_AZ[0], REPS_AZ.length, 'TRUE')],
-    [4, `Paid sales over £${BIG}, every column`, '=ROWS(Lists!C2#)&" / "&COLUMNS(Lists!C2#)&" / "&ISFORMULA(Lists!C2)', values(BIG_PAID, 7, 'TRUE')],
-  ]
+    [3, `Paid sales over £${BIG}, every column`, '=ROWS(Lists!A2#)&" / "&COLUMNS(Lists!A2#)&" / "&ISFORMULA(Lists!A2)', values(BIG_PAID, 7, 'TRUE')],
+  ],
+  2
 );
 
 // =====================================================================================================
@@ -313,7 +300,7 @@ const BEST_MONTH = ['January', 'February', 'March'][MONTH_TOTALS.indexOf(Math.ma
 
 const TASK_REPORT = sheetTask(
   'xls-t4',
-  'Build the Quarterly Report',
+  'Reporting: PivotTable, Chart and Slicer',
   'q1_report.xlsx',
   `The three monthly store files (jan_store_sales.csv, feb_store_sales.csv, mar_store_sales.csv) are in Files. Build the quarter's report from them.
 
@@ -330,7 +317,85 @@ const TASK_REPORT = sheetTask(
     [3, 'A column chart of revenue by region', '=OR(ISNUMBER(SEARCH("column region by sum of revenue",PRAXA.CHARTS())),ISNUMBER(SEARCH("bar region by sum of revenue",PRAXA.CHARTS())))', 'TRUE'],
     [4, `Revenue over £${HIGH} highlighted`, `=PRAXA.CFCOUNT(Sales!F2:F${C4_ROWS})`, String(HIGH_COUNT)],
     [5, 'A Region slicer showing West', '=ISNUMBER(SEARCH("sales.region=west",PRAXA.SLICERS()))', 'TRUE'],
-  ]
+  ],
+  4
+);
+
+// =====================================================================================================
+// Task 5: forecasting next quarter from 15 months of sales, with a one-off order to leave out; then the findings
+// =====================================================================================================
+
+const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthName = (n: number) => `${NAMES[(n - 1) % 12]} ${2025 + Math.floor((n - 1) / 12)}`;
+const C5_N = 15;
+const C5_AHEAD = [16, 17, 18];
+const ONE_OFF = { month: 11, amount: 26500 };
+const C5_NORMAL = (() => {
+  const rand = seeded(7505);
+  return Array.from({ length: C5_N }, (_, i) => Math.round((42000 + 900 * (i + 1) + (rand() - 0.5) * 2600) / 10) * 10);
+})();
+const lineThrough = (ys: number[]) => {
+  const mx = (ys.length + 1) / 2;
+  const my = sum(ys) / ys.length;
+  const slope = sum(ys.map((y, i) => (i + 1 - mx) * (y - my))) / sum(ys.map((_, i) => (i + 1 - mx) ** 2));
+  return (x: number) => my + slope * (x - mx);
+};
+const C5_LINE = lineThrough(C5_NORMAL);
+const C5_FORECAST = C5_AHEAD.map(C5_LINE);
+const C5_TOTAL = sum(C5_FORECAST);
+// A target the forecast falls about 4% short of
+const C5_TARGET = Math.round((C5_TOTAL * 1.04) / 1000) * 1000;
+const C5_GAP = C5_TARGET - C5_TOTAL;
+const C5_LAST = 1 + C5_N + C5_AHEAD.length;
+
+const TASK_FORECAST = sheetTask(
+  'xls-t5',
+  'Forecasting: Next Quarter’s Sales',
+  'sales_forecast.xlsx',
+  `The Monthly sheet has Larkfield's total sales for the last ${C5_N} months. Forecast April to June 2026 so Hester can compare it with the target.
+
+1. Column E (Normal sales), rows 2 to ${C5_N + 1}: each month's sales with any one-off order taken out (see the notes in column C).
+2. Column E, rows ${C5_N + 2} to ${C5_LAST}: the forecast for April, May and June, from the trend in normal sales (FORECAST.LINEAR, using the month numbers in column A).
+3. Plan sheet: B2 the forecast for the quarter, and B4 the forecast minus the target.
+4. Insert a line chart of Normal sales by month, from January 2025 to June 2026 (D1 to E${C5_LAST}).`,
+  [
+    {
+      name: 'Monthly',
+      rows: [
+        ['No.', 'Sales', 'Note', 'Month', 'Normal sales'],
+        ...C5_NORMAL.map((v, i) => {
+          const oneOff = i + 1 === ONE_OFF.month;
+          return [i + 1, v + (oneOff ? ONE_OFF.amount : 0), oneOff ? `Includes a one-off school order of ${pounds(ONE_OFF.amount)}` : null, monthName(i + 1)];
+        }),
+        ...C5_AHEAD.map((n) => [n, null, 'Forecast', monthName(n)]),
+      ],
+    },
+    { name: 'Plan', rows: [['Quarter', 'Apr to Jun 2026'], ['Forecast'], ['Target', C5_TARGET], ['Forecast minus target']] },
+  ],
+  [
+    [1, 'The one-off order is taken out, every other month kept', `=ROUND(SUM(Monthly!E2:E${C5_N + 1}),0)&" / "&ROUND(Monthly!E${ONE_OFF.month + 1},0)`, values(sum(C5_NORMAL), C5_NORMAL[ONE_OFF.month - 1])],
+    [2, 'April, May and June follow the trend', joined(...C5_AHEAD.map((n) => `ROUND(Monthly!E${n + 1},0)`)), values(...C5_FORECAST.map(Math.round))],
+    [2, 'The forecast is a formula', `=ISFORMULA(Monthly!E${C5_LAST})`, 'TRUE'],
+    [3, 'The quarter’s forecast against its target', '=ROUND(Plan!B2,0)&" / "&ROUND(Plan!B4,0)&" / "&ISFORMULA(Plan!B4)', values(Math.round(C5_TOTAL), Math.round(C5_TOTAL - C5_TARGET), 'TRUE')],
+    [4, 'A line chart of normal sales by month', '=ISNUMBER(SEARCH("line month by normal sales",PRAXA.CHARTS()))', 'TRUE'],
+  ],
+  3
+);
+
+const FINDINGS = written(
+  'xls-t5-a',
+  'Findings: Tell Hester What It Means',
+  `Hester takes your forecast to the board and isn't a spreadsheet person. Write her 80 to 120 words from your Monthly and Plan sheets: how sales have been going, what you forecast for April to June against the target, what November was about, how far she can rely on the forecast, and what you suggest.`,
+  [
+    'Says sales have been growing steadily month on month since January 2025 (by roughly £900 a month)',
+    `Gives the forecast for April to June, about ${pounds(C5_TOTAL)}, and that it falls about ${pounds(C5_GAP)} short of the ${pounds(C5_TARGET)} target`,
+    `Explains that November's peak was a one-off school order (${pounds(ONE_OFF.amount)}), left out because it can't be counted on again`,
+    'Says what limits the forecast: it assumes the trend carries on, with only 15 months of data and no allowance for the season',
+    'Ends with a sensible suggestion that follows from the figures (e.g. a plan to close the gap, revisiting the target, or going after more school orders)',
+    'Plain words a non-analyst can follow, the main point first',
+  ],
+  `Sales are growing steadily, by roughly £900 a month since January 2025, but not fast enough to hit next quarter's target. I forecast about ${pounds(C5_TOTAL)} for April to June, about ${pounds(C5_GAP)} short of the ${pounds(C5_TARGET)} target. November looks like a peak, but it was a one-off school order of ${pounds(ONE_OFF.amount)}, so I left it out: we can't count on it again. The forecast assumes the trend carries on, and with only 15 months of data it makes no allowance for the season, so treat it as a guide. I suggest we contact schools now, as one order that size would close the gap.`,
+  { minutes: 3, weight: 17, taskId: 'xls-t5' }
 );
 
 // =====================================================================================================
@@ -341,16 +406,13 @@ const MARCUS = colleague('Larkfield Outdoor', 'Marcus Bell', 'Shops Manager. Ask
 export const EXCEL_SIM_TEST: AssessmentTest = (() => {
   const questions: Question[] = [
     TASK_CLEAN,
-    short('xls-t1-a', 'Cleaned Total', 'Once the export is clean, what is the total of all order amounts?', money(C1_TOTAL), { ...ask, taskId: TASK_CLEAN.id }),
     TASK_LOOKUPS,
     choice('xls-t2-a', 'Best Web Region', 'Which region had the highest Web sales this quarter?', [...REGIONS], REGIONS.indexOf(TOP_WEB), { ...ask, taskId: TASK_LOOKUPS.id }),
-    short('xls-t2-b', 'Large Orders', `How many orders are Large (£${LARGE} or more)?`, [String(C2_LINES.filter((n) => n >= LARGE).length)], { ...ask, taskId: TASK_LOOKUPS.id }),
     TASK_ANSWERS,
-    short('xls-t3-a', 'North Refunds', 'How many North sales were refunded in March?', [String(NORTH_REFUNDS)], { ...ask, taskId: TASK_ANSWERS.id }),
-    order('xls-t3-b', 'Regions by Revenue', 'Put the regions in order of total March revenue (paid and refunded), highest first.', REGION_REVENUE, { ...ask, taskId: TASK_ANSWERS.id }),
     TASK_REPORT,
     choice('xls-t4-a', 'Best Month', 'Which month had the highest total revenue across the stores?', ['January', 'February', 'March'], ['January', 'February', 'March'].indexOf(BEST_MONTH), { ...ask, taskId: TASK_REPORT.id }),
-    short('xls-t4-b', "West's Quarter", "What was the West region's total revenue for the quarter?", money(regionRevenue('West')), { ...ask, taskId: TASK_REPORT.id }),
+    TASK_FORECAST,
+    FINDINGS,
   ];
   const total = sum(questions.map((q) => q.weight));
   const scaled = questions.map((q) => ({ ...q, weight: Math.round((q.weight / total) * 100) }));
@@ -359,8 +421,8 @@ export const EXCEL_SIM_TEST: AssessmentTest = (() => {
     id: 'test-da-excel',
     title: 'Excel',
     description:
-      'Four spreadsheet tasks, no quiz: clean a till export (duplicates, blanks, text amounts and dates, Flash Fill) and make it a Table; look up products and build totals with IF, SUMIFS, COUNTIFS and AVERAGEIFS; answer questions with sorting, filters, UNIQUE, SORT and FILTER; and build a quarterly report with Power Query, a PivotTable, a chart, conditional formatting and a slicer.',
-    skillsTested: ['Excel', 'Data Cleaning', 'XLOOKUP', 'SUMIFS', 'Dynamic Arrays', 'PivotTables', 'Power Query', 'Charts'],
+      'Five spreadsheet tasks, each a different part of the job: data cleaning (duplicates, blanks, text amounts and dates, Flash Fill); analysis with XLOOKUP, IF, SUMIFS and COUNTIFS; exploring data with sorting, filters and FILTER; a quarterly report with Power Query, a PivotTable, a chart and a slicer; and a forecast for next quarter. Then the candidate states their findings for the manager in plain words.',
+    skillsTested: ['Excel', 'Data Cleaning', 'XLOOKUP', 'SUMIFS', 'Dynamic Arrays', 'PivotTables', 'Power Query', 'Charts', 'Forecasting', 'Communicating Findings'],
     roles: ['Data Analyst'] as AssessmentTest['roles'],
     type: 'standard',
     category: 'Data Analysis',
@@ -371,7 +433,7 @@ export const EXCEL_SIM_TEST: AssessmentTest = (() => {
       role: 'Data Analyst',
       brief: `Larkfield Outdoor sells camping gear online and in five shops. Colleagues send you spreadsheets to finish; each task opens its own workbook, and the stores' monthly files are in Files.
 
-Use formulas wherever a step asks for them, so the workbook still works when the data changes. Answer the questions beside each task from what your workbook shows.`,
+Use formulas wherever a step asks for them, so the workbook still works when the data changes. Each task's title says which part of the job it covers. Answer the questions beside a task from what your workbook shows.`,
       files: EXCEL_FILES,
       people: [HESTER, MARCUS],
       inbox: [
@@ -384,7 +446,7 @@ The three monthly store files are in Files. Each shop types its region its own w
 Marcus`),
         mail(HESTER, 'Mon 08:42', 'What I need this morning', `Morning,
 
-Four things for the quarterly review, in this order: a clean March export, totals for the quarter's orders, a few answers about March's sales, and the store report with a chart.
+Five things for the quarterly review, in this order: a clean March export, the quarter's orders summarised, a look into March's refunds and big sales, the store report with a chart, and a forecast for April to June. Then tell me in plain words what the forecast means: I'm taking it to the board.
 
 Please use formulas where the task asks. I'll be dropping April's data into the same workbooks.
 

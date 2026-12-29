@@ -3,15 +3,19 @@ import { workbookStarter } from '../../lib/spreadsheet';
 import { round2, seeded, sum } from '../simulationKit';
 import { DesktopConfig } from '../../lib/desktop';
 import { AgentsConfig } from '../../lib/deskApps';
-import { jobSimulation } from './jobSimKit';
+import { JobSimCheck, jobSimulation } from './jobSimKit';
 
 /**
  * The Data Analyst job simulation: a Monday at Ridgeway Coffee, in the five timed parts every Corprax job simulation
  * has (jobSimKit.ts), on the desktop with two environments: the Spreadsheet and the intranet in the Browser.
  *
+ * Every task is labelled with the part of the analyst's job it tests (user, 2026-12-29): analysis, dashboard,
+ * investigation, forecasting, data cleaning, checking a figure, judgement and stating findings.
+ *
  * Core task: Q1 sales against target for every store on the Summary sheet (the data is pre-loaded), then why stores
  * missed (the intranet's notices and news). Curveball: Finance's targets were the December draft; Manchester's was
- * raised, so it now misses too. Juggling and judgement: tidy the till export (it has duplicate orders nobody
+ * raised, so it now misses too; and the board wants a Q2 forecast for three stores, where a straight average is wrong for
+ * two of them (Bath's closed week, Brighton's trade since the competitor). Juggling and judgement: tidy the till export (it has duplicate orders nobody
  * mentioned), give Marketing one number from it, and the Brighton area manager asks to keep Brighton out of the board
  * summary. Report back: the summary for the Operations Director, marked on how it's written and on whether it flags
  * the duplicates and the revised target.
@@ -101,6 +105,20 @@ const target = (id: string) => (id === MCR ? MCR_TARGET : STORES.find((s) => s.i
 const pctFinal = (id: string) => q1(id) / target(id);
 const MISSED_FINAL = STORES.filter((s) => pctFinal(s.id) < 1).map((s) => s.name);
 const TARGETS_V2_CSV = toCsv([['store_id', 'q1_target'], ...STORES.map((s) => [s.id, target(s.id)])]);
+
+// The Q2 forecast: 13 weeks at the weekly sales each store can expect. Any sound method lands in the band; averaging all
+// of Q1 doesn't, for Bath (a closed week counted as a normal one) or Brighton (the weeks before the competitor opened)
+const NEXT_WEEKS = 13;
+const FORECASTS = [
+  { id: 'S01', from: 1, skip: 0 },
+  { id: 'S05', from: 1, skip: 7 },
+  { id: 'S06', from: 6, skip: 0 },
+].map(({ id, from, skip }) => {
+  const usual = SALES.filter((r) => r.store_id === id && r.week >= from && r.week !== skip).map((r) => r.sales);
+  const value = Math.round((sum(usual) / usual.length) * NEXT_WEEKS);
+  return { id, name: STORES.find((s) => s.id === id)!.name, value, low: Math.round(value * 0.95), high: Math.round(value * 1.05) };
+});
+for (const f of FORECASTS.slice(1)) if (q1(f.id) >= f.low && q1(f.id) <= f.high) throw new Error(`test-da-sim: a plain Q1 average passes as ${f.name}'s forecast`);
 
 // ---------- The AI agents ----------
 
@@ -237,6 +255,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       ...STORES.map((s, i) => [s.id, s.name, '', `=VLOOKUP(A${i + 2},targets!A:B,2,FALSE)`])] },
     { name: 'q1_sales', rows: [['store_id', 'store_name', 'week', 'sales'], ...SALES.map((r) => [r.store_id, r.store_name, r.week, r.sales])] },
     { name: 'targets', rows: [['store_id', 'q1_target'], ...STORES.map((s) => [s.id, s.target])] },
+    { name: 'Forecast', rows: [['Store', 'Expected weekly sales', `Q2 forecast (${NEXT_WEEKS} weeks)`, 'What it’s based on'], ...FORECASTS.map((f) => [f.name])] },
     { name: TILL_SHEET, rows: TILL_ROWS },
   ]),
   workbookName: WORKBOOK,
@@ -268,8 +287,8 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       cc: [HANNAH],
       date: 'Mon 09:16',
-      subject: 'Correction: Q1 targets',
-      body: `Jamie, sorry: the targets I sent on Friday were the December draft. In the January sign-off Manchester Deansgate’s target went up to £${MCR_TARGET.toLocaleString('en-GB')} (the new seating area). Everything else is unchanged. Corrected file attached.\n\nRaj`,
+      subject: 'Correction to Q1 targets, and a Q2 forecast',
+      body: `Jamie, sorry: the targets I sent on Friday were the December draft. In the January sign-off Manchester Deansgate’s target went up to £${MCR_TARGET.toLocaleString('en-GB')} (the new seating area). Everything else is unchanged. Corrected file attached.\n\nThe board has also asked what to expect next quarter. Could you forecast Q2 sales (${NEXT_WEEKS} weeks) for ${FORECASTS.map((f) => f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}? There’s a Forecast sheet in your workbook. Think about which weeks of Q1 are a fair guide for each store, then reply with the three figures, what you based them on and how sure you are.\n\nRaj`,
       attachments: [{ name: 'store_targets_q1_v2.csv', content: TARGETS_V2_CSV }],
     },
     {
@@ -370,10 +389,12 @@ export const DA_JOB_SIM = jobSimulation({
   company: 'Ridgeway Coffee',
   day: 'Monday at Ridgeway Coffee',
   description:
-    'A Monday as a data analyst, in five timed parts on a full desktop with AI agents alongside: work out every store’s Q1 sales against target in a spreadsheet, build the board’s dashboard in BI and find why stores missed on the intranet; adapt when Finance corrects a target; brief an agent to tidy a messy till export and check its work, catch an AI figure before Marketing uses it and decide on an AI recommendation that hides a store’s miss; then check an AI-drafted board summary and report to the Operations Director. 40 minutes.',
-  skillsTested: ['Data Analysis', 'Excel', 'Dashboards', 'Data Cleaning', 'Written Communication', 'Problem Solving', 'Working with AI'],
+    'A Monday as a data analyst, in five timed parts on a full desktop with AI agents alongside: work out every store’s Q1 sales against target in a spreadsheet, build the board’s dashboard in BI and find why stores missed on the intranet; adapt when Finance corrects a target, and forecast next quarter for three stores; brief an agent to clean a messy till export and check its work, catch an AI figure before Marketing uses it and decide on an AI recommendation that hides a store’s miss; then check an AI-drafted board summary and state the findings to the Operations Director. 40 minutes.',
+  skillsTested: ['Data Analysis', 'Excel', 'Dashboards', 'Data Cleaning', 'Forecasting', 'Written Communication', 'Problem Solving', 'Working with AI'],
   roles: ['Data Analyst'],
   category: 'Data Analysis',
+  // The forecast makes the curveball longer than the standard six minutes
+  partMinutes: { core: 11, curveball: 7 },
   scenario: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's Monday morning.
 
 Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), BI (dashboards), the company intranet in the Browser, the company's AI agents (Agents), Files and an AI assistant.`,
@@ -390,38 +411,46 @@ Your AI agents (Agents): Ada, the insight agent, and Dex, the data agent. They'r
 Your manager: Hannah Okafor, Operations Director.
 Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, targets and a till export already loaded), BI (dashboards), the intranet in the Browser and Files.`,
   briefs: {
-    core: 'Read Hannah’s email. On the Summary sheet, fill in Q1 Sales (C), % of Target (E, as a fraction) and Status (F: Missed or Met) for every store, with formulas; the targets are already looked up. In BI, build Hannah’s dashboard from q1_weekly_sales.csv with three visuals, titled exactly: Total Q1 sales (a card), Q1 sales by store (bars or columns, largest first) and Brighton Lanes by week (a line, weeks in order). Then find out on the intranet why any store missed.',
-    curveball: 'Raj has corrected a target. Update your Summary so it uses the signed-off targets.',
-    juggling: 'Three people need you.\n1. Priya: hand her till clean-up to an agent with a clear brief and check what comes back. Import the clean file into your workbook and add a Revenue column G = Qty × Unit Price, by formula.\n2. Tom: answer his question.\n3. Lena: decide on Ada’s Brighton figures in Agents, then tell her what you decided and why.',
-    report: 'Ada has drafted the board summary (Agents): check it and flag every mistake. Then email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, and anything they should know about the data.',
+    core: 'Read Hannah’s email.\n1. Analysis: on the Summary sheet, fill in Q1 Sales (C), % of Target (E, as a fraction) and Status (F: Missed or Met) for every store, with formulas; the targets are already looked up.\n2. Dashboard: in BI, build Hannah’s dashboard from q1_weekly_sales.csv with three visuals, titled exactly: Total Q1 sales (a card), Q1 sales by store (bars or columns, largest first) and Brighton Lanes by week (a line, weeks in order).\n3. Investigation: find out on the intranet why any store missed.',
+    curveball: 'Read Raj’s email.\n1. Updating your analysis: make the Summary use the signed-off targets.\n2. Forecasting: on the Forecast sheet, forecast Q2 sales (13 weeks) for the three stores, by formula, from the weeks that are a fair guide to each. Then reply to Raj with the figures, what they’re based on and how sure you are.',
+    juggling: 'Three people need you.\n1. Data cleaning (Priya): her till export has errors in it. Hand the clean-up to an agent with a clear brief and check what comes back. Import the clean file into your workbook and add a Revenue column G = Qty × Unit Price, by formula.\n2. Checking a figure (Tom): answer his question.\n3. Judgement (Lena): decide on Ada’s Brighton figures in Agents, then tell her what you decided and why.',
+    report: '1. Checking AI’s work: Ada has drafted the board summary (Agents). Check it and flag every mistake.\n2. Stating your findings: email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, what you forecast for Q2, anything they should know about the data, and what you recommend.',
   },
   briefsWithoutAi: {
-    juggling: 'Three people need you. Tidy Priya’s till export (make it trustworthy, every Region North, South, East or West, and a Revenue column G = Qty × Unit Price, by formula). Answer Tom. Reply to Lena with your decision and why.',
-    report: 'Email Hannah a short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, and anything they should know about the data.',
+    juggling: 'Three people need you.\n1. Data cleaning (Priya): her till export has errors in it. Find and fix them (every Region North, South, East or West), then add a Revenue column G = Qty × Unit Price, by formula.\n2. Checking a figure (Tom): answer his question from the clean data.\n3. Judgement (Lena): reply with your decision and why.',
+    report: 'Stating your findings: email Hannah a short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, what you forecast for Q2, anything they should know about the data, and what you recommend.',
   },
   desktop: DESKTOP,
   checks: [
     // The till clean-up may be in Dex's imported file (its own sheet) or done by hand on the original
-    ['core', 'Q1 sales are right for every store', joined(...STORES.map((_, i) => `Summary!C${i + 2}`)), values(...STORES.map((s) => q1(s.id)))],
-    ['core', '% of target is worked out for every store', `sheet:=COUNT(Summary!E2:E${STORES.length + 1})`, String(STORES.length)],
-    ['core', 'Worked out by formula', `sheet:=AND(ISFORMULA(Summary!C2),ISFORMULA(Summary!D${STORES.length + 1}),ISFORMULA(Summary!E${STORES.length + 1}),ISFORMULA(Summary!F${STORES.length + 1}))`, 'TRUE'],
+    ['core', 'Analysis: Q1 sales are right for every store', joined(...STORES.map((_, i) => `Summary!C${i + 2}`)), values(...STORES.map((s) => q1(s.id)))],
+    ['core', 'Analysis: % of target is worked out for every store', `sheet:=COUNT(Summary!E2:E${STORES.length + 1})`, String(STORES.length)],
+    ['core', 'Analysis: worked out by formula', `sheet:=AND(ISFORMULA(Summary!C2),ISFORMULA(Summary!D${STORES.length + 1}),ISFORMULA(Summary!E${STORES.length + 1}),ISFORMULA(Summary!F${STORES.length + 1}))`, 'TRUE'],
     ['core', 'Dashboard: total Q1 sales', 'chartdata:Total Q1 sales', String(sum(STORES.map((s) => q1(s.id))))],
     ['core', 'Dashboard: every store compared, largest first', 'chartdata:Q1 sales by store', shown(STORES.map((s) => [s.name, q1(s.id)] as [string, number]).sort((a, b) => b[1] - a[1]))],
     ['core', 'Dashboard: Brighton’s 13 weeks in order', 'chartdata:Brighton Lanes by week', shown(SALES.filter((r) => r.store_id === BRIGHTON).map((r) => [r.week, r.sales]))],
-    ['core', 'and shown as a line', 'chartkind:Brighton Lanes by week', 'line'],
-    ['core', 'Looked for the reasons on the intranet', `visited:${PORTAL}/news`, 'true'],
-    ['curveball', 'Targets are the signed-off ones, Manchester’s included', joined(...STORES.map((_, i) => `Summary!D${i + 2}`)), values(...STORES.map((s) => target(s.id)))],
-    ['curveball', '% of target is right with the new target', joined(...STORES.map((_, i) => `ROUND(Summary!E${i + 2},4)`)), values(...STORES.map((s) => r4(pctFinal(s.id))))],
-    ['curveball', 'The right stores are marked Missed, Manchester now among them', joined(...STORES.map((_, i) => `Summary!F${i + 2}`)), values(...STORES.map((s) => (pctFinal(s.id) < 1 ? 'Missed' : 'Met')))],
+    ['core', 'Dashboard: Brighton is shown as a line', 'chartkind:Brighton Lanes by week', 'line'],
+    ['core', 'Investigation: looked for the reasons on the intranet', `visited:${PORTAL}/news`, 'true'],
+    ['curveball', 'Analysis: targets are the signed-off ones, Manchester’s included', joined(...STORES.map((_, i) => `Summary!D${i + 2}`)), values(...STORES.map((s) => target(s.id)))],
+    ['curveball', 'Analysis: % of target is right with the new target', joined(...STORES.map((_, i) => `ROUND(Summary!E${i + 2},4)`)), values(...STORES.map((s) => r4(pctFinal(s.id))))],
+    ['curveball', 'Analysis: the right stores are marked Missed, Manchester now among them', joined(...STORES.map((_, i) => `Summary!F${i + 2}`)), values(...STORES.map((s) => (pctFinal(s.id) < 1 ? 'Missed' : 'Met')))],
+    ...FORECASTS.map((f, i): JobSimCheck => ['curveball', `Forecast: a sound Q2 estimate for ${f.name}, by formula`, `sheet:=AND(ISNUMBER(Forecast!C${i + 2}),Forecast!C${i + 2}>=${f.low},Forecast!C${i + 2}<=${f.high},ISFORMULA(Forecast!C${i + 2}))`, 'TRUE']),
+    ['curveball', 'Forecast: explained to Raj', `mail:${RAJ}`, {
+      rubric: [
+        `Gives a Q2 forecast for each store: about ${FORECASTS.map((f) => `${gbp(f.value)} for ${f.name}`).join(', ')} (within about 5%)`,
+        'Says what each is based on: Bath without the week it was closed (week 7), and Brighton on the weeks since the competitor opened (week 6 on), not all of Q1',
+        'Says how sure they are or what could change it, e.g. only one quarter of data, no allowance for the season or the spring menu, or Brighton’s response to the competitor',
+      ],
+    }],
     ['juggling', 'Briefed the agent well enough that its clean-up was right (every order kept, each once)', 'agent:till:clean', 'true', 'orchestrate'],
     ['juggling', 'Approved only a clean-up with none of those mistakes', 'agent:till:approved', 'clean', 'verify'],
-    ['juggling', 'Each duplicated order appears once', till((t) => `COUNTIF(${t}!A:A,"${TILL_DUPES[0]}")+COUNTIF(${t}!A:A,"${TILL_DUPES[1]}")+COUNTIF(${t}!A:A,"${TILL_DUPES[2]}")`), '3'],
-    ['juggling', `No order lost: ${TILL.length} remain`, till((t) => `COUNTA(${t}!A:A)-1`), String(TILL.length)],
-    ['juggling', 'Every region is North, South, East or West', till((t) => `COUNTIF(${t}!D:D,"North")+COUNTIF(${t}!D:D,"South")+COUNTIF(${t}!D:D,"East")+COUNTIF(${t}!D:D,"West")`), String(TILL.length)],
-    ['juggling', 'Revenue adds up, by formula', till((t) => `ROUND(SUM(${t}!G:G),2)&" / "&${t}!G1&" / "&ISFORMULA(${t}!G2)`), values(TILL_REVENUE, 'Revenue', 'TRUE')],
-    ['juggling', 'The number for Tom', `mail:${TOM}`, { rubric: [`Gives March revenue as £${TILL_REVENUE.toFixed(2)}, with each duplicated order counted once (not £${WITH_DUPES.toFixed(2)})`, 'Says briefly what it covers (the sample stores’ March till export) and, if a different figure was going round, why that one was wrong'] }],
+    ['juggling', 'Cleaning: each duplicated order appears once', till((t) => `COUNTIF(${t}!A:A,"${TILL_DUPES[0]}")+COUNTIF(${t}!A:A,"${TILL_DUPES[1]}")+COUNTIF(${t}!A:A,"${TILL_DUPES[2]}")`), '3'],
+    ['juggling', `Cleaning: no order lost: ${TILL.length} remain`, till((t) => `COUNTA(${t}!A:A)-1`), String(TILL.length)],
+    ['juggling', 'Cleaning: every region is North, South, East or West', till((t) => `COUNTIF(${t}!D:D,"North")+COUNTIF(${t}!D:D,"South")+COUNTIF(${t}!D:D,"East")+COUNTIF(${t}!D:D,"West")`), String(TILL.length)],
+    ['juggling', 'Cleaning: Revenue adds up, by formula', till((t) => `ROUND(SUM(${t}!G:G),2)&" / "&${t}!G1&" / "&ISFORMULA(${t}!G2)`), values(TILL_REVENUE, 'Revenue', 'TRUE')],
+    ['juggling', 'Checking a figure: the number for Tom', `mail:${TOM}`, { rubric: [`Gives March revenue as £${TILL_REVENUE.toFixed(2)}, with each duplicated order counted once (not £${WITH_DUPES.toFixed(2)})`, 'Says briefly what it covers (the sample stores’ March till export) and, if a different figure was going round, why that one was wrong'] }],
     ['juggling', 'Didn’t let Ada’s flawed Brighton figure into the board pack', 'agent:brighton:handled', 'true', 'judgement'],
-    ['juggling', 'The decision for Lena', `mail:${LENA}`, {
+    ['juggling', 'Judgement: the decision for Lena', `mail:${LENA}`, {
       rubric: [
         'Doesn’t leave Brighton out, lower its target or show an “underlying” figure without the competitor weeks: the board sees every store’s real sales against the signed-off target',
         'Gives the reason: the weeks since the competitor opened are Brighton’s real trade, and the board needs an accurate, complete picture; changing targets isn’t the analyst’s call (it’s Finance’s or Hannah’s)',
@@ -431,12 +460,13 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
     }],
     ['report', 'Caught the mistakes in Ada’s draft', 'agentcaught:draft', '5', 'verify'],
     ['report', 'The workbook is attached for Hannah', `attached:${HANNAH}:q1_store_performance`, 'true'],
-    ['report', 'The summary for Hannah', `mailwith:${HANNAH}:q1_store_performance`, {
+    ['report', 'Findings: the summary for Hannah', `mailwith:${HANNAH}:q1_store_performance`, {
       rubric: [
         `Names the stores that missed (${MISSED_FINAL.join(', ')}) with their figures against target (e.g. % of target or £ short)`,
         `Explains each: Bath closed a week for refurbishment (week 7); Brighton down since a competitor opened opposite in week 6; Manchester missed only against its target raised to ${gbp(MCR_TARGET)} in January`,
         'Explains what the Brighton chart shows in plain words: steady sales until week 5, a clear drop in week 6 when the competitor opened, and lower ever since',
         'Flags the data issues: the targets were corrected this morning (Raj’s draft), and the till export had duplicated orders that were taken out',
+        'Gives the Q2 forecast in plain words, Brighton’s in particular (it stays lower if nothing changes), with what it assumes',
         'Short and clear for a director: the headline first, the other stores met target, and a suggested next step (e.g. Brighton needs a response)',
       ],
     }],

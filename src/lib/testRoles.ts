@@ -39,7 +39,7 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
   ],
   'Data Analyst': [
     { id: 'fundamentals', label: 'Fundamentals', blurb: 'The core principles: the question, data quality, summarising, conclusions and communicating.', testIds: ['test-dafund-01'] },
-    { id: 'excel', label: 'Excel', blurb: 'Formulas, lookups, PivotTables and models in a real spreadsheet.', testIds: ['test-da-excel'] },
+    { id: 'excel', label: 'Excel', blurb: 'Cleaning, analysis, reports, a forecast and the findings, in a real spreadsheet.', testIds: ['test-da-excel'] },
     { id: 'sql', label: 'SQL', blurb: 'Querying, joining and checking data in a database.', testIds: ['test-da-sql'] },
     { id: 'power-bi', label: 'Power BI', blurb: 'Power Query, data models, DAX and reports.', testIds: ['test-da-powerbi'] },
     { id: 'python', label: 'Python', blurb: 'pandas for loading, cleaning and aggregating data.', testIds: ['test-da-python'] },

@@ -15,6 +15,8 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [ ] Do the same (emails, bigger data) for the other roles' skills tests
 
 ## Library up to date for every target role (asked 2026-12-27, built)
+- [x] Data Analyst job simulation and Excel test cover the whole job, each task labelled with its skill: cleaning, analysis, dashboard or chart, forecasting, stating findings (2026-12-29)
+- [ ] Try the AI test builder's "Outcome only" tasks with real AI (server/taskClarity.ts)
 - [x] BI dashboards in the Data Analyst, Financial Analyst and Digital Marketer job simulations
 - [x] A skills test each for IT Support, Network, Systems Analyst, Cloud, UX/UI, Business Analyst, Project Manager, Financial Analyst, Accountant and Digital Marketer (src/data/modules/roleSkills*.ts), done in the role's own app; every app worked by hand-written clicks in a browser
 - [x] Library apps: dialogs' Save buttons and the command line's Enter did nothing inside the test (the frame's sandbox stopped them); fixed in appSimulation.ts

@@ -50,11 +50,9 @@ const ANSWERS: Record<string, (wb: Workbook) => void> = {
     fill(o, 'F', '=XLOOKUP(B#,Products!A:A,Products!B:B,"Not found")');
     fill(o, 'G', '=IFERROR(C#*VLOOKUP(B#,Products!A:C,3,FALSE),0)');
     fill(o, 'H', '=IF(G#>=150,"Large","Small")');
-    ['SUM', 'AVERAGE', 'MEDIAN', 'MAX', 'MIN'].forEach((f, i) => (sheet(wb, 'Summary').cells[`B${i + 2}`] = `=${f}(Orders!G2:G${n})`));
-    sheet(wb, 'Summary').cells.B7 = `=COUNTA(Orders!A2:A${n})`;
-    fill(sheet(wb, 'Summary'), 'B', `=SUMIFS(Orders!G:G,Orders!D:D,A#,Orders!E:E,"Web")`, 14, 11);
-    fill(sheet(wb, 'Summary'), 'C', `=COUNTIFS(Orders!D:D,A#,Orders!H:H,"Large")`, 14, 11);
-    fill(sheet(wb, 'Summary'), 'D', `=AVERAGEIFS(Orders!G:G,Orders!D:D,A#)`, 14, 11);
+    ['SUM', 'AVERAGE', 'MEDIAN'].forEach((f, i) => (sheet(wb, 'Summary').cells[`B${i + 2}`] = `=${f}(Orders!G2:G${n})`));
+    fill(sheet(wb, 'Summary'), 'B', `=SUMIFS(Orders!G:G,Orders!D:D,A#,Orders!E:E,"Web")`, 11, 8);
+    fill(sheet(wb, 'Summary'), 'C', `=COUNTIFS(Orders!D:D,A#,Orders!H:H,"Large")`, 11, 8);
   },
   'xls-t3': (wb) => {
     const s = sheet(wb, 'Sales');
@@ -64,8 +62,7 @@ const ANSWERS: Record<string, (wb: Workbook) => void> = {
     const n = lastRow(sorted);
     sorted.filter = { ref: `A1:G${n}`, criteria: { 2: { values: ['North'] }, 6: { values: ['Refunded'] } } };
     wb.sheets[wb.sheets.indexOf(s)] = sorted;
-    sheet(wb, 'Lists').cells.A2 = `=SORT(UNIQUE(Sales!B2:B${n}))`;
-    sheet(wb, 'Lists').cells.C2 = `=FILTER(Sales!A2:G${n},(Sales!G2:G${n}="Paid")*(Sales!F2:F${n}>500))`;
+    sheet(wb, 'Lists').cells.A2 = `=FILTER(Sales!A2:G${n},(Sales!G2:G${n}="Paid")*(Sales!F2:F${n}>500))`;
   },
   'xls-t4': (wb) => {
     const q: Query = { name: 'Sales', sources: EXCEL_FILES.map((f) => f.name), steps: [{ kind: 'promote' }, { kind: 'remove-blank-rows' }, { kind: 'clean-case', columns: ['Region'], mode: 'proper' }], loadTo: 'Sales' };
@@ -80,6 +77,14 @@ const ANSWERS: Record<string, (wb: Workbook) => void> = {
     pivot.charts = [{ id: 'c1', kind: 'column', ref: 'A1:B5', title: 'Revenue by region' }];
     wb.queries = [q];
     wb.sheets.push(sales, pivot);
+  },
+  'xls-t5': (wb) => {
+    const m = sheet(wb, 'Monthly');
+    fill(m, 'E', '=B#', 16);
+    m.cells.E12 = '=B12-26500';
+    fill(m, 'E', '=FORECAST.LINEAR(A#,E$2:E$16,A$2:A$16)', 19, 17);
+    m.charts = [{ id: 'c1', kind: 'line', ref: 'D1:E19', title: 'Normal sales' }];
+    Object.assign(sheet(wb, 'Plan').cells, { B2: '=SUM(Monthly!E17:E19)', B4: '=B2-B3' });
   },
   'cl-t1': (wb) => {
     const s = sheet(wb, 'Members');

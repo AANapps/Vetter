@@ -1,4 +1,5 @@
 import { cutOff } from './stop.js';
+import { TASK_CLARITY_RULES } from './taskClarity.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { meter } from './meter.js';
 import { MAX_PROMPT, PRICES, apiFailure, questionSchema } from './generateTest.js';
@@ -48,6 +49,7 @@ points and minutes (as timeLimitMinutes), and following its brief. The rest of t
 items cover: don't test the same thing twice. A question about a case or task must turn on what that case or task
 contains, so read its brief. keep is "" on every question.
 ${styleGuide(req)}
+${TASK_CLARITY_RULES}
 ${req.research ? `\nRESEARCH on the job and what the simulations copy. Every task, figure, term and step in the simulations must match how the job is really done, as these notes say: never work that belongs to another role, a step in the wrong order, a made-up term or a value no one in the job would see.\n${req.research.slice(0, MAX_TEXT * 2)}` : ''}`;
 }
 

@@ -1693,6 +1693,28 @@ export class Calc {
         if (R < 1 || C < 1) return err('#CALC!');
         return new Arr(Array.from({ length: R }, (_, i) => Array.from({ length: C }, (_, j) => S + (i * C + j) * T)));
       }
+      // Straight-line forecasting: least squares over the pairs where both cells are numbers
+      case 'FORECAST':
+      case 'FORECAST.LINEAR':
+      case 'SLOPE':
+      case 'INTERCEPT': {
+        const at = name.startsWith('FORECAST') ? 1 : 0;
+        if (!need(at + 2, at + 2)) return err('#VALUE!');
+        const x = at ? num(0) : 0;
+        if (isErr(x)) return x;
+        const ys = this.mat(this.eval(argNodes[at], sheet)).flat();
+        const xs = this.mat(this.eval(argNodes[at + 1], sheet)).flat();
+        const bad = [...ys, ...xs].find(isErr);
+        if (bad) return bad;
+        if (ys.length !== xs.length) return err('#N/A');
+        const pairs = ys.flatMap((y, i): [number, number][] => (typeof y === 'number' && typeof xs[i] === 'number' ? [[xs[i] as number, y]] : []));
+        const mx = pairs.reduce((s, p) => s + p[0], 0) / pairs.length;
+        const my = pairs.reduce((s, p) => s + p[1], 0) / pairs.length;
+        const spread = pairs.reduce((s, p) => s + (p[0] - mx) ** 2, 0);
+        if (!spread) return err('#DIV/0!');
+        const slope = pairs.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / spread;
+        return name === 'SLOPE' ? slope : my - slope * mx + (name === 'INTERCEPT' ? 0 : slope * x);
+      }
       case 'SUMPRODUCT': {
         const ms = all().map((a) => this.mat(a));
         if (!ms.length) return err('#VALUE!');

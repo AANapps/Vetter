@@ -1,3 +1,4 @@
+import { TASK_CLARITY_RULES } from './taskClarity.js';
 import { cutOff } from './stop.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { streamJson } from './streamJson.js';
@@ -281,6 +282,9 @@ THE DESKTOP'S CONTENT
 ${WORK_APP_FORMATS}
   Records, tickets and items: 5 to 25 each, realistic, consistent with the emails and files.
 
+${TASK_CLARITY_RULES}
+In a job simulation, a clear brief numbers its tasks and starts each with its skill, one a line.
+
 THE CHECKS (how the day is marked; each has part, description, input, expected, rubric)
 Every marked part (core, curveball, juggling, report) has 2 to 5 checks; 10 to 16 in all. description is what it looks
 for, short ("Q1 sales are right for every store"). input is one of:
@@ -315,13 +319,15 @@ ALSO
   shown beside the desktop: who they are, where, what's on the computer.
 - reply: one sentence to the company on what you wrote (or changed).
 
-A MODEL DAY (Data Analyst at a coffee chain): Core: fill a Summary sheet with every store's Q1 sales, target, % and
-Met/Missed by formula from pre-loaded weekly sales and targets, then find on the intranet why stores missed. Curveball:
+A MODEL DAY (Data Analyst at a coffee chain, clear tasks): Core: Analysis: fill a Summary sheet with every store's Q1 sales, target, % and
+Met/Missed by formula from pre-loaded weekly sales and targets. Dashboard: build three visuals in BI. Investigation: find on the
+intranet why stores missed. Curveball:
 Finance emails that one target was the December draft; the corrected value is in the email, so a store now misses.
-Juggling: tidy a till export (it has duplicated orders nobody mentioned, regions typed badly), give Marketing one
+Forecasting: he also wants next quarter's sales for three stores, where one closed week and one new competitor make a
+plain average wrong. Juggling: Data cleaning: a till export (it has duplicated orders nobody mentioned, regions typed badly), give Marketing one
 revenue number from it, and an area manager asks to leave their store out of the board summary (the judgement call).
 Report back: email the Operations Director the summary with the workbook attached, marked on naming the stores that
-missed and why, and on flagging the duplicates and the corrected target.`;
+missed and why, the forecast and what it assumes, and on flagging the duplicates and the corrected target.`;
 
 // When the company asked to test one specific thing only. Overrides THE STRUCTURE and TO FIT 40 MINUTES above
 const focusedRules = (focus: string) => `FOCUSED: THE COMPANY ASKED TO TEST ONLY THIS, AND NOTHING ELSE:
