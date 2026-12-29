@@ -116,7 +116,7 @@ export interface DeskSlot {
 export interface DeskPhaseState {
   phases: DeskPhase[];
   at: number;
-  // Seconds left in the part it's at (null with no clock)
+  // Seconds left in the part it's at (null with no clock, as in the last part)
   left: number | null;
   advance: () => void;
 }
@@ -196,8 +196,9 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     save({ phase: next, phaseStartedAt: Date.now(), received: [...cur.received, ...landing.map((m) => `@${m.id}`).filter((k) => !cur.received.includes(k))] });
     setToast(landing.length ? `${phases[next].title}: new email from ${parseAddress(landing[0].from).name || 'a colleague'}` : `Now: ${phases[next].title}`);
   };
-  // Read only, the day stays at the part the candidate reached, with no clock
-  const phaseLeft = !readOnly && phases.length && state.phaseStartedAt != null ? phases[phaseAt].minutes * 60 - Math.floor((now - state.phaseStartedAt) / 1000) : null;
+  // Read only, the day stays at the part the candidate reached, with no clock. The last part has none either: nothing
+  // lands after it, so it runs until they submit or the whole test's time is up (user, 2026-12-29)
+  const phaseLeft = !readOnly && phaseAt < phases.length - 1 && state.phaseStartedAt != null ? phases[phaseAt].minutes * 60 - Math.floor((now - state.phaseStartedAt) / 1000) : null;
   useEffect(() => {
     if (phaseLeft !== null && phaseLeft <= 0) advance(phaseAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -984,7 +985,7 @@ const Briefing: React.FC<{ cfg: DesktopConfig; phases: DeskPhase[]; left: number
           </li>
         ))}
       </ol>
-      <p className="text-xs text-slate-500">New work lands as each part starts. Everything stays open, so you can finish earlier tasks later. Each part moves on by itself when its time is up.</p>
+      <p className="text-xs text-slate-500">New work lands as each part starts. Everything stays open, so you can finish earlier tasks later. Each part moves on by itself when its time is up; the last one runs until you submit or the test&rsquo;s time is up.</p>
       <button onClick={onStart} className="w-full h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-2" data-ref="briefing-start">
         Start the day
         <ArrowRight className="w-4 h-4" />
@@ -1024,7 +1025,6 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
   };
   const cur = phases[view] ?? phases[at];
   const last = at === phases.length - 1;
-  const over = left !== null && left <= 0;
   return (
     <div className="relative z-[72] shrink-0 bg-white border-b border-slate-200 select-text" data-ref="phase-bar">
       <div className="flex items-center gap-1.5 px-2 py-1 overflow-x-auto">
@@ -1064,10 +1064,13 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <ArrowRight className="w-3 h-3" />
           </button>
         )}
-        <span className={`ml-auto shrink-0 flex items-center gap-1 text-xs font-bold tabular-nums ${over ? 'text-rose-600' : left !== null && left <= 60 ? 'text-amber-600' : 'text-slate-700'}`} title="Time left in this part">
-          <Clock className="w-3.5 h-3.5" />
-          {clock(left)}
-        </span>
+        <span className="ml-auto" />
+        {left !== null && (
+          <span className={`shrink-0 flex items-center gap-1 text-xs font-bold tabular-nums ${left <= 60 ? 'text-amber-600' : 'text-slate-700'}`} title="Time left in this part">
+            <Clock className="w-3.5 h-3.5" />
+            {clock(left)}
+          </span>
+        )}
         {!last && (
           <button onClick={onNext} className="btn-shine shrink-0 h-7 px-3 rounded-md text-white text-[11px] font-semibold flex items-center gap-1" data-ref="phase-next">
             Next
@@ -1107,7 +1110,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             </button>
           </div>
           <p className="overflow-y-auto px-4 py-3 text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-line select-text">
-            {view === at && last && over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : cur.brief}
+            {cur.brief}
           </p>
         </div>
       )}

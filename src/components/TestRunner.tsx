@@ -1126,7 +1126,6 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                         {deskPhases && !briefInfo && (() => {
                           const p = deskPhases.phases[Math.min(phaseView, deskPhases.at)] ?? deskPhases.phases[deskPhases.at];
                           const i = deskPhases.phases.indexOf(p);
-                          const over = i === deskPhases.at && i === deskPhases.phases.length - 1 && deskPhases.left !== null && deskPhases.left <= 0;
                           return (
                             <section className="rounded-lg border-l-4 border-violet-500 bg-violet-50/60 px-4 py-3 select-text" data-ref="phase-brief">
                               <div className="text-[10px] font-bold uppercase tracking-wider text-violet-700">
@@ -1134,7 +1133,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                                 {i < deskPhases.at && <span className="ml-2 normal-case tracking-normal font-medium text-emerald-700">Earlier part · its work is still open</span>}
                               </div>
                               <h3 className="text-sm font-bold text-slate-900 mt-0.5">{p.title}</h3>
-                              <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-line">{over ? 'Time’s up for this part. Use the few minutes left to check your work, then submit.' : p.brief}</p>
+                              <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-line">{p.brief}</p>
                             </section>
                           );
                         })()}
