@@ -8,18 +8,21 @@ import { LoadingScreen } from './Pulse';
 import { OwnTry, keepTry, keptTry } from '../lib/clientResults';
 import { ClientResults } from './ClientResults';
 import { TestRunner } from './TestRunner';
+import { PRACTICE_SIM } from '../data/practiceSim';
 
 /**
  * /sim/<link>: a library job simulation as a client sees it, with their company's name, hiring manager and logo on it
  * (src/lib/clientSims.ts). No account, and their answers and score stay in their browser; only that the link was opened,
  * started or finished is recorded (markSeen). Once they finish it's marked, and they see their try ranked among example
- * candidates (ClientResults.tsx).
+ * candidates (ClientResults.tsx). Start opens the same briefing a candidate gets, then the day in full screen.
  */
 export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
   // undefined while loading, null when there's no such link
   const [client, setClient] = useState<ClientSim | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [running, setRunning] = useState(false);
+  // The 3-minute practice, offered in the briefing as it is to candidates
+  const [practising, setPractising] = useState(false);
   // Their finished try, kept for this tab so a refresh doesn't lose it
   const [own, setOwn] = useState<OwnTry | null>(() => keptTry(id));
 
@@ -47,7 +50,7 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
     if (usable) void markSeen(id, 'opened');
   }, [id, usable]);
   const start = () => {
-    void markSeen(id, 'started');
+    setPractising(false);
     setRunning(true);
   };
 
@@ -67,16 +70,20 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
 
   if (running)
     return (
+      <>
       <TestRunner
         test={test}
         preview
-        instant
+        demo
         unwatched
         skipFeedback
-        runLabel={`Example for ${client.company}`}
         brand={{ name: client.company, ...(client.logo && { logo: client.logo }) }}
         wallpaper={{ name: client.company, image: client.logo, powered: true }}
-        onClose={() => setRunning(false)}
+        onPractice={() => setPractising(true)}
+        // Begin pressed, after the briefing
+        onBegin={() => void markSeen(id, 'started')}
+        // Escape in the practice mustn't close the briefing behind it
+        onClose={() => !practising && setRunning(false)}
         onComplete={(_testId, score, seconds, _integrity, breakdown, answers) => {
           const done: OwnTry = { score, seconds, completedAt: new Date().toISOString(), answers: answers ?? [], ...(breakdown && { breakdown }) };
           void markSeen(id, 'finished');
@@ -86,6 +93,8 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
           window.scrollTo(0, 0);
         }}
       />
+      {practising && <TestRunner test={PRACTICE_SIM} preview practice onClose={() => setPractising(false)} onComplete={() => setPractising(false)} />}
+      </>
     );
 
   if (own) return <ClientResults client={client} own={own} onAgain={start} />;
@@ -106,7 +115,7 @@ export const ClientSimPage: React.FC<{ id: string }> = ({ id }) => {
       </div>
       <p className="flex items-start gap-2 text-sm text-slate-600">
         <Clock className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" />
-        Up to {test.estimatedMinutes} minutes. Submit or leave whenever you like. Your answers aren’t saved. We can see if the link was opened, started or finished.
+        Up to {test.estimatedMinutes} minutes. It starts with a short briefing and runs in full screen, so use a computer. Submit or leave whenever you like. Your answers aren’t saved. We can see if the link was opened, started or finished.
       </p>
       <button onClick={start} className="h-11 px-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
         Start

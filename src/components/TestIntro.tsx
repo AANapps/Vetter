@@ -43,6 +43,8 @@ interface TestIntroProps {
   onPractice?: () => void;
   // The hiring company's own name and logo on the test (Scale plan), in place of Corprax's
   brand?: { name: string; logo?: string };
+  // A client trying the example sent to them: says the rules are what candidates agree to, and nothing is recorded
+  demo?: boolean;
 }
 
 // A short, steady reference for this sitting, shown like an exam paper's number
@@ -84,7 +86,7 @@ const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 // Before the clock starts: the test read like an exam's front pages, one at a time, ending in a signed declaration
-export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, onCommit, attempt, onPractice, brand }) => {
+export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, onCommit, attempt, onPractice, brand, demo }) => {
   const isLastAttempt = attempt?.limit !== undefined && attempt.number >= attempt.limit;
   const attemptLabel = !attempt
     ? 'Timed, single sitting'
@@ -206,6 +208,13 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
             </div>
 
             <div className="px-6 sm:px-10 py-8 space-y-6 text-sm leading-relaxed text-slate-700">
+              {demo && (slide === 0 || last) && (
+                <p role="note" className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-slate-800">
+                  {last
+                    ? 'These are the rules your candidates agree to. In this example your activity isn’t recorded, the name you sign with isn’t kept, and you can try it again whenever you like.'
+                    : 'This is the briefing your candidates go through before they start. The job simulation opens in full screen at the end of it.'}
+                </p>
+              )}
               {slide === 0 && (
                 <>
                   <div>

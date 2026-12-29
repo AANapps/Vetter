@@ -147,6 +147,9 @@ interface TestRunnerProps {
   runLabel?: string;
   // With preview: once marked, straight to onComplete with no feedback pop-up (a client's page shows the results itself)
   skipFeedback?: boolean;
+  // A client trying the example sent to them (with preview and unwatched): the candidate's briefing, signing, countdown
+  // and full screen, with nothing recorded (user, 2026-12-29)
+  demo?: boolean;
   // Taken before signing up: the result is kept but not shown until they create an account (src/lib/guestResult.ts)
   guest?: { onSignUp: () => void };
 }
@@ -173,7 +176,7 @@ export const TestRunner: React.FC<TestRunnerProps> = (props) => {
   return <TestRunnerInner {...props} test={own} />;
 };
 
-const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, unwatched, skipFeedback, brand, runLabel, guest, wallpaper }) => {
+const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner, onComplete, preview, savedNote, onBegin, attempt, training, getRankFor, retakeDays, onSawAll, practice, onPractice, instant, unwatched, skipFeedback, brand, runLabel, guest, wallpaper, demo }) => {
   // Each hands-on task is shown with the questions about it; every other question on its own
   const groups = useMemo(() => groupQuestions(test.questions), [test.questions]);
   const ordered = useMemo(() => groups.flatMap((g) => g.questions), [groups]);
@@ -257,13 +260,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // The test runs full screen, where the browser can (not on an iPhone, say); leaving it is recorded and the test is
   // covered until the candidate goes back. Not in a preview or training; the Corprax team's runs are watched like a
   // candidate's (user, 2026-12-12), so they see exactly what candidates get
-  const wantsFullscreen = (!preview || !!practice || !!instant) && !training && !unwatched && typeof document !== 'undefined' && fullscreenEnabled();
+  const wantsFullscreen = (!!demo || ((!preview || !!practice || !!instant) && !training && !unwatched)) && typeof document !== 'undefined' && fullscreenEnabled();
   // Leaving the tab covers the test too, as for a candidate
   const watchAway = (!preview || !!instant) && !training && !unwatched;
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
   // Tests can't be taken on a phone (user, 2026-12-19): a branded page says to use a computer. A company's own preview
   // and guided training still open
-  const onPhone = useMemo(() => !training && (!preview || !!practice || !!instant) && isPhone(), [training, preview, practice, instant]);
+  const onPhone = useMemo(() => !training && (!preview || !!practice || !!instant || !!demo) && isPhone(), [training, preview, practice, instant, demo]);
   const isJobSimTest = test.questions.some((q) => q.type === 'desktop');
   // Leaving the test always leaves full screen too, straight from the click (user, 2026-12-12): the page goes back to the
   // normal browser window, whatever opened the test
@@ -849,7 +852,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   }
   if (!hasStarted) {
     return (
-      <TestIntro test={test} onBegin={handleBegin} onClose={onClose} onCommit={handleCommit} attempt={attempt} onPractice={onPractice} brand={brand} />
+      <TestIntro test={test} onBegin={handleBegin} onClose={onClose} onCommit={handleCommit} attempt={attempt} onPractice={onPractice} brand={brand} demo={demo} />
     );
   }
 
@@ -1658,7 +1661,9 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                   {flags.fullscreen ? 'You left full screen' : 'This test runs full screen'}
                 </h3>
                 <p className="text-xs text-rose-50">
-                  {flags.fullscreen ? (
+                  {demo ? (
+                    'Go full screen to carry on. For a real candidate, leaving full screen is recorded and shown with their result. Nothing is recorded here.'
+                  ) : flags.fullscreen ? (
                     `Leaving full screen has been recorded (${flags.fullscreen} ${flags.fullscreen === 1 ? 'time' : 'times'}), with how long you were out of it. The company sees it with your result.`
                   ) : (
                     'Go full screen to carry on. Leaving full screen during the test is recorded, and the company sees it with your result.'
