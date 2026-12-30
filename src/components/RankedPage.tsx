@@ -1,7 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Search, Users } from 'lucide-react';
-import { TrophyMark } from './icons';
+import { ArrowLeft, ArrowRight, ChevronRight, Search, Users, X } from 'lucide-react';
+import { TrophyMarkPlain } from './icons';
 import { AssessmentTest, JobPosting, User, isPublic, levelName } from '../types';
 import { calculateCandidateJobMatch } from '../lib/matchingAlgorithm';
 import { jobTestProgress } from '../lib/jobTests';
@@ -37,92 +37,89 @@ export const RankedPage: React.FC<{
         .sort((a, b) => b.entries.length - a.entries.length || a.test.title.localeCompare(b.test.title)),
     [tests, allCandidates]
   );
-  const ranked = boards.filter((b) => b.entries.length > 0);
-  const open = boards.filter((b) => b.entries.length === 0);
   const [allOpen, setAllOpen] = useState(false);
   const [search, setSearch] = useState('');
   // null: the collated view of every leaderboard
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const q = search.trim().toLowerCase();
   const shown = q ? boards.filter((b) => `${b.test.title} ${b.test.category}`.toLowerCase().includes(q)) : boards;
+  const ranked = shown.filter((b) => b.entries.length > 0);
+  const open = shown.filter((b) => b.entries.length === 0);
   const board = selectedId ? boards.find((b) => b.test.id === selectedId) : undefined;
   const pick = (id: string | null) => {
     setSelectedId(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const listItem = (key: string, active: boolean, onClick: () => void, title: string, sub: string, count: number | null) => (
-    <li key={key}>
-      <button
-        onClick={onClick}
-        aria-current={active ? 'true' : undefined}
-        className={`w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors ${active ? 'bg-slate-900 text-white' : 'hover:bg-slate-50'}`}
-      >
-        <span className="min-w-0">
-          <span className={`block text-sm font-semibold truncate ${active ? 'text-white' : 'text-slate-900'}`}>{title}</span>
-          <span className={`block text-[11px] truncate ${active ? 'text-slate-300' : 'text-slate-500'}`}>{sub}</span>
+  // The same rows as the Tests page's categories
+  const listItem = (key: string, active: boolean, onClick: () => void, title: string, count: number | null) => (
+    <button
+      key={key}
+      onClick={onClick}
+      aria-current={active ? 'true' : undefined}
+      className={`shrink-0 w-full min-h-9 px-3 py-1.5 rounded-lg text-sm text-left flex items-center justify-between gap-3 transition-colors ${
+        active ? 'bg-indigo-50 text-indigo-800 font-semibold' : 'text-slate-700 hover:bg-slate-100'
+      }`}
+    >
+      <span className="inline-flex items-center gap-2 min-w-0">
+        {key === 'all' && <TrophyMarkPlain className="w-4 h-4" />}
+        <span className="truncate" title={title}>{title}</span>
+      </span>
+      {count !== null && (
+        <span className="text-xs tabular-nums text-slate-400" title={`${count} ${count === 1 ? 'candidate has' : 'candidates have'} taken it`}>
+          {count}
         </span>
-        {count !== null && (
-          <span
-            className={`shrink-0 inline-flex items-center gap-1 text-xs tabular-nums ${active ? 'text-slate-200' : count ? 'text-slate-500' : 'text-slate-300'}`}
-            title={`${count} ${count === 1 ? 'candidate has' : 'candidates have'} taken it`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            {count}
-          </span>
-        )}
-      </button>
-    </li>
+      )}
+    </button>
   );
 
+  // The Tests page's look (user, 2026-12-30): its search bar on top, its side list, its frosted cards
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <TrophyMark className="w-6 h-6" />
-          Ranked
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">Leaderboards for every test: everyone who has taken it, best first.</p>
+    <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="tl-aurora space-y-6">
+      <h1 className="sr-only">Leaderboards</h1>
+      <div className="tl-glass !rounded-full relative max-w-2xl mx-auto">
+        <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+        <input
+          value={search}
+          onChange={(e) => (setSearch(e.target.value), setSelectedId(null))}
+          placeholder="Search leaderboards"
+          aria-label="Search leaderboards"
+          className="w-full h-12 pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none"
+        />
+        {search && (
+          <button onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] gap-6 items-start">
         {/* Every test, most taken first */}
-        <aside className="min-w-0 bg-white border border-slate-200 rounded-xl overflow-hidden lg:sticky lg:top-20">
-          <div className="p-3 border-b border-slate-100 space-y-2">
-            <div className="px-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              <span>Tests</span>
-              <span>Most taken first</span>
-            </div>
-            <label className="relative block">
-              <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Find a test"
-                aria-label="Find a test"
-                className="w-full pl-8 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:bg-white"
-              />
-            </label>
-          </div>
-          <ul className="max-h-[22rem] lg:max-h-[calc(100vh-12rem)] overflow-y-auto divide-y divide-slate-100">
-            {!q && listItem('all', selectedId === null, () => pick(null), 'All leaderboards', `${ranked.length} tests ranked`, null)}
-            {shown.map((b) =>
-              listItem(b.test.id, b.test.id === selectedId, () => pick(b.test.id), b.test.title, `${b.test.category} · ${levelName(b.test.difficulty)}`, b.entries.length)
-            )}
-            {shown.length === 0 && <li className="px-4 py-6 text-xs text-slate-500 text-center">No test matches.</li>}
-          </ul>
-        </aside>
+        <nav aria-label="Leaderboards" className="min-w-0 tl-glass p-2 flex flex-col gap-1 overflow-y-auto max-h-[16rem] lg:max-h-[calc(100vh-7rem)] lg:sticky lg:top-20">
+          {listItem('all', selectedId === null, () => pick(null), 'All leaderboards', null)}
+          <span className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Most taken first</span>
+          {shown.map((b) => listItem(b.test.id, b.test.id === selectedId, () => pick(b.test.id), b.test.title, b.entries.length))}
+          {shown.length === 0 && <p className="px-3 py-4 text-xs text-slate-500">No test matches.</p>}
+        </nav>
 
         <div className="min-w-0">
           {board ? (
             <TestBoard board={board} allCandidates={allCandidates} viewerId={viewerId} onOpenTest={onOpenTest} onBack={() => pick(null)} companyJobs={companyJobs} onOpenPerson={onOpenPerson} showScores={showScores} />
           ) : boards.length === 0 ? (
-            <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-6 text-center">No tests in this sector yet.</p>
+            <p className="tl-glass p-10 text-center text-sm text-slate-500">No tests in this sector yet.</p>
+          ) : shown.length === 0 ? (
+            <p className="tl-glass p-10 text-center text-sm text-slate-500">No leaderboards match. Try another search.</p>
           ) : (
             // The collated view: every ranked test as a card with its top three, most taken first
             <div className="space-y-8">
             {ranked.length > 0 && (
-            <ol className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <section className="space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">Leaderboards ({ranked.length})</h2>
+              <p className="text-sm text-slate-500">Everyone who has taken each test, best first.</p>
+            </div>
+            <ol className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {ranked.map((b, i) => (
                 <li key={b.test.id} className="min-w-0">
                   {/* The card opens the board; a name in it opens that person's profile instead */}
@@ -131,11 +128,11 @@ export const RankedPage: React.FC<{
                     tabIndex={0}
                     onClick={() => pick(b.test.id)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(b.test.id))}
-                    className="w-full h-full text-left bg-white border border-slate-200 rounded-2xl p-5 flex flex-col gap-3 hover:border-slate-300 hover:shadow-sm transition-shadow group cursor-pointer"
+                    className="w-full h-full text-left tl-glass tl-card p-5 flex flex-col gap-3 group cursor-pointer"
                   >
                     <div className="w-full flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-slate-900 line-clamp-2 group-hover:text-indigo-700">{b.test.title}</div>
+                        <div className="text-[15px] font-semibold leading-snug text-slate-900 line-clamp-2 group-hover:text-indigo-700">{b.test.title}</div>
                         <div className="text-[11px] text-slate-500 truncate">
                           {b.test.category} · {levelName(b.test.difficulty)}
                         </div>
@@ -146,7 +143,7 @@ export const RankedPage: React.FC<{
                     <div className="w-[calc(100%+2.5rem)] -mx-5 flex-1" onClick={(e) => (e.target as HTMLElement).closest('button') && e.stopPropagation()}>
                       <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
                     </div>
-                    <div className="w-full flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-100 pt-3">
+                    <div className="w-full flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-900/5 pt-3">
                       <span className="inline-flex items-center gap-1">
                         <Users className="w-3.5 h-3.5" />
                         {b.entries.length} {b.entries.length === 1 ? 'candidate' : 'candidates'}
@@ -160,16 +157,17 @@ export const RankedPage: React.FC<{
                 </li>
               ))}
             </ol>
+            </section>
             )}
             {/* The tests nobody has taken yet: first place is there for the taking */}
             {open.length > 0 && (
               <section data-ref="open-boards">
-                <h2 className="text-base font-bold text-slate-900">Be the first to rank</h2>
-                <p className="text-xs text-slate-600 mt-0.5 mb-3">Nobody has taken these yet. First place is open.</p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                <h2 className="text-lg font-semibold tracking-tight text-slate-900">Be the first to rank</h2>
+                <p className="text-sm text-slate-500 mb-4">Nobody has taken these yet. First place is open.</p>
+                <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {(allOpen ? open : open.slice(0, 9)).map((b) => (
                     <li key={b.test.id} className="min-w-0">
-                      <button onClick={() => onOpenTest(b.test.id)} className="w-full h-full text-left flex items-center gap-3 px-4 py-3 bg-white border border-slate-200 rounded-xl hover:border-indigo-300 hover:bg-indigo-50/40 group">
+                      <button onClick={() => onOpenTest(b.test.id)} className="w-full h-full text-left flex items-center gap-3 p-4 tl-glass tl-card group">
                         <RankDisc rank={1} size="md" />
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-2">{b.test.title}</span>
@@ -181,7 +179,7 @@ export const RankedPage: React.FC<{
                   ))}
                 </ul>
                 {open.length > 9 && (
-                  <button onClick={() => setAllOpen(!allOpen)} aria-expanded={allOpen} className="mt-3 text-xs font-semibold text-indigo-700 hover:underline">
+                  <button onClick={() => setAllOpen(!allOpen)} aria-expanded={allOpen} className="mt-4 tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold">
                     {allOpen ? 'Show fewer' : `Show all ${open.length}`}
                   </button>
                 )}
@@ -190,6 +188,7 @@ export const RankedPage: React.FC<{
             </div>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
@@ -212,20 +211,20 @@ const TestBoard: React.FC<{
   const yours = board.entries.find((e) => e.candidate.id === viewerId);
   return (
     <div className="space-y-4">
-      <button onClick={onBack} className="text-xs font-semibold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1">
-        <ChevronLeft className="w-4 h-4" />
+      <button onClick={onBack} className="tl-pill inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900">
+        <ArrowLeft className="w-3.5 h-3.5" />
         All leaderboards
       </button>
-      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="tl-glass p-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-slate-900">{board.test.title}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{board.test.title}</h2>
           <p className="text-xs text-slate-500">
             {board.test.category} · {levelName(board.test.difficulty)}
           </p>
         </div>
         <button
           onClick={() => onOpenTest(board.test.id)}
-          className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-1.5"
+          className="tl-primary h-9 px-4 text-sm font-semibold rounded-full flex items-center gap-1.5"
         >
           {yours ? (CANDIDATE_SCORES ? 'Improve your rank' : 'Take it again') : 'Take this test'}
           <ArrowRight className="w-4 h-4" />
@@ -240,7 +239,7 @@ const TestBoard: React.FC<{
                 ]
               : [['Ranked', stats.candidatesRanked]]
             ).map(([label, value]) => (
-              <div key={label} className="rounded-lg bg-slate-50 px-3 py-2">
+              <div key={label} className="rounded-lg bg-slate-900/[0.03] px-3 py-2">
                 <dt className="text-[11px] text-slate-500">{label}</dt>
                 <dd className="text-lg font-bold font-mono tabular-nums text-slate-900">{value}</dd>
               </div>
@@ -275,7 +274,7 @@ const SLOTS = 5;
 const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void; fitOf?: (c: User) => number | undefined; onOpenPerson?: (id: string) => void; showScores: boolean }> = ({ board, viewerId, onClaim, fitOf, onOpenPerson, showScores }) => {
   const yours = board.entries.find((e) => e.candidate.id === viewerId);
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+    <div className="tl-glass overflow-hidden">
       <LeaderboardTable
         entries={board.entries.slice(0, TOP_COUNT)}
         viewerId={viewerId}
