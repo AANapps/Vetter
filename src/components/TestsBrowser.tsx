@@ -1,5 +1,5 @@
 import { CANDIDATE_SCORES } from '../lib/features';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Clock, ListChecks, Monitor, Play, Search, X } from 'lucide-react';
 import { AiSpark } from './icons';
 import { AssessmentTest, JobPosting, TEST_DIFFICULTIES, TestDifficulty, TestRole, User, isJobSim, isPublic, levelName } from '../types';
@@ -13,6 +13,8 @@ import { jobsUsing } from '../lib/demand';
 import { CAPABILITIES } from '../lib/capabilities';
 import { LevelPicker } from './LevelPicker';
 import { BrandSparkle } from './Brand';
+import { browseFromUrl, browseUrl, slugOf } from '../lib/testsUrl';
+import { replacePage } from '../lib/back';
 
 /**
  * Corprax's tests, laid out for someone who has never been here. With no role picked it asks what job they want (or
@@ -33,6 +35,8 @@ interface TestsBrowserProps {
   onStartTest: (test: AssessmentTest) => void;
   // Seen by a company (signed out on corprax.app): written for hiring, job simulations first (user, 2026-12-08)
   forBusiness?: boolean;
+  // Signed out on the candidate site: why a test needs an account, or null when it can be started now
+  needsAccount?: (test: AssessmentTest) => string | null;
 }
 
 type Status = 'all' | 'todo' | 'done';
@@ -44,15 +48,37 @@ const isAiTest = (t: AssessmentTest) => t.category === 'AI at Work';
 const levelLabel = (d: TestDifficulty | string) => (d === 'Junior' ? 'Beginner' : levelName(d));
 const isSim = (t: AssessmentTest, sec?: TestSection) => /simulation/i.test(sec?.label ?? '') || /simulation/i.test(t.title);
 
-export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandidates, tests, jobs, sector, testField, onTestFieldChange, onOpenTest, onStartTest, forBusiness }) => {
+export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandidates, tests, jobs, sector, testField, onTestFieldChange, onOpenTest, onStartTest, forBusiness, needsAccount }) => {
   const visibility = useLibraryVisibility();
-  const [q, setQ] = useState('');
+  const [q, setQText] = useState(() => browseFromUrl().q);
   const [levels, setLevels] = useState<TestDifficulty[]>([]);
   const [status, setStatus] = useState<Status>('all');
   const [cardLevels, setCardLevels] = useState<Record<string, string>>({});
-  const [browseAll, setBrowseAll] = useState(false);
   // The category picked in the list on the left: Job simulations, or a skills-test category (Databases, Spreadsheets, ...)
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategoryId] = useState<string | null>(() => browseFromUrl().category || null);
+  // A search looks through every test, whatever category or filters were on; picking a category drops the search and
+  // shows everything in it (user, 2026-12-30)
+  const clearFilters = () => (setLevels([]), setStatus('all'));
+  const setQ = (next: string) => {
+    if (next.trim() && !q.trim()) clearFilters();
+    setQText(next);
+  };
+  const setCategory = (id: string) => (clearFilters(), setQText(''), setCategoryId(slugOf(id)));
+  // Kept in the address, so it can be linked, and back and refresh return to it
+  const wasOnField = useRef(testField);
+  useEffect(() => {
+    // Back from one job's tests: the search or category that was there before
+    if (wasOnField.current && !testField) {
+      wasOnField.current = null;
+      const at = browseFromUrl();
+      setQText(at.q);
+      setCategoryId(at.category || null);
+      return;
+    }
+    wasOnField.current = testField;
+    const url = testField ? null : browseUrl(q, category);
+    if (url !== null && url !== window.location.pathname + window.location.search) replacePage(url);
+  }, [q, category, testField]);
   const simOf = (t: AssessmentTest) => isJobSim(t) || isSim(t);
   // A list split in two, each half under its own heading
   const splitList = (list: AssessmentTest[], render: (t: AssessmentTest) => React.ReactNode) => {
@@ -144,6 +170,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
               {t.estimatedMinutes} min
             </span>
             <span className="tl-chip">{sim ? '5 timed parts' : `${t.totalQuestions} ${t.totalQuestions === 1 ? 'question' : 'questions'}`}</span>
+            {needsAccount && <span className="tl-chip">{needsAccount(t) ? 'Free account' : 'No account needed'}</span>}
             {taken > 0 && <span className="tl-chip">{taken} taken</span>}
             {wanted > 0 && <span className="tl-chip !text-indigo-700">Used by {wanted} {wanted === 1 ? 'job' : 'jobs'}</span>}
           </div>
@@ -206,7 +233,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
         </div>
       )}
       {/* Done / to do is a candidate's own progress: not for a company looking round */}
-      {!forBusiness && (
+      {!forBusiness && !needsAccount && (
       <div className={`tl-pill inline-flex rounded-full p-0.5 text-xs font-semibold ${withSearch ? '' : 'ml-auto'}`}>
         {(
           [
@@ -229,7 +256,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
   const back = (
     <button onClick={() => onTestFieldChange(null)} className="tl-pill inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900">
       <ArrowLeft className="w-3.5 h-3.5" />
-      All roles
+      All tests
     </button>
   );
   const sectionTitle = (title: string, sub?: string) => (
@@ -277,7 +304,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                 <span className="tl-chip">Each score goes on your profile</span>
               </div>
             </div>
-            {count > 0 && (
+            {count > 0 && !needsAccount && (
               <div className="sm:w-48 space-y-1.5">
                 <div className="flex justify-between text-xs text-slate-500">
                   <span>Taken</span>
@@ -402,10 +429,12 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
   }
 
   // ======================= No role yet: pick one, or search everything =======================
-  const searching = q.trim() !== '' || browseAll;
+  const searching = q.trim() !== '';
   // The job simulations, the one for the job they're after first
   const sims = library.filter(isJobSim).sort((a, b) => Number(!!b.roles?.includes(candidate.targetRole as TestRole)) - Number(!!a.roles?.includes(candidate.targetRole as TestRole)));
   const everything = library.filter(matches).sort((a, b) => easiest(a) - easiest(b));
+  // Its id is also its name in a link: /tests/?category=job-simulations
+  const SIMS = 'job-simulations';
   const searchBar = (
     <div className={`tl-glass !rounded-full relative ${forBusiness ? 'max-w-lg mx-auto' : 'max-w-2xl mx-auto'}`}>
       <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
@@ -414,7 +443,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
         onChange={(e) => setQ(e.target.value)}
         aria-label="Search tests"
         placeholder={forBusiness ? 'Search a job, category or skill, e.g. Data Analyst, Excel, SQL' : 'Search a job, e.g. Data Analyst, Customer Support, Developer'}
-        className="w-full h-12 pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none"
+        className={`w-full ${needsAccount ? 'h-14' : 'h-12'} pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none`}
       />
       {q && (
         <button onClick={() => setQ('')} aria-label="Clear search" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
@@ -439,89 +468,39 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
           {searchBar}
         </section>
       ) : (
-        // Candidates: just the search bar, at the top of the page (user, 2026-12-19)
-        <section>
-          <h1 className="sr-only">Tests</h1>
+        // Candidates: just the search bar, at the top of the page (user, 2026-12-19). Signed out, one line says what this
+        // is, for someone arriving from a link (user, 2026-12-30)
+        <section className="space-y-5">
+          {needsAccount ? (
+            <div className="text-center pt-4 space-y-1.5">
+              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">Prove you can do the job</h1>
+              <p className="text-slate-600">Free, no CV needed. Your first skills test needs no account.</p>
+            </div>
+          ) : (
+            <h1 className="sr-only">Tests</h1>
+          )}
           {searchBar}
         </section>
       )}
 
-      {searching ? (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {sectionTitle(q.trim() ? `${everything.length} ${everything.length === 1 ? 'test' : 'tests'} for “${q.trim()}”` : `Every test (${everything.length})`)}
-            <button
-              onClick={() => {
-                setQ('');
-                setBrowseAll(false);
-              }}
-              className="tl-pill inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back to roles
-            </button>
-          </div>
-          {/* Categories and jobs that match, to open straight away (user, 2026-12-12) */}
-          {q.trim() &&
-            (() => {
-              const catHits = [...new Set(library.filter((t) => !simOf(t)).map((t) => t.category))].filter((c) => hits(c));
-              const simHit = sims.length > 0 && hits('job simulations simulation day');
-              const roleHits = [...new Set(library.flatMap((t) => t.roles ?? []))].filter((r) => hits(r)).sort();
-              if (!catHits.length && !simHit && !roleHits.length) return null;
-              return (
-                <div className="space-y-2">
-                  {(catHits.length > 0 || simHit) && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-slate-500 mr-1">Categories</span>
-                      {simHit && (
-                        <button onClick={() => (setCategory('__sims'), setQ(''), setBrowseAll(false))} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5">
-                          <Monitor className="w-3.5 h-3.5" />
-                          Job simulations
-                        </button>
-                      )}
-                      {catHits.map((c) => (
-                        <button key={c} onClick={() => (setCategory(c), setQ(''), setBrowseAll(false))} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold">
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {roleHits.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-slate-500 mr-1">Jobs</span>
-                      {roleHits.map((r) => (
-                        <button key={r} onClick={() => (setQ(''), onTestFieldChange({ label: r, roles: [r] }))} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold">
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          {toolbar(false)}
-          {everything.length ? splitList(everything, (t) => card(t, simOf(t) ? { sim: true } : undefined)) : empty}
-        </section>
-      ) : (
-        (() => {
-          // A table of contents (user, 2026-12-08): every category on the left, job simulations first, and the picked one's tests
-          // on the right
-          const SIMS = '__sims';
+      {(() => {
+          // A table of contents (user, 2026-12-08): every category on the left, job simulations first, and the picked one's
+          // tests on the right, or what a search found in all of them
           const skills = library.filter((t) => !simOf(t));
           const cats = [
             { id: SIMS, label: 'Job simulations', n: sims.length },
             ...[...new Set(skills.map((t) => t.category))]
-              .map((c) => ({ id: c, label: c, n: skills.filter((t) => t.category === c).length }))
+              .map((c) => ({ id: slugOf(c), label: c, n: skills.filter((t) => t.category === c).length }))
               .sort((x, y) => y.n - x.n || x.label.localeCompare(y.label)),
           ].filter((c) => c.n > 0);
           const picked = category && cats.some((c) => c.id === category) ? category : cats[0]?.id ?? SIMS;
           const isSims = picked === SIMS;
-          const list = isSims ? sims : skills.filter((t) => t.category === picked).filter(matches).sort((x, y) => easiest(x) - easiest(y));
+          const list = isSims ? sims : skills.filter((t) => slugOf(t.category) === picked).filter(matches).sort((x, y) => easiest(x) - easiest(y));
           return (
             <div className="grid gap-6 lg:grid-cols-[15rem_1fr] items-start">
               <nav aria-label="Categories" className="lg:sticky lg:top-20 tl-glass p-2 flex lg:flex-col gap-1 overflow-x-auto">
                 {cats.map((c, i) => {
-                  const on = c.id === picked;
+                  const on = !searching && c.id === picked;
                   return (
                     <React.Fragment key={c.id}>
                       {i === 1 && <span className="hidden lg:block px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Skills tests</span>}
@@ -542,6 +521,60 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                   );
                 })}
               </nav>
+              {searching ? (
+        <section className="space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {sectionTitle(`${everything.length} ${everything.length === 1 ? 'result' : 'results'} for “${q.trim()}”`)}
+            <button
+              onClick={() => setQ('')}
+              className="tl-pill inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900"
+            >
+              <X className="w-3.5 h-3.5" />
+              Clear search
+            </button>
+          </div>
+          {/* Categories and jobs that match, to open straight away (user, 2026-12-12) */}
+          {q.trim() &&
+            (() => {
+              const catHits = [...new Set(library.filter((t) => !simOf(t)).map((t) => t.category))].filter((c) => hits(c));
+              const simHit = sims.length > 0 && hits('job simulations simulation day');
+              const roleHits = [...new Set(library.flatMap((t) => t.roles ?? []))].filter((r) => hits(r)).sort();
+              if (!catHits.length && !simHit && !roleHits.length) return null;
+              return (
+                <div className="space-y-2">
+                  {(catHits.length > 0 || simHit) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold text-slate-500 mr-1">Categories</span>
+                      {simHit && (
+                        <button onClick={() => setCategory(SIMS)} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5">
+                          <Monitor className="w-3.5 h-3.5" />
+                          Job simulations
+                        </button>
+                      )}
+                      {catHits.map((c) => (
+                        <button key={c} onClick={() => setCategory(c)} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold">
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {roleHits.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold text-slate-500 mr-1">Jobs</span>
+                      {roleHits.map((r) => (
+                        <button key={r} onClick={() => (clearFilters(), setQText(''), onTestFieldChange({ label: r, roles: [r] }))} className="tl-ghost h-8 px-3.5 rounded-full text-xs font-semibold">
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          {toolbar(false)}
+          {everything.length ? splitList(everything, (t) => card(t, simOf(t) ? { sim: true } : undefined)) : empty}
+        </section>
+              ) : (
               <section className="space-y-4 min-w-0">
                 {isSims
                   ? sectionTitle(
@@ -550,8 +583,8 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                         ? "A real working day in the role, about 40 minutes: emails, the job's own software and a curveball. The clearest sign of who can do the job."
                         : "A real working day in the role, about 40 minutes: emails, the job's own software and a curveball. The strongest proof you can do the job."
                     )
-                  : sectionTitle(`${picked} (${list.length})`, 'Skills tests, one skill at a time, about 20 minutes each, hands-on in the tool. Easiest first.')}
-                {!isSims && toolbar()}
+                  : sectionTitle(`${cats.find((c) => c.id === picked)?.label} (${list.length})`, 'Skills tests, one skill at a time, about 20 minutes each, hands-on in the tool. Easiest first.')}
+                {!isSims && toolbar(false)}
                 {list.length === 0 ? (
                   empty
                 ) : isSims ? (
@@ -575,6 +608,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                             <Clock className="w-3 h-3" />~{t.estimatedMinutes} min
                           </span>
                           <span className="tl-chip">5 timed parts</span>
+                          {needsAccount && <span className="tl-chip">Free account</span>}
                           {score !== undefined && <span className="tl-chip !text-emerald-700 !font-semibold">{CANDIDATE_SCORES ? `Best ${score}` : 'Taken'}</span>}
                         </div>
                         <button onClick={() => onStartTest(t)} className={`mt-auto h-9 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 ${score === undefined ? 'tl-primary' : 'tl-ghost'}`}>
@@ -590,10 +624,10 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                   <ul className={grid}>{list.map((t) => card(t))}</ul>
                 )}
               </section>
+              )}
             </div>
           );
-        })()
-      )}
+        })()}
     </div>
   );
 };

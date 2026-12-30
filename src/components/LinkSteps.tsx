@@ -15,7 +15,7 @@ export const LinkSteps: React.FC<{
   const steps = [
     { n: 1, title: 'Sign in', body: 'Or create a free account. You come straight back here.' },
     { n: 2, title: tests > 1 ? `Take the ${tests} tests` : 'Take the test', body: minutes ? `About ${minutes} min, in one sitting` : 'In one sitting, full screen' },
-    { n: 3, title: 'Submit', body: `${company ?? 'The company'} gets your results` },
+    { n: 3, title: 'Submit', body: company ? `${company} gets your results` : 'See your feedback, and your result goes on your profile' },
   ];
   return (
     <section aria-label="How it works" className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4" data-ref="link-steps">

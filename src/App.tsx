@@ -72,7 +72,10 @@ import { LeadChange } from './components/LeadsView';
 import { LeadRow, buildLeadRows, updatedLead } from './lib/leads';
 import { AuthDialog, AuthMode } from './components/AuthDialog';
 import { HireCheckIns, OutcomeSummary } from './components/HireCheckIns';
-import { guestCanTake, guestVersion, peekGuestResult, saveGuestResult, takeGuestResult } from './lib/guestResult';
+import { GuestResult, guestTry, markGuestTry, peekGuestResult, saveGuestResult, takeGuestResult, whyAccount } from './lib/guestResult';
+import { GuestFeedback } from './components/GuestFeedback';
+import { roleFromUrl, roleUrl, testPathOf } from './lib/testsUrl';
+import { ALL_ROLES } from './lib/testGeneration';
 import { AccountGate, TeamRequests } from './components/AccountScreens';
 import { LoadingScreen, Pulse } from './components/Pulse';
 import { VisitorHome } from './components/VisitorHome';
@@ -197,7 +200,6 @@ const testIdFromUrl = () => {
   const m = window.location.pathname.match(/^\/tests\/([^/]+)\/?$/);
   return m ? decodeURIComponent(m[1]) : null;
 };
-const testPathOf = (testId: string) => `/tests/${encodeURIComponent(testId.replace(/^test-/, ''))}/`;
 const findTestById = <T extends { id: string }>(tests: T[], id: string) => tests.find((t) => t.id === id) ?? tests.find((t) => t.id === `test-${id}`);
 
 // Every main page has its own address, so back and forward move between them and a refresh stays put.
@@ -599,6 +601,7 @@ export default function App() {
     setHiringHome(isHiringHash());
     setGuideSlug(guideSlugFromPath(window.location.pathname));
     setTestPageId(testIdFromUrl());
+    if (/^\/tests\/?$/.test(window.location.pathname)) setTestField((prev) => roleFromUrl(ALL_ROLES) ?? (prev?.roles.length === 1 ? null : prev));
     setJobPageId(jobIdFromUrl());
     setCoursePageId(courseIdFromPath(window.location.pathname));
     setSelectedJobId(businessJobIdFromPath());
@@ -744,7 +747,12 @@ export default function App() {
   const [trainingRequest, setTrainingRequest] = useState<string | null>(null);
   const setPlansOpen = (open: boolean) => setPlansReason(open ? '' : null);
   // What the candidate's Tests page is narrowed to, e.g. a field picked on Home
-  const [testField, setTestField] = useState<TestField | null>(null);
+  const [testField, setTestField] = useState<TestField | null>(() => roleFromUrl(ALL_ROLES));
+  // One job is in the address (/tests/?role=data-analyst), so it can be linked and back returns to every test
+  const openTestField = (field: TestField | null) => {
+    navigateTo(field?.roles.length === 1 ? roleUrl(field.roles[0]) : TAB_PATHS.tests);
+    setTestField(field);
+  };
   // Corprax's tests each company took off its own lists, kept in this browser too, so it works before the rule allowing
   // it on the company's record is published
   const [hiddenLocal, setHiddenLocal] = useState<Record<string, string[]>>(() => {
@@ -1138,9 +1146,22 @@ export default function App() {
         ...(waiting.integrity && { integrity: waiting.integrity }),
         ...(waiting.breakdown && { breakdown: waiting.breakdown }),
       }),
-      testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: waiting.startedAt, sawAll: true }],
+      testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: waiting.startedAt, sawAll: true, ...(waiting.privacy && { privacy: waiting.privacy }) }],
     }));
-    showToast(CANDIDATE_SCORES ? `Your score on "${waiting.testTitle}": ${waiting.score}/100. It's saved to your profile.` : `Your result on "${waiting.testTitle}" is saved to your profile.`, 10000);
+    // The answers behind it, as for any test taken on their own: only they can read them until they apply with it
+    if (waiting.answers?.length)
+      saveSubmission({
+        id: `${test.id}__${candidate.id}__${Date.parse(waiting.completedTime)}`,
+        candidateId: candidate.id,
+        candidateName: candidate.name,
+        businessId: ownBusinessId(candidate.id),
+        testId: test.id,
+        testTitle: test.title,
+        score: waiting.score,
+        completedAt: waiting.completedTime,
+        answers: waiting.answers,
+      }).catch((err) => console.error("Couldn't keep the answers", err));
+    setGuestDone(waiting);
   }, [candidate.id, profileSync?.uid, activeRole, isVisitor, tests.length]);
   useEffect(() => {
     const picked = (e: Event) => {
@@ -1290,14 +1311,23 @@ export default function App() {
     if (fullscreenEnabled() && !fullscreenElement()) requestFullscreen().catch(() => {});
     setAdminRun(test);
   };
+  // Why someone signed out needs an account before this test, or null when it's theirs to take now: on the candidate site
+  // the first skills test needs none, a job simulation always does (user, 2026-12-30). A company's link ties the result to
+  // the company, so that asks first too
+  const whyNoGuest = (test: AssessmentTest): string | null =>
+    !isPublic(test) || refFromHash() ? 'Create a free account to take this test. You come straight back here.' : whyAccount(test);
+  const [guestDone, setGuestDone] = useState<GuestResult | null>(null);
   const startTest = (test: AssessmentTest) =>
-    isPraxaAdmin
+    isVisitor && accountLoading
+      ? showToast('One moment, still loading. Try again in a second.')
+      : isVisitor && onHireHost && !whyNoGuest(test)
+      ? setActiveTest(test)
+      : isPraxaAdmin
       ? runAsAdmin(test)
       : activeRole !== 'candidate'
       ? setTrialTest({ test })
-      : // Signed out, no test can be tried: an account comes first
-        // On corprax.app (the company site) a visitor pressing Start is a company trying it: a company account comes first
-        requireAccount(onHireHost ? 'Create a free account to take this test and get a score.' : 'Create a free company account to try this test and send it to candidates.', () => {
+      : // On corprax.app (the company site) a visitor pressing Start is a company trying it: a company account comes first
+        requireAccount(onHireHost ? whyNoGuest(test) ?? 'Create a free account to take this test.' : 'Create a free company account to try this test and send it to candidates.', () => {
           // A library test can be taken again once the retake gap has passed since the last start
           const next = isPublic(test) ? nextAttemptAt(candidate, test.id) : null;
           if (next) return showToast(`You can take "${test.title}" again from ${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Each library test can be taken once every ${RETAKE_DAYS} days.`);
@@ -1394,7 +1424,7 @@ export default function App() {
   }, []);
 
   // Signed out, there's no job board: the jobs list sends them home (a job's own link still opens). Tests they can
-  // browse, every list and test page, but starting one asks them to sign up first (startTest; user, 2026-12-08)
+  // browse, every list and test page, but starting one asks them to sign up first (startTest; user, 2026-12-08), except a first skills test on the candidate site (2026-12-30)
   useEffect(() => {
     // Not while the sign-in is still being read: a signed-in refresh on Jobs would be sent home
     if (!isVisitor || accountLoading) return;
@@ -1874,6 +1904,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         completedTime: now,
         ...(integrity && { integrity }),
         ...(breakdown && { breakdown }),
+        ...(answers?.length && { answers }),
+        ...(guestTry()?.testId === testId && { privacy: guestTry()?.privacy }),
       });
     }
 
@@ -2883,7 +2915,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {testPageTest && (
             <TestPage
               test={testPageTest}
-              {...(isVisitor && { visitor: { onJoin: () => setAuthDialog({ mode: 'sign-up' }), onSignIn: () => setAuthDialog({ mode: 'sign-in' }) } })}
+              {...(isVisitor && { visitor: { onJoin: () => setAuthDialog({ mode: 'sign-up' }), onSignIn: () => setAuthDialog({ mode: 'sign-in' }), free: onHireHost && !whyNoGuest(testPageTest) } })}
               submittedAt={
                 activeRole === 'candidate' && !isVisitor
                   ? candidate.testResults
@@ -3007,7 +3039,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               jobPageId={jobPageId}
               onOpenJob={openJobPage}
               testField={testField}
-              onTestFieldChange={setTestField}
+              onTestFieldChange={openTestField}
+              needsAccount={isVisitor && onHireHost ? whyNoGuest : undefined}
               sector={sector}
               canApply={() => {
                 if (isVisitor) setAuthDialog({ mode: 'sign-up', reason: 'Create a free account to apply. Your scores go with your application.' });
@@ -3128,8 +3161,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 onOpenJob={openJobPage}
                 onJoin={isVisitor ? () => setAuthDialog({ mode: 'sign-up', reason: 'Join Corprax to post, comment and follow people.' }) : undefined}
                 onOpenField={(field) => {
-                  setTestField(field);
-                  goToTab('tests');
+                  openTestField(field);
                   window.scrollTo(0, 0);
                 }}
               />
@@ -4007,7 +4039,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             setActiveTestJobId(null);
             setActiveAttempt(null);
           }}
-          onBegin={isVisitor ? undefined : activeTestJobId ? (agreed) => recordJobTestStart(activeTest, activeTestJobId, agreed) : isPublic(activeTest) ? (agreed) => recordTestStart(activeTest, agreed) : undefined}
+          onBegin={isVisitor ? (agreed) => markGuestTry(activeTest.id, agreed) : activeTestJobId ? (agreed) => recordJobTestStart(activeTest, activeTestJobId, agreed) : isPublic(activeTest) ? (agreed) => recordTestStart(activeTest, agreed) : undefined}
           getRankFor={!isVisitor && isPublic(activeTest) ? (score) => rankFor(activeTest.id, score) : undefined}
           retakeDays={!isVisitor && !activeTestJobId && isPublic(activeTest) ? RETAKE_DAYS : undefined}
           onSawAll={!isVisitor && !activeTestJobId && isPublic(activeTest) ? () => recordSawAll(activeTest) : undefined}
@@ -4016,7 +4048,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               ? {
                   onSignUp: () => {
                     setActiveTest(null);
-                    setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create your free account to see your score. It goes straight on your profile.' });
+                    setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create a free account to see your feedback and put your result on your profile.' });
                   },
                 }
               : undefined
@@ -4026,6 +4058,26 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           onPractice={isJobSim(activeTest) ? () => setPracticeOpen(true) : undefined}
         />
       )}
+
+      {guestDone && !isVisitor && !authDialog && (() => {
+        // The job simulation for the job that test was for, unless they've done it
+        const roles = tests.find((t) => t.id === guestDone.testId)?.roles ?? [];
+        const wanted = candidate.targetRole && roles.includes(candidate.targetRole) ? [candidate.targetRole] : roles;
+        const next = wanted
+          .map((r) => tests.find((t) => isPublic(t) && isJobSim(t) && t.roles?.includes(r) && !testHidden(libraryVisibility, t)))
+          .find((t) => t && !candidate.testResults.some((r) => r.testId === t.id));
+        const leave = (go?: () => void) => (setGuestDone(null), go?.());
+        return (
+          <GuestFeedback
+            title={guestDone.testTitle}
+            answers={guestDone.answers}
+            next={next}
+            onNext={() => leave(() => next && openTestPage(next.id))}
+            onJobs={() => leave(() => goToTab('jobs'))}
+            onClose={() => leave()}
+          />
+        );
+      })()}
 
       {adminRun && <TestRunner test={adminRun} preview instant onClose={() => setAdminRun(null)} onComplete={() => setAdminRun(null)} />}
 

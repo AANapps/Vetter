@@ -81,6 +81,7 @@ const SEEKER_FAQ = [
     q: 'What are the tests like?',
     a: 'Short, hands-on tests and job simulations, usually 10 to 40 minutes: real tasks in the tools of the job, written answers, code and spreadsheets, not just multiple choice.',
   },
+  { q: 'Do I need an account?', a: 'Not for your first skills test. Create a free account at the end to see your feedback and keep your result. Job simulations, more tests and applying for jobs need the account.' },
   { q: 'Do I need a CV?', a: "No. Your tests show what you can do. You can add your experience to your profile if you like, but skills on it come only from tests you've taken." },
   {
     q: 'Who sees my results?',
@@ -151,7 +152,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
               </p>
               {launchStarts.length > 0 && (
                 <div className="mt-8">
-                  <p className="text-sm font-medium text-slate-900">Pick your role and start now, with a free account.</p>
+                  <p className="text-sm font-medium text-slate-900">Pick your role and start now. No account needed for your first test.</p>
                   <div className="mt-3 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
                     {launchStarts.map(({ role, test }) => (
                       <button

@@ -4,6 +4,13 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Candidates arriving from job forums (asked 2026-12-30, built)
+- [x] Links that open one job's tests (/tests/?role=data-analyst), one simulation or test (its own page), a category (?category=databases, ?category=job-simulations) or a search (?q=excel); made in Admin > Links to post
+- [x] Tests page signed out: one line, a big search across everything, categories beside it; picking a category clears the search
+- [x] The first skills test needs no account; job simulations, AI at Work and any second test do. The result and answers wait 24 hours, then the feedback shows after sign-up with the job's simulation as the next step
+- [x] On a phone: copy the link, or email it to yourself from your own mail app
+- [ ] Once signed up, the feedback pop-up shows once; there's no page to read it again
+
 ## Loading, places kept, sign-ups (asked 2026-12-30, built)
 - [x] Loading screen going on and on, mostly on phones: Google's sign-in helper no longer holds it up, a dead connection is reopened, the feed isn't waited for, and the first screen offers Reload
 - [x] Refreshing a Hire page stays on it; back on a test's opening pages goes to the screen before

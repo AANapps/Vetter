@@ -13,6 +13,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AnswerRecord, answerRecords } from '../lib/submissions';
 import { HANDS_ON } from '../lib/finalWork';
 import { BackButton } from './BackButton';
+import { testPathOf } from '../lib/testsUrl';
 import { AssessmentTest, CaseFile, Question, ResultBreakdown, timerOf, isJobSim, isPublic, levelName } from '../types';
 import { breakdownFor } from '../lib/modules';
 import { MOCK_DATABASE } from '../lib/sqlEngine';
@@ -856,7 +857,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     </>
   );
 
-  if (onPhone && !hasStarted) return <PhoneBlock what={isJobSimTest ? 'job simulation' : 'test'} onClose={onClose} />;
+  if (onPhone && !hasStarted) return <PhoneBlock what={isJobSimTest ? 'job simulation' : 'test'} path={isPublic(test) ? testPathOf(test.id) : undefined} onClose={onClose} />;
   if (!hasStarted && practice) {
     return (
       <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
@@ -1785,15 +1786,15 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
             <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
               <DoneMark className="w-7 h-7" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900">Your test is marked</h3>
+            <h3 className="text-lg font-bold text-slate-900">Your test is done</h3>
             <p className="text-sm text-slate-600">
-              Create a free account to see your feedback: what went well and what to work on. Your result goes on your profile, where employers can find it.
+              Create a free account to see your feedback and put your result on your profile.
             </p>
             <button
               onClick={guest.onSignUp}
               className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg transition-colors flex items-center justify-center gap-2"
             >
-              <span>Create free account to see my feedback</span>
+              <span>Create free account</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button onClick={onClose} className="text-xs text-slate-500 hover:text-slate-700">

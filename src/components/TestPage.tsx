@@ -19,7 +19,8 @@ import { demandFor, jobsUsing } from '../lib/demand';
 interface TestPageProps {
   test: AssessmentTest;
   // Signed out (from a shared link): the three steps, sign in, take it, submit (user, 2026-12-12)
-  visitor?: { onJoin: () => void; onSignIn: () => void };
+  // free: this one can be started without an account (src/lib/guestResult.ts)
+  visitor?: { onJoin: () => void; onSignIn: () => void; free?: boolean };
   // Signed in and a company sent it: when they submitted it, shown as a Submitted card in place of the rest
   submittedAt?: string;
   // The Corprax team: any test can be started at once, with no retake gap (an admin run, nothing saved)
@@ -121,7 +122,12 @@ export const TestPage: React.FC<TestPageProps> = ({
     <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
       <BackButton onClick={onBack}>Back</BackButton>
 
-      {visitor && <LinkSteps company={test.type === 'custom' ? test.companyName : undefined} tests={1} minutes={test.estimatedMinutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />}
+      {visitor?.free && (
+        <p className="px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl text-sm text-indigo-900" data-ref="no-account">
+          <span className="font-semibold">No account needed.</span> Take this test now, about {test.estimatedMinutes} min on a computer. Create a free account at the end to see your feedback.
+        </p>
+      )}
+      {visitor && !visitor.free && <LinkSteps company={test.type === 'custom' ? test.companyName : referredByCompany?.name} tests={1} minutes={test.estimatedMinutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />}
       {!visitor && submittedAt && referredByCompany && <SubmittedCard company={referredByCompany.name} when={submittedAt} />}
 
       {referredByCompany && !submittedAt && (

@@ -36,6 +36,7 @@ import { AffiliatesAdmin } from "./AffiliatesAdmin";
 import { AFFILIATES_OPEN } from "../lib/features";
 import { ClientLinksAdmin } from "./ClientLinksAdmin";
 import { SignUpsAdmin } from "./SignUpsAdmin";
+import { PostLinksAdmin } from "./PostLinksAdmin";
 import { AccountDeletionAdmin } from "./AccountDeletionAdmin";
 
 /**
@@ -471,6 +472,7 @@ const CourseSignups: React.FC = () => {
 const TABS = [
   { id: "approvals", label: "Approvals", icon: DoneMarkPlain },
   { id: "clients", label: "Client links", icon: Link2 },
+  { id: "postlinks", label: "Links to post", icon: Globe },
   { id: "testlab", label: "Test lab", icon: FlaskConical },
   { id: "apps", label: "App editor", icon: AppWindow },
   { id: "plans", label: "Plans and billing", icon: CreditCard },
@@ -592,6 +594,9 @@ export const AdminPage: React.FC = () => {
               </div>
               <div hidden={tab !== "clients"}>
                 <ClientLinksAdmin />
+              </div>
+              <div hidden={tab !== "postlinks"}>
+                <PostLinksAdmin />
               </div>
               <div hidden={tab !== "testlab"}>
                 <AdminTestLab />

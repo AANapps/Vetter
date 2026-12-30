@@ -69,6 +69,8 @@ interface CandidatePortalProps {
   visitor?: { onJoin: () => void; onSignIn: () => void };
   // The tests page as companies see it (signed out on corprax.app)
   testsForBusiness?: boolean;
+  // Signed out: why a test needs an account, or null when it can be started now
+  needsAccount?: (test: AssessmentTest) => string | null;
   // Set when the candidate is on a job's own page (/jobs/<slug>/)
   jobPageId?: string | null;
   onOpenJob: (jobId: string) => void;
@@ -113,6 +115,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   canApply,
   visitor,
   testsForBusiness,
+  needsAccount,
   onOpenSettings,
   editPart,
   onEditPartOpened,
@@ -531,6 +534,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
           onOpenTest={onOpenTest}
           onStartTest={onStartTest}
           forBusiness={testsForBusiness}
+          needsAccount={needsAccount}
         />
       )}
 

@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Check, Link2, Monitor } from 'lucide-react';
+import { Check, Link2, Mail, Monitor } from 'lucide-react';
 import { BrandWordmark } from './Brand';
 
 /**
  * Tests can't be taken on a phone (user, 2026-12-19): a Corprax page in the site's theme saying to open the link on a
  * computer, with the link to copy. Nothing is used up.
  */
-export const PhoneBlock: React.FC<{ what?: string; onClose?: () => void }> = ({ what = 'test', onClose }) => {
+// path: the test's own page, when it was started from a list. "Email me the link" opens their own mail app: Corprax sends
+// nothing
+export const PhoneBlock: React.FC<{ what?: string; path?: string; onClose?: () => void }> = ({ what = 'test', path, onClose }) => {
   const [copied, setCopied] = useState(false);
-  const link = typeof window !== 'undefined' ? window.location.href : '';
+  const link = typeof window !== 'undefined' ? (path ? window.location.origin + path : window.location.href) : '';
   return (
     <div className="fixed inset-0 z-[70] bg-slate-50 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="phone-title">
       <header className="h-14 px-5 flex items-center border-b border-slate-200 bg-white">
@@ -40,6 +42,15 @@ export const PhoneBlock: React.FC<{ what?: string; onClose?: () => void }> = ({ 
               {copied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
               {copied ? 'Link copied' : 'Copy link'}
             </button>
+          )}
+          {link && (
+            <a
+              href={`mailto:?subject=${encodeURIComponent(`Corprax ${what} to open on a computer`)}&body=${encodeURIComponent(link)}`}
+              className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold"
+            >
+              <Mail className="w-4 h-4" />
+              Email me the link
+            </a>
           )}
           {onClose && (
             <button onClick={onClose} className="w-full h-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
