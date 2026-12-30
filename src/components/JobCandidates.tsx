@@ -284,7 +284,7 @@ export const JobCandidates: React.FC<JobCandidatesProps> = ({ job, allCandidates
   return (
     <div className="space-y-3">
       {answersFor && job.businessId && (
-        <ResultsReview businessId={job.businessId} candidateId={answersFor.id} candidateName={answersFor.name} testIds={job.testIds} tests={tests ?? []} onClose={() => setAnswersFor(null)} />
+        <ResultsReview businessId={job.businessId} candidateId={answersFor.id} candidateName={answersFor.name} testIds={job.testIds} tests={tests ?? []} results={people.get(answersFor.id)?.testResults} applied={hasApplied(answersFor.id)} onClose={() => setAnswersFor(null)} />
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>

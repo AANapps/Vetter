@@ -48,14 +48,20 @@ export const LinkSteps: React.FC<{
   );
 };
 
-export const SubmittedCard: React.FC<{ company?: string; when?: string; what?: string }> = ({ company, when, what = 'Your test' }) => (
+export const SubmittedCard: React.FC<{ company?: string; when?: string; what?: string; applied?: boolean }> = ({ company, when, what = 'Your test', applied }) => (
   <section className="rounded-2xl border border-slate-200 bg-white p-5 flex items-center gap-4" data-ref="link-submitted">
     <DoneMark className="w-8 h-8 text-indigo-600 shrink-0" />
     <span className="min-w-0">
-      <span className="block text-base font-bold text-slate-900">Submitted</span>
+      <span className="block text-base font-bold text-slate-900">{applied ? 'Applied' : 'Submitted'}</span>
       <span className="block text-sm text-slate-500">
+        {applied ? (
+          <>Your application is in. {company ?? 'The company'} has {what.toLowerCase()} {what.endsWith('s') ? 'results' : 'result'}.</>
+        ) : (
+          <>
         {what} {what.endsWith('s') && what !== 'Your test' ? 'were' : 'was'} submitted{when ? ` on ${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}.{' '}
         {company ? `${company} has your results.` : 'Your result is saved.'}
+          </>
+        )}
       </span>
     </span>
   </section>

@@ -197,7 +197,12 @@ export interface TrackingRow {
 }
 
 export function jobTracking(job: JobPosting, candidates: User[]): TrackingRow[] {
-  return job.invitations.flatMap((invitation) => {
+  // Someone who applied with the tests already done was never sent them, but they're on this job all the same
+  const sent = new Set(job.invitations.map((i) => i.candidateId));
+  const applicants = candidates
+    .filter((c) => !sent.has(c.id) && c.appliedJobIds?.includes(job.id) && jobTestProgress(job, c).done > 0)
+    .map((c): JobInvitation => ({ candidateId: c.id, invitedAt: job.postedDate, via: 'link' }));
+  return [...job.invitations, ...applicants].flatMap((invitation) => {
     const candidate = candidates.find((c) => c.id === invitation.candidateId);
     if (!candidate) return [];
     const progress = jobTestProgress(job, candidate);

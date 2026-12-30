@@ -83,7 +83,7 @@ export const PRIVACY: LegalPage = {
       list: [
         'Anyone, including people not signed in: your public profile (name, photo, headline, location, summary, work history, education, certifications, links, the job you are after, skills proven in tests, and places on leaderboards). Leaderboards rank by the scores of Corprax tests you have not hidden, but your scores themselves are shown only to companies. Never your email address.',
         'Companies on Corprax: your scores on Corprax\'s tests, including ones you hid from your public profile. On a paid plan they also see the integrity report.',
-        'Companies you apply to, or that invite you to a test: your results on their tests, your answers and work, and suggested interview questions drawn from your work.',
+        'Companies you apply to, or that invite you to a test: your results on their tests, your answers and work, and suggested interview questions drawn from your work. If you did one of a job\'s tests before applying, your answers on it stay private to you until you apply, and then go to that company.',
         'A company whose team you join: the tests, simulations and training it gives you, and how you did.',
         'The Corprax team: to run, support and improve Corprax, and to check tests are fair.',
         'Our service providers, only to run Corprax for us: Google (Firebase sign-in and database, and web fonts, which means your browser\'s IP address reaches Google), Vercel (hosting), Anthropic (the AI that marks written answers, reads CVs, powers the AI assistant in tests and builds tests), Stripe (payments) and Judge0 via RapidAPI (running code you write in coding tests).',

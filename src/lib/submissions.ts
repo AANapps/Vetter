@@ -207,6 +207,31 @@ export async function saveSubmission(sub: Submission): Promise<void> {
   await setDoc(doc(db(), 'submissions', data.id), data);
 }
 
+// Taken on their own, for no company: kept under the candidate, who alone can read it, until they apply somewhere with it
+export const ownBusinessId = (candidateId: string) => `own:${candidateId}`;
+
+// Which of a candidate's kept answers a company gets when they apply: for each of the job's tests it doesn't have
+// already, the attempt the job counts (by its score), else the latest
+export function answersToShare(all: Submission[], job: { id: string; businessId?: string; testIds: string[] }, counted: Record<string, number | undefined>): Submission[] {
+  if (!job.businessId) return [];
+  return job.testIds.flatMap((testId) => {
+    const theirs = all.filter((s) => s.testId === testId).sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+    if (!theirs.length || theirs.some((s) => s.businessId === job.businessId)) return [];
+    const from = theirs.find((s) => s.score === counted[testId]) ?? theirs[0];
+    return [{ ...from, id: `${from.id}__${job.id}`, businessId: job.businessId!, jobId: job.id }];
+  });
+}
+
+// Applying with a test done earlier (from the library, or for another company): this company gets those answers too, so
+// See results opens on them (user, 2026-12-30)
+export async function shareAnswers(candidateId: string, job: { id: string; businessId?: string; testIds: string[] }, counted: Record<string, number | undefined>): Promise<void> {
+  if (!job.businessId || !job.testIds.length) return;
+  const all = firebaseEnabled
+    ? (await getDocs(query(collection(db(), 'submissions'), where('candidateId', '==', candidateId)))).docs.map((d) => d.data() as Submission)
+    : local().filter((s) => s.candidateId === candidateId);
+  for (const s of answersToShare(all, job, counted)) await saveSubmission(s);
+}
+
 // A candidate's answers on a company's tests, newest first. The query names the company, as the rules require
 export async function loadSubmissions(businessId: string, candidateId: string): Promise<Submission[]> {
   const all = firebaseEnabled

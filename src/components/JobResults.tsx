@@ -122,7 +122,7 @@ export const JobResults: React.FC<{
   return (
     <>
       {reviewFor && (
-        <ResultsReview businessId={job.businessId ?? ""} candidateId={reviewFor.id} candidateName={reviewFor.name} testIds={job.testIds} tests={tests} submissions={example?.submissions} tag={example?.tags[reviewFor.id]} onClose={() => setReviewFor(null)} />
+        <ResultsReview businessId={job.businessId ?? ""} candidateId={reviewFor.id} candidateName={reviewFor.name} testIds={job.testIds} tests={tests} results={candidates.find((c) => c.id === reviewFor.id)?.testResults} applied={!!candidates.find((c) => c.id === reviewFor.id)?.appliedJobIds?.includes(job.id)} submissions={example?.submissions} tag={example?.tags[reviewFor.id]} onClose={() => setReviewFor(null)} />
       )}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">

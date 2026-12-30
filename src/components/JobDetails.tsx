@@ -275,7 +275,7 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
           </div>
         ) : isClosedJob(job) ? null : (
           <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            <span className="text-slate-900 font-medium">You've taken every test for this job</span>
+            <span className="text-slate-900 font-medium">{jobTests.length === 1 ? "You've done the test for this job" : "You've done every test for this job"}</span>
             <button
               onClick={onApply}
               className="shrink-0 h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors"
@@ -536,22 +536,21 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
   const done = jobTests.filter((t) => t.score !== undefined).length;
   const allTaken = jobTests.length > 0 && done === jobTests.length;
   // Which step they're on: 1 account, 2 tests, 3 apply, 4 applied
-  // Every test submitted: the application has gone with them, so step 3 is done (green) at once (user, 2026-12-12)
-  const sent = isApplied || (allTaken && (job.testsRequired || job.invitations.some((i) => i.candidateId === candidate.id)));
+  // Having done the tests isn't applying: only an application is (user, 2026-12-30: a library test done earlier read as
+  // already submitted). Finishing them from the job applies at once (handleCompleteTest)
+  const sent = isApplied;
   const at = visitor ? 1 : jobTests.length && !allTaken ? 2 : sent ? 4 : 3;
-  // From a link: signed out, the three steps; signed in and every test submitted, just a Submitted card (user, 2026-12-12)
+  // From a link: signed out, the three steps; signed in and applied, just an Applied card (user, 2026-12-12)
   if (visitor && jobTests.length) return <LinkSteps company={job.companyName} tests={jobTests.length} minutes={minutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />;
-  const sentNow = isApplied || (allTaken && (job.testsRequired || job.invitations.some((i) => i.candidateId === candidate.id)));
-  if (!visitor && allTaken && sentNow) {
-    const last = jobTests.map((t) => candidate.testResults.filter((r) => r.testId === t.test.id).map((r) => r.completedTime ?? r.completedAt).sort().at(-1) ?? '').sort().at(-1);
-    return <SubmittedCard company={job.companyName} when={last || undefined} what={jobTests.length > 1 ? 'Your tests' : 'Your test'} />;
+  if (!visitor && allTaken && sent) {
+    return <SubmittedCard applied company={job.companyName} what={jobTests.length > 1 ? 'Your tests' : 'Your test'} />;
   }
   const steps = [
     { n: 1, title: visitor ? 'Create your free account' : 'Signed in', body: visitor ? 'Takes a minute. You come straight back here.' : `As ${candidate.name}` },
     {
       n: 2,
-      title: jobTests.length ? `Take ${jobTests.length === 1 ? 'the test' : `the ${jobTests.length} tests`}` : 'No tests for this job',
-      body: jobTests.length ? `About ${minutes} min${jobTests.length > 1 ? ' in all' : ''} · ${done} of ${jobTests.length} done` : 'Apply straight away',
+      title: allTaken ? (jobTests.length === 1 ? 'Test done' : 'Tests done') : jobTests.length ? `Take ${jobTests.length === 1 ? 'the test' : `the ${jobTests.length} tests`}` : 'No tests for this job',
+      body: allTaken ? 'Nothing more to take: your results go with your application' : jobTests.length ? `About ${minutes} min${jobTests.length > 1 ? ' in all' : ''} · ${done} of ${jobTests.length} done` : 'Apply straight away',
     },
     { n: 3, title: sent ? 'Applied' : 'Send your application', body: `${job.companyName} sees your results${sent ? '' : ' once you apply'}` },
   ];
@@ -561,7 +560,9 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
         <div>
           <h2 className="text-lg font-bold text-slate-900">How to apply</h2>
           <p className="text-sm text-slate-600">
-            {job.companyName} hires on what you can do: take {jobTests.length === 1 ? 'its test' : 'its tests'} and your scores go with your application.
+            {allTaken
+              ? `You've already done ${jobTests.length === 1 ? 'the test' : 'every test'} for this job. Apply to send your ${jobTests.length === 1 ? 'result' : 'results'} to ${job.companyName}.`
+              : `${job.companyName} hires on what you can do: take ${jobTests.length === 1 ? 'its test' : 'its tests'} and your scores go with your application.`}
           </p>
         </div>
         {/* The one thing to do now */}
@@ -584,7 +585,7 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
         {at === 3 && (
           <button onClick={onApply} className="shrink-0 h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2.5 whitespace-nowrap">
             <Send className="w-4 h-4" />
-            Send application
+            {allTaken ? 'Apply' : 'Send application'}
           </button>
         )}
         {at === 4 && (

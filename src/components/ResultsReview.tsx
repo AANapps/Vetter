@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, Loader2, MousePointerClick, X, XCircle } from 'lucide-react';
 import { DoneMark } from './icons';
-import { AssessmentTest, Question } from '../types';
+import { AssessmentTest, Question, TestResult } from '../types';
 import { hydrateTest } from '../lib/appRefs';
 import { AnswerRecord, Submission, loadSubmissions } from '../lib/submissions';
 import { usePlan } from '../lib/plan';
@@ -27,12 +27,16 @@ export const ResultsReview: React.FC<{
   candidateName: string;
   testIds: string[];
   tests: AssessmentTest[];
+  // Their results on tests, for one whose answers weren't kept: its score and breakdown still show
+  results?: TestResult[];
+  // Whether they've applied: until then a test they did elsewhere hasn't been shared
+  applied?: boolean;
   // Everyone's answers, when they're already here (a client's page): nothing is loaded, and no plan is needed
   submissions?: Submission[];
   // Shown beside the name, e.g. that the candidate isn't real
   tag?: string;
   onClose: () => void;
-}> = ({ businessId, candidateId, candidateName, testIds, tests, submissions, tag, onClose }) => {
+}> = ({ businessId, candidateId, candidateName, testIds, tests, results = [], applied, submissions, tag, onClose }) => {
   const [subs, setSubs] = useState<Submission[] | null>(null);
   const [error, setError] = useState(false);
   const [subId, setSubId] = useState<string | null>(null);
@@ -43,6 +47,13 @@ export const ResultsReview: React.FC<{
   const { can, upgrade } = usePlan();
   const allowed = !!submissions || can('full-reports');
 
+  // Tests they have a result on but no answers here, each with the attempt that scored best
+  const scoreOnly = (have: Submission[]) =>
+    testIds.flatMap((id) => {
+      if (have.some((s) => s.testId === id)) return [];
+      const best = results.filter((r) => r.testId === id).sort((a, b) => b.score - a.score)[0];
+      return best ? [{ id: `score:${id}`, testTitle: tests.find((t) => t.id === id)?.title ?? 'Test', result: best }] : [];
+    });
   useEffect(() => {
     if (allowed) return;
     upgrade('Seeing each answer and the marking behind it comes with every paid plan.');
@@ -55,7 +66,7 @@ export const ResultsReview: React.FC<{
         // The latest attempt at each of the job's tests
         const latest = testIds.map((id) => all.filter((s) => s.testId === id).sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0]).filter((s): s is Submission => !!s);
         setSubs(latest);
-        setSubId(latest[0]?.id ?? null);
+        setSubId(latest[0]?.id ?? scoreOnly(latest)[0]?.id ?? null);
       })
       .catch((err) => (console.error("Couldn't load answers", err), setError(true)));
   }, [businessId, candidateId]);
@@ -71,6 +82,8 @@ export const ResultsReview: React.FC<{
   }, [onClose, subId, subs]);
 
   const sub = subs?.find((s) => s.id === subId);
+  const scored = subs ? scoreOnly(subs) : [];
+  const onlyScore = scored.find((s) => s.id === subId);
   // Every question in the bar: a job simulation's desktop is one answer, so each of its tasks (1.1, 2.3…) is its own step (user, 2026-12-12)
   const items = useMemo(() => stepsOf(sub?.answers ?? []), [sub?.id]);
   const item = items[Math.min(qAt, Math.max(0, items.length - 1))];
@@ -143,9 +156,9 @@ export const ResultsReview: React.FC<{
             <div className="text-sm font-bold text-slate-900 truncate">{candidateName}&rsquo;s results{tag && <span className="ml-2 ai-pastel px-2 py-0.5 rounded-full text-[10px] font-semibold align-middle">{tag}</span>}</div>
             <div className="text-xs text-slate-500">Their work as they submitted it. Click a check to see that spot in their desktop.</div>
           </div>
-          {subs && subs.length > 1 && (
+          {subs && subs.length + scored.length > 1 && (
             <div className="flex gap-1 ml-3 overflow-x-auto">
-              {subs.map((s) => (
+              {[...subs, ...scored].map((s) => (
                 <button
                   key={s.id}
                   onClick={() => (setSubId(s.id), setQAt(0), setFocus(null), setPicked(null))}
@@ -175,6 +188,8 @@ export const ResultsReview: React.FC<{
               Loading results…
             </span>
           </p>
+        ) : onlyScore ? (
+          <ScoreOnly title={onlyScore.testTitle} result={onlyScore.result} test={tests.find((t) => t.id === onlyScore.result.testId)} name={candidateName} applied={applied} />
         ) : !sub ? (
           <p className="flex-1 grid place-items-center text-sm text-slate-500 px-6 text-center">No results kept for {candidateName} on this job&rsquo;s tests yet.</p>
         ) : (
@@ -378,3 +393,46 @@ function stepsOf(answers: AnswerRecord[]): Step[] {
     }));
   });
 }
+
+// A test done before, on their own or for another company, with no answers here: the score, its breakdown and why
+const ScoreOnly: React.FC<{ title: string; result: TestResult; test?: AssessmentTest; name: string; applied?: boolean }> = ({ title, result, test, name, applied }) => {
+  const b = result.breakdown;
+  const rows = (b?.aspects ?? []).map((a) => ({ ...a, name: a.name || (test?.aspects?.find((x) => x.id === a.id)?.name ?? a.id) }));
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto bg-slate-50 p-6" data-ref="score-only">
+      <div className="max-w-2xl mx-auto rounded-2xl bg-white border border-slate-200 p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+            <p className="text-sm text-slate-500">
+              Done on {new Date(result.completedTime ?? result.completedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+              {result.durationSeconds ? ` in ${Math.max(1, Math.round(result.durationSeconds / 60))} min` : ''}
+            </p>
+          </div>
+          <span className="font-mono text-2xl font-extrabold tabular-nums text-slate-900">{result.score}/100</span>
+        </div>
+        {rows.length > 0 && (
+          <ul className="space-y-2.5">
+            {rows.map((a) => (
+              <li key={a.id} className="text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-700">{a.name}</span>
+                  <span className="font-mono font-semibold tabular-nums text-slate-900">{a.score}</span>
+                </div>
+                <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden>
+                  <div className="h-full rounded-full bg-indigo-600" style={{ width: `${a.score}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {b?.ai && <p className="text-sm text-slate-700">Working with AI: <span className="font-mono font-semibold">{b.ai.score}/100</span></p>}
+        <p className="text-sm text-slate-500">
+          {applied === false
+            ? `${name} did this test before you sent it. Their answers come with their application, once they apply.`
+            : `${name} did this test before applying, when answers weren't kept for tests taken outside a job, so only the score is here. Ask them to talk you through their work at interview.`}
+        </p>
+      </div>
+    </div>
+  );
+};

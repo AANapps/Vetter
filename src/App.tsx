@@ -5,7 +5,7 @@ import { PASS_DAYS, PAYWALLS_OFF, PLANS, cheapestWith, hasFeature } from '../ser
 import { TrainingCatalogue } from './components/TrainingCatalogue';
 import type { IntegrityReport } from './lib/integrity';
 import { PublicTestReview } from './components/PublicTestReview';
-import { AnswerRecord, saveSubmission } from './lib/submissions';
+import { AnswerRecord, ownBusinessId, saveSubmission, shareAnswers } from './lib/submissions';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BrandWordmark } from './components/Brand';
 import { CurrencyPicker } from './components/CurrencyPicker';
@@ -1831,7 +1831,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
   // When candidate applies for a job
   // Sent with one of their job profiles: by default the one that best covers the job
-  const handleApplyJob = (jobId: string, profileId?: string) => {
+  const handleApplyJob = (jobId: string, profileId?: string, asNow: User = candidate) => {
     if (candidate.appliedJobIds?.includes(jobId)) return;
     const job = jobs.find((j) => j.id === jobId);
     const sentWith = profileId ?? (job ? bestProfileFor(candidate, job).id : undefined);
@@ -1841,6 +1841,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       appliedJobIds: [...(prev.appliedJobIds || []), jobId],
       applicationProfiles: sentWith ? { ...prev.applicationProfiles, [jobId]: sentWith } : prev.applicationProfiles,
     }));
+
+    // The answers behind any of the job's tests they did before go with the application
+    if (job) shareAnswers(candidate.id, job, jobTestProgress(job, asNow).scores).catch((err) => console.error("Couldn't share earlier answers with the company", err));
 
     // Increment job applicants count
     if (firebaseEnabled) {
@@ -1889,14 +1892,15 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       ...(breakdown && { breakdown }),
     });
 
-    // Taken for a company: it can read the answers behind the score, privately (src/lib/submissions.ts)
-    if (referredBy && answers?.length) {
+    // Taken for a company: it can read the answers behind the score, privately (src/lib/submissions.ts). Taken on their
+    // own: only they can, until they apply for a job that has the test
+    if (answers?.length) {
       const completedAt = new Date().toISOString();
       saveSubmission({
         id: `${testId}__${candidate.id}__${Date.now()}`,
         candidateId: candidate.id,
         candidateName: candidate.name,
-        businessId: referredBy,
+        businessId: referredBy ?? ownBusinessId(candidate.id),
         ...(job && { jobId: job.id }),
         testId,
         testTitle: completedTest.title,
@@ -1921,7 +1925,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       // Invited by the company, finishing its tests is applying too (user, 2026-12-12: step 3 goes green on submitting)
       const invitedHere = job.invitations.some((i) => i.candidateId === candidate.id);
       if (progress.status === 'completed' && (job.testsRequired || invitedHere) && !applied) {
-        handleApplyJob(job.id);
+        handleApplyJob(job.id, undefined, updatedCandidate);
         showToast(`${scored}. Your application to ${job.companyName} has been sent with your ${CANDIDATE_SCORES ? 'score' : 'result'}.`);
         // Kept in the bell too, so they have a record of it after the toast has gone
         const at = new Date().toISOString();
