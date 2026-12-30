@@ -55,15 +55,15 @@ export const RankedPage: React.FC<{
       <button
         onClick={onClick}
         aria-current={active ? 'true' : undefined}
-        className={`w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors ${active ? 'bg-indigo-50 shadow-[inset_3px_0_0_#5b50e5]' : 'hover:bg-slate-50'}`}
+        className={`w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors ${active ? 'bg-slate-900 text-white' : 'hover:bg-slate-50'}`}
       >
         <span className="min-w-0">
-          <span className={`block text-sm font-semibold truncate ${active ? 'text-indigo-700' : 'text-slate-900'}`}>{title}</span>
-          <span className={`block text-[11px] truncate text-slate-500`}>{sub}</span>
+          <span className={`block text-sm font-semibold truncate ${active ? 'text-white' : 'text-slate-900'}`}>{title}</span>
+          <span className={`block text-[11px] truncate ${active ? 'text-slate-300' : 'text-slate-500'}`}>{sub}</span>
         </span>
         {count !== null && (
           <span
-            className={`shrink-0 inline-flex items-center gap-1 text-xs tabular-nums ${count ? 'text-slate-500' : 'text-slate-300'}`}
+            className={`shrink-0 inline-flex items-center gap-1 text-xs tabular-nums ${active ? 'text-slate-200' : count ? 'text-slate-500' : 'text-slate-300'}`}
             title={`${count} ${count === 1 ? 'candidate has' : 'candidates have'} taken it`}
           >
             <Users className="w-3.5 h-3.5" />

@@ -1402,11 +1402,11 @@ html.dark .tool-name { color: var(--tool-dark); }
 @keyframes column-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .column-saved circle, .column-saved path { animation: none; stroke-dashoffset: 0; } }
 
-/* ---- The candidate side (user, 2026-12-30: designed like LinkedIn, in Corprax's colours): a soft grey page, flat white
+/* ---- A candidate's Home and Profile, no other page (user, 2026-12-30: designed like LinkedIn, in Corprax's colours): a soft grey page, flat white
    cards with small corners and a hairline edge, near-black and grey text in regular or semibold only, 8px between cards,
-   and pill buttons. .cand is set round the page in App.tsx; the test itself, pop-ups and the company side are outside it */
+   and pill buttons. .cand is set round the page in App.tsx; everything else is outside it */
 :root { --cand-page: #f3f2f6; }
-.cand, .cand-root > header {
+.cand {
   --font-weight-medium: 400;
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
@@ -1421,7 +1421,7 @@ html.dark .tool-name { color: var(--tool-dark); }
   --card-edge: #e1dfe6;
   background-color: var(--cand-page);
 }
-html:not(.dark) :is(.cand, .cand-root > header) {
+html:not(.dark) .cand {
   --color-slate-200: #e4e2e9;
   --color-slate-500: #66646c;
 }
@@ -1432,9 +1432,9 @@ html.dark { --cand-page: #0b1120; }
 html.dark .cand { --card-edge: #273246; }
 .cand > main, .cand > footer { background-color: transparent; }
 .cand > footer { border-color: transparent; }
-/* One page width, the top bar's too */
-.cand .max-w-7xl, .cand .max-w-\[1196px\], .cand-root > header > .max-w-7xl { max-width: 1176px; }
-.cand > main > .max-w-7xl.py-8, .cand > main .py-8.max-w-\[1196px\], .cand > main .py-8.max-w-7xl, .cand > main .py-8.max-w-5xl { padding-top: 1.5rem; }
+/* One page width. The top bar keeps its own, so it doesn't move between pages */
+.cand .max-w-7xl, .cand .max-w-\[1196px\] { max-width: 1176px; }
+.cand > main > .max-w-7xl.py-8, .cand > main .py-8.max-w-\[1196px\], .cand > main .py-8.max-w-7xl { padding-top: 1.5rem; }
 /* Small print is 12px, never less, and labels are plain words rather than spaced-out capitals */
 .cand :is(.text-\[10px\], .text-\[11px\]) { font-size: 0.75rem; }
 .cand .uppercase { text-transform: none; letter-spacing: 0; }
@@ -1444,15 +1444,3 @@ html.dark .cand { --card-edge: #273246; }
 .cand :is(button, a):is(.rounded-lg, .rounded-md, .rounded-xl):is(.bg-indigo-600, .bg-slate-900, .bg-white, .border):is(.font-semibold, .font-bold):not(.w-full, .text-left, .p-4, .p-5) { border-radius: 9999px; }
 .cand button.bg-slate-900.rounded-lg { background-color: #5b50e5; border-radius: 9999px; }
 .cand button.bg-slate-900.rounded-lg:not(:disabled):hover { background-color: #4b3ed0; }
-/* The Tests pages: the same flat cards, no wash of colour behind */
-.cand .tl-aurora::before { display: none; }
-.cand .tl-glass {
-  background: #fff; border: 0; border-radius: 0.5rem; box-shadow: inset 0 0 0 1px var(--card-edge);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-html.dark .cand .tl-glass { background: var(--surface); }
-.cand .tl-card:hover { transform: none; box-shadow: inset 0 0 0 1px var(--card-edge-hover); }
-.cand .tl-tile { border-radius: 0.5rem; box-shadow: none; }
-.cand .tl-primary { background: #5b50e5; box-shadow: none; }
-.cand .tl-primary:hover { background: #4b3ed0; filter: none; }
-.cand .tl-chip { font-size: 0.75rem; font-weight: 400; }

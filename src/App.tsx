@@ -2604,8 +2604,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // Pages that fill the window, with no room below and no footer: the company home chat and the Company Map
   const chatHome = !detailPage && activeRole !== 'candidate' && !workClosedHere && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-work');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
-  // The candidate side's look (index.css, .cand): grey page, flat white cards, lighter text. Not the landing page
-  const candLook = activeRole === 'candidate' && !(isVisitor && currentTab === 'home' && !detailPage);
+  // The look of a candidate's Home and Profile (index.css, .cand): grey page, flat white cards, lighter text. Only those
+  // two pages (user, 2026-12-30)
+  const candLook = activeRole === 'candidate' && !isVisitor && !detailPage && (currentTab === 'home' || currentTab === 'profile');
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
   const candidateNotifications = bellNotes(notifications, candidate.id)
     .flatMap((n) => {
@@ -2720,7 +2721,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
   return (
     <PlanScope value={{ ...planAccess, lockedApplicants, hiddenLeads }}>
-    <div className={`min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-600 selection:text-white ${staffLayout ? 'lg:pl-16' : ''} ${candLook ? 'cand-root' : ''}`}>
+    <div className={`min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-600 selection:text-white ${staffLayout ? 'lg:pl-16' : ''}`}>
       <Navigation
         currentTab={currentTab}
         onTabChange={(tab) => {
