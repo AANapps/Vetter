@@ -7,7 +7,7 @@ import { AiSpark } from './icons';
 import { approveTest, awaitingApproval, hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isJobSim, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
-import { getLeaderboard, getTestStats } from '../lib/leaderboard';
+import { getLeaderboard, getSampleEntries, getTestStats } from '../lib/leaderboard';
 import { TestLeaderboard, formatDuration } from './TestLeaderboard';
 import { QUESTION_TYPE_LABELS, describeChecks } from '../lib/testRoles';
 import { levelsOf } from '../lib/testLevels';
@@ -352,6 +352,7 @@ export const TestPage: React.FC<TestPageProps> = ({
       </div>
 
       <TestLeaderboard
+        samples={getSampleEntries(test.id, candidates)}
         entries={leaderboard}
         currentCandidateId={currentCandidateId}
         onTakeTest={canStart && !retakeFrom && !visitor?.onJoinDone && viewerRole === 'candidate' ? () => onStartTest(test) : undefined}

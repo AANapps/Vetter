@@ -14,8 +14,17 @@ export interface LeaderboardEntry {
 // Each candidate's best attempt on a test, ranked by score, then speed, then who got there first. Real people only: the
 // sample candidates are never ranked or counted (user, 2026-12-30)
 export function getLeaderboard(testId: string, candidates: User[]): LeaderboardEntry[] {
+  return rankAll(testId, candidates.filter((c) => !isSamplePerson(c.id)));
+}
+
+// The sample candidates who fill a short board's spare places. Kept apart from the real entries so they never reach a
+// rank, count or average; LeaderboardTable puts them below everyone real, marked S (user, 2026-12-30)
+export function getSampleEntries(testId: string, candidates: User[]): LeaderboardEntry[] {
+  return rankAll(testId, candidates.filter((c) => isSamplePerson(c.id)));
+}
+
+function rankAll(testId: string, candidates: User[]): LeaderboardEntry[] {
   const entries = candidates.flatMap((candidate) => {
-    if (isSamplePerson(candidate.id)) return [];
     const attempts = candidate.testResults.filter((r) => r.testId === testId);
     if (attempts.length === 0) return [];
     const best = attempts.reduce((a, b) => {
