@@ -290,6 +290,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
               candidate={candidate}
               jobs={jobs}
               tests={tests}
+              stages={stages}
               onOpenJob={onOpenJob}
               onStart={(test, jobId) => (onStartJobTest ? onStartJobTest(test, jobId) : onStartTest(test))}
             />

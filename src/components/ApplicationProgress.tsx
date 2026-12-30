@@ -1,8 +1,31 @@
 import React from 'react';
-import { AppNotification, JobPosting } from '../types';
-import { CANDIDATE_STAGES, isRecentMoveUp, stageNews } from '../lib/applicationStage';
+import { AppNotification, JobPosting, LeadStage } from '../types';
+import { CANDIDATE_STAGES, isRecentMoveUp, stageDone, stageNews } from '../lib/applicationStage';
 import { DoneDot } from './DoneLabel';
 import { DoneMark } from './icons';
+
+// The five stages of an application, finished ones green. No stage yet: nothing done
+export const StageSteps: React.FC<{ stage?: LeadStage; applied: boolean }> = ({ stage, applied }) => {
+  const at = CANDIDATE_STAGES.findIndex((s) => s.id === stage);
+  return (
+    <ol className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+      {CANDIDATE_STAGES.map((s, i) => {
+        const now = i === at;
+        const done = stageDone(s.id, stage, applied);
+        return (
+          <li key={s.id} aria-current={now ? 'step' : undefined} className={`pt-3 border-t-2 flex items-center gap-2.5 ${done ? 'border-emerald-600' : now ? 'border-indigo-600' : 'border-slate-200'}`}>
+            {done ? (
+              <DoneDot green />
+            ) : (
+              <span className={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${now ? 'bg-indigo-600 text-white' : 'border border-slate-300 text-slate-400'}`}>{i + 1}</span>
+            )}
+            <span className={`text-sm font-semibold ${now ? 'text-slate-900' : done ? 'text-emerald-700' : 'text-slate-500'}`}>{s.label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
 
 /**
  * Where a candidate's application has got to, at the top of the job's page, once the company has moved it
@@ -12,7 +35,6 @@ export const ApplicationProgress: React.FC<{ job: JobPosting; moved: AppNotifica
   const stage = moved.stage;
   if (!stage || stage === 'invited') return null;
   const { text, next } = stageNews(stage, job.companyName, job.title, moved.up);
-  const at = CANDIDATE_STAGES.findIndex((s) => s.id === stage);
   const when = new Date(moved.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   return (
     <section aria-label="Your application" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5" data-ref="application-progress" data-stage={stage}>
@@ -26,23 +48,7 @@ export const ApplicationProgress: React.FC<{ job: JobPosting; moved: AppNotifica
         </p>
       </div>
       {stage !== 'archived' && (
-        <ol className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-          {CANDIDATE_STAGES.map((s, i) => {
-            const now = i === at;
-            // Moved along before applying: Applied isn't ticked, as they can still apply below
-            const done = (i < at && (s.id !== 'applied' || applied)) || (now && stage === 'hired');
-            return (
-              <li key={s.id} aria-current={now ? 'step' : undefined} className={`pt-3 border-t-2 flex items-center gap-2.5 ${done ? 'border-emerald-600' : now ? 'border-indigo-600' : 'border-slate-200'}`}>
-                {done ? (
-                  <DoneDot green />
-                ) : (
-                  <span className={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${now ? 'bg-indigo-600 text-white' : 'border border-slate-300 text-slate-400'}`}>{i + 1}</span>
-                )}
-                <span className={`text-sm font-semibold ${now ? 'text-slate-900' : done ? 'text-emerald-700' : 'text-slate-500'}`}>{s.label}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <StageSteps stage={stage} applied={applied} />
       )}
     </section>
   );

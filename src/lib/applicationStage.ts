@@ -35,6 +35,18 @@ export const movedUp = (from: LeadStage, to: LeadStage) => {
 // The job board congratulates them on a move up for two weeks
 export const isRecentMoveUp = (n: AppNotification, now = Date.now()) => !!n.up && now - Date.parse(n.createdAt) < 14 * 86400000;
 
+// Whether a step is finished. Applied is once they've applied (someone moved along before applying still can), Hired is
+// once hired; the ones between are when they've been moved past them
+export const stageDone = (step: LeadStage, stage: LeadStage | undefined, applied: boolean) => {
+  if (stage === 'archived') return false;
+  if (step === 'applied') return applied;
+  const at = (s?: LeadStage) => CANDIDATE_STAGES.findIndex((x) => x.id === s);
+  return at(step) < at(stage) || (step === 'hired' && stage === 'hired');
+};
+// Where they stand on a job: the company's last move, or whether they've applied. None until then
+export const stageOnJob = (applied: boolean, moved?: AppNotification): LeadStage | undefined =>
+  moved?.stage && moved.stage !== 'invited' ? moved.stage : applied ? 'applied' : undefined;
+
 // Someone only invited, who never applied, isn't written to when the company tidies them away
 export const tellsCandidate = (from: LeadStage, to: LeadStage, applied: boolean) => from !== to && !(to === 'archived' && from === 'invited' && !applied);
 

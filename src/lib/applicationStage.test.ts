@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bellNotes, latestStages, stageNews, stageNotification, tellsCandidate, isRecentMoveUp, movedUp } from './applicationStage';
+import { bellNotes, latestStages, stageDone, stageNews, stageNotification, stageOnJob, tellsCandidate, isRecentMoveUp, movedUp } from './applicationStage';
 import { LeadStage } from '../types';
 
 const at = (min: number) => new Date(Date.UTC(2026, 11, 30, 9, min)).toISOString();
@@ -35,6 +35,13 @@ describe('telling a candidate their stage', () => {
     const n = stageNotification('j1', 'sam', 'offer', true, at(1));
     expect(isRecentMoveUp(n, Date.parse(at(9)))).toBe(true);
     expect(isRecentMoveUp(n, Date.parse(at(1)) + 15 * 86400000)).toBe(false);
+  });
+
+  it('knows where they stand on a job and which steps are finished', () => {
+    const moved = stageNotification('j1', 'sam', 'interview', true, at(1));
+    expect([stageOnJob(true), stageOnJob(false), stageOnJob(true, moved), stageOnJob(true, { ...moved, stage: 'invited' })]).toEqual(['applied', undefined, 'interview', 'applied']);
+    const done = (stage: LeadStage | undefined, applied: boolean) => (['applied', 'screening', 'interview', 'offer', 'hired'] as LeadStage[]).filter((s) => stageDone(s, stage, applied)).length;
+    expect([done(undefined, false), done('applied', true), done('interview', true), done('interview', false), done('hired', true), done('archived', true)]).toEqual([0, 1, 2, 1, 5, 0]);
   });
 
   it('carries no reason, note or rating, and every stage has words', () => {
