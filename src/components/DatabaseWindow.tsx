@@ -9,6 +9,7 @@ import { parseTsv } from '../lib/deskData';
 import { SqlPiece, sqlPieces } from '../lib/sqlHighlight';
 import { DialogShell, ImportDialog, RibbonButton } from './SpreadsheetWindow';
 import { Pulse } from './Pulse';
+import { Confirm } from './desk/shared';
 
 const MAX_ROWS_SHOWN = 1000;
 
@@ -102,8 +103,8 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
     }, 10);
   };
 
+  const [asking, setAsking] = useState(false);
   const reset = async () => {
-    if (!window.confirm('Put the database back the way it started? Every change you made to it is undone. Your query window stays as it is.')) return;
     dbRef.current?.close();
     changes.current = [];
     dbRef.current = await openTaskDatabase(tables, []);
@@ -187,7 +188,7 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
       { label: 'Show results', run: () => setTab('results') },
       { label: 'Show messages', run: () => setTab('messages') },
     ],
-    Tools: [{ label: 'Reset database…', run: reset }],
+    Tools: [{ label: 'Reset database…', run: () => setAsking(true) }],
   };
 
   const onEditorKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -209,7 +210,7 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
   const viewObjects = objects.filter((o) => o.kind === 'view');
 
   return (
-    <div className={`theme-light flex flex-col h-full min-h-0 bg-white overflow-hidden text-slate-900 ${inWindow ? '' : 'border border-slate-300 rounded-lg shadow-sm'}`}>
+    <div className={`theme-light relative flex flex-col h-full min-h-0 bg-white overflow-hidden text-slate-900 ${inWindow ? '' : 'border border-slate-300 rounded-lg shadow-sm'}`}>
       {/* Title bar, unless the desktop's window has one */}
       {!inWindow && <div className="h-8 bg-[#2b2b2b] text-white/90 flex items-center justify-between px-3 shrink-0">
         <div className="flex items-center gap-2 text-xs">
@@ -268,7 +269,7 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
           disabled={!onSaveFile || !result?.resultSets.length}
           onClick={saveResults}
         />
-        <RibbonButton icon={<RotateCcw className="w-3.5 h-3.5" />} label="Reset database" title="Undo every change made to the database" onClick={reset} />
+        <RibbonButton icon={<RotateCcw className="w-3.5 h-3.5" />} label="Reset database" title="Undo every change made to the database" onClick={() => setAsking(true)} />
       </div>
 
       <div className="flex-1 min-h-0 flex">
@@ -455,6 +456,7 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
         </div>
       </div>
 
+      {asking && <Confirm title="Reset the database?" text="It goes back to the way it started and every change you made to it is undone. Your query window stays as it is." yes="Reset" onYes={reset} onClose={() => setAsking(false)} />}
       {picking && (
         <ImportDialog
           files={files}

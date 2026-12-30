@@ -11,6 +11,12 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [x] On a phone: copy the link, or email it to yourself from your own mail app
 - [ ] Once signed up, the feedback pop-up shows once; there's no page to read it again
 
+## Desktop apps work like the real ones (asked 2026-12-30, built)
+- [x] Every app gone through control by control: menus, search, filters, sorting, views and editing work; nothing decorative left. Deskly's Customers, Reporting and Macros pages work too
+- [x] Deleting a sheet or resetting the database asks inside the desktop (the browser's own pop-up dropped full screen)
+- [x] Admin > Test lab opens Automations, the API console and AI Tools as well
+- [ ] Try the AI parts (AI assistant, agents, live colleagues) with real AI once the credit is topped up
+
 ## Example people, link pages (asked 2026-12-30, built)
 - [x] Empty leaderboard places show people marked Example; hide them, or the 5 sample candidates, in Admin > Library
 - [x] Steps card always at the top of a link's page, with "No account needed" in small grey; the tests page opens on the search bar alone

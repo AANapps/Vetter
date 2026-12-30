@@ -11,6 +11,8 @@ import { SAMPLE_CONTACTS, SAMPLE_FILES, SAMPLE_WORK } from '../data/deskSamples'
 import { Desktop } from './Desktop';
 import { AppWindow } from './AppWindow';
 import { TestRunner } from './TestRunner';
+import { parseCsv } from '../lib/csv';
+import { AI_AT_WORK_TESTS } from '../data/modules/aiAtWork';
 
 /**
  * The admin panel's test lab: the Corprax team tries anything at once, and nothing is saved. Every test runs straight
@@ -36,6 +38,9 @@ const BUILT_IN: { id: string; label: string }[] = [
   { id: 'kb', label: 'Knowledge base' },
   { id: 'board', label: 'Projects (monday/Jira)' },
   { id: 'agents', label: 'AI agents' },
+  { id: 'automations', label: 'Automations' },
+  { id: 'api', label: 'API console' },
+  { id: 'mcp', label: 'MCP server' },
   { id: 'aiworkspace', label: 'AI workspace (not live)' },
 ];
 
@@ -43,6 +48,15 @@ const BUILT_IN: { id: string; label: string }[] = [
 const untimed = (cfg: DesktopConfig): DesktopConfig => ({ ...cfg, phases: undefined, inbox: cfg.inbox.map(({ phase: _phase, ...m }) => m) });
 
 const desktopOf = (test: AssessmentTest) => hydrateTest(test).questions.find((q) => q.type === 'desktop' && q.desktop)?.desktop;
+
+const csvTable = (name: string, csv: string) => {
+  const [columns, ...rows] = parseCsv(csv);
+  return { name, columns, rows: rows.map((r) => Object.fromEntries(columns.map((c, i) => [c, r[i] !== '' && Number.isFinite(Number(r[i])) ? Number(r[i]) : (r[i] ?? null)]))) };
+};
+const fromAiTests = (app: 'automations' | 'api' | 'mcp') => {
+  const found = AI_AT_WORK_TESTS.flatMap((t) => t.questions).find((q) => q.desktop?.work?.[app])?.desktop?.work?.[app];
+  return found ? { [app]: found } : {};
+};
 
 // Every app on one desktop: the built-in ones filled from Corprax's job simulations (their pages, workbook, tables and
 // code), and every library app with its sample data
@@ -75,11 +89,12 @@ function sandboxDesktop(sims: AssessmentTest[]): DesktopConfig {
     pages: withPages?.pages,
     homepage: withPages?.homepage,
     files: unique([...SAMPLE_FILES, ...desks.flatMap((d) => d.files ?? [])], (f) => f.name),
+    // Automations, the API console and the MCP server as the AI at work tests set them up
     // The agents from the first job simulation that has them (the Data Analyst's)
-    work: { ...SAMPLE_WORK, agents: desks.find((d) => d.work?.agents)?.work?.agents },
+    work: { ...SAMPLE_WORK, agents: desks.find((d) => d.work?.agents)?.work?.agents, ...fromAiTests('automations'), ...fromAiTests('api'), ...fromAiTests('mcp') },
     workbook: pick('workbook') ?? workbookStarter([{ name: 'Sheet1', rows: [['A', 'B'], [1, 2]] }]),
     workbookName: pick('workbookName') ?? 'Book1',
-    tables: pick('tables'),
+    tables: pick('tables') ?? SAMPLE_FILES.map((f) => csvTable(f.name.replace(/\.csv$/, ''), f.content)),
     databaseName: pick('databaseName'),
     project: pick('project'),
   };

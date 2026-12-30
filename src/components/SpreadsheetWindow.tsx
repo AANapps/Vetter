@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AiSpark } from './icons';
 import { ChartBox, CondFormatDialog, FilterMenu, PickDialog, STYLE_CLASS, SlicerBox, TABLE_STYLE, TableDialog, columnValues } from './SheetExtras';
 import { ContextMenu } from './desk/DeskChrome';
+import { Confirm, accent } from './desk/shared';
 import { flashFill } from '../lib/flashFill';
 import { PowerQueryEditor } from './PowerQueryEditor';
 import { queryRows, runQuery } from '../lib/powerQuery';
@@ -757,9 +758,10 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     commit(renameSheetIn(wb, i, clean));
   };
 
+  // The sheet they're being asked about deleting
+  const [dropping, setDropping] = useState<number | null>(null);
   const deleteSheet = (i: number) => {
     if (wb.sheets.length < 2) return;
-    if (!window.confirm(`Delete the sheet "${wb.sheets[i].name}"? Formulas that use it will show #REF!.`)) return;
     commit({ ...wb, sheets: wb.sheets.filter((_, j) => j !== i) });
     setSheet(Math.max(0, i - 1));
   };
@@ -1422,7 +1424,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
               {i === sheet && wb.sheets.length > 1 && (
                 <button
                   onMouseDown={(e) => e.stopPropagation()}
-                  onClick={() => deleteSheet(i)}
+                  onClick={() => setDropping(i)}
                   className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600"
                   aria-label={`Delete sheet ${s.name}`}
                 >
@@ -1473,6 +1475,11 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
         />
       )}
 
+      {dropping !== null && wb.sheets[dropping] && (
+        <div style={accent('#217346', '#e3f1e8')}>
+          <Confirm title="Delete this sheet?" text={`"${wb.sheets[dropping].name}" will be deleted. Formulas that use it will show #REF!.`} yes="Delete" onYes={() => deleteSheet(dropping)} onClose={() => setDropping(null)} />
+        </div>
+      )}
       {dialog === 'find' && (
         <FindReplaceDialog
           onClose={() => {

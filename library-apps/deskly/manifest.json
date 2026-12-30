@@ -14,6 +14,7 @@
     "Macros that fill the reply with the customer's first name",
     "Customer card: plan, customer since, location, orders, other tickets, note",
     "Knowledge base with search",
+    "Search across tickets, customers list with each one's tickets, reporting by status, priority and group, and a page of macros and service targets",
     "Extra ticket fields with set options",
     "Issue a refund (order, amount, method, reason)",
     "Create an engineering issue (title, steps, expected, actual, severity)",
