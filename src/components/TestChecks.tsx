@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ClipboardCheck, Clock, Columns2, Camera, Maximize, Monitor, PanelsTopLeft } from 'lucide-react';
+import { ClipboardCheck, Clock, Columns2, Camera, Loader2, Maximize, Monitor, PanelsTopLeft } from 'lucide-react';
 import { DoneMark } from './icons';
 import { ScreenCheck, checkScreens } from '../lib/integrity';
 import { fullscreenEnabled } from '../lib/fullscreen';
@@ -14,7 +14,8 @@ type Outcome = 'todo' | 'ok' | 'unavailable' | 'problem';
 
 export function useTestChecks() {
   const [screen, setScreen] = useState<ScreenCheck | null>(null);
-  const [asking, setAsking] = useState(false);
+  // The checks being run now: each turns for a second before its tick (user, 2026-12-30)
+  const [busy, setBusy] = useState<string[]>([]);
   const [full, setFull] = useState<Outcome>(() => (fullscreenEnabled() ? 'todo' : 'unavailable'));
   const [tabs, setTabs] = useState<Outcome>('todo');
   const details = screen?.details;
@@ -35,18 +36,20 @@ export function useTestChecks() {
     };
   }, []);
 
-  const allowScreens = async () => {
-    setAsking(true);
-    const found = await checkScreens();
+  const run = async <T,>(id: string, check: () => T | Promise<T>, done: (found: T) => void) => {
+    setBusy((b) => [...b, id]);
+    const [found] = await Promise.all([check(), new Promise((r) => setTimeout(r, 1000))]);
     if (!live.current) return;
-    setScreen(found);
-    setAsking(false);
+    done(found);
+    setBusy((b) => b.filter((x) => x !== id));
   };
+  const allowScreens = () => run('screens', checkScreens, setScreen);
   // Agreed to here; the screen only fills once they press Begin (user, 2026-12-30)
-  const allowFull = () => setFull('ok');
+  const allowFull = () => run('fullscreen', () => 'ok' as const, setFull);
+  const allowTabs = () => run('tabs', () => 'ok' as const, setTabs);
   const screens: Outcome = !screen ? 'todo' : screen.state === 'one' ? 'ok' : screen.state === 'unavailable' ? 'unavailable' : 'problem';
   const passed = [screens, full, tabs].every((o) => o === 'ok' || o === 'unavailable');
-  return { screen, screens, asking, full, tabs, passed, allowScreens, allowFull, allowTabs: () => setTabs('ok') };
+  return { screen, screens, busy, full, tabs, passed, allowScreens, allowFull, allowTabs };
 }
 
 export type TestChecksState = ReturnType<typeof useTestChecks>;
@@ -82,7 +85,7 @@ const AllowRow: React.FC<{
   onAllow: () => void;
 }> = ({ id, icon: Icon, title, body, outcome, problem, unavailable, busy, onAllow }) => (
   <li className="p-4 flex flex-wrap sm:flex-nowrap items-start gap-3" data-ref={`check-${id}`} data-state={outcome}>
-    <Tick on={outcome === 'ok'} />
+    {busy ? <Loader2 className="w-6 h-6 text-indigo-600 shrink-0 animate-spin" data-ref={`checking-${id}`} /> : <Tick on={outcome === 'ok'} />}
     <div className="min-w-0 flex-1 basis-60">
       <div className="font-semibold text-slate-900 flex items-center gap-2">
         <Icon className="w-4 h-4 text-slate-500" />
@@ -90,7 +93,7 @@ const AllowRow: React.FC<{
       </div>
       <p className="text-[13px] text-slate-600">{body}</p>
       <div aria-live="polite">
-        {outcome === 'problem' && problem && <p className="mt-1 text-[13px] font-medium text-rose-700">{problem}</p>}
+        {outcome === 'problem' && !busy && problem && <p className="mt-1 text-[13px] font-medium text-rose-700">{problem}</p>}
         {outcome === 'unavailable' && unavailable && <p className="mt-1 text-[13px] text-slate-500">{unavailable}</p>}
       </div>
     </div>
@@ -132,7 +135,7 @@ export const TestChecks: React.FC<{ checks: TestChecksState; mode: ChecksMode }>
           outcome={c.screens}
           problem={screenProblem(c.screen)}
           unavailable="This browser can’t count screens. Use one screen only."
-          busy={c.asking}
+          busy={c.busy.includes('screens')}
           onAllow={c.allowScreens}
         />
         <AllowRow
@@ -142,6 +145,7 @@ export const TestChecks: React.FC<{ checks: TestChecksState; mode: ChecksMode }>
           body="Your screen fills when you begin. Each time you leave full screen is recorded, with how long for."
           outcome={c.full}
           unavailable="This browser doesn’t have full screen."
+          busy={c.busy.includes('fullscreen')}
           onAllow={c.allowFull}
         />
         <AllowRow
@@ -150,6 +154,7 @@ export const TestChecks: React.FC<{ checks: TestChecksState; mode: ChecksMode }>
           title="Tab and window changes"
           body="Each switch to another tab, window or app is recorded, with how long you were away."
           outcome={c.tabs}
+          busy={c.busy.includes('tabs')}
           onAllow={c.allowTabs}
         />
       </ul>
