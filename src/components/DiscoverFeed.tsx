@@ -125,12 +125,7 @@ export const DiscoverFeed: React.FC<DiscoverFeedProps> = ({
 
   // The wide middle column on Home: the feed
   return (
-    <div className="space-y-4 min-w-0 pt-4">
-      <div>
-        <h2 className="text-base font-bold text-slate-900 tracking-tight">Discover</h2>
-        <p className="text-xs text-slate-500 mt-0.5">What people on Corprax are passing, sharing and hiring for.</p>
-      </div>
-
+    <div className="space-y-4 min-w-0">
       {/* Composer: visitors are asked to join instead */}
       {onJoin ? (
         <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">

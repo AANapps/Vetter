@@ -91,7 +91,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 <span className="truncate">{e.candidate.name}</span>
               )}
               {isSamplePerson(e.candidate.id) && (
-                <span title="Sample profile" className="shrink-0 w-4 h-4 grid place-items-center rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">
+                <span data-sample title="Sample profile" className="shrink-0 w-4 h-4 grid place-items-center rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">
                   <span aria-hidden="true">S</span>
                   <span className="sr-only">Sample profile</span>
                 </span>
@@ -181,7 +181,6 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         {fillers.map(row)}
         {Array.from({ length: open }, (_, i) => empty(nextRank + 1 + i, i === 0))}
       </ol>
-      {fillers.length > 0 && <p className={`${pad} py-2 text-[11px] text-slate-500 text-right`}>S = sample profile</p>}
       {pinned && !entries.includes(pinned) && (
         <div className="border-t border-dashed border-slate-200">
           <div className={`${pad} pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400`}>Your position</div>

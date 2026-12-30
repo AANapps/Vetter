@@ -18,7 +18,7 @@ export function getLeaderboard(testId: string, candidates: User[]): LeaderboardE
 }
 
 // The sample candidates who fill a short board's spare places. Kept apart from the real entries so they never reach a
-// rank, count or average; LeaderboardTable puts them below everyone real, marked S (user, 2026-12-30)
+// rank, count or average; LeaderboardTable puts them below everyone real, marked S, explained in the footer (user, 2026-12-30)
 export function getSampleEntries(testId: string, candidates: User[]): LeaderboardEntry[] {
   return rankAll(testId, candidates.filter((c) => isSamplePerson(c.id)));
 }

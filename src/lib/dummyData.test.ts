@@ -17,7 +17,8 @@ describe('leaderboards', () => {
     const show = (slots: number) => renderToString(createElement(LeaderboardTable, { entries: getLeaderboard('t1', people), samples: getSampleEntries('t1', people), slots }));
     const html = show(5);
     expect(html.indexOf('>real<')).toBeLessThan(html.indexOf('>cand-sample-01<'));
-    expect(html).toContain('S = sample profile');
+    // Also what makes the footer show "S = sample"
+    expect(html).toContain('data-sample');
     expect(html.split('title="Sample profile"').length - 1).toBe(1);
     // A board full of real people has no samples
     expect(show(1)).not.toContain('cand-sample-01');
