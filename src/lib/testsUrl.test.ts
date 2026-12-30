@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STANDARD_ASSESSMENTS } from '../data/mockData';
 import { AssessmentTest, isJobSim } from '../types';
-import { feedbackFrom, guestCanTake, guestTry, markGuestTry, peekGuestResult, saveGuestResult, whyAccount } from './guestResult';
+import { feedbackFrom, guestCanTake, guestTry, markGuestTry, peekGuestResult, saveGuestResult, takeGuestResult, whyAccount } from './guestResult';
 import type { AnswerRecord } from './submissions';
 import { browseFromUrl, browseUrl, roleFromUrl, roleUrl, testPathOf } from './testsUrl';
 
@@ -43,7 +43,10 @@ describe('a test without an account', () => {
       removeItem: (k: string) => delete store[k],
     });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    takeGuestResult();
+    vi.unstubAllGlobals();
+  });
   const result = { testId: 'test-da-sql', testTitle: 'SQL', score: 70, durationSeconds: 60, startedAt: '', completedTime: new Date().toISOString() };
 
   it('covers skills tests, never the AI at Work tests', () => {
@@ -59,10 +62,13 @@ describe('a test without an account', () => {
     saveGuestResult(result);
     expect(whyAccount(byId('test-da-excel'))).toMatch(/done a test already/);
   });
-  it('keeps the result even when the answers do not fit', () => {
+  it('keeps the result even when the answers do not fit: all of it in the page, the score after a reload', async () => {
     saveGuestResult({ ...result, answers: [{ answer: 'x'.repeat(6000) } as AnswerRecord] });
-    expect(peekGuestResult()).toMatchObject({ score: 70 });
-    expect(peekGuestResult()?.answers).toBeUndefined();
+    expect(peekGuestResult()?.answers).toHaveLength(1);
+    vi.resetModules();
+    const reloaded = await import('./guestResult');
+    expect(reloaded.peekGuestResult()).toMatchObject({ score: 70 });
+    expect(reloaded.peekGuestResult()?.answers).toBeUndefined();
   });
   it('gives feedback with no scores in it', () => {
     const a = { title: 'Totals', score: 50, feedback: ['Missed the tax (40/100)'], checks: [{ description: 'Sum is right', passed: true }, { description: 'Tax', passed: false }] } as unknown as AnswerRecord;

@@ -1,5 +1,5 @@
 import { CANDIDATE_SCORES } from '../lib/features';
-import { LinkSteps, SubmittedCard } from './LinkSteps';
+import { GuestDoneCard, LinkSteps, SubmittedCard } from './LinkSteps';
 import React from 'react';
 import { BackButton } from './BackButton';
 import { Bot, Eye, GitFork, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, UsersRound } from 'lucide-react';
@@ -20,7 +20,8 @@ interface TestPageProps {
   test: AssessmentTest;
   // Signed out (from a shared link): the three steps, always shown (user, 2026-12-30)
   // free: this one can be started without an account (src/lib/guestResult.ts)
-  visitor?: { free?: boolean };
+  // onJoinDone: they finished this one already and its result waits for their account
+  visitor?: { free?: boolean; onJoinDone?: () => void };
   // Signed in and a company sent it: when they submitted it, shown as a Submitted card in place of the rest
   submittedAt?: string;
   // The Corprax team: any test can be started at once, with no retake gap (an admin run, nothing saved)
@@ -122,7 +123,8 @@ export const TestPage: React.FC<TestPageProps> = ({
     <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
       <BackButton onClick={onBack}>Back</BackButton>
 
-      {visitor && (
+      {visitor?.onJoinDone && <GuestDoneCard title={test.title} company={test.type === 'custom' ? test.companyName : referredByCompany?.name} onJoin={visitor.onJoinDone} />}
+      {visitor && !visitor.onJoinDone && (
         <LinkSteps
           company={test.type === 'custom' ? test.companyName : referredByCompany?.name}
           tests={1}
@@ -313,7 +315,7 @@ export const TestPage: React.FC<TestPageProps> = ({
               Retake from {retakeFrom.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
             </span>
           )}
-          {canStart && !retakeFrom && (
+          {canStart && !retakeFrom && !visitor?.onJoinDone && (
             <button
               onClick={() => onStartTest(test)}
               className="px-4 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors flex items-center gap-2 shadow-xs shrink-0 self-start"
@@ -352,7 +354,7 @@ export const TestPage: React.FC<TestPageProps> = ({
       <TestLeaderboard
         entries={leaderboard}
         currentCandidateId={currentCandidateId}
-        onTakeTest={canStart && !retakeFrom && viewerRole === 'candidate' ? () => onStartTest(test) : undefined}
+        onTakeTest={canStart && !retakeFrom && !visitor?.onJoinDone && viewerRole === 'candidate' ? () => onStartTest(test) : undefined}
         testId={test.id}
         // A company sees each candidate's fit for its own jobs
         companyJobs={viewerRole === 'recruiter' && viewerBusinessId ? jobs.filter((j) => j.businessId === viewerBusinessId) : []}

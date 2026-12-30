@@ -11,6 +11,10 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [x] On a phone: copy the link, or email it to yourself from your own mail app
 - [ ] Once signed up, the feedback pop-up shows once; there's no page to read it again
 
+## Test done before signing up stays done (asked 2026-12-30, built)
+- [x] Closing sign-up leaves a "Test done" card on the test or job page (a bar elsewhere), never the start again; a reload keeps it. Sign-up closes only with X or Escape and keeps what was typed (not the password)
+- [x] Dragging out of any pop-up while highlighting no longer closes it (src/lib/backdropPress.ts)
+
 ## Desktop apps work like the real ones (asked 2026-12-30, built)
 - [x] Every app gone through control by control: menus, search, filters, sorting, views and editing work; nothing decorative left. Deskly's Customers, Reporting and Macros pages work too
 - [x] Deleting a sheet or resetting the database asks inside the desktop (the browser's own pop-up dropped full screen)

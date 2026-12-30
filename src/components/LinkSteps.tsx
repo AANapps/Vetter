@@ -55,6 +55,25 @@ export const LinkSteps: React.FC<{
   );
 };
 
+// Done before signing up: the result waits in this browser, and the account is all that's left (user, 2026-12-30: closing
+// the sign-up pop-up looked as if the test had been lost)
+export const GuestDoneCard: React.FC<{ title: string; company?: string; more?: number; onJoin: () => void }> = ({ title, company, more = 0, onJoin }) => (
+  <section className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center gap-4" data-ref="guest-done">
+    <DoneDot className="w-9 h-9" />
+    <span className="min-w-0 flex-1">
+      <span className="block text-base font-bold text-slate-900">Test done</span>
+      <span className="block text-sm text-slate-600">
+        Your answers to {title} are saved on this device for 24 hours. Create a free account to{' '}
+        {company ? `send them to ${company} and see your feedback` : 'see your feedback and put the result on your profile'}
+        {more > 0 ? `, then take the other ${more === 1 ? 'test' : `${more} tests`}` : ''}.
+      </span>
+    </span>
+    <button onClick={onJoin} className="shrink-0 h-10 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
+      Create free account
+    </button>
+  </section>
+);
+
 export const SubmittedCard: React.FC<{ company?: string; when?: string; what?: string; applied?: boolean }> = ({ company, when, what = 'Your test', applied }) => (
   <section className="rounded-2xl border border-slate-200 bg-white p-5 flex items-center gap-4" data-ref="link-submitted">
     <DoneDot className="w-9 h-9" />

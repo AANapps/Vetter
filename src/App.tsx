@@ -1351,6 +1351,9 @@ export default function App() {
   const whyNoGuest = (test: AssessmentTest): string | null =>
     !isPublic(test) && !refFromHash() ? 'Create a free account to take this test. You come straight back here.' : whyAccount(test);
   const [guestDone, setGuestDone] = useState<GuestResult | null>(null);
+  // Finished before signing up and waiting for their account: shown wherever they go until then
+  const guestWaiting = isVisitor && !accountLoading ? peekGuestResult() : null;
+  const joinForFeedback = () => setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create a free account to see your feedback and put your result on your profile.' });
   const startTest = (test: AssessmentTest) =>
     isVisitor && accountLoading
       ? showToast('One moment, still loading. Try again in a second.')
@@ -2953,7 +2956,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {testPageTest && (
             <TestPage
               test={testPageTest}
-              {...(isVisitor && { visitor: { free: onHireHost && !whyNoGuest(testPageTest) } })}
+              {...(isVisitor && { visitor: { free: onHireHost && !whyNoGuest(testPageTest), ...(guestWaiting?.testId === testPageTest.id && { onJoinDone: joinForFeedback }) } })}
               submittedAt={
                 activeRole === 'candidate' && !isVisitor
                   ? candidate.testResults
@@ -3088,6 +3091,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 isVisitor
                   ? {
                       onJoin: () => setAuthDialog({ mode: 'sign-up', reason: 'Create your free account to apply. You’ll come straight back to the job.' }),
+                      doneTestId: guestWaiting?.testId,
                       needsAccount: (test) => !onHireHost || !!whyAccount(test),
                     }
                   : undefined
@@ -4086,7 +4090,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               ? {
                   onSignUp: () => {
                     setActiveTest(null);
-                    setAuthDialog({ mode: 'sign-up', role: 'candidate', reason: 'Create a free account to see your feedback and put your result on your profile.' });
+                    joinForFeedback();
                   },
                 }
               : undefined
@@ -4095,6 +4099,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           onComplete={handleCompleteTest}
           onPractice={isJobSim(activeTest) ? () => setPracticeOpen(true) : undefined}
         />
+      )}
+
+      {/* A test finished before signing up, on any page but its own and jobs' (which have a card for it) */}
+      {guestWaiting && !activeTest && !authDialog && testPageTest?.id !== guestWaiting.testId && !jobPageId && (
+        <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white shadow-lg px-4 py-3 flex items-center gap-3" data-ref="guest-waiting">
+          <p className="min-w-0 flex-1 text-sm text-slate-700">Your answers to {guestWaiting.testTitle} are saved. Create a free account to see your feedback.</p>
+          <button onClick={joinForFeedback} className="shrink-0 h-9 px-4 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap">
+            Create account
+          </button>
+        </div>
       )}
 
       {guestDone && !isVisitor && !authDialog && (() => {

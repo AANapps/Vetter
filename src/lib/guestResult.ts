@@ -66,14 +66,20 @@ export function whyAccount(test: AssessmentTest): string | null {
   return null;
 }
 
+// Also held here, whole, for when the browser has no room for it or won't keep anything
+let held: GuestResult | null = null;
+// The last one read, so asking again doesn't unpack it again
+let read: { raw: string; result: GuestResult } | null = null;
+
 export function saveGuestResult(r: GuestResult) {
+  held = r;
   const { answers, ...rest } = r;
   // Without the answers when they don't fit
   for (const kept of answers ? [r, rest] : [rest]) {
     try {
       return localStorage.setItem(KEY, JSON.stringify(kept));
     } catch {
-      /* full, or private mode: the result is lost, as if they'd closed the tab */
+      /* full, or private mode: held in the page alone, until the tab closes */
     }
   }
 }
@@ -93,11 +99,13 @@ export function feedbackFrom(answers: AnswerRecord[]): { well: { title: string; 
   };
 }
 
+const fresh = (r: GuestResult | null) => (r && Date.now() - new Date(r.completedTime).getTime() <= KEEP_MS ? r : null);
 export function peekGuestResult(): GuestResult | null {
   try {
-    const r = JSON.parse(localStorage.getItem(KEY) || 'null') as GuestResult | null;
-    if (!r || Date.now() - new Date(r.completedTime).getTime() > KEEP_MS) return null;
-    return r;
+    if (held) return fresh(held);
+    const raw = localStorage.getItem(KEY);
+    if (raw && read?.raw !== raw) read = { raw, result: JSON.parse(raw) as GuestResult };
+    return fresh(raw ? read!.result : null);
   } catch {
     return null;
   }
@@ -106,6 +114,7 @@ export function peekGuestResult(): GuestResult | null {
 // The waiting result, removed so it's saved once
 export function takeGuestResult(): GuestResult | null {
   const r = peekGuestResult();
+  held = null;
   try {
     localStorage.removeItem(KEY);
   } catch {

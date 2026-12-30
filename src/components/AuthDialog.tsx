@@ -4,7 +4,7 @@ import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
 import { clearAccountType, rememberAccountType, rememberJoining, rememberSignUpRole } from '../lib/signUpRole';
 import { SectorSelect } from './SectorPicker';
 import type { SectorId } from '../lib/sectors';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, SameNameNotice, useInvite } from './CompanyJoinPicker';
 import { AlertCircle, Briefcase, Search, X } from 'lucide-react';
 import { DoneMark } from './icons';
@@ -22,22 +22,27 @@ interface AuthDialogProps {
   onClose: () => void;
 }
 
+// What was typed when the pop-up was closed, put back when it opens again; never the password, and gone with the tab
+let typed: { name: string; email: string; companyName: string; website: string; role: 'candidate' | 'recruiter'; jobWanted: string } | null = null;
+
 const inputClass =
   'w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 
 // Signing in, creating an account (as a candidate or a company) and resetting a password
-export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, initialRole, onClose }) => {
+export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, initialRole, onClose: closeDialog }) => {
+  // Signed in or signed up: nothing left to keep
+  const onClose = () => ((typed = null), closeDialog());
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [role, setRole] = useState<'candidate' | 'recruiter'>(initialRole ?? 'candidate');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<'candidate' | 'recruiter'>(initialRole ?? typed?.role ?? 'candidate');
+  const [name, setName] = useState(typed?.name ?? '');
+  const [email, setEmail] = useState(typed?.email ?? '');
   const [password, setPassword] = useState('');
-  const [companyName, setCompanyName] = useState('');
+  const [companyName, setCompanyName] = useState(typed?.companyName ?? '');
   // Joining a company already on Corprax instead of setting one up
   const [joining, setJoining] = useState(false);
   const [joinCompany, setJoinCompany] = useState<JoinChoice>(null);
   useInvite(setJoining, setJoinCompany);
-  const [website, setWebsite] = useState('');
+  const [website, setWebsite] = useState(typed?.website ?? '');
   const [noWorkEmail, setNoWorkEmail] = useState(false);
   // Pre-filled from the public workflow demo's "Map my workflow", if the visitor came from there
   const [about, setAbout] = useState(() => {
@@ -52,15 +57,22 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The job a candidate is after: Home, their feed and the Tests page start from it
-  const [jobWanted, setJobWanted] = useState('');
+  const [jobWanted, setJobWanted] = useState(typed?.jobWanted ?? '');
   // A new candidate account made with Google before they picked a job: asked for it next, before the dialog closes
   const [askJob, setAskJob] = useState(false);
 
+  // Closed by hand: what they typed stays for when they come back
+  const leave = () => {
+    typed = { name, email, companyName, website, role, jobWanted };
+    closeDialog();
+  };
+  const latestLeave = useRef(leave);
+  latestLeave.current = leave;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && latestLeave.current();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   const freeEmail = role === 'recruiter' && email.includes('@') && isFreeEmail(email);
   const siteMismatch = role === 'recruiter' && !freeEmail && email.includes('@') && website.trim() !== '' && !domainsMatch(domainOf(email), website);
@@ -193,13 +205,13 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
       </div>
     );
 
+  // A click outside doesn't close it: only the X or Escape (user, 2026-12-30)
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        onClick={(e) => e.stopPropagation()}
         className="bg-white sm:rounded-2xl rounded-t-2xl max-w-md w-full max-h-[calc(100vh-2rem)] overflow-y-auto shadow-2xl"
       >
         <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-4">
@@ -207,7 +219,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
             <h2 className="text-lg font-bold text-slate-900">{title}</h2>
             {reason && <p className="text-xs text-slate-500 mt-0.5">{reason}</p>}
           </div>
-          <button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-700">
+          <button onClick={leave} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-700">
             <X className="w-5 h-5" />
           </button>
         </div>

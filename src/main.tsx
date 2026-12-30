@@ -11,9 +11,12 @@ import { captureRef } from './lib/affiliates';
 import { AffiliatePage } from './components/AffiliatePage.tsx';
 import { AFFILIATES_OPEN } from './lib/features';
 import { setUpPressEffect } from './lib/pressEffect';
+import { setUpBackdropPress } from './lib/backdropPress';
 
 // Big buttons shrink a little and spring back when pressed (src/lib/pressEffect.ts)
 setUpPressEffect();
+// Dragging out of a pop-up, as when highlighting text, doesn't close it (src/lib/backdropPress.ts)
+setUpBackdropPress();
 
 // /admin is the Corprax team's own page, separate from the app
 const isAdminPath = /^\/admin\/?$/.test(window.location.pathname);

@@ -1,5 +1,5 @@
 import { CANDIDATE_SCORES } from '../lib/features';
-import { LinkSteps, SubmittedCard } from './LinkSteps';
+import { GuestDoneCard, LinkSteps, SubmittedCard } from './LinkSteps';
 import { JobDescription } from './JobDescription';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pic } from './Pic';
@@ -527,7 +527,8 @@ export const JobDetailsModal: React.FC<JobDetailsProps & { onClose: () => void; 
 };
 
 // Signed out on a job: the sign-up window, and whether a test needs an account before it's started
-export type JobVisitor = { onJoin: () => void; needsAccount: (test: AssessmentTest) => boolean };
+// doneTestId: the test they finished before signing up, its result waiting for their account
+export type JobVisitor = { doneTestId?: string; onJoin: () => void; needsAccount: (test: AssessmentTest) => boolean };
 
 // How to apply, in three steps, at the top of the job's page: an account, the job's tests, then the application. A
 // visitor from a company's link sees step 1 first; someone signed in sees where they're up to and the one thing to do
@@ -545,6 +546,8 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: JobVisitor }> = ({ job,
   const sent = isApplied;
   const at = visitor ? 1 : jobTests.length && !allTaken ? 2 : sent ? 4 : 3;
   // From a link: signed out, the three steps; signed in and applied, just an Applied card (user, 2026-12-12)
+  const doneHere = visitor && jobTests.find((t) => t.test.id === visitor.doneTestId);
+  if (visitor && doneHere) return <GuestDoneCard title={doneHere.test.title} company={job.companyName} more={jobTests.length - 1} onJoin={visitor.onJoin} />;
   if (visitor && next) return <LinkSteps company={job.companyName} tests={jobTests.length} minutes={minutes} free={!visitor.needsAccount(next.test)} onStart={() => onStartJobTest(next.test)} />;
   // Once the company has moved the application, its progress says it all (above this on the page)
   if (!visitor && sent && (allTaken || !jobTests.length) && moved?.stage && moved.stage !== 'invited') return null;
