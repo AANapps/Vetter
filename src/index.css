@@ -40,6 +40,17 @@
   --color-slate-400: #8a94a3;
   --color-slate-500: #5c6777;
 
+  /* Text only (backgrounds and borders keep the greys above): every grey a shade darker, and dark grey, never black, at
+     the darkest. Dark panels and dark mode go back to the greys above: see "Text greys on dark" */
+  --text-color-slate-300: #a3abb8;
+  --text-color-slate-400: #6b7382;
+  --text-color-slate-500: #4b5260;
+  --text-color-slate-600: #3f444e;
+  --text-color-slate-700: #363940;
+  --text-color-slate-800: #303238;
+  --text-color-slate-900: #2b2d33;
+  --text-color-slate-950: #2b2d33;
+
   /* The Corprax logo's pixel lettering */
   --font-pixel: 'Silkscreen', ui-monospace, monospace;
   --font-brand: 'Outfit', 'Geist', system-ui, sans-serif;
@@ -192,7 +203,7 @@ button.ai-pastel:hover, a.ai-pastel:hover { background: linear-gradient(120deg, 
 
   html, body {
     background-color: #ffffff;
-    color: #0f172a;
+    color: #2b2d33;
     font-family: 'Geist', 'Source Sans 3', -apple-system, system-ui, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Fira Sans', Ubuntu, Oxygen, 'Oxygen Sans', Cantarell, 'Droid Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Lucida Grande', Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -454,7 +465,7 @@ select:not([multiple]):not(.rounded-full) {
   background-color: #ffffff !important;
   border: 1px solid #c2c9d3 !important;
   border-radius: 0.5rem !important;
-  color: #0f172a;
+  color: #2b2d33;
 }
 /* A select sitting inside a bigger field (e.g. the job board's search + location bar): no edge or box of its own */
 select.select-bare:not([multiple]),
@@ -486,7 +497,7 @@ select:not([multiple]):disabled {
   cursor: not-allowed;
 }
 select option {
-  color: #0f172a;
+  color: #2b2d33;
   background: #ffffff;
 }
 
@@ -532,7 +543,7 @@ select option {
     padding: 0.45rem 0.75rem;
     border-radius: 0.5rem;
     font-size: 0.875rem;
-    color: #0f172a;
+    color: #2b2d33;
     background: transparent;
     cursor: pointer;
   }
@@ -1402,8 +1413,31 @@ html.dark .tool-name { color: var(--tool-dark); }
 @keyframes column-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .column-saved circle, .column-saved path { animation: none; stroke-dashoffset: 0; } }
 
+/* ---- Text greys on dark: the darker text greys are for light pages. Dark panels, and dark mode, use the plain greys;
+   a white card inside a dark panel has the darker ones again ---- */
+html.dark, html.dark [class~="bg-slate-800"], html.dark [class~="bg-slate-900"], html.dark [class~="bg-slate-950"], html.dark [class~="bg-indigo-700"], html.dark [class~="bg-indigo-800"], html.dark [class~="bg-indigo-900"], html.dark [class~="bg-indigo-950"], html.dark .bg-slate-900\/95, html.dark .theme-light, html.dark .text-white, [class~="bg-slate-700"], [class~="bg-slate-800"], [class~="bg-slate-900"], [class~="bg-slate-950"], [class~="bg-slate-900/70"], [class~="bg-slate-900/80"], [class~="bg-slate-900/85"], [class~="bg-slate-900/95"], [class~="bg-[#1e1e1e]"], [class~="bg-[#252526]"], [class~="bg-[#2a2d2e]"], [class~="bg-[#2b2b2b]"], [class~="bg-[#2d2d2d]"], [class~="bg-[#282c34]"], [class~="bg-[#333333]"], [class~="bg-[#37373d]"], [class~="bg-[#3c3c3c]"], [class~="bg-[#252423]"] {
+  --text-color-slate-300: var(--color-slate-300);
+  --text-color-slate-400: var(--color-slate-400);
+  --text-color-slate-500: var(--color-slate-500);
+  --text-color-slate-600: var(--color-slate-600);
+  --text-color-slate-700: var(--color-slate-700);
+  --text-color-slate-800: var(--color-slate-800);
+  --text-color-slate-900: var(--color-slate-900);
+  --text-color-slate-950: var(--color-slate-950);
+}
+html:not(.dark) :is([class~="bg-slate-700"], [class~="bg-slate-800"], [class~="bg-slate-900"], [class~="bg-slate-950"], [class~="bg-slate-900/70"], [class~="bg-slate-900/80"], [class~="bg-slate-900/85"], [class~="bg-slate-900/95"], [class~="bg-[#1e1e1e]"], [class~="bg-[#252526]"], [class~="bg-[#2a2d2e]"], [class~="bg-[#2b2b2b]"], [class~="bg-[#2d2d2d]"], [class~="bg-[#282c34]"], [class~="bg-[#333333]"], [class~="bg-[#37373d]"], [class~="bg-[#3c3c3c]"], [class~="bg-[#252423]"]) .bg-white {
+  --text-color-slate-300: #a3abb8;
+  --text-color-slate-400: #6b7382;
+  --text-color-slate-500: #4b5260;
+  --text-color-slate-600: #3f444e;
+  --text-color-slate-700: #363940;
+  --text-color-slate-800: #303238;
+  --text-color-slate-900: #2b2d33;
+  --text-color-slate-950: #2b2d33;
+}
+
 /* ---- A candidate's Home and Profile, no other page (user, 2026-12-30: designed like LinkedIn, in Corprax's colours): a soft grey page, flat white
-   cards with small corners and a hairline edge, near-black and grey text in regular or semibold only, 8px between cards,
+   cards with small corners and a hairline edge, dark grey text in regular or semibold only, 8px between cards,
    and pill buttons. .cand is set round the page in App.tsx; everything else is outside it */
 :root { --cand-page: #f3f2f6; }
 .cand {
@@ -1423,11 +1457,7 @@ html.dark .tool-name { color: var(--tool-dark); }
 }
 html:not(.dark) .cand {
   --color-slate-200: #e4e2e9;
-  --color-slate-500: #66646c;
 }
-html:not(.dark) .cand :is(.text-slate-900, .text-slate-800):not(button) { color: #1d1c20; }
-html:not(.dark) .cand :is(.text-slate-700, .text-slate-600):not(button) { color: #4a484f; }
-html:not(.dark) .cand .text-slate-400:not(svg) { color: #74727a; }
 html.dark { --cand-page: #0b1120; }
 html.dark .cand { --card-edge: #273246; }
 .cand > main, .cand > footer { background-color: transparent; }
