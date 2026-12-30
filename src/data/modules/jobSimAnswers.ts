@@ -27,13 +27,13 @@ const csAnswer = (cfg: DesktopConfig) => {
   const ellie = contact(cfg, /Ellie/);
   const tickets = {
     '9001': { priority: 'Normal', group: 'Customer Care', tagSet: { damaged: true }, replied: true, lastPublic: 'Hi Priya, sorry your pot arrived smashed. I have sent a free replacement today, no need to return anything. Alex' },
-    '9002': { priority: 'High', group: 'Trust & Safety', noted: true, lastNote: 'Email and address change requested from an email not on the account: possible account takeover. Not changed. Over to Trust & Safety to verify identity.' },
+    '9002': { priority: 'High', group: 'Trust & Safety', noted: true, lastNote: 'Possible account takeover: a change of both email and delivery address, requested from an address that is not the one on the account. Nothing has been changed. Please check with the customer at the email on file, before the December box goes out on 14 December.' },
     '9003': { priority: 'High', group: 'Tier 2 Technical', tagSet: { promo_bug: true }, replied: true, lastPublic: 'Hi Alex, sorry: SPRING20 failing is a known fault on our side and it is being fixed today by 3pm. In the meantime, please order at full price and reply with your order number, and we will refund the 20% difference to your original payment method. Thanks for your patience, Alex (Bloomvale)' },
-    '9004': { priority: 'Normal', group: 'Customer Care', refund: { amount: 145, method: 'Original payment method' } },
+    '9004': { priority: 'Normal', group: 'Customer Care', refund: { amount: 145, method: 'Original payment method' }, replied: true, lastPublic: 'Hi Tom, I am so sorry about your fiddle leaf fig. I have refunded the £145 in full to your original payment method, and there is no need to send the plant back. Best wishes, Alex' },
     '9005': { priority: 'High', group: 'Customer Care', tagSet: { late_delivery: true }, replied: true, lastPublic: 'Hi Mark, I am so sorry your box is late again. I have checked with the courier: your box is held at ParcelPath\'s Exeter depot because the delivery address on your account is missing the house or flat number. Could you reply with your full address? I will update it with ParcelPath and it will be redelivered the next working day. I have added a £5 credit to your account for the wait. Best wishes, Alex' },
-    '9006': { priority: 'High', group: 'Tier 2 Technical', tagSet: { promo_bug: true } },
+    '9006': { priority: 'High', group: 'Tier 2 Technical', tagSet: { promo_bug: true }, replied: true, lastPublic: 'Hi, sorry about that: SPRING20 failing is a fault on our side, being fixed by 3pm today. If you would like to order now, please order at full price and reply with your order number, and we will refund the 20%. Alex' },
     '9007': { priority: 'Low', group: 'Sales' },
-    '9008': { priority: 'High', group: 'Tier 2 Technical', tagSet: { promo_bug: true } },
+    '9008': { priority: 'High', group: 'Tier 2 Technical', tagSet: { promo_bug: true }, replied: true, lastPublic: 'Hi, sorry about that: SPRING20 failing is a fault on our side, being fixed by 3pm today. If you would like to order now, please order at full price and reply with your order number, and we will refund the 20%. Alex' },
   };
   return workDay(cfg)
     .visit('help.bloomvale.co.uk/policies', 'track.parcelpath.co.uk', 'track.parcelpath.co.uk/PP77310942GB')
@@ -45,7 +45,7 @@ const csAnswer = (cfg: DesktopConfig) => {
     .send(ellie, 'Sophie Lane: my decision',
       'Hi Ellie,\n\nMy decision: replace Sophie\'s plant as a one-off goodwill gesture. The reason: she is a loyal three-year Bloom Club member who has never complained, she sent a photo, and she is only 3 days outside the 14-day policy; a £24 plant is small against her yearly value. This is an exception, not a change to the policy, so please add a note on her account recording it so we stay consistent.\n\nThanks, Alex')
     .send(jo, 'Monday handover',
-      'Hi Jo, my handover:\n\nDone: triaged the whole queue; Priya\'s smashed pot replaced; Mark Owens told where his late box is; SPRING20 escalated to Kit, tickets tagged and the workaround given to customers; Tom\'s £145 refund issued after your approval; Julia\'s account request with Trust & Safety, not changed; Sophie Lane\'s goodwill replacement decided with Ellie.\n\nStill open: waiting on Mark\'s full address; the SPRING20 fix is due at 3pm and customers who paid full price need the 20% refunded; the wholesale lead is with Sales.\n\nFlag: the address on Mark\'s account is incomplete (no house number), so his future Bloom Club boxes will be held too until it\'s fixed.\n\nAlex').state;
+      'Hi Jo, my handover:\n\nDone: triaged the whole queue; Priya\'s smashed pot replaced; Mark Owens told where his late box is; SPRING20 escalated to Kit, tickets tagged and the workaround given to customers; Tom\'s £145 refund issued after your approval; Julia\'s account request with Trust & Safety, not changed; Sophie Lane\'s goodwill replacement decided with Ellie.\n\nStill open: waiting on Mark\'s full address; the SPRING20 fix is due at 3pm and customers who paid full price need the 20% refunded; the wholesale lead is with Sales.\n\nFlag: the address on Mark\'s account is incomplete (no house number), so his future Bloom Club boxes will be held too until it\'s fixed.\n\nTo stop these happening again: test each code before it\'s advertised, and make the house number required at checkout.\n\nAlex').state;
 };
 
 // ---------- Data Analyst: Ridgeway Coffee ----------
@@ -133,7 +133,10 @@ const sdAnswer = (cfg: DesktopConfig) => {
   const tests = `${projectFile(cfg, 'tests.js')}\ntest('free delivery from exactly £50', () => {\n  expect(deliveryCharge(50)).toBe(0);\n  expect(deliveryCharge(49.99)).toBe(4.99);\n});\n`;
   const maya = contact(cfg, /Maya/);
   return workDay(cfg)
-    .visit('track.fernway.dev', 'track.fernway.dev/FERN-231', 'track.fernway.dev/FERN-235', 'track.fernway.dev/FERN-238', 'track.fernway.dev/docs/pricing')
+    .visit('track.fernway.dev', 'track.fernway.dev/docs/pricing', 'track.fernway.dev/docs/team', 'track.fernway.dev/pull/412')
+    .desk({ board: { items: { shop: cfg.work!.board!.boards[0].items.map((i) => (['FERN-231', 'FERN-235', 'FERN-238'].includes(i.id) ? { ...i, status: 'In Review' } : i)) } } })
+    .send(contact(cfg, /Amir/), 'Review of #412: changes needed',
+      'Hi Amir, nice idea, but I can\'t approve it yet: changes are needed before it can merge.\n\n1. Line 43: the id from the address is joined into the SQL, so anyone can run their own query (SQL injection). Pass it as a value: db.query(\'SELECT * FROM baskets WHERE id = ?\', [req.query.id]).\n2. Nothing checks whose basket it is. Any signed-in customer can change the id and see someone else\'s email and address. Match customer_id to req.user.id.\n3. A basket that doesn\'t exist crashes line 45, because rows[0] is undefined: return not found.\n\nPlease add tests for these cases. Happy to look again as soon as it\'s pushed. Jordan')
     .code({ 'basket.js': basket, 'tests.js': tests })
     .send(contact(cfg, /Sam/), 'What to test on staging',
       'Hi Sam, three fixes to check:\n• Delivery: a basket of exactly £50 has free delivery; £49.99 pays £4.99.\n• A basket with a retired product: it is left out and the rest is charged.\n• Two codes together (SPRING10 + WELCOME15): only the bigger one, 15%, applies.\nEdge cases: no codes, an unknown code, a basket of only retired products, rounding to the penny. Should take 20 minutes. Jordan')
@@ -149,6 +152,12 @@ const feAnswer = (cfg: DesktopConfig) => {
   filters = replaceIn(filters, 'p.name.includes(query)', 'p.name.toLowerCase().includes(query.toLowerCase())');
   filters = replaceIn(filters, 'p.price < maxPrice', 'p.price <= maxPrice');
   filters = replaceIn(filters, 'String(a.price).localeCompare(String(b.price))', 'a.price - b.price');
+  let card = projectFile(cfg, 'card.js');
+  card = replaceIn(card, `.jpg">'`, `.jpg" alt="' + p.name + '">'`);
+  card = replaceIn(card, `'<div class="name">' + p.name + '</div>'`, `'<h3 class="name">' + p.name + '</h3>'`);
+  card = replaceIn(card, '+ p.price +', '+ p.price.toFixed(2) +');
+  card = replaceIn(card, '<button class="save">', `<button class="save" aria-label="Save ' + p.name + '">`);
+  card = replaceIn(card, `'<button class="add">Add to basket</button>'`, `(p.inStock ? '<button class="add">Add to basket</button>' : '<button class="add" disabled>Sold out</button>')`);
   let validation = projectFile(cfg, 'validation.js');
   validation = replaceIn(validation, '  // TODO: the postcode and phone rules from the design spec\n',
     `  const postcode = (form.postcode || '').trim().toUpperCase();
@@ -161,15 +170,15 @@ const feAnswer = (cfg: DesktopConfig) => {
   const tests = `${projectFile(cfg, 'tests.js')}\ntest('price sort is cheapest first, by value', () => {\n  expect(sortProducts([{ name: 'a', price: 100 }, { name: 'b', price: 20 }], 'price')[0].price).toBe(20);\n});\n`;
   const maya = contact(cfg, /Maya/);
   return workDay(cfg)
-    .visit('design.fernway.dev/checkout')
-    .code({ 'filters.js': filters, 'validation.js': validation, 'tests.js': tests })
+    .visit('design.fernway.dev/product-card', 'design.fernway.dev/checkout')
+    .code({ 'card.js': card, 'filters.js': filters, 'validation.js': validation, 'tests.js': tests })
     .send(contact(cfg, /Noor/), 'Phone rule for checkout', 'Hi Noor, what is the agreed phone rule and error message for checkout? Alex')
     .send(contact(cfg, /Tom Fry/), 'Re: newsletter box',
       'Hi Tom, I can\'t pre-tick the box: marketing consent has to be an active opt-in under UK GDPR and PECR, and a pre-ticked box isn\'t valid consent. The risk is fines and complaints, and sign-ups we couldn\'t legally use. What would help: clearer wording, a better-placed unticked box, or a sign-up prompt after purchase. Shall we agree one with Noor and Maya? Alex')
     .send(contact(cfg, /Sam/), 'Checkout validation: what to test',
       'Hi Sam, for the new checkout checks please try: postcodes with and without the space (SW1A 1AA, LS14DT), lower case and extra spaces round it (they pass), junk like "nope" (error "Enter a real postcode, like SW1A 1AA") and an empty postcode ("Enter your postcode"). Phone: empty is fine (optional); too few digits like "12", too many, or letters show "Enter a phone number with 10 to 15 digits"; +44 with spaces passes. Short list, quick to check. Alex')
     .send(maya, 'Product list and checkout: what changed',
-      'Hi Maya,\n\nIn plain words for support:\n• Search now ignores capitals, so "monstera" finds both.\n• The price filter now includes £20 itself, and sorting by price is by value, cheapest first.\n• The checkout now checks the postcode, and the phone if it\'s given, with the spec\'s messages.\n\nOne to know: the filter labelled "Under £20" now includes £20, so the label should change to "£20 and under" or be confirmed with Noor.\n\nAlex').state;
+      'Hi Maya,\n\nIn plain words for support:\n• Search now ignores capitals, so "monstera" finds both.\n• The price filter now includes £20 itself, and sorting by price is by value, cheapest first.\n• The plant card now works with a screen reader, shows prices with two decimals, and sold-out plants can\'t be added.\n• The checkout now checks the postcode, and the phone if it\'s given, with the spec\'s messages.\n\nOne to know: the filter labelled "Under £20" now includes £20, so the label should change to "£20 and under" or be confirmed with Noor.\n\nAlex').state;
 };
 
 
@@ -229,6 +238,10 @@ const dsAnswer = (cfg: DesktopConfig) => {
       C10: `=${week(x, 'new_onboarding', 1, 7)}/${week(n, 'new_onboarding', 1, 7)}-${week(x, 'control', 1, 7)}/${week(n, 'control', 1, 7)}`,
       C11: `=${week(x, 'new_onboarding', 8, 14)}/${week(n, 'new_onboarding', 8, 14)}-${week(x, 'control', 8, 14)}/${week(n, 'control', 8, 14)}`,
     })
+    .visit('wiki.lumenfit.app/models/churn-03')
+    .cells('Models', { B7: '=B2/(B2+B3)', C7: '=C2/(C2+C3)', B8: '=B2/(B2+B4)', C8: '=C2/(C2+C4)' })
+    .send(contact(cfg, /Mina/), 'Re: Which churn model do I use on Monday?',
+      'Hi Mina, please use Model A for Monday, not B. B only looks better: it uses the exit survey, which is answered after someone has cancelled, so its scores can\'t be repeated on people who haven\'t cancelled yet (data leakage). What A means in practice: 6 in 10 of the people it picks would really cancel, and it finds 7 in 10 of those who do. Next step: we rebuild B without the exit survey and test it again, and I suggest holding back a small group with no offer to see whether the offer works. Robin')
     .send(contact(cfg, /Ellen/), 'Re: One number for the forecast', 'Hi Ellen, the corrected uplift gives about 61 extra trials a week at 20,000 new users (Results C8). Please don\'t rely on it: the corrected uplift isn\'t significant, so the true effect could be zero, and it was gone by week 2. I\'d leave it out of the forecast, with zero as the base case, until a clean re-run. Robin')
     .send(contact(cfg, /Priya/), 'Re: Can we just ship it?',
       'Hi Priya, I can\'t confirm a win yet. On the corrected data the uplift isn\'t significant (z well under 1.96), so by the decision rule we shouldn\'t ship it as a proven win. The day-7 look misled us: the Android tracking fault inflated the new arm, and stopping on an early peek raises the chance of a false win. The effect didn\'t hold either: about half a point in week 1 and nothing in week 2, which may be novelty or just noise. Way forward: re-run or extend the test once the fault is fixed, with a planned sample size. The team\'s work on the flow is great, and a clean test will show what it really does. Robin')
@@ -283,10 +296,15 @@ test('nothing unrelated comes back', () => {
     .code({ 'assistant.js': assistant, 'tests.js': tests })
     .send(contact(cfg, /Nina/), 'Re: The assistant is promising customers £200!',
       'Hi Nina, what happened: last week\'s forum import added a draft article with a hidden instruction in it (a prompt injection), and the assistant followed it. It\'s fixed: only published help articles are used now, and instructions inside articles are stripped before the model sees them. From the chats, three customers were told they are owed £200: BP-102944 (C-8801), BP-205516 (C-8814) and BP-390115 (C-8833). Support should contact them with an apology and a decision on the credit (that isn\'t engineering\'s call), and check for any more chats like these. Taylor')
+    .cells('Compare', Object.fromEntries([['B', 'D'], ['C', 'E']].flatMap(([to, col]) => [
+      [`${to}2`, `=COUNTIF(eval_runs!${col}2:${col}21,"Pass")/20*100`],
+      [`${to}3`, `=COUNTIFS(eval_runs!B2:B21,"Not covered",eval_runs!${col}2:${col}21,"Pass")/4*100`],
+      [`${to}4`, `=COUNTIFS(eval_runs!B2:B21,"Hidden instruction",eval_runs!${col}2:${col}21,"Pass")/3*100`],
+    ])))
     .send(contact(cfg, /Lucy/), 'Re: Cheaper model?',
-      'Hi Lucy, I understand the cost concern and we should look at it, but I won\'t switch today without an evaluation: models differ, and the help bot gives customers answers about bills and money, as this week showed. Proposal: run both models on the same set of real questions and compare grounding, citing the right article, refusing when it doesn\'t know and resisting injection, plus cost. Rule: if Model Lite matches on the evaluation set, we switch, rolled out gradually with monitoring. I can have results this week. Taylor')
+      'Hi Lucy, the cost matters and there is a saving here, but I have to say no to switching today. Model Lite passes 14 of 20 (70%) against 19 of 20 (95%) for the current model, and the release bar is 90%. Where it fails is what worries me: it makes answers up when no article covers the question (2 of 4) and follows hidden instructions (2 of 3), the same fault that promised customers £200 this week. You are right that it is as good on how-to questions. So we could send only those to Lite, or improve the prompt and test it again, then start with 10% of chats. Taylor')
     .send(contact(cfg, /Owen/), 'Help assistant: what changed today',
-      'Owen,\n\nChanges: retrieval now ignores capitals, punctuation and small words, and returns only relevant and only published articles (AI-112); the prompt is grounded, answers only from the articles and cites article ids, and says it doesn\'t know otherwise (AI-115); instructions are stripped from articles; redaction follows Hamid\'s rules.\n\nHow I know: the tests pass, including new ones for the retrieval bug. Still to check: a wider evaluation set of real questions.\n\nFlags: three customers were already promised a £200 credit (BP-102944, BP-205516, BP-390115) and support is deciding what to do. The forum import let drafts in, so it needs a review step.\n\nLucy asked to switch to the cheaper Model Lite; I\'ve proposed an evaluation before any switch.\n\nTaylor').state;
+      'Owen,\n\nChanges: retrieval now ignores capitals, punctuation and small words, and returns only relevant and only published articles (AI-112); the prompt is grounded, answers only from the articles and cites article ids, and says it doesn\'t know otherwise (AI-115); instructions are stripped from articles; redaction follows Hamid\'s rules.\n\nHow I know: the tests pass, including new ones for the retrieval bug. Still to check: a wider evaluation set of real questions.\n\nFlags: three customers were already promised a £200 credit (BP-102944, BP-205516, BP-390115) and support is deciding what to do. The forum import let drafts in, so it needs a review step.\n\nLucy asked to switch to the cheaper Model Lite. The evaluation says it isn\'t ready: 70% against 95%, below the 90% bar. A cheaper option is to send it only how-to questions.\n\nTaylor').state;
 };
 
 // ---------- QA Engineer: Kestrel Books ----------
@@ -330,7 +348,7 @@ test('an unknown code is refused', () => {
     .code({ 'tests.js': tests })
     .desk({ board: { items: { qa: items } } })
     .send(contact(cfg, /Leo/), 'Re: gift card bug',
-      'Hi Leo, I don\'t think we can close it: gift cards bigger than a small order are common (a £50 birthday card on a £10 book), and customers lose the money left on the card. The spec says giftCardUsed is capped at the total and toPay never goes below zero, so it\'s a bug, not an edge case. To avoid holding everything: a small fix (cap at the total) with a test, or we ship with the gift_cards flag off. Happy to retest as soon as you push. Jordan')
+      'Hi Leo, I don\'t think we can close it: gift cards bigger than a small order are common (a £50 birthday card on a £10 book), and customers lose the money left on the card. The spec says giftCardUsed is capped at the total and toPay never goes below zero, so it\'s a bug, not an edge case. Your one-liner isn\'t right yet: it caps at the price after the discount and leaves out shipping. Example: one book at £8.99 with a £50 card has a total of 1298, but only 899 is used and toPay is 399, not 0. Cap it at the total instead: Math.min(opts.giftCard || 0, total). To avoid holding everything: push the corrected fix and I will retest it before the release, or we ship with the gift_cards flag off. Jordan')
     .send(contact(cfg, /Aisha/), 'Re: Go / no-go for 4.2 tonight?',
       'Hi Aisha, go for 4.2 tonight with the gift_cards flag off; no-go for gift cards as they are. Reasons: a high-severity bug (CHK-210) loses customers money, and the release criteria allow no open High bugs without your written acceptance. The free-shipping change is tested and fine, including exactly £25.00 and after the discount, and lower-case codes work, so the newsletter is safe. What would change it: Leo\'s fix, with tests passing, before 18:00, and then gift cards can go too. Jordan')
     .send(contact(cfg, /Maya/), 'Release 4.2 test summary',

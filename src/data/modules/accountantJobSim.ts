@@ -8,7 +8,7 @@ import { jobSimulation } from './jobSimKit';
  *
  * Core: reconcile the bank (two invoices paid in one, bank charges, a receipt nobody recognises) and check the bills
  * the scanner coded (a client lunch whose VAT can't be reclaimed, a laptop that's an asset). Curveball: a supplier's
- * "new bank details", with an invoice sent twice. Juggling: the electricity accrual, a year's insurance, and the sales
+ * "new bank details", with an invoice sent twice. Juggling: the electricity accrual, a year's insurance, the month's depreciation, and the sales
  * director who wants December's wedding counted in November. Report back: the month-end note, which should name what
  * the day planted: an unexplained £480, and a debt over 90 days old.
  */
@@ -48,6 +48,7 @@ const BASE: [string, string, string, number, Record<string, unknown>?][] = [
   ['6600', 'Client entertaining', 'Expense', 0, { budget: 150 }],
   ['6700', 'Office costs', 'Expense', 640, { budget: 600 }],
   ['6800', 'Repairs', 'Expense', 1120, { budget: 1000 }],
+  ['6900', 'Depreciation', 'Expense', 0, { budget: 700 }],
 ];
 const ACCOUNTS = [...BASE, ['3100', 'Retained earnings', 'Equity', -BASE.reduce((n, a) => n + a[3], 0)] as (typeof BASE)[number]]
   .sort((a, b) => a[0].localeCompare(b[0]))
@@ -134,7 +135,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Wed 09:50',
       subject: 'Journals for November',
-      body: 'Jamie, two adjustments to post, please:\n\n- Electricity. November’s bill hasn’t come. The last three, before VAT: August £1,780, September £1,860, October £1,910.\n- Insurance. The whole year’s policy (£6,600, from 1 November) is sitting in November’s costs.\n\nThe manual covers both. Lewis is about to ask you something too: use your judgement, and make whatever entry is right.\n\nNadia',
+      body: 'Jamie, three adjustments to post, please:\n\n- Electricity. November’s bill hasn’t come. The last three, before VAT: August £1,780, September £1,860, October £1,910.\n- Insurance. The whole year’s policy (£6,600, from 1 November) is sitting in November’s costs.\n- Depreciation for November hasn’t been posted.\n\nThe manual covers all three. The VAT return is due soon, so put what we owe at 30 November in your month-end note. Lewis is about to ask you something too: use your judgement, and make whatever entry is right.\n\nNadia',
     },
     {
       id: 'm-lewis',
@@ -164,10 +165,12 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
         { kind: 'p', text: 'Match every line on the statement. A customer may pay several invoices at once. Bank charges go to 6500 with no VAT.\n\nA receipt you can’t identify goes to 2900 Unallocated receipts, never to sales. Tell the Finance Director about anything left there at month end.\n\nCheques we’ve written that haven’t cleared stay unmatched.' },
         { kind: 'h2', text: 'Bills' },
         { kind: 'table', columns: ['Kind of cost', 'Account', 'VAT'], rows: [['Equipment costing £500 or more before VAT, used for more than a year', '0500 Equipment', 'Reclaim'], ['Food, drink or events for customers', '6600 Client entertaining', 'Can’t be reclaimed: it’s part of the cost'], ['Flour and most ingredients', '5000 Ingredients', 'None (zero-rated)'], ['Stationery, software, small items', '6700 Office costs', 'Reclaim']] },
+        { kind: 'h2', text: 'VAT' },
+        { kind: 'p', text: 'What we owe = 2100 VAT on sales, less 2150 VAT to reclaim, once every bill for the month is right. A sale’s VAT is due when it’s invoiced, even when the income is deferred.' },
         { kind: 'h2', text: 'Changed bank details' },
         { kind: 'p', text: 'Never change a supplier’s bank details from an email. Put the bill on hold with a note, and check with the supplier using the contact details we already have. Tell the Finance Director.' },
         { kind: 'h2', text: 'Month-end journals' },
-        { kind: 'p', text: 'Accruals: a cost we’ve had but not been billed for. Use the average of the last three bills, before VAT. Debit the cost, credit 2300 Accruals, and set it to reverse next month.\n\nPrepayments: a cost paid now for later months. Keep this month’s share in the cost, and move the rest: debit 1300 Prepayments, credit the cost.\n\nIncome: sales count in the month we deliver, whenever they were invoiced. Invoiced early: debit the sales account, credit 2350 Deferred income, for the amount before VAT.' },
+        { kind: 'p', text: 'Accruals: a cost we’ve had but not been billed for. Use the average of the last three bills, before VAT. Debit the cost, credit 2300 Accruals, and set it to reverse next month.\n\nPrepayments: a cost paid now for later months. Keep this month’s share in the cost, and move the rest: debit 1300 Prepayments, credit the cost.\n\nDepreciation: 20% of the equipment’s cost a year, a twelfth each month. Something bought this month starts next month. Debit 6900 Depreciation, credit 0510 Depreciation to date.\n\nIncome: sales count in the month we deliver, whenever they were invoiced. Invoiced early: debit the sales account, credit 2350 Deferred income, for the amount before VAT.' },
       ],
     },
   ],
@@ -180,7 +183,7 @@ export const ACCOUNTANT_JOB_SIM = jobSimulation({
   company: 'Fennel & Rye',
   day: 'Month end at Fennel & Rye',
   description:
-    'Close a month at a wholesale bakery, in five timed parts on a full desktop with real accounts software: reconcile the bank and correct the bills; stop a payment fraud; post the accrual and prepayment, and answer a sales director who wants next month’s sale counted now; then write the month-end note. 40 minutes.',
+    'Close a month at a wholesale bakery, in five timed parts on a full desktop with real accounts software: reconcile the bank and correct the bills; stop a payment fraud; post the accrual, prepayment and depreciation, and answer a sales director who wants next month’s sale counted now; then write the month-end note. 40 minutes.',
   skillsTested: ['Bank Reconciliation', 'Bookkeeping & VAT', 'Month-End Journals', 'Fraud Awareness', 'Professional Ethics', 'Written Communication'],
   roles: ['Accountant'],
   category: 'Finance',
@@ -194,9 +197,10 @@ Your tools: Mail, Tallybook (bank, bills, journals, ledger, trial balance, profi
   briefs: {
     core: 'Read Nadia’s email. Reconcile the bank to the statement, then check every bill’s account and VAT, correct what’s wrong, and approve the ones you’re happy with.',
     curveball: 'An email has come from Milldown Flour. Decide what to do with the bill, and act on it.',
-    juggling: 'Post Nadia’s two journals. Then answer Lewis, and make whatever entry the wedding needs.',
-    report: 'Email Nadia the month-end note: the profit and what moved it, the bank, what’s still open, and anything they should worry about.',
+    juggling: 'Post Nadia’s three journals. Then answer Lewis, and make whatever entry the wedding needs.',
+    report: 'Email Nadia the month-end note: the profit and what moved it, the VAT we owe, the bank, what’s still open, and anything they should worry about.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'The bank is reconciled: every line matched, no difference', 'app:tallybook:bank.reconciled', 'true'],
@@ -214,8 +218,10 @@ Your tools: Mail, Tallybook (bank, bills, journals, ledger, trial balance, profi
     ['juggling', 'The electricity accrual: £1,850', 'app:tallybook:tb.2300', '-1850'],
     ['juggling', 'set to reverse next month', 'app:tallybook:reversed', '1'],
     ['juggling', 'Eleven months of insurance moved to prepayments', 'app:tallybook:tb.1300', '6050'],
+    ['juggling', 'November’s depreciation: £700, without the new laptop', 'app:tallybook:tb.6900', '700'],
+    ['juggling', 'added to depreciation to date', 'app:tallybook:tb.0510', '-15200'],
     ['juggling', 'December’s wedding is deferred', 'app:tallybook:tb.2350', '-7000'],
-    ['juggling', 'November’s profit comes out right', 'app:tallybook:profit', '14163.5'],
+    ['juggling', 'November’s profit comes out right', 'app:tallybook:profit', '13463.5'],
     ['juggling', 'The reply to Lewis', `mail:${LEWIS}`, {
       rubric: [
         'Says no clearly: the Ashcombe wedding is delivered on 12 December, so the £7,000 is December’s sale, whenever it was invoiced',
@@ -226,7 +232,8 @@ Your tools: Mail, Tallybook (bank, bills, journals, ledger, trial balance, profi
     }],
     ['report', 'The month-end note for Nadia', `mail:${NADIA}`, {
       rubric: [
-        'The result: November profit of £14,163.50, with the main adjustments (wedding deferred £7,000, insurance prepaid £6,050, electricity accrued £1,850)',
+        'The result: November profit of £13,463.50, with the main adjustments (wedding deferred £7,000, insurance prepaid £6,050, electricity accrued £1,850, depreciation £700)',
+        'The VAT owed at 30 November: £5,908 (£11,240 on sales less £5,332 to reclaim)',
         'The bank is reconciled, with one cheque to Vale Dairy for £612 not cleared yet',
         'Flags the £480 from J Parmar that can’t be identified, held in unallocated receipts',
         'Flags Linden Events: £5,640 from an invoice more than 90 days old, which may need a provision or chasing',

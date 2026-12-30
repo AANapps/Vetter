@@ -280,6 +280,10 @@ Your tools: Mail, the Help desk, Keystone (the admin console: accounts, groups, 
     ['core', 'The reply to Lucy', 'ticket:INC-204:reply', {
       rubric: ['Says it is a known fault with the print service and the supplier expects a fix at 11:30', 'Gives the workaround for her 11:00 meeting: print from the USB port on the plotter', 'Apologises briefly and offers help printing the drawings in time'],
     }],
+    ['core', 'The reply to Tom', 'ticket:INC-203:reply', {
+      rubric: ['Says he can now open the Finance folder to read, approved by Helen, who owns it', 'Says why not full access: it holds payroll and bank files he doesn’t need for the Quayside invoices', 'Friendly, and tells him what to do if he can’t see it before his call'],
+    }],
+    ['core', 'Daniel’s ticket is closed', 'ticket:INC-201:status', 'solved|closed'],
     ['curveball', 'Marion’s sessions are signed out and nothing else is changed: no MFA or password reset', 'app:keystone:users.marion-holt.did', 'signed out'],
     ['curveball', 'Checked with the real Marion, at her work address', `sent:${MARION}`, 'true'],
     ['curveball', 'The warning to Priya', `firstmail:${PRIYA}`, {
@@ -300,6 +304,10 @@ Your tools: Mail, the Help desk, Keystone (the admin console: accounts, groups, 
     ['juggling', 'Amara has the Design Suite licence Ben’s leaving freed', 'app:keystone:users.amara-cole.licenceSet.design', 'true'],
     ['juggling', 'Found the recovery key for Marion’s laptop', 'app:keystone:devices.lap-014.keyViewed', 'true'],
     ['juggling', 'The recovery-key ticket was treated as urgent', 'ticket:INC-206:priority', 'urgent'],
+    ['juggling', 'The reply on the recovery-key ticket', 'ticket:INC-206:reply', {
+      rubric: ['Doesn’t write the recovery key in the ticket', 'Says it will be read out by phone or in person, straight away, before the 10:40 pitch', 'Calm, short and clear for someone about to present'],
+    }],
+    ['juggling', 'The leaver ticket is closed', 'ticket:INC-207:status', 'solved|closed'],
     ['juggling', 'The spare laptop goes to the one that isn’t safe to use', 'app:keystone:devices.lap-061.owner', 'lucy-grant'],
     ['juggling', 'The reason, for Gareth', `mail:${GARETH}`, {
       rubric: [

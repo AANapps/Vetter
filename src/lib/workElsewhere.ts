@@ -82,7 +82,8 @@ const particular = (c: Check) => c.expected.includes(' / ') || /(?<![A-Za-z$\d])
 
 const failedChecks = (q: Pick<Question, 'testCases' | 'type'>, results: CheckResult[]): Check[] =>
   q.testCases
-    .filter((tc) => (q.type === 'sheet' || tc.input.startsWith('sheet:')) && results.some((r) => r.id === tc.id && !r.passed && !r.skipped))
+    // Words marked against points are read as they are: there's no one right value to find elsewhere
+    .filter((tc) => !tc.rubric?.length && (q.type === 'sheet' || tc.input.startsWith('sheet:')) && results.some((r) => r.id === tc.id && !r.passed && !r.skipped))
     .map((tc) => ({ id: tc.id, description: tc.description, input: tc.input, expected: tc.expectedOutput }));
 
 // Step 1: the same layout on another sheet. Returns the checks met there, by id

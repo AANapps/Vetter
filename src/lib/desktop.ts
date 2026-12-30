@@ -422,6 +422,9 @@ export function checkDesktop(q: Question, answer: string, testsPassed: Record<st
     }
     if (tc.input.startsWith('sheet:')) {
       const r = checkSheet(wb, tc.input.slice(6), tc.expectedOutput);
+      // Words written in the workbook (a plan, a process), marked against points as an email is
+      if (tc.rubric?.length)
+        return { id: tc.id, description: tc.description, passed: false, credit: roughWrittenMark({ rubric: tc.rubric } as Question, r.actual) / 100, input: tc.input, expected: tc.rubric.join(' · '), actual: r.actual || '(nothing written)', executionMs: 0 };
       return { id: tc.id, description: tc.description, passed: r.passed, input: tc.input, expected: tc.expectedOutput, actual: r.actual, executionMs: 0 };
     }
     // Spotting an agent's planted mistakes: credit for each caught, half of one taken off for every false alarm after

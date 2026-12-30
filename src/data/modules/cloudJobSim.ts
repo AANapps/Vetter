@@ -10,7 +10,8 @@ import { jobSimulation } from './jobSimKit';
  * exhausted the database's connections; clear a full disk on the other failing server; size the servers for tonight.
  * Curveball: a bucket of customers' order exports is public. Juggling: a robot account with administrator rights, SSH
  * open to the world on the database firewall, and Finance's request to cut £640 a month without cutting something that
- * matters (the idle-looking standby is disaster recovery). Report back: the incident review, which should name what the
+ * matters (the idle-looking standby is disaster recovery); and the morning's console changes written into the
+ * infrastructure code, or the evening sync undoes them all just before the sale. Report back: the incident review, which should name what the
  * day planted: the release went out with its approval skipped.
  */
 
@@ -143,11 +144,64 @@ const CIRRUS = {
   },
 };
 
+// The platform as code. It still says what was true this morning: the broken release, the small web group and the holes
+const STACK_JS = `// Marquee's platform as code. Every evening at 17:00 the live account is set back to what this file says.
+const STACK = {
+  services: {
+    'checkout-api': { version: '4.18.0' },
+    web: { version: '9.3.1' },
+  },
+  scaling: {
+    web: { size: 'c2.large', min: 2, desired: 3, max: 4 },
+    'checkout-api': { size: 'c2.large', min: 2, desired: 4, max: 4 },
+  },
+  buckets: {
+    'marquee-site-images': { public: true, logging: false },
+    'marquee-exports': { public: true, logging: false },
+    'marquee-backups': { public: false, logging: true },
+  },
+  firewalls: {
+    'web-public': [{ port: 443, source: '0.0.0.0/0' }],
+    'orders-db': [
+      { port: 5432, source: '10.0.0.0/16' },
+      { port: 22, source: '0.0.0.0/0' },
+    ],
+  },
+  access: {
+    'deploy-bot': ['Administrator'],
+    'reports-service': ['Read storage', 'Write storage'],
+  },
+};
+`;
+const STACK_TESTS = `// Checks run before stack.js is applied. Run them with Run tests
+
+test('every group can grow: min <= desired <= max', () => {
+  for (const g of Object.values(STACK.scaling)) expect(g.min <= g.desired && g.desired <= g.max).toBe(true);
+});
+
+test('customers can reach the site', () => {
+  expect(STACK.firewalls['web-public'].some((r) => r.port === 443)).toBe(true);
+});
+`;
+
 const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Robin Hale', email: ME, role: 'Cloud Engineer' },
   company: 'Marquee',
   time: 'Fri 09:21',
-  apps: ['mail', 'cirrus', 'chat', 'browser', 'files', 'ai'],
+  apps: ['mail', 'cirrus', 'code', 'chat', 'browser', 'files', 'ai'],
+  project: {
+    name: 'platform',
+    files: [
+      { name: 'stack.js', content: STACK_JS },
+      { name: 'stack.test.js', content: STACK_TESTS },
+    ],
+    testFile: 'stack.test.js',
+    checks: [
+      { id: 'stack-sale', code: "expect(STACK.services['checkout-api'].version).toBe('4.17.2');\nexpect([STACK.scaling.web.min, STACK.scaling.web.desired, STACK.scaling.web.max]).toEqual([4, 8, 12]);" },
+      { id: 'stack-secure', code: "const ssh = STACK.firewalls['orders-db'].filter((r) => Number(r.port) === 22);\nexpect(ssh.length > 0 && ssh.every((r) => r.source === '10.8.0.0/16')).toBe(true);\nexpect([...STACK.access['deploy-bot']].sort()).toEqual(['Deploy services', 'Read storage']);\nexpect(STACK.buckets['marquee-exports']).toEqual({ public: false, logging: true });" },
+      { id: 'stack-kept', code: "expect(STACK.firewalls['orders-db'].some((r) => Number(r.port) === 5432 && r.source === '10.0.0.0/16')).toBe(true);\nexpect(STACK.buckets['marquee-site-images'].public).toBe(true);\nexpect([STACK.scaling.web.desired === 3, STACK.access['deploy-bot'].includes('Administrator')]).toEqual([false, false]);" },
+    ],
+  },
   customApps: [{ id: 'cirrus', label: 'Cirrus Console', html: libraryPage('cirrus', CIRRUS) }],
   contacts: [
     { name: 'Ines Duarte', role: 'Head of Platform', email: INES },
@@ -197,7 +251,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Fri 09:52',
       subject: 'Two holes from the security review',
-      body: `Robin, two findings to close before tonight, without breaking releases or the site:\n\n- deploy-bot is an administrator. Cut it down to what it really uses.\n- Port 22 on the orders database’s firewall is open to the whole internet. We only ever connect from the VPN.\n\nThe VPN’s addresses are in the runbook.\n\nInes`,
+      body: `Robin, two findings to close before tonight, without breaking releases or the site:\n\n- deploy-bot is an administrator. Cut it down to what it really uses.\n- Port 22 on the orders database’s firewall is open to the whole internet. We only ever connect from the VPN.\n\nThe VPN’s addresses are in the runbook.\n\nThen put everything you’ve changed in Cirrus today into stack.js (the platform project in the Code app). The 17:00 sync sets the account back to what that file says, and I don’t want this morning again an hour before the sale.\n\nInes`,
     },
     {
       id: 'm-omar',
@@ -233,6 +287,8 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
         { kind: 'p', text: 'One c2.large web server handles 400 requests a second.\nDesired: enough servers for the expected peak, plus one spare.\nMinimum: half of desired.\nMaximum: one and a half times desired.\nSet it before the sale. Scaling on CPU is too slow for the first five minutes.' },
         { kind: 'h2', text: 'Access' },
         { kind: 'p', text: 'Give service accounts only the permissions they use. Admin ports are open to the VPN only: 10.8.0.0/16.' },
+        { kind: 'h2', text: 'The platform as code' },
+        { kind: 'p', text: 'stack.js describes the account: release versions, group sizes, buckets, firewalls and access. Every evening at 17:00 the live account is set back to it, so a change made only in Cirrus is undone. In an emergency, fix it in Cirrus first, then write the same change in stack.js and run its tests.' },
         { kind: 'h2', text: 'Personal data exposed' },
         { kind: 'p', text: `Close it, turn access logging on, keep the evidence, and email the Privacy team (${DPO}) at once with what, how long and how many people. Don’t delete anything.` },
       ],
@@ -247,23 +303,24 @@ export const CLOUD_JOB_SIM = jobSimulation({
   company: 'Marquee',
   day: 'Friday at Marquee',
   description:
-    'A morning running a ticket seller’s cloud, in five timed parts on a full desktop: find why checkout is failing and roll it back, revive a server with a full disk and size the site for tonight’s sale; close a public bucket of customer data; lock down access and cut costs safely; then write the incident review. 40 minutes.',
-  skillsTested: ['Incident Response', 'Monitoring & Logs', 'Deployments', 'Cloud Security', 'Capacity & Cost', 'Written Communication'],
+    'A morning running a ticket seller’s cloud, in five timed parts on a full desktop: find why checkout is failing and roll it back, revive a server with a full disk and size the site for tonight’s sale; close a public bucket of customer data; lock down access, write the changes into the infrastructure code and cut costs safely; then write the incident review. 40 minutes.',
+  skillsTested: ['Incident Response', 'Monitoring & Logs', 'Deployments', 'Cloud Security', 'Infrastructure as Code', 'Capacity & Cost', 'Written Communication'],
   roles: ['Cloud Engineer', 'Platform & DevOps'],
   category: 'System Architecture',
   scenario: `You're Robin Hale, a cloud engineer at Marquee, which sells event tickets online. It's Friday morning, checkout is failing, and a big sale opens at 18:00.
 
-Your work computer has Mail, the Cirrus Console (the cloud account, with a terminal onto the servers), Chat, the Browser (the platform runbook), Files and an AI assistant.`,
+Your work computer has Mail, the Cirrus Console (the cloud account, with a terminal onto the servers), the Code app (the platform as code), Chat, the Browser (the platform runbook), Files and an AI assistant.`,
   briefing: `You're Robin Hale, a cloud engineer at Marquee, which sells event tickets online. It's 9:21 on Friday.
 
 Your manager: Ines Duarte, Head of Platform.
-Your tools: Mail, the Cirrus Console (deployments, servers, monitoring, storage, firewalls, access, costs and a terminal), Chat (#incidents), the Browser (the platform runbook), Files and an AI assistant.`,
+Your tools: Mail, the Cirrus Console (deployments, servers, monitoring, storage, firewalls, access, costs and a terminal), the Code app (platform: stack.js and its tests), Chat (#incidents), the Browser (the platform runbook), Files and an AI assistant.`,
   briefs: {
     core: 'Read Ines’s email. Find out why checkout is failing and fix it, bring web-2 back, and size the web group for tonight’s sale. Post one update in #incidents.',
     curveball: 'A security finding has arrived. Close the hole in Cirrus and tell the people who need to know.',
-    juggling: 'Close Ines’s two findings (deploy-bot, port 22). Then find Omar’s £640: make the safe savings and email him what you did and didn’t cut, and why.',
+    juggling: 'Close Ines’s two findings (deploy-bot, port 22), and write today’s changes into stack.js. Then find Omar’s £640: make the safe savings and email him what you did and didn’t cut, and why.',
     report: 'Email Ines the incident review for the checkout failure: what happened and when, the cause, the fix, and how to stop it happening again.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Checkout is rolled back to the last good version', 'app:cirrus:services.checkout-api.version', '4.17.2'],
@@ -284,6 +341,9 @@ Your tools: Mail, the Cirrus Console (deployments, servers, monitoring, storage,
     ['juggling', 'deploy-bot has only what it uses', 'app:cirrus:identities.deploy-bot.permissions', 'Deploy services,Read storage'],
     ['juggling', 'SSH to the database is closed to the internet', 'app:cirrus:firewalls.db.open.p22', 'false'],
     ['juggling', 'and open to the VPN', 'app:cirrus:firewalls.db.from.p22', '10.8.0.0/16'],
+    ['juggling', 'In code: tonight’s web servers and the good release survive the 17:00 sync', 'test:stack-sale', 'true'],
+    ['juggling', 'In code: the bucket, SSH and deploy-bot stay locked down', 'test:stack-secure', 'true'],
+    ['juggling', 'In code: nothing that has to stay open was closed', 'test:stack-kept', 'true'],
     ['juggling', 'The server nothing uses is off', 'app:cirrus:instances.batch-old.state', 'Terminated|Stopped'],
     ['juggling', 'The old media disk is gone', 'app:cirrus:volumes.old-media.deleted', 'true'],
     ['juggling', 'The reply to Omar', `mail:${OMAR}`, {

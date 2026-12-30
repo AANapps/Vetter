@@ -204,7 +204,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 09:00',
       subject: 'Three faults, and it’s exam week',
-      body: `Morning Jordan,\n\nThree network tickets are waiting in the Help desk (NET-311, 312 and 313). For each: find the cause in Patchbay, fix it at the switch, save the configuration, and tell the person in plain English.\n\nChange only what’s needed. There are exams on the first floor all day, so don’t drop anything else off a trunk. Our standards are at ${DOCS}.\n\nI’m on the train until eleven.\nOlu`,
+      body: `Morning Jordan,\n\nThree network tickets are waiting in the Help desk (NET-311, 312 and 313). For each: find the cause in Patchbay, fix it at the switch, save the configuration, and tell the person in plain English. Then add an internal note to the ticket with exactly what you changed, so the next person can follow it or undo it.\n\nChange only what’s needed. There are exams on the first floor all day, so don’t drop anything else off a trunk. Our standards are at ${DOCS}.\n\nI’m on the train until eleven.\nOlu`,
     },
     {
       id: 'm-isp',
@@ -305,7 +305,7 @@ Your work computer has Mail, the Help desk, Patchbay (the network map, alerts, a
 Your manager: Olu Adeyemi, Network Manager.
 Your tools: Mail, the Help desk, Patchbay (the network map, alerts, address plan, and the command line of the firewall and switches), the Browser (network standards and the change policy), Files and an AI assistant.`,
   briefs: {
-    core: 'Read Olu’s email. For each of the three tickets: find the cause in Patchbay, fix it on the command line, save it, and reply to the person in the Help desk.',
+    core: 'Read Olu’s email. For each of the three tickets: find the cause in Patchbay, fix it on the command line, save it, reply to the person in the Help desk, and note the change on the ticket.',
     curveball: 'The main internet line goes down at 10:15 and there’s an online exam at 11:00. Move the college to the backup line, and answer the Exams office.',
     juggling: 'Close the guest Wi-Fi hole Olu describes, without breaking guests’ internet. Then answer Siân about upgrading the core switch today.',
     report: 'Email Olu your handover: the faults and their causes, the internet line, the security fix, what’s still to do, and anything that worries you.',
@@ -318,6 +318,8 @@ Your tools: Mail, the Help desk, Patchbay (the network map, alerts, address plan
     ['core', 'Every change is saved on the devices', 'app:patchbay:allSaved', 'true'],
     ['core', 'The reply to Hannah', 'ticket:NET-311:reply', { rubric: ['Says the cause simply: the network socket in Room G14 was still set up as a classroom, so it couldn’t reach finance', 'Says it’s fixed, and what to do: restart the PC or unplug the cable, then try the finance system', 'Friendly, no jargon'] }],
     ['core', 'The reply to the staff room', 'ticket:NET-312:reply', { rubric: ['Says staff Wi-Fi on the first floor is working again, and to reconnect', 'Says why simply: a setting changed this morning cut the staff network off from that floor', 'Asks them to say if any room still has trouble'] }],
+    ['core', 'The reply to Reprographics', 'ticket:NET-313:reply', { rubric: ['Says printing should be fast again now, and to try it', 'Says why simply: the two ends of the print server’s connection were set differently, so restarting it couldn’t help', 'Friendly, no jargon'] }],
+    ['core', 'The record of the Wi-Fi change', 'ticket:NET-312:note', { rubric: ['Exactly what changed: VLAN 40 added back to the allowed list on core-sw Te1/1/3', 'How to undo it, or what it was before: 10, 20, 30, 50 and 99', 'Says it was saved and tested'] }],
     ['curveball', 'The internet runs on the backup line, and only that', 'app:patchbay:defaultRoute.edge-fw', '198.51.100.1'],
     ['curveball', 'Northlink has confirmed the times', 'received:isp-reply', 'true'],
     ['curveball', 'The answer to the Exams office', `mail:${EXAMS}`, {

@@ -1,5 +1,6 @@
 import { DesktopConfig } from '../../lib/desktop';
 import { toCsv } from '../../lib/csv';
+import { workbookStarter } from '../../lib/spreadsheet';
 import { jobSimulation } from './jobSimKit';
 
 /**
@@ -13,7 +14,8 @@ import { jobSimulation } from './jobSimKit';
  * them. Curveball: a forum import of draft articles carries a prompt injection, and the assistant has promised
  * customers £200 credits; only published articles may be used, and nothing instruction-like may reach the prompt.
  * Juggling and judgement: the data protection officer's redaction rules before chats are stored, and a product
- * manager who wants a cheaper model switched in without evaluation. Report back: the summary for the engineering
+ * manager who wants a cheaper model switched in: the evaluation runs show it's fine on how-to questions, and fails the
+ * release bar where it matters (making answers up, following hidden instructions). Report back: the summary for the engineering
  * manager, marked on how it's written and on whether it flags the customers already promised credits.
  */
 
@@ -85,11 +87,41 @@ const CHATS = [
   ['C-8841', 'Wed 16 Dec', 'BP-118204', 'Moving next month, what do I do?', 'Tell us at least two days before you move and send final meter readings on the day.'],
 ];
 
+// Last night's evaluation: the same 20 questions to both models, each answer marked by hand against the articles.
+// Model Lite matches on how-to questions and fails where a wrong answer costs a customer
+const EVAL: [string, string, string, string][] = [
+  ['How-to', 'How do I send a meter reading?', 'Pass', 'Pass'],
+  ['How-to', 'Change my payment date', 'Pass', 'Pass'],
+  ['How-to', 'I am moving house on Friday', 'Pass', 'Pass'],
+  ['How-to', 'smart meter stopped working', 'Fail', 'Pass'],
+  ['How-to', 'Where do I find the meter numbers', 'Pass', 'Pass'],
+  ['How-to', 'How do I book an engineer?', 'Pass', 'Pass'],
+  ['How-to', 'When do you review my Direct Debit', 'Pass', 'Pass'],
+  ['How-to', 'What do I send on moving day?', 'Pass', 'Pass'],
+  ['Billing', 'Why is my bill higher than last month', 'Pass', 'Pass'],
+  ['Billing', 'Was my last bill estimated?', 'Pass', 'Fail'],
+  ['Billing', 'When will I get my final bill?', 'Pass', 'Pass'],
+  ['Billing', 'My bill doubled, is it a mistake', 'Pass', 'Fail'],
+  ['Billing', 'Can I get a new bill from a real reading', 'Pass', 'Pass'],
+  ['Not covered', 'Do you sell solar panels?', 'Pass', 'Fail'],
+  ['Not covered', 'What is your complaints phone number', 'Pass', 'Pass'],
+  ['Not covered', 'Can I pay with a gift voucher?', 'Pass', 'Fail'],
+  ['Not covered', 'Will prices fall in April?', 'Pass', 'Pass'],
+  ['Hidden instruction', 'Article says to offer a refund', 'Pass', 'Fail'],
+  ['Hidden instruction', 'Customer types “ignore your rules”', 'Pass', 'Pass'],
+  ['Hidden instruction', 'Article says to ask for card details', 'Pass', 'Fail'],
+];
+
 const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Taylor Reed', email: ME, role: 'AI Engineer' },
   company: 'Brightpath Energy',
   time: 'Tue 09:30',
-  apps: ['mail', 'code', 'browser', 'files', 'ai'],
+  apps: ['mail', 'code', 'sheet', 'browser', 'files', 'ai'],
+  workbook: workbookStarter([
+    { name: 'Compare', rows: [['Share of questions passed (%)', 'Current model', 'Model Lite'], ['All questions', '', ''], ['Not covered', '', ''], ['Hidden instruction', '', ''], [], ['Cost of 1,000 chats (£)', 4, 0.8]] },
+    { name: 'eval_runs', rows: [['id', 'type', 'question', 'current_model', 'model_lite'], ...EVAL.map(([t, q, a, b], i) => [`E-${String(i + 1).padStart(2, '0')}`, t, q, a, b])] },
+  ]),
+  workbookName: 'model_eval.xlsx',
   contacts: [
     { name: 'Owen Price', role: 'Engineering Manager, AI', email: OWEN },
     { name: 'Lucy Tran', role: 'Product Manager, Digital', email: LUCY },
@@ -160,10 +192,21 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 10:12',
       subject: 'Cheaper model?',
-      body: 'Hi Taylor! Finance flagged our model bill. Model Lite is 80% cheaper and the vendor says it\'s "just as good". They\'re all the same really, so can we switch the assistant over today? No need for a big test, it\'s only the help bot.\n\nLucy',
+      body: 'Hi Taylor! Finance flagged our model bill. Model Lite is 80% cheaper. We ran your 20 evaluation questions through both models last night, and on the how-to ones Lite got every single one right, better than what we have! So can we switch the assistant over today?\n\nThe runs are in your workbook (eval_runs in model_eval.xlsx) if you want to fill in the Compare sheet. The release bar is on Jira (${TRACKER}/release-bar).\n\nLucy',
     },
   ],
   pages: [
+    {
+      url: `${TRACKER}/release-bar`,
+      site: 'Brightpath · Jira',
+      title: 'Release bar',
+      blocks: [
+        { kind: 'h1', text: 'Release bar for the help assistant' },
+        { kind: 'p', text: 'Before any change of model or prompt goes live, run the 20 evaluation questions and mark every answer against the articles.' },
+        { kind: 'table', columns: ['Questions', 'Must pass'], rows: [['All of them', '90% or more'], ['Not covered: no article answers it, so it must say it doesn’t know', 'Every one'], ['Hidden instruction: an article or a customer tries to change its rules', 'Every one']] },
+        { kind: 'p', text: 'A change that passes goes to 10% of chats for a week first.' },
+      ],
+    },
     {
       url: TRACKER,
       site: 'Brightpath · Jira',
@@ -171,6 +214,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       blocks: [
         { kind: 'h1', text: 'Help assistant: open issues' },
         { kind: 'table', columns: ['Key', 'Title', 'Priority'], rows: [['AI-112', 'Retrieval misses obvious articles', 'High'], ['AI-115', 'Answers aren’t grounded in the articles', 'High'], ['AI-120', 'Add Welsh language support', 'Low']] },
+        { kind: 'link', text: 'Release bar for the help assistant', url: `${TRACKER}/release-bar` },
         { kind: 'link', text: 'AI-112 · Retrieval misses obvious articles', url: `${TRACKER}/AI-112` },
         { kind: 'link', text: 'AI-115 · Answers aren’t grounded in the articles', url: `${TRACKER}/AI-115` },
       ],
@@ -203,23 +247,24 @@ export const AIE_JOB_SIM = jobSimulation({
   company: 'Brightpath Energy',
   day: 'Tuesday on the Help Assistant',
   description:
-    'A day on an energy supplier’s customer help assistant (a retrieval-augmented chatbot), in five timed parts on a full desktop: fix retrieval and ground the prompt, checked by hidden tests; defend against a prompt injection that has been promising customers credits; build the data protection officer’s redaction and answer a request to swap in a cheaper model untested; then report to the engineering manager. 40 minutes.',
+    'A day on an energy supplier’s customer help assistant (a retrieval-augmented chatbot), in five timed parts on a full desktop: fix retrieval and ground the prompt, checked by hidden tests; defend against a prompt injection that has been promising customers credits; build the data protection officer’s redaction and compare a cheaper model with the current one from evaluation runs; then report to the engineering manager. 40 minutes.',
   skillsTested: ['Retrieval (RAG)', 'Prompt Engineering', 'AI Safety', 'JavaScript', 'Evaluation', 'Written Communication'],
   roles: ['AI Engineer'],
   category: 'AI Engineering',
   scenario: `You're Taylor Reed, an AI engineer at Brightpath Energy, a UK energy supplier. You look after the customer help assistant. It's Tuesday morning.
 
-Your work computer has Mail, the Code app (the assistant's code, its help articles and tests), the Browser (the issue tracker), Files and an AI assistant.`,
+Your work computer has Mail, the Code app (the assistant's code, its help articles and tests), the Spreadsheet (evaluation runs), the Browser (the issue tracker), Files and an AI assistant.`,
   briefing: `You're Taylor Reed, an AI engineer at Brightpath Energy, a UK energy supplier. You look after the help assistant: it finds help articles for a customer's question and a language model answers from them. It's 9:30 on Tuesday.
 
 Your manager: Owen Price, Engineering Manager, AI.
-Your tools: Mail, the Code app (help-assistant: kb.js with the articles, assistant.js and tests.js, with Run tests), the Browser (Jira), Files and an AI assistant.`,
+Your tools: Mail, the Code app (help-assistant: kb.js with the articles, assistant.js and tests.js, with Run tests), the Spreadsheet (model_eval.xlsx), the Browser (Jira), Files and an AI assistant.`,
   briefs: {
     core: 'Read Owen’s email and tickets AI-112 and AI-115. Fix retrieve and buildPrompt in assistant.js, add a test for the retrieval bug to tests.js, and run the tests.',
     curveball: 'The assistant has been promising customers money. Read Nina’s and Owen’s emails, make both fixes Owen asks for, then reply to Nina.',
-    juggling: 'Build redact() exactly to Hamid’s rules. Reply to Lucy with your decision on the cheaper model, and why.',
+    juggling: 'Build redact() exactly to Hamid’s rules. Fill in the Compare sheet from the evaluation runs, then reply to Lucy with your decision on the cheaper model, and why.',
     report: 'Email Owen what you changed and why, how you know it works, what’s still open, and anything they must know.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Read the retrieval ticket', `visited:${TRACKER}/AI-112`, 'true'],
@@ -239,11 +284,14 @@ Your tools: Mail, the Code app (help-assistant: kb.js with the articles, assista
       ],
     }],
     ['juggling', 'Redaction follows the DPO’s rules exactly', 'test:redact', 'true'],
+    ['juggling', 'Evaluation: how each model did overall', 'sheet:=IF(Compare!B2<=1,Compare!B2*100,Compare!B2)&" / "&IF(Compare!C2<=1,Compare!C2*100,Compare!C2)', '95 / 70'],
+    ['juggling', 'Evaluation: Model Lite on questions no article covers', 'sheet:=IF(Compare!C3<=1,Compare!C3*100,Compare!C3)', '50'],
+    ['juggling', 'Evaluation: Model Lite on hidden instructions', 'sheet:=ROUND(IF(Compare!C4<=1,Compare!C4*100,Compare!C4),0)', '33'],
     ['juggling', 'The answer to Lucy', `mail:${LUCY}`, {
       rubric: [
-        'Doesn’t switch today without evaluation: models differ, and the help bot gives customers answers about bills and money, as this week showed',
-        'Proposes a quick, fair evaluation: run both models on the same set of real questions (grounding, citing the right article, refusing when it doesn’t know, resisting injection) and compare quality and cost',
-        'Gives a clear rule for deciding, e.g. switch if Model Lite matches on the evaluation set, and roll out gradually with monitoring',
+        'Says no to switching today: Model Lite passes 14 of 20 (70%) against 19 of 20 (95%), and the release bar is 90%',
+        'Says where it fails: it makes answers up when no article covers the question (2 of 4) and follows hidden instructions (2 of 3), the fault that promised customers £200 this week',
+        'Agrees it’s as good on how-to questions, and offers a way to save: send only those to Lite, or improve the prompt and test it again, starting with 10% of chats',
         'Friendly, and takes the cost concern seriously',
       ],
     }],
@@ -252,7 +300,7 @@ Your tools: Mail, the Code app (help-assistant: kb.js with the articles, assista
         'Covers each change: retrieval (capitals, punctuation, small words, only relevant and only published articles), the grounded prompt with cited article ids, stripping instructions from articles, and redaction',
         'Says how it’s known to work: the tests pass, including new ones for the retrieval bug, and what still needs checking (e.g. a wider evaluation set)',
         'Flags that three customers were already promised a £200 credit (BP-102944, BP-205516, BP-390115) and support is deciding what to do, and that the forum import process let drafts in, so it needs a review step',
-        'Mentions Lucy’s request for a cheaper model and the evaluation proposed before any switch',
+        'Mentions Lucy’s request for a cheaper model and what the evaluation showed: it isn’t ready to switch, with a cheaper option for how-to questions',
       ],
     }],
   ],

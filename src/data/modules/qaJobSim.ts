@@ -135,7 +135,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Wed 10:12',
       subject: 'Re: gift card bug',
-      body: 'Hey Jordan, saw the gift card thing. Honestly that\'s an edge case: who has a gift card worth more than their order? Can we close it as won\'t fix and sort it after the release? I don\'t want to hold 4.2 for it.\n\nLeo',
+      body: 'Hey Jordan, saw the gift card thing. Honestly that\'s an edge case: who has a gift card worth more than their order? Can we close it as won\'t fix and sort it after the release? I don\'t want to hold 4.2 for it.\n\nIf you really want it in, I can push this one-liner at lunch. Would it do?\n\nconst giftCardUsed = Math.min(opts.giftCard || 0, afterDiscount);\n\nLeo',
     },
     {
       id: 'm-aisha',
@@ -191,7 +191,7 @@ export const QA_JOB_SIM = jobSimulation({
   company: 'Kestrel Books',
   day: 'Release Day at Kestrel Books',
   description:
-    'Release day as a QA engineer at an online bookshop, in five timed parts on a full desktop: write unit tests for the checkout against its spec, marked on whether they catch real regressions; reproduce a customer’s gift-card bug and raise it so a developer can fix it; hold the line with a developer who wants it closed and give the product manager a go/no-go; then write the test summary. 40 minutes.',
+    'Release day as a QA engineer at an online bookshop, in five timed parts on a full desktop: write unit tests for the checkout against its spec, marked on whether they catch real regressions; reproduce a customer’s gift-card bug and raise it so a developer can fix it; hold the line with a developer who wants it closed, check the fix they propose and give the product manager a go/no-go; then write the test summary. 40 minutes.',
   skillsTested: ['Test Design', 'Boundary Testing', 'Bug Reporting', 'JavaScript', 'Release Judgement', 'Written Communication'],
   roles: ['QA Engineer'],
   category: 'Quality Assurance',
@@ -205,7 +205,7 @@ Your tools: Mail, the Code app (checkout.js, read-only, and tests.js, with Run t
   briefs: {
     core: 'Read Maya’s email and the pricing spec. Write tests in tests.js that pass on checkout.js and would catch anyone breaking a rule of the spec. Run them.',
     curveball: 'Read Support’s email. Reproduce the gift card problem from the code, and raise it on the board as a Bug a developer can act on. Make sure lower-case codes work, and stay working.',
-    juggling: 'Reply to Leo. Give Aisha your go or no-go for tonight, with your reasons. CHK-201 can’t be signed off while the bug is open: show that on the board.',
+    juggling: 'Reply to Leo: can it be closed, and is their fix right? Check it against the spec. Give Aisha your go or no-go for tonight, with your reasons. CHK-201 can’t be signed off while the bug is open: show that on the board.',
     report: 'Email Maya the test summary for release 4.2: what you tested and how, what you found, what you didn’t test, and your recommendation.',
   },
   desktop: DESKTOP,
@@ -226,12 +226,15 @@ Your tools: Mail, the Code app (checkout.js, read-only, and tests.js, with Run t
         'Severity or priority set high (customers lose gift card money) and notes it’s behind the gift_cards flag',
       ],
     }],
+    ['curveball', 'raised as high priority', 'itemwhere:qa:type=Bug:priority', 'High|Highest'],
     ['juggling', 'CHK-201 is shown as blocked by the bug', 'item:qa:CHK-201:status', 'Blocked'],
     ['juggling', 'The reply to Leo', `mail:${LEO}`, {
       rubric: [
         'Doesn’t agree to close it: gift cards bigger than a small order are common (birthday cards, £50 cards on £10 books), and customers lose the money left on the card',
         'Points to the spec: giftCardUsed is capped at the total and toPay never goes below zero, so it is a bug, not an edge case',
-        'Offers a way not to hold everything: a small fix (cap at the total) with a test, or ship with the gift_cards flag off',
+        'Finds the fault in the proposed fix: it caps at the price after the discount and leaves out shipping, so on an order that pays shipping the customer still owes £3.99 with money left on the card; it must cap at the total',
+        'Proves it with an example, e.g. one book at £8.99 with a £50 card: total 1298, but only 899 is used and toPay is 399, not 0',
+        'Offers a way not to hold everything: the corrected fix, retested before the release, or ship with the gift_cards flag off',
         'Constructive, not combative',
       ],
     }],

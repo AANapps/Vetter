@@ -21,10 +21,8 @@ const WARE = `warehouse@${DOMAIN}`;
 const VENDOR = 'support@stockpoint.example';
 const DOCS = 'docs.pemberton.local/orders';
 
-// Yesterday's failed orders, as the warehouse system logged them
-const LOG: (string | number)[][] = [
-  ['time', 'order', 'result', 'message', 'sent'],
-  ...(
+// Yesterday's failed orders: when, why, and what was sent
+const FAILED = (
     [
       ['09:02', 'W-7701', 'postcode missing', 'country=IE; postcode='],
       ['09:15', 'W-7704', 'qty not a whole number', 'qty="12.0"'],
@@ -42,8 +40,22 @@ const LOG: (string | number)[][] = [
       ['14:52', 'W-7763', 'qty not a whole number', 'qty="40.0"'],
       ['15:20', 'W-7769', 'unknown delivery code', 'delivery="NEXTDAY-AM"; card=5412 7711 0903 6648'],
       ['16:05', 'W-7774', 'postcode missing', 'country=IE; postcode='],
-    ] as string[][]
-  ).map(([t, o, m, s]) => [t, o, 'FAILED', m, s]),
+  ] as string[][]
+).map(([t, , m, s]) => ({ at: Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), m, s }));
+
+// The whole day's log, as the warehouse system keeps it: 320 orders from 08:30 to 17:00, the 16 failures among them
+const ORDERS = 320;
+const TOWNS = ['LS1 4AP', 'YO1 7HH', 'M4 1HQ', 'BS1 5TR', 'EH1 1YZ', 'CF10 1EP', 'NE1 7RU', 'OX1 3BG', 'BN1 1EE', 'NR2 1TF', 'EX4 3HR'];
+const WAYS = ['STANDARD', 'STANDARD', 'NEXTDAY', 'STANDARD', 'STANDARD'];
+const slot = (minutes: number) => Math.round((minutes - 510) / (510 / ORDERS));
+const LOG: (string | number)[][] = [
+  ['time', 'order', 'result', 'message', 'sent'],
+  ...Array.from({ length: ORDERS }, (_, i) => {
+    const bad = FAILED.find((f) => slot(f.at) === i);
+    const t = bad?.at ?? 510 + Math.floor((i * 510) / ORDERS);
+    const time = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    return [time, `W-${7601 + i}`, bad ? 'FAILED' : 'ACCEPTED', bad?.m ?? '', bad?.s ?? `country=GB; postcode=${TOWNS[(i * 7) % TOWNS.length]}; delivery="${WAYS[i % WAYS.length]}"`];
+  }),
 ];
 
 const DESKTOP: Omit<DesktopConfig, 'phases'> = {
@@ -59,7 +71,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   ],
   homepage: DOCS,
   workbook: workbookStarter([
-    { name: 'Causes', rows: [['Why orders failed yesterday', 'Orders'], ['postcode missing', ''], ['qty not a whole number', ''], ['customer ref too long', ''], ['unknown delivery code', ''], ['Total', ''], [], ['Orders sent yesterday', 320], ['Share that failed (%)', '']] },
+    { name: 'Causes', rows: [['Why orders failed yesterday', 'Orders'], ['postcode missing', ''], ['qty not a whole number', ''], ['customer ref too long', ''], ['unknown delivery code', ''], ['Total', ''], [], ['Orders sent yesterday', ''], ['Share that failed (%)', '']] },
     {
       name: 'Mapping',
       rows: [
@@ -112,7 +124,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 09:00',
       subject: 'Why do web orders keep failing?',
-      body: `Morning Kit,\n\nThe warehouse retypes failed web orders by hand every day, and they’ve had enough. In order_link_analysis.xlsx:\n\n1. Causes: count yesterday’s failures by cause from import_log, and work out the share that failed.\n2. Mapping: complete it so Theo can build from it: which Stockpoint field each web shop field goes to, the rule for changing it, and the example after the rule.\n\nBoth systems’ field lists are at ${DOCS}.\n\nHanna`,
+      body: `Morning Kit,\n\nThe warehouse retypes failed web orders by hand every day, and they’ve had enough. In order_link_analysis.xlsx:\n\n1. Causes: count yesterday’s failures by cause from import_log (it has every order, good and bad), and work out the share that failed.\n2. Mapping: complete it so Theo can build from it: which Stockpoint field each web shop field goes to, the rule for changing it, and the example after the rule.\n\nBoth systems’ field lists are at ${DOCS}.\n\nHanna`,
     },
     {
       id: 'm-vendor',
@@ -131,7 +143,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 09:55',
       subject: 'Test run done, all green?',
-      body: 'Kit, I’ve built a first go from the mapping and run three orders through Stockpoint’s test system. All three were accepted, so I think we’re good to switch on tonight. Results are on the board (OL-1 to OL-3). Can you check them against the field lists and mark each one passed or failed? Then tell me if I can go live.\n\nTheo',
+      body: 'Kit, I’ve built a first go from the mapping and run three orders through Stockpoint’s test system. All three were accepted, so I think we’re good to switch on tonight. Results are on the board (OL-1 to OL-3). Can you check them against the field lists and mark each one passed or failed? If there’s a case I should have tried and didn’t, add it to the board as a new test: what to send and what should come out. Then tell me if I can go live.\n\nTheo',
     },
     {
       id: 'm-hanna-2',
@@ -207,9 +219,10 @@ Your tools: Mail, the Spreadsheet (order_link_analysis.xlsx: Causes, Mapping, Op
   briefs: {
     core: 'Read Hanna’s email. Count yesterday’s failures by cause, then complete the Mapping sheet from the two systems’ documentation.',
     curveball: 'Stockpoint is switching off the version we use. Update the mapping for version 2. Then ask Stockpoint for what Theo needs to test it, and settle how the switch can be made safely by the date.',
-    juggling: 'Check Theo’s three test results and mark each on the board, then tell Theo whether to go live. Add the weighted totals on Options.',
+    juggling: 'Check Theo’s three test results and mark each on the board, add the tests they missed, then tell Theo whether to go live. Add the weighted totals on Options.',
     report: 'Email Hanna your findings and recommendation: the causes, the option you’d choose and why, the plan and dates, and any risk they must know.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Missing postcodes: 8', 'sheet:=Causes!B2', '8'],
@@ -226,6 +239,15 @@ Your tools: Mail, the Spreadsheet (order_link_analysis.xlsx: Causes, Mapping, Op
     ['juggling', 'OL-1, no postcode: passed', 'item:tests:OL-1:status', 'Passed'],
     ['juggling', 'OL-2, the shop’s name cut short: failed', 'item:tests:OL-2:status', 'Failed'],
     ['juggling', 'OL-3, the wrong delivery code: failed', 'item:tests:OL-3:status', 'Failed'],
+    ['juggling', 'Added tests Theo missed', 'newitemcount:tests', '2|3|4|5|6|7|8'],
+    ['juggling', 'The new tests', 'newitems:tests', {
+      rubric: [
+        'Each says exactly what to send and what Stockpoint should receive, so anyone could run it',
+        'A quantity with a decimal, such as 12.0, arriving as 12',
+        'The version 2 date, with its time and time zone, such as 2026-12-14T00:00:00Z',
+        'At least one more that matters: ordinary STANDARD or NEXTDAY orders still right, a UK order with its postcode missing, or two customers with similar long names',
+      ],
+    }],
     ['juggling', 'Option A’s weighted total', 'sheet:=Options!C6', '52'],
     ['juggling', 'Option B’s', 'sheet:=Options!D6', '54'],
     ['juggling', 'The answer to Theo', `mail:${THEO}`, {

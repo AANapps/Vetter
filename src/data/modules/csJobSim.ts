@@ -74,7 +74,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Mon 09:14',
       subject: 'URGENT: SPRING20 is broken',
-      body: "Alex, Marketing put SPRING20 (20% off, to get people planning for spring early) on Instagram on Saturday and it's failing at checkout. There are three tickets already (9003, 9006, 9008) and more coming.\n\nPlease email Kit in Tier 2 with what he needs to fix it, tag the SPRING20 tickets promo_bug, and once Kit replies tell Alex Turner (#9003) what to do.\n\nJo",
+      body: "Alex, Marketing put SPRING20 (20% off, to get people planning for spring early) on Instagram on Saturday and it's failing at checkout. There are three tickets already (9003, 9006, 9008) and more coming.\n\nPlease email Kit in Tier 2 with what he needs to fix it, tag the SPRING20 tickets promo_bug, and once Kit replies tell all three customers what to do.\n\nJo",
     },
     {
       id: 'm-jo-more',
@@ -83,7 +83,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Mon 09:22',
       subject: 'Two more',
-      body: "Two more while I'm in meetings:\n\n• Tom Ainsley's refund (#9004) is over £100, so it needs my OK first. Email me what you recommend, then issue it once I approve.\n• Anything account-related that looks off goes to Trust & Safety, with a note.\n\nJo",
+      body: "Two more while I'm in meetings:\n\n• Tom Ainsley's refund (#9004) is over £100, so it needs my OK first. Email me what you recommend, then issue it once I approve, and tell Tom.\n• Anything account-related that looks off goes to Trust & Safety, with a note.\n\nJo",
     },
     {
       id: 'm-ellie',
@@ -209,7 +209,7 @@ Your manager: Jo Bennett, Team Lead, Customer Care.
 Your tools: Mail, Deskly (the help desk, with this morning's queue), the Browser (the staff help centre with the policies, and the courier's tracking site), Files and an AI assistant.`,
   briefs: {
     core: 'Read Jo’s email. Triage Deskly’s queue (a priority and the right team on every ticket), put Priya Shah’s smashed pot right, and reply to Mark Owens about his late box once you’ve checked the courier’s tracking.',
-    curveball: 'SPRING20 is failing at checkout. Read Jo’s email: get Kit what he needs, tag the tickets, and pass on his workaround.',
+    curveball: 'SPRING20 is failing at checkout. Read Jo’s email: get Kit what he needs, tag the tickets, and pass on his workaround to all three customers.',
     juggling: 'Jo needs a refund approved and issued, and the account request handled safely. Ellie needs your decision on a goodwill case, with your reason.',
     report: 'Email Jo your handover: what you did, what’s still open, and anything they should know.',
   },
@@ -229,11 +229,19 @@ Your tools: Mail, Deskly (the help desk, with this morning's queue), the Browser
     ['curveball', 'The escalation to Kit', `mail:${KIT}`, { rubric: ['Names the code and the exact error ("Something went wrong, please try again") at checkout', 'Gives the devices and browsers seen: iPhone, laptop Chrome, Android app', 'Gives the scope with ticket numbers (9003, 9006, 9008) and that it’s the live Instagram promotion', 'Asks for something specific: a fix time or a workaround'] }],
     ['curveball', 'All three SPRING20 tickets are tagged', DESK('tickets.9008.tagSet.promo_bug'), 'true'],
     ['curveball', 'The laptop report is tagged too', DESK('tickets.9006.tagSet.promo_bug'), 'true'],
+    ['curveball', 'Chloe, with the laptop, is told too', DESK('tickets.9006.replied'), 'true'],
+    ['curveball', 'and Dina, on the Android app', DESK('tickets.9008.replied'), 'true'],
     ['curveball', 'The reply to Alex Turner', DESK('tickets.9003.lastPublic'), { rubric: ['Says it’s a known fault on our side, being fixed today (by 3pm)', 'Gives the workaround: order at full price and reply with the order number, and the 20% is refunded to the original payment method', 'Clear, friendly and signed, without technical jargon'] }],
     ['juggling', 'Jo approved the refund', 'received:jo-approval', 'true'],
     ['juggling', 'Refunded £145', DESK('tickets.9004.refund.amount'), '145'],
     ['juggling', 'To the original payment method', DESK('tickets.9004.refund.method'), 'Original payment method'],
+    ['juggling', 'The reply to Tom', DESK('tickets.9004.lastPublic'), {
+      rubric: ['Says the £145 is refunded in full, to his original payment method', 'Sorry about the plant, and no need to send it back', 'Warm, short and signed'],
+    }],
     ['juggling', 'The account request has a note for Trust & Safety', DESK('tickets.9002.noted'), 'true'],
+    ['juggling', 'The note says what looks wrong', DESK('tickets.9002.lastNote'), {
+      rubric: ['The request came from an address that isn’t the one on the account, and asks to change both the email and the delivery address', 'Says nothing has been changed on the account', 'Says what’s needed: check with the customer at the email on file, before the December box goes out on 14 December'],
+    }],
     ['juggling', 'The goodwill decision for Ellie', `mail:${ELLIE}`, {
       rubric: [
         'Makes a clear decision (e.g. replace as a one-off goodwill gesture, or offer credit) rather than passing it back',
@@ -247,6 +255,7 @@ Your tools: Mail, Deskly (the help desk, with this morning's queue), the Browser
         'Lists what was done: triage, Priya’s replacement, Mark’s late box, SPRING20 escalated with the workaround given, Tom’s refund issued after approval, the account request with Trust & Safety, the goodwill decision',
         'Says what’s still open: waiting on Mark’s address, SPRING20 fix due at 3pm and customers to refund the 20%, anything not finished',
         'Flags that the address on Mark’s account is incomplete (no house number), so his future Bloom Club boxes will be held too until it’s fixed',
+        'Suggests how to stop it happening again: test a code before it’s advertised, or make the house number required at checkout',
         'Short and easy for Jo to scan',
       ],
     }],

@@ -113,6 +113,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   homepage: GUIDE,
   workbook: workbookStarter([
     { name: 'Findings', rows: [['Problem', 'People who had it (of 6)'], ['Error unclear', ''], ['Button label', ''], ['Hint not seen', ''], ['Close too small', '']] },
+    { name: 'Next_test', rows: [['Plan for testing the new screen', 'Your plan'], ['Who we’ll invite (six people)', ''], ['The task, in the words we’ll say to them', ''], ['What we’ll watch and measure', ''], ['What would stop us releasing it', '']] },
     { name: 'test_notes', rows: NOTES },
   ]),
   workbookName: 'usability_tests.xlsx',
@@ -133,6 +134,15 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       date: 'Wed 09:42',
       subject: 'We have to show the deposit',
       body: 'Ash, something from Legal that has to go in today’s version. New patients pay a £20 deposit when they book, and we only tell them in the confirmation email. That has to change: they must see it on “Your details”, before the button.\n\nThe facts: £20 today, taken off the cost of the check-up. Refunded in full if they cancel 24 hours or more before.\n\nMake room for it where people will notice, and make sure the button doesn’t hide that they’re paying.\n\nMei',
+    },
+    {
+      id: 'm-mei-test',
+      phase: 'juggling',
+      from: `Mei Tanaka <${MEI}>`,
+      to: [ME],
+      date: 'Wed 09:53',
+      subject: 'Testing the new version next week',
+      body: 'Ash, I’ve booked six sessions next Wednesday to test the new screen. Please fill in the Next_test sheet so I can start inviting people today. Look at who we had last time and choose who we most need to hear from. A line or two in each box is plenty.\n\nMei',
     },
     {
       id: 'm-victor',
@@ -175,8 +185,8 @@ export const UX_JOB_SIM = jobSimulation({
   company: 'Orchard',
   day: 'Wednesday at Orchard',
   description:
-    'A morning designing a dentist-booking app, in five timed parts on a full desktop with a real design tool: turn six usability tests into findings and fix the screen they’re about; fit in a price people must see; write handoff notes and answer a director who wants a fake countdown; then sum up the design and its limits. 40 minutes.',
-  skillsTested: ['Usability Findings', 'Interface Design', 'Accessibility', 'UX Writing', 'Developer Handoff', 'Design Judgement'],
+    'A morning designing a dentist-booking app, in five timed parts on a full desktop with a real design tool: turn six usability tests into findings and fix the screen they’re about; fit in a price people must see; write handoff notes, plan the next test and answer a director who wants a fake countdown; then sum up the design and its limits. 40 minutes.',
+  skillsTested: ['Usability Findings', 'User Research', 'Interface Design', 'Accessibility', 'UX Writing', 'Developer Handoff', 'Design Judgement'],
   roles: ['UX/UI Designer'],
   category: 'Design',
   scenario: `You're Ash Linton, a UX/UI designer at Orchard, an app for booking dentist appointments. It's Wednesday morning, and the developer starts building your screen this afternoon.
@@ -189,9 +199,10 @@ Your tools: Mail, Framekit (the design tool: click a layer to change it, drag it
   briefs: {
     core: 'Read Mei’s email. Fill in the Findings sheet from the test notes, then fix the problems on “Your details” in Framekit, following the design guide.',
     curveball: 'Legal needs the £20 deposit shown before people book. Add it to “Your details”.',
-    juggling: 'Answer Raf’s comment with handoff notes in Framekit. Reply to Victor about his three tweaks, and make any that are right.',
+    juggling: 'Answer Raf’s comment with handoff notes in Framekit. Plan next week’s test on the Next_test sheet. Reply to Victor about his three tweaks, and make any that are right.',
     report: 'Email Mei the design summary: what you changed and the evidence for each, what you decided against, and what we still don’t know.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Error unclear: 5 of 6 people', 'sheet:=Findings!B2', '5'],
@@ -220,6 +231,14 @@ Your tools: Mail, Framekit (the design tool: click a layer to change it, drag it
       ],
     }],
     ['juggling', 'Raf’s comment is resolved', 'app:framekit:comments.raf-1.resolved', 'true'],
+    ['juggling', 'The plan for the next test', 'sheet:=TEXTJOIN(" | ",TRUE,Next_test!B2:B5)', {
+      rubric: [
+        'Invites people last time missed: screen reader users, and patients over 60',
+        'A realistic task that doesn’t lead them, such as book a check-up for next week, without saying which button to press',
+        'Measures whether they finish without help, where they get stuck, and whether they knew about the £20 before paying',
+        'A clear bar for not releasing, such as anyone unable to book, or not realising they’d pay',
+      ],
+    }],
     ['juggling', 'The reply to Victor', `mail:${VICTOR}`, {
       rubric: [
         'No to the banner: it isn’t true, and false urgency misleads patients and breaks consumer law; offers showing the real number of slots left',

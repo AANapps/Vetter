@@ -9,7 +9,8 @@ import { jobSimulation } from './jobSimKit';
  * discounts, which adds up to the price effect) and the Browser (the reporting guide).
  *
  * Core: November's variances and which need explaining, and why sales missed (price, not volume). Curveball: £18,000 of
- * freight belongs to December; put it right. Juggling: two machines compared by net present value and payback, and a
+ * freight belongs to December; put it right. Juggling: December's profit forecast at
+ * today's prices (barely above the loan's minimum), two machines compared by net present value and payback, and a
  * commercial director who'd like the bank told the year is "in line". Report back: the commentary for the CFO, which
  * should say what the day planted: marketing's big saving isn't one, the agency's invoice just hasn't come.
  */
@@ -98,6 +99,20 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
         ['Net present value (£)', '', ''],
       ],
     },
+    // November carried forward: 4,140 tables at £150, £72 of materials each
+    {
+      name: 'Outlook',
+      rows: [
+        ['December', 'Budget', 'Forecast'],
+        ['Tables sold', 4200, ''],
+        ['Average price (£)', 160, ''],
+        ['Sales (£)', 672000, ''],
+        ['Materials (£)', 302400, ''],
+        ['Freight (£)', 40000, 40000],
+        ['Wages, marketing, rent and other costs (£)', 194000, 194000],
+        ['Operating profit (£)', 135600, ''],
+      ],
+    },
     {
       name: 'Open_orders',
       rows: [
@@ -128,6 +143,15 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       date: 'Mon 09:42',
       subject: 'Freight is wrong',
       body: 'Morgan, we’ve posted Swift Haulage’s invoice for December’s deliveries (£18,000) into November by mistake. I’m moving it to December now, so please take it out of November’s freight and rerun your numbers.\n\nCan you email me November’s corrected freight and operating profit, so I can check them against the ledger? And if you’ve spotted anything else in the wrong month, tell me now, before I close.\n\nYusuf',
+    },
+    {
+      id: 'm-ruth-2',
+      phase: 'juggling',
+      from: `Ruth Adler <${RUTH}>`,
+      to: [ME],
+      date: 'Mon 09:53',
+      subject: 'And December?',
+      body: 'Morgan, the bank will ask where December lands. On the Outlook sheet, forecast its operating profit if nothing changes: the same number of tables, average price and materials per table as November. Freight and the other costs are filled in. Use formulas, and put what it tells us in your commentary.\n\nRuth',
     },
     {
       id: 'm-ines',
@@ -164,7 +188,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
         { kind: 'h2', text: 'Investments' },
         { kind: 'p', text: 'Payback = cost / yearly saving.\nNet present value = each year’s saving / (1 + rate)^year, added up, minus the cost. We use 10%. Above zero is worth doing; when choosing one, prefer the higher net present value unless cash is short.' },
         { kind: 'h2', text: 'The bank' },
-        { kind: 'p', text: 'Our loan requires accurate monthly results, and November operating profit of at least £85,000. Only the CFO sends anything to the bank.' },
+        { kind: 'p', text: 'Our loan requires accurate monthly results, and operating profit of at least £85,000 every month. Only the CFO sends anything to the bank.' },
       ],
     },
   ],
@@ -177,8 +201,8 @@ export const FA_JOB_SIM = jobSimulation({
   company: 'Otter & Oak',
   day: 'Monday at Otter & Oak',
   description:
-    'A morning on a furniture maker’s monthly results, in five timed parts on a full desktop: work out the variances, split a sales miss into price and volume and chart where the discounts come from; rebuild the month when a cost turns out to be in the wrong one; compare two machines and answer a director who wants softer words for the bank; then write the CFO’s commentary. 40 minutes.',
-  skillsTested: ['Budget v Actual', 'Spreadsheet Modelling', 'Variance Analysis', 'Dashboards', 'Investment Appraisal', 'Professional Integrity', 'Commentary Writing'],
+    'A morning on a furniture maker’s monthly results, in five timed parts on a full desktop: work out the variances, split a sales miss into price and volume and chart where the discounts come from; rebuild the month when a cost turns out to be in the wrong one; forecast next month, compare two machines and answer a director who wants softer words for the bank; then write the CFO’s commentary. 40 minutes.',
+  skillsTested: ['Budget v Actual', 'Spreadsheet Modelling', 'Variance Analysis', 'Forecasting', 'Dashboards', 'Investment Appraisal', 'Professional Integrity', 'Commentary Writing'],
   roles: ['Financial Analyst'],
   category: 'Finance',
   scenario: `You're Morgan Blake, a financial analyst at Otter & Oak, which makes tables and sells them to shops. It's Monday morning and November's results are due.
@@ -187,13 +211,14 @@ Your work computer has Mail, the Spreadsheet (november_results.xlsx), BI (dashbo
   briefing: `You're Morgan Blake, a financial analyst at Otter & Oak, which makes tables and sells them to shops. It's 9:15 on Monday 7 December and November's results are due.
 
 Your manager: Ruth Adler, Chief Financial Officer.
-Your tools: Mail, the Spreadsheet (november_results.xlsx: BvA, Sales_split, Machines and Open_orders), BI (dashboards, with sales_2026.csv), the Browser (the reporting guide), Files and an AI assistant.`,
+Your tools: Mail, the Spreadsheet (november_results.xlsx: BvA, Sales_split, Machines, Outlook and Open_orders), BI (dashboards, with sales_2026.csv), the Browser (the reporting guide), Files and an AI assistant.`,
   briefs: {
     core: 'Read Ruth’s email. Finish the BvA sheet (variances, which to explain, actual profit) and the Sales_split sheet. Then build the two discount visuals in BI, titled as Ruth asks.',
     curveball: 'December’s freight was posted in November. Correct the BvA sheet, and email Yusuf the new figures and anything else that’s in the wrong month.',
-    juggling: 'Work out payback and net present value on Machines, and email Inés which to buy. Reply to Carl.',
+    juggling: 'Forecast December on the Outlook sheet. Work out payback and net present value on Machines, and email Inés which to buy. Reply to Carl.',
     report: 'Email Ruth the commentary for November: profit against budget, what drove it, what to expect next, and anything they must know before writing to the bank.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Sales variance: £19,000 below', 'sheet:=BvA!D2', '-19000'],
@@ -210,6 +235,8 @@ Your tools: Mail, the Spreadsheet (november_results.xlsx: BvA, Sales_split, Mach
     ['curveball', 'The email to Yusuf', `mail:${CONTROL}`, {
       rubric: ['November freight is £39,400 and operating profit £105,270 after moving the £18,000', 'Points out Brightline Agency: £16,000 of marketing work done by 30 November with no invoice, order PO-2207', 'Asks him to accrue it in November, which takes profit to £89,270'],
     }],
+    ['juggling', 'December’s sales at November’s volume and price', 'sheet:=ROUND(Outlook!C4,0)', '621000'],
+    ['juggling', 'December’s forecast profit', 'sheet:=ROUND(Outlook!C8,0)', '88920'],
     ['juggling', 'Router A’s net present value', 'sheet:=ROUND(Machines!B8,0)', '31631'],
     ['juggling', 'Router B’s', 'sheet:=ROUND(Machines!C8,0)', '11436'],
     ['juggling', 'Router B’s payback', 'sheet:=ROUND(Machines!C7,1)', '2.8'],
@@ -236,7 +263,8 @@ Your tools: Mail, the Spreadsheet (november_results.xlsx: BvA, Sales_split, Mach
         'Explains what the discount dashboard shows: discounts were small and steady until August and have climbed every month since September, nearly all to Trade customers (£35,400 of November’s £41,400)',
         'Says marketing’s £17,500 saving isn’t real: £16,000 of agency work is done and not billed, so only about £1,500 is saved',
         'Flags the bank: at £89,270 there’s only £4,270 above the loan’s £85,000 minimum',
-        'What’s next: discounting may continue in December, and December’s £18,000 freight lands then; mentions Carl’s request about the wording',
+        'What’s next: if nothing changes December makes about £88,900 against a budget of £135,600, only £3,920 above the loan’s minimum, so the discounts need a decision now',
+        'Mentions Carl’s request about the wording',
       ],
     }],
   ],

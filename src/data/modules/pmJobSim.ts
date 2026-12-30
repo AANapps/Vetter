@@ -9,7 +9,7 @@ import { jobSimulation } from './jobSimKit';
  *
  * Core: turn the team's chat into an honest board, work out the plan's dates and the budget's forecast. Curveball: the
  * display cases will be six working days late, past the opening; work out by how much and find a way back. Juggling:
- * the one hour everybody is free, a curator's £6,500 addition that the money and time don't allow, and the risk log.
+ * the one hour everybody is free, a curator's £6,500 addition that the money and time don't allow, the risk log, and telling the team who does what.
  * Report back: the weekly status report, which should say what the day planted: the borrowed objects' insurance ends
  * before the new plan has them installed.
  */
@@ -180,7 +180,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 09:55',
       subject: 'Get us in a room',
-      body: 'Alex, please book one hour this Thursday or Friday, between 9 and 5, for you, me, Mateo and Clara: “Opening plan”. In person, so no clashes please. And put the cases, and anything else you’re worried about, in the risk log with an owner and what we’re doing about it. It’s got one line in it about the weather.\n\nFiona',
+      body: 'Alex, please book one hour this Thursday or Friday, between 9 and 5, for you, me, Mateo and Clara: “Opening plan”. In person, so no clashes please. And put the cases, and anything else you’re worried about, in the risk log with an owner and what we’re doing about it. It’s got one line in it about the weather.\n\nThen tell the team in #deep-water where we stand and who needs to do what by when. They’ve only heard rumours.\n\nFiona',
     },
     {
       id: 'm-clara',
@@ -224,9 +224,10 @@ Your tools: Mail, the Board (tasks, and the risk log), the Spreadsheet (deep_wat
   briefs: {
     core: 'Read Fiona’s email. Update the board from #deep-water, then finish the Plan and Budget sheets.',
     curveball: 'The display cases are late. Fill in the Replan sheet to see what that does, keep the board true, then ask Halden Cases for something that would save the opening.',
-    juggling: 'Book Fiona’s meeting in the Calendar. Add your risks to the risk log. Reply to Clara about the touch table.',
+    juggling: 'Book Fiona’s meeting in the Calendar. Add your risks to the risk log, and post the team’s update in #deep-water. Reply to Clara about the touch table.',
     report: 'Email Fiona the status report for tomorrow’s trustees: overall status, dates, money, top risks and the decisions you need.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Electrics: done', 'item:plan:DW-1:status', 'Done'],
@@ -252,6 +253,14 @@ Your tools: Mail, the Board (tasks, and the risk log), the Spreadsheet (deep_wat
         'The graphics text waiting for Clara’s approval, needed by Friday or the print slot is lost',
         'The ticketing tests failing with no slack left',
         'Each has an owner, how likely and how serious, and what’s being done',
+      ],
+    }],
+    ['juggling', 'The update for the team', 'chat:project', {
+      rubric: [
+        'Says the cases are late and what we’re doing: eight on day 27 (21 January), four on day 31 (27 January), and opening on 11 February is still the aim',
+        'Gives each person an action with a date: Mateo to plan installing in two stages, Clara to approve the graphics text by Friday, Dev to chase the ticketing fix and report',
+        'Says when they’ll next hear, or about the meeting on Thursday at 14:00',
+        'Calm and short, blames nobody',
       ],
     }],
     ['juggling', 'The reply to Clara', `mail:${CLARA}`, {

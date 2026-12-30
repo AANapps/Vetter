@@ -38,6 +38,18 @@ function sortProducts(products, by) {
 }
 `;
 
+const CARD_JS = `// One plant in the product list, as the HTML the page shows
+function productCard(p) {
+  return '<article class="card">' +
+    '<img src="/plants/' + p.id + '.jpg">' +
+    '<div class="name">' + p.name + '</div>' +
+    '<p class="price">£' + p.price + '</p>' +
+    '<button class="save">♥</button>' +
+    '<button class="add">Add to basket</button>' +
+    '</article>';
+}
+`;
+
 const VALIDATION_JS = `// Checkout form validation: returns { field: message } for each field with a problem
 
 function checkoutErrors(form) {
@@ -90,6 +102,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
     name: 'fernway-web',
     files: [
       { name: 'filters.js', content: FILTERS_JS },
+      { name: 'card.js', content: CARD_JS },
       { name: 'validation.js', content: VALIDATION_JS },
       { name: 'tests.js', content: TESTS_JS },
     ],
@@ -98,6 +111,9 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       { id: 'search-case', code: `const r = filterProducts(${P}, { query: 'monstera' }).map((p) => p.name);\nexpect(r).toEqual(['Monstera Deliciosa', 'Mini Monstera']);` },
       { id: 'max-price', code: `expect(filterProducts(${P}, { maxPrice: 20 }).map((p) => p.name)).toEqual(['Snake Plant', 'Peace Lily']);` },
       { id: 'price-sort', code: `expect(sortProducts(${P}, 'price').map((p) => p.price)).toEqual([9, 20, 22, 32, 100]);\nexpect(sortProducts(${P}, 'name')[0].name).toBe('Mini Monstera');` },
+      { id: 'card-names', code: `const h = productCard({ id: 7, name: 'Snake Plant', price: 18, inStock: true });\nexpect(/<img[^>]*\\balt=["']Snake Plant["']/i.test(h)).toBe(true);\nexpect(/<h3[^>]*>\\s*Snake Plant\\s*<\\/h3>/i.test(h)).toBe(true);\nexpect(/<button[^>]*aria-label=["']Save Snake Plant["']/i.test(h)).toBe(true);` },
+      { id: 'card-price', code: `expect(productCard({ id: 7, name: 'Snake Plant', price: 18, inStock: true }).includes('£18.00')).toBe(true);\nexpect(productCard({ id: 8, name: 'Pothos', price: 9.5, inStock: true }).includes('£9.50')).toBe(true);` },
+      { id: 'card-soldout', code: `const out = productCard({ id: 9, name: 'Fig', price: 45, inStock: false });\nexpect(/<button[^>]*\\sdisabled(?=[\\s>=])[^>]*>\\s*Sold out\\s*<\\/button>/i.test(out)).toBe(true);\nexpect(/Add to basket/i.test(out)).toBe(false);\nconst here = productCard({ id: 7, name: 'Snake Plant', price: 18, inStock: true });\nexpect(/Add to basket/i.test(here) && !/\\sdisabled(?=[\\s>=])/i.test(here)).toBe(true);` },
       { id: 'postcode-rule', code: "expect(checkoutErrors({ name: 'Ann', postcode: 'nope', phone: '' }).postcode).toBe('Enter a real postcode, like SW1A 1AA');\nexpect(checkoutErrors({ name: 'Ann', postcode: '', phone: '' }).postcode).toBe('Enter your postcode');\nexpect(checkoutErrors({ name: 'Ann', postcode: ' sw1a 1aa ', phone: '' }).postcode).toBe(undefined);\nexpect(checkoutErrors({ name: 'Ann', postcode: 'LS14DT', phone: '' }).postcode).toBe(undefined);" },
       { id: 'phone-rule', code: "expect(checkoutErrors({ name: 'Ann', postcode: 'LS1 4DT', phone: '12' }).phone).toBe('Enter a phone number with 10 to 15 digits');\nexpect(checkoutErrors({ name: 'Ann', postcode: 'LS1 4DT', phone: '0113-496-0000' }).phone).toBe('Enter a phone number with 10 to 15 digits');\nexpect(checkoutErrors({ name: 'Ann', postcode: 'LS1 4DT', phone: '01134960000 ext' }).phone).toBe('Enter a phone number with 10 to 15 digits');\nexpect(checkoutErrors({ name: 'Ann', postcode: 'LS1 4DT', phone: '+44 113 496 0000' }).phone).toBe(undefined);\nexpect(checkoutErrors({ name: 'Ann', postcode: 'LS1 4DT', phone: '' }).phone).toBe(undefined);" },
     ],
@@ -109,8 +125,8 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       from: `Maya Ito <${MAYA}>`,
       to: [ME],
       date: 'Wed 09:15',
-      subject: 'Product list bugs',
-      body: `Morning Alex,\n\nTwo bugs from support on the product list (filters.js in the Code app):\n• Searching "monstera" finds nothing, though we sell two\n• "Under £20" leaves out plants that cost exactly £20, and sorting by price puts the £100 Pothos before the £20 ones\n\nPlease add a test for sorting by price too.\n\nThanks!\nMaya`,
+      subject: 'Product list: bugs and the plant card',
+      body: `Morning Alex,\n\nTwo bugs from support on the product list (filters.js in the Code app):\n• Searching "monstera" finds nothing, though we sell two\n• "Under £20" leaves out plants that cost exactly £20, and sorting by price puts the £100 Pothos before the £20 ones\n\nPlease add a test for sorting by price too.\n\nThen the plant card (card.js). A customer who uses a screen reader told us every picture is just "image" and the heart is just "button". People can also add sold-out plants to the basket. Noor's spec for the card is on the design site (${DOCS}/product-card).\n\nThanks!\nMaya`,
     },
     {
       id: 'm-maya-checkout',
@@ -171,6 +187,17 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   ],
   pages: [
     {
+      url: `${DOCS}/product-card`,
+      site: 'Fernway · Design system',
+      title: 'Plant card',
+      blocks: [
+        { kind: 'h1', text: 'Plant card' },
+        { kind: 'p', text: 'One plant in the product list. We meet WCAG 2.2 AA: everything on the card has to make sense when it’s read aloud, and work from the keyboard.' },
+        { kind: 'table', columns: ['Part', 'Rule'], rows: [['Picture', 'Alternative text is the plant’s name'], ['Name', 'A level 3 heading (h3), so people can jump from plant to plant'], ['Price', 'Always two decimals: £18.00'], ['Save button (the heart)', 'Labelled “Save” and the plant’s name for screen readers (aria-label), as in “Save Peace Lily”'], ['Basket button, in stock', '“Add to basket”'], ['Basket button, sold out', 'Disabled, and reads “Sold out” instead']] },
+        { kind: 'link', text: 'Checkout: validation spec', url: `${DOCS}/checkout` },
+      ],
+    },
+    {
       url: `${DOCS}/checkout`,
       site: 'Fernway · Design system',
       title: 'Checkout validation',
@@ -191,8 +218,8 @@ export const FE_JOB_SIM = jobSimulation({
   company: 'Fernway',
   day: 'Wednesday on the Shop Frontend',
   description:
-    'A working day on an online shop’s frontend, in five timed parts on a full desktop: fix the product list’s search, price filter and sorting and add a test; adapt when checkout validation has to ship today, from the design spec; get the missing rule from the designer and handle Marketing’s request to pre-tick the newsletter box; then explain the changes for support. Corprax’s own tests check the code. 40 minutes.',
-  skillsTested: ['JavaScript', 'Frontend', 'Debugging', 'Testing', 'Written Communication'],
+    'A working day on an online shop’s frontend, in five timed parts on a full desktop: fix the product list’s search, price filter and sorting, add a test and make the plant card accessible to the design spec; adapt when checkout validation has to ship today, from the design spec; get the missing rule from the designer and handle Marketing’s request to pre-tick the newsletter box; then explain the changes for support. Corprax’s own tests check the code. 40 minutes.',
+  skillsTested: ['JavaScript', 'HTML & Accessibility', 'Frontend', 'Debugging', 'Testing', 'Written Communication'],
   roles: ['Frontend Engineer'],
   category: 'Frontend',
   scenario: `You're Alex Kim, a frontend engineer at Fernway, an online plant shop. It's Wednesday morning.
@@ -201,19 +228,24 @@ Your work computer has Mail, the Code app (the shop's code and tests), the Brows
   briefing: `You're Alex Kim, a frontend engineer at Fernway, an online houseplant shop. It's 9:30 on Wednesday.
 
 Your manager: Maya Ito, Product Manager. You work with Noor Aziz, the product designer.
-Your tools: Mail, the Code app (fernway-web: filters.js, validation.js and tests.js, with Run tests), the Browser (the design site with the specs), Files and an AI assistant.`,
+Your tools: Mail, the Code app (fernway-web: filters.js, card.js, validation.js and tests.js, with Run tests), the Browser (the design site with the specs), Files and an AI assistant.`,
   briefs: {
-    core: 'Read Maya’s email. In filters.js, fix the search, the price filter and sorting by price. Add a test to tests.js for sorting by price, and run the tests.',
+    core: 'Read Maya’s email. In filters.js, fix the search, the price filter and sorting by price. Add a test to tests.js for sorting by price. Then bring productCard in card.js up to the design spec, and run the tests.',
     curveball: 'Checkout validation has to ship today. Read Maya’s email and add the postcode rules from the design spec to checkoutErrors in validation.js.',
     juggling: 'Get the phone rule from Noor and build it. Tell Sam what to test. Reply to Tom with your decision on his request, and why.',
     report: 'Email Maya what changed, in plain words support can repeat, and anything they should know.',
   },
+  // The card makes the core task longer
+  partMinutes: { core: 14, curveball: 5, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Search ignores case', 'test:search-case', 'true'],
     ['core', 'The price limit includes the limit itself', 'test:max-price', 'true'],
     ['core', 'Price sorts as numbers, cheapest first', 'test:price-sort', 'true'],
     ['core', 'A test for sorting by price', "filehas:tests.js:sortProducts\\([^)]*['\"]price['\"]", 'true'],
+    ['core', 'The plant card makes sense read aloud: picture, heading and save button', 'test:card-names', 'true'],
+    ['core', 'Prices always show two decimals', 'test:card-price', 'true'],
+    ['core', 'Sold-out plants can’t be added to the basket', 'test:card-soldout', 'true'],
     ['curveball', 'Read the design spec', `visited:${DOCS}/checkout`, 'true'],
     ['curveball', 'Postcode rules and messages as specified', 'test:postcode-rule', 'true'],
     ['juggling', 'Asked the designer for the phone rule', 'received:noor-phone', 'true'],
@@ -238,6 +270,7 @@ Your tools: Mail, the Code app (fernway-web: filters.js, validation.js and tests
     ['report', 'The email to Maya', 'earned:maya-fe', {
       rubric: [
         'Explains each fix in plain words: search now ignores capitals, the price filter includes £20, sorting by price is by value',
+        'Says the plant card now works with a screen reader, shows prices with two decimals, and sold-out plants can’t be added',
         'Says the checkout now checks the postcode (and the phone, if given) with the spec’s messages',
         'Flags that the filter labelled “Under £20” now includes £20, so the label should change (e.g. “£20 and under”) or be confirmed with Noor',
         'Short and easy for support to repeat',

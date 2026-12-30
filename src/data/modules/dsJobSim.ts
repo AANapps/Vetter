@@ -11,7 +11,8 @@ import { jobSimulation } from './jobSimKit';
  * Core task: read the onboarding experiment: each arm's trial conversion, the uplift and a two-proportion z-test.
  * Curveball: engineering finds the new onboarding double-fired the trial event on Android from day 6; the corrected
  * figures (without those days, in both arms) leave no significant effect. Juggling and judgement: Finance wants the
- * extra trials a week it would bring, the product manager wants to ship now on the first read (peeking), and the
+ * extra trials a week it would bring, CRM wants a churn model picked (the one with the better scores has seen the
+ * future: it uses something recorded after people cancel), the product manager wants to ship now on the first read (peeking), and the
  * effect is shrinking from week 1 to week 2. Report back: the write-up for the Head of Product, marked on how it's
  * written and on whether it flags the tracking fault and the fading effect.
  */
@@ -21,6 +22,7 @@ const DAN = `dan.okoro@${DOMAIN}`;
 const PRIYA = `priya.raman@${DOMAIN}`;
 const FINANCE = `ellen.shaw@${DOMAIN}`;
 const ENG = `kai.lindqvist@${DOMAIN}`;
+const MINA = `mina.sato@${DOMAIN}`;
 const ME = `robin.hale@${DOMAIN}`;
 const WIKI = 'wiki.lumenfit.app';
 
@@ -82,6 +84,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
     { name: 'Dan Okoro', role: 'Head of Product', email: DAN },
     { name: 'Priya Raman', role: 'Product Manager, Onboarding', email: PRIYA },
     { name: 'Ellen Shaw', role: 'Finance Business Partner', email: FINANCE },
+    { name: 'Mina Sato', role: 'CRM Manager', email: MINA },
     { name: 'Kai Lindqvist', role: 'Engineering Lead, Mobile', email: ENG },
   ],
   homepage: `${WIKI}/experiments/onb-07`,
@@ -100,6 +103,20 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
         [],
         ['Week 1 uplift (days 1 to 7)', '', ''],
         ['Week 2 uplift (days 8 to 14)', '', ''],
+      ],
+    },
+    // Each model's predictions on 4,000 past subscribers it hadn't seen
+    {
+      name: 'Models',
+      rows: [
+        ['Tested on 4,000 past subscribers', 'Model A', 'Model B'],
+        ['Said they’d cancel, and they did', 420, 540],
+        ['Said they’d cancel, but they stayed', 280, 60],
+        ['Said they’d stay, but they cancelled', 180, 60],
+        ['Said they’d stay, and they did', 3120, 3340],
+        [],
+        ['Precision', '', ''],
+        ['Recall', '', ''],
       ],
     },
     { name: 'daily_results', rows: [['day', 'platform', 'variant', 'users', 'trials_started'], ...ROWS.map((r) => [r.day, r.platform, r.variant, r.users, r.trials])] },
@@ -135,6 +152,15 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       body: 'Hi Robin, for the Q1 forecast: if we roll the new onboarding out, how many extra trials a week would it bring at our usual 20,000 new users a week? Just pop it in your Results sheet (C8) and drop me a line on how far I can rely on it.\n\nEllen',
     },
     {
+      id: 'm-mina',
+      phase: 'juggling',
+      from: `Mina Sato <${MINA}>`,
+      to: [ME],
+      date: 'Thu 10:07',
+      subject: 'Which churn model do I use on Monday?',
+      body: `Hi Robin, your team has built two models that say who's about to cancel. The test results are on your Models sheet, and what each one uses is on the wiki (${WIKI}/models/churn-03).\n\nCould you work out precision and recall for both, and tell me which to use for Monday's offers and why? B looks miles better to me.\n\nMina`,
+    },
+    {
       id: 'm-priya',
       phase: 'juggling',
       from: `Priya Raman <${PRIYA}>`,
@@ -145,6 +171,26 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
     },
   ],
   pages: [
+    {
+      url: `${WIKI}/models/churn-03`,
+      site: 'Lumen · Wiki',
+      title: 'CHURN-03: who will cancel?',
+      blocks: [
+        { kind: 'h1', text: 'CHURN-03: who will cancel?' },
+        { kind: 'p', text: 'Every Monday the model scores current subscribers. Those likely to cancel in the next 30 days get a “stay with us” offer from CRM (£5 each).\n\nPrecision: of the people it says will cancel, the share who do. Recall: of the people who cancel, the share it finds.' },
+        {
+          kind: 'table',
+          columns: ['What it uses', 'When it’s recorded', 'Model A', 'Model B'],
+          rows: [
+            ['Workouts in the last 14 days', 'Daily', 'Yes', 'Yes'],
+            ['Days since the app was opened', 'Daily', 'Yes', 'Yes'],
+            ['Months subscribed', 'Daily', 'Yes', 'Yes'],
+            ['Failed payments', 'When a payment fails', 'Yes', 'Yes'],
+            ['Exit survey answered', 'On the page shown after someone cancels', 'No', 'Yes'],
+          ],
+        },
+      ],
+    },
     {
       url: `${WIKI}/experiments/onb-07`,
       site: 'Lumen · Wiki',
@@ -177,8 +223,8 @@ export const DS_JOB_SIM = jobSimulation({
   company: 'Lumen',
   day: 'Thursday at Lumen',
   description:
-    'A morning as a product data scientist, in five timed parts on a full desktop: read an onboarding A/B test (conversion, uplift and a z-test, by formula); redo it when engineering finds a tracking fault that changes the answer; give Finance an honest forecast, test whether the effect holds, and answer a product manager who wants to ship on an early peek; then write it up for the Head of Product. 40 minutes.',
-  skillsTested: ['A/B Testing', 'Statistics', 'Data Quality', 'Spreadsheets', 'Written Communication', 'Product Judgement'],
+    'A morning as a product data scientist, in five timed parts on a full desktop: read an onboarding A/B test (conversion, uplift and a z-test, by formula); redo it when engineering finds a tracking fault that changes the answer; give Finance an honest forecast, choose between two churn models, test whether the effect holds, and answer a product manager who wants to ship on an early peek; then write it up for the Head of Product. 40 minutes.',
+  skillsTested: ['A/B Testing', 'Statistics', 'Model Evaluation', 'Data Quality', 'Spreadsheets', 'Written Communication', 'Product Judgement'],
   roles: ['Data Scientist'],
   category: 'Data Science',
   scenario: `You're Robin Hale, a data scientist at Lumen, a fitness app with a free trial. It's Thursday morning.
@@ -187,13 +233,14 @@ Your work computer has Mail, the Spreadsheet (the onboarding experiment's daily 
   briefing: `You're Robin Hale, a data scientist at Lumen, a fitness app. New users can start a free trial; the onboarding experiment ONB-07 has just finished its 14 days. It's 9:30 on Thursday, and the product review is at 12.
 
 Your manager: Dan Okoro, Head of Product.
-Your tools: Mail, the Spreadsheet (onb07_experiment.xlsx: daily_results, and a Results sheet to fill in), the Browser (the wiki: the experiment's brief and the incident log), Files and an AI assistant.`,
+Your tools: Mail, the Spreadsheet (onb07_experiment.xlsx: daily_results, and Results and Models sheets to fill in), the Browser (the wiki: the experiment's brief and the incident log), Files and an AI assistant.`,
   briefs: {
     core: 'Read Dan’s email and the experiment brief on the wiki. On the Results sheet, fill in the “As logged” column (B2 to B6) by formula: each arm’s trial conversion, the uplift, the z-test and Yes or No.',
     curveball: 'Engineering has found a tracking fault. Read Kai’s email and fill in the “Corrected” column (C2 to C6) as he advises.',
-    juggling: 'Ellen needs a number (Results C8) and a line on how far to rely on it. Priya wants to ship. Check whether the effect holds (Results C10 and C11, corrected data), then reply to Priya with your answer and why.',
+    juggling: 'Mina needs a churn model: work out precision and recall on the Models sheet, check what each model uses, and reply. Ellen needs a number (Results C8) and a line on how far to rely on it. Priya wants to ship. Check whether the effect holds (Results C10 and C11, corrected data), then reply to Priya with your answer and why.',
     report: 'Email Dan your write-up for the product review: the result, how sure you are and why, what went wrong with the data, and what you recommend.',
   },
+  partMinutes: { core: 10, curveball: 6, juggling: 13, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Read the experiment brief', `visited:${WIKI}/experiments/onb-07`, 'true'],
@@ -211,6 +258,16 @@ Your tools: Mail, the Spreadsheet (onb07_experiment.xlsx: daily_results, and a R
         `Gives the number from the corrected uplift: about ${Math.round(CORRECTED.uplift * NEW_USERS_A_WEEK)} extra trials a week at 20,000 new users`,
         'Says not to rely on it: the corrected uplift isn’t significant, so the true effect could be zero, and it was gone by week 2',
         'Advises leaving it out of the forecast (or showing zero as the base case) until a clean re-run',
+      ],
+    }],
+    ['juggling', 'Churn models: precision', 'sheet:=ROUND(IF(Models!B7>1,Models!B7/100,Models!B7),2)&" / "&ROUND(IF(Models!C7>1,Models!C7/100,Models!C7),2)', '0.6 / 0.9'],
+    ['juggling', 'Churn models: recall', 'sheet:=ROUND(IF(Models!B8>1,Models!B8/100,Models!B8),2)&" / "&ROUND(IF(Models!C8>1,Models!C8/100,Models!C8),2)', '0.7 / 0.9'],
+    ['juggling', 'The model for Mina', `mail:${MINA}`, {
+      rubric: [
+        'Recommends Model A for Monday, not B, clearly',
+        'Says why B only looks better: it uses the exit survey, which is answered after someone has cancelled, so its scores can’t be repeated on people who haven’t cancelled yet (data leakage)',
+        'Says what A means in practice: 6 in 10 of the people it picks would really cancel, and it finds 7 in 10 of those who do',
+        'Gives a next step: rebuild B without the exit survey and test it again, or hold back a group with no offer to see whether the offer works',
       ],
     }],
     ['juggling', 'Week 1 and week 2 uplift on the corrected data', 'sheet:=ROUND(Results!C10,4)&" / "&ROUND(Results!C11,4)', `${r(WEEK1.uplift)} / ${r(WEEK2.uplift)}`],

@@ -4,13 +4,13 @@ import { jobSimulation } from './jobSimKit';
 
 /**
  * The Business Analyst job simulation: a Thursday at Harrow Vale Homes, a housing association moving repair requests
- * from the phone to the web. Four environments: the Spreadsheet (a month's repairs), the Board (the backlog and test
- * results), the Browser (interview notes, the as-is process, the contractor's system) and Chat.
+ * from the phone to the web. Three environments: the Spreadsheet (a month's repairs), the Board (the backlog and test
+ * results) and the Browser (interview notes and the as-is process).
  *
  * Core: find what the current process really costs from the data, and write the user stories with testable acceptance
  * criteria. Curveball: two-hour slots were promised, but the contractor's system only does mornings and afternoons;
  * find that out and change the requirement. Juggling: rank the defects from user testing by what they do to tenants,
- * and hold the scope against a director's chatbot. Report back: the summary for the project board, which should say
+ * hold the scope against a director's chatbot, and write the new process for the repairs team. Report back: the summary for the project board, which should say
  * what the day planted: emergencies, such as gas, are reaching the ordinary queue.
  */
 
@@ -45,6 +45,46 @@ const JOBS: [string, string, string, string, number, number, string][] = [
   ['R-518', '12 Nov', 'Electrician', 'Electrician', 1, 4, 'Extractor fan not working'],
   ['R-519', '13 Nov', 'Plumber', 'Plumber', 1, 2, 'Leak under sink'],
   ['R-520', '13 Nov', 'Carpenter', 'Carpenter', 1, 6, 'Loose stair rail'],
+  ['R-521', '16 Nov', 'Plumber', 'Plumber', 1, 4, 'Bath tap won’t turn off'],
+  ['R-522', '16 Nov', 'Carpenter', 'Carpenter', 1, 5, 'Cupboard door fallen off'],
+  ['R-523', '16 Nov', 'Plumber', 'Electrician', 2, 14, 'No hot water, it was the immersion heater switch'],
+  ['R-524', '17 Nov', 'Electrician', 'Electrician', 1, 3, 'Bathroom light flickering'],
+  ['R-525', '17 Nov', 'Plumber', 'Plumber', 1, 6, 'Toilet keeps running'],
+  ['R-526', '17 Nov', 'Plumber', 'Carpenter', 2, 13, 'Water coming in by the back door, seal gone'],
+  ['R-527', '17 Nov', 'Carpenter', 'Carpenter', 1, 7, 'Letterbox broken'],
+  ['R-528', '18 Nov', 'Plumber', 'Plumber', 1, 3, 'Kitchen sink backing up'],
+  ['R-529', '18 Nov', 'Electrician', 'Electrician', 1, 5, 'Doorbell not working'],
+  ['R-530', '18 Nov', 'Electrician', 'Plumber', 2, 12, 'Heating won’t come on, it was a stuck valve'],
+  ['R-531', '18 Nov', 'Carpenter', 'Carpenter', 1, 6, 'Bedroom window won’t shut'],
+  ['R-532', '19 Nov', 'Plumber', 'Plumber', 1, 4, 'Radiator leaking at the join'],
+  ['R-533', '19 Nov', 'Carpenter', 'Plumber', 2, 15, 'Kitchen worktop swollen, leak behind it'],
+  ['R-534', '19 Nov', 'Electrician', 'Electrician', 1, 4, 'Two sockets dead in the lounge'],
+  ['R-535', '19 Nov', 'Plumber', 'Plumber', 1, 5, 'Shower tray draining slowly'],
+  ['R-536', '20 Nov', 'Carpenter', 'Carpenter', 1, 4, 'Garden gate latch broken'],
+  ['R-537', '20 Nov', 'Plumber', 'Electrician', 2, 13, 'Shower stopped, it was the pull cord'],
+  ['R-538', '20 Nov', 'Plumber', 'Plumber', 1, 3, 'Tap handle came off'],
+  ['R-539', '20 Nov', 'Electrician', 'Electrician', 1, 6, 'Outside light stays on all day'],
+  ['R-540', '23 Nov', 'Carpenter', 'Carpenter', 1, 5, 'Floorboard loose on the landing'],
+  ['R-541', '23 Nov', 'Plumber', 'Carpenter', 2, 14, 'Damp under window, sill rotten'],
+  ['R-542', '23 Nov', 'Electrician', 'Plumber', 2, 12, 'Immersion heater cold, it was the ballcock'],
+  ['R-543', '23 Nov', 'Electrician', 'Electrician', 1, 3, 'Kitchen strip light gone'],
+  ['R-544', '23 Nov', 'Carpenter', 'Electrician', 2, 11, 'Bathroom fan cover loose, fan had failed'],
+  ['R-545', '24 Nov', 'Plumber', 'Plumber', 1, 5, 'Low pressure in the shower'],
+  ['R-546', '24 Nov', 'Carpenter', 'Carpenter', 1, 6, 'Front door dropped, hard to lock'],
+  ['R-547', '24 Nov', 'Electrician', 'Plumber', 2, 13, 'Boiler pump noisy, it was air in the pipes'],
+  ['R-548', '24 Nov', 'Plumber', 'Plumber', 1, 4, 'Washing machine tap leaking'],
+  ['R-549', '25 Nov', 'Electrician', 'Electrician', 1, 4, 'Smoke alarm chirping'],
+  ['R-550', '25 Nov', 'Carpenter', 'Carpenter', 1, 5, 'Skirting board come away'],
+  ['R-551', '25 Nov', 'Carpenter', 'Plumber', 2, 14, 'Bath panel loose, waste pipe leaking'],
+  ['R-552', '25 Nov', 'Plumber', 'Plumber', 1, 6, 'Hot tap runs cold for minutes'],
+  ['R-553', '26 Nov', 'Electrician', 'Electrician', 1, 5, 'Hall switch stuck'],
+  ['R-554', '26 Nov', 'Plumber', 'Plumber', 1, 3, 'Basin blocked'],
+  ['R-555', '26 Nov', 'Plumber', 'Electrician', 2, 12, 'Towel rail cold, it was the fuse'],
+  ['R-556', '26 Nov', 'Carpenter', 'Carpenter', 1, 4, 'Wardrobe rail fallen down'],
+  ['R-557', '27 Nov', 'Plumber', 'Plumber', 1, 5, 'Toilet seat and cistern lid loose'],
+  ['R-558', '27 Nov', 'Electrician', 'Carpenter', 2, 13, 'Door closer buzzing, frame had dropped'],
+  ['R-559', '27 Nov', 'Electrician', 'Electrician', 1, 4, 'Cooker hood light out'],
+  ['R-560', '27 Nov', 'Carpenter', 'Carpenter', 1, 6, 'Stair carpet strip lifting'],
 ];
 const wrong = JOBS.filter((j) => j[2] !== j[3]);
 const right = JOBS.filter((j) => j[2] === j[3]);
@@ -65,6 +105,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   homepage: WIKI,
   workbook: workbookStarter([
     { name: 'Findings', rows: [['Question', 'Answer'], ['Jobs in the sample', ''], ['Jobs where the wrong trade was sent first', ''], ['As a share of all jobs (%)', ''], ['Average days to fix, right trade first', ''], ['Average days to fix, wrong trade first', '']] },
+    { name: 'New_process', rows: [['Step', 'Who', 'What happens'], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, '', ''])] },
     { name: 'repairs', rows: [['Job', 'Reported', 'Trade sent first', 'Trade needed', 'Visits', 'Days to fix', 'What the tenant said'], ...JOBS] },
   ]),
   workbookName: 'repairs_november.xlsx',
@@ -115,6 +156,15 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       date: 'Thu 09:55',
       subject: 'Three bugs from user testing: which matter?',
       body: 'Three from yesterday’s user testing: REP-31, 32 and 33. They’re all sitting at Medium. Please set the priorities by what they do to tenants, so we fix the right one first. We go live on 11 January.\n\nNisha',
+    },
+    {
+      id: 'm-denise',
+      phase: 'juggling',
+      from: `Denise Carr <${DENISE}>`,
+      to: [ME],
+      date: 'Thu 09:56',
+      subject: 'What will my team actually do?',
+      body: `Sam, I’m briefing the call handlers on Monday and I’ve nothing to show them. On your New_process sheet, please write how a repair will work from 11 January, step by step: who does what, from the tenant noticing a problem to the job being done. Today’s steps are on the wiki (${WIKI}/as-is). Include what happens in an emergency, and for people who can’t go online.\n\nDenise`,
     },
     {
       id: 'm-paul',
@@ -180,7 +230,7 @@ export const BA_JOB_SIM = jobSimulation({
   company: 'Harrow Vale Homes',
   day: 'Thursday at Harrow Vale Homes',
   description:
-    'A morning on a housing association’s online repairs project, in five timed parts on a full desktop: find what the current process costs from real jobs, and turn interviews into user stories a team can build and test; replace a requirement that can’t be met; rank test defects and hold the scope; then brief the project board. 40 minutes.',
+    'A morning on a housing association’s online repairs project, in five timed parts on a full desktop: find what the current process costs from real jobs, and turn interviews into user stories a team can build and test; replace a requirement that can’t be met; rank test defects, map the new process and hold the scope; then brief the project board. 40 minutes.',
   skillsTested: ['Requirements', 'User Stories', 'Process Analysis', 'Data Analysis', 'Stakeholder Management', 'User Testing'],
   roles: ['Business Analyst'],
   category: 'Consulting',
@@ -194,9 +244,10 @@ Your tools: Mail, the Spreadsheet (repairs_november.xlsx), the Board (Online rep
   briefs: {
     core: 'Read Grace’s email. Fill in the Findings sheet from the repairs data, then write the three user stories on the board from your interview notes.',
     curveball: 'REP-14 may be impossible. Find out what Fixwell’s system can do, then update REP-14’s description and tell Nisha.',
-    juggling: 'Set priorities for the three test bugs (REP-31, 32, 33). Reply to Paul about the chatbot.',
+    juggling: 'Set priorities for the three test bugs (REP-31, 32, 33). Write the new process for Denise’s team on the New_process sheet. Reply to Paul about the chatbot.',
     report: 'Email Grace the summary for the project board: what today’s process costs, what the new one will do, what changed, and the risks.',
   },
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
     ['core', 'Wrong trade first', 'sheet:=Findings!B3', String(wrong.length)],
@@ -221,6 +272,15 @@ Your tools: Mail, the Spreadsheet (repairs_november.xlsx), the Board (Online rep
     ['curveball', 'The email to Nisha', `mail:${NISHA}`, { rubric: ['Says what’s possible: morning or afternoon slots only, no two-hour slots, confirmed by Fixwell', 'Says REP-14 is updated and ready to build, with the on-the-way text instead', 'Says Denise will be told, or has agreed, as she expected two-hour slots'] }],
     ['juggling', 'Showing another tenant’s details is the most serious', 'item:rep:REP-31:priority', 'Highest|High'],
     ['juggling', 'The logo is the least', 'item:rep:REP-33:priority', 'Low|Lowest'],
+    ['juggling', 'The new process for Denise’s team', 'sheet:=TEXTJOIN(" | ",TRUE,New_process!B2:C9)', {
+      rubric: [
+        'In order, each step with who does it: the tenant reports online with guided questions and a photo, the right trade is chosen from the answers, the job goes to Fixwell, the engineer visits',
+        'The tenant picks a morning or afternoon slot, and gets texts when it’s received, booked, on the way and done',
+        'Emergencies (gas, flooding, no power) leave the form and go to the emergency line',
+        'People who can’t go online still phone, and the call handler fills in the same questions for them',
+        'Clear enough for a call handler to follow',
+      ],
+    }],
     ['juggling', 'The reply to Paul', `mail:${PAUL}`, {
       rubric: [
         'Says no for 11 January, plainly and politely: chat is out of scope for launch',

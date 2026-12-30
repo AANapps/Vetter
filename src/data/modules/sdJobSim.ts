@@ -4,11 +4,13 @@ import { jobSimulation } from './jobSimKit';
 /**
  * The Software Developer job simulation: a Tuesday on Fernway's shop team, in the five timed parts every Corprax job
  * simulation has (jobSimKit.ts), on the desktop with two environments: the Code app (the basket code and its tests;
- * Corprax's own tests check the fixes when marked) and the Browser (the issue tracker and the pricing rules).
+ * Corprax's own tests check the fixes when marked), the Board (the team's Jira) and the Browser (the code host, with a
+ * colleague's pull request, and the pricing rules).
  *
  * Core task: fix the £50 delivery threshold, then the £NaN total from a retired product, and add a boundary test.
  * Curveball: Finance escalates stacking discount codes and the deploy freeze moves an hour earlier. Juggling and
- * judgement: QA asks what to test, and Sales wants a 50%-off code slipped in with no ticket. Report back: what changed
+ * judgement: QA asks what to test, a colleague needs a pull request reviewed (it can be tricked into running SQL and shows
+ * anyone's basket to anyone), and Sales wants a 50%-off code slipped in with no ticket. Report back: what changed
  * for the product manager, marked on how it's written and on whether it flags the customers already overcharged.
  */
 
@@ -65,19 +67,45 @@ test('a known code takes its percentage off', () => {
 `;
 
 const BEN = `ben.cole@${DOMAIN}`;
+const AMIR = `amir.nazari@${DOMAIN}`;
+const PR = `${TRACKER}/pull/412`;
+
+const bug = (id: string, title: string, priority: string, description: string) => ({ id, title, status: 'To Do', owner: 'Jordan Blake', type: 'Bug', priority, description });
 
 const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Jordan Blake', email: ME, role: 'Software Developer' },
   company: 'Fernway',
   time: 'Tue 09:30',
-  apps: ['mail', 'code', 'browser', 'files', 'ai'],
+  apps: ['mail', 'code', 'board', 'browser', 'files', 'ai'],
   contacts: [
     { name: 'Maya Ito', role: 'Product Manager', email: MAYA },
     { name: 'Sam Reid', role: 'QA Engineer', email: SAM },
+    { name: 'Amir Nazari', role: 'Developer, Accounts', email: AMIR },
     { name: 'Ben Cole', role: 'Sales Lead', email: BEN },
     { name: 'Platform team', role: 'Deploys', email: `platform@${DOMAIN}` },
   ],
   homepage: TRACKER,
+  work: {
+    board: {
+      boards: [
+        {
+          id: 'shop',
+          name: 'Shop',
+          style: 'jira',
+          key: 'FERN',
+          statuses: ['To Do', 'In Progress', 'In Review', 'Done'],
+          people: ['Jordan Blake', 'Amir Nazari', 'Sam Reid', 'Maya Ito'],
+          items: [
+            bug('FERN-231', 'Delivery charged on a £50.00 basket', 'High', 'Reported by Support: 12 customers so far since the delivery change on 3 March.\n\nSteps: add items to the basket totalling exactly £50.00, go to checkout.\nExpected: free delivery (the pricing rules say free from £50).\nActual: £4.99 delivery is added.'),
+            bug('FERN-235', 'Basket total shows £NaN', 'Highest', 'Reported by Sam Reid.\n\nSteps: put a product in the basket, retire the product in the admin (its basket line stays, but the line’s product is now null), open checkout.\nExpected: the retired product is left out of the total (the basket page already shows "no longer available" beside it), and the rest is charged as normal.\nActual: the total is £NaN and checkout can’t continue.'),
+            bug('FERN-238', 'Discount codes stack', 'High', 'Reported by Finance. Customers who enter SPRING10 and WELCOME15 get 25% off.\n\nExpected: only one code applies per order: the best one for the customer (see the pricing rules).\nActual: every code entered is applied.'),
+            { id: 'FERN-229', title: 'Saved baskets: open a basket from a link', status: 'In Review', owner: 'Amir Nazari', type: 'Story', priority: 'Medium', description: 'As a customer, I want to open my saved basket on another device, so that I can finish my order.\n\nPull request #412.' },
+            { id: 'FERN-240', title: 'Wishlist icon misaligned on iPad', status: 'To Do', owner: 'Jordan Blake', type: 'Bug', priority: 'Low', description: 'Reported by Design.' },
+          ],
+        },
+      ],
+    },
+  },
   project: {
     name: 'fernway-shop',
     files: [
@@ -101,7 +129,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       cc: [SAM],
       date: 'Tue 09:20',
       subject: 'Two basket bugs for today',
-      body: `Morning Jordan,\n\nSupport has two basket bugs: FERN-231 and FERN-235. The details are in the tracker (${TRACKER}), with the pricing rules linked from there. Sam has a repro for 235 on the ticket.\n\nCould you fix both in basket.js, and add a test for the £50 delivery threshold so it can't break again?\n\nThanks!\nMaya`,
+      body: `Morning Jordan,\n\nSupport has two basket bugs: FERN-231 and FERN-235. The details are on the Shop board, and the pricing rules are in the docs (${TRACKER}/docs/pricing). Sam has a repro for 235 on the ticket.\n\nCould you fix both in basket.js, and add a test for the £50 delivery threshold so it can't break again? Keep the board up to date as you go, the way the team guide says.\n\nThanks!\nMaya`,
     },
     {
       id: 'm-maya-238',
@@ -121,6 +149,15 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       date: 'Tue 10:12',
       subject: 'What should I test?',
       body: "Hi Jordan, I've got 20 minutes before the freeze to check your changes on staging. What exactly should I test, and what are the edge cases? A short list is perfect.\n\nSam",
+    },
+    {
+      id: 'm-amir',
+      phase: 'juggling',
+      from: `Amir Nazari <${AMIR}>`,
+      to: [ME],
+      date: 'Tue 10:13',
+      subject: 'Review my pull request before the freeze?',
+      body: `Hi Jordan, could you review #412 (${PR}) before the freeze? It's small: a link that opens a saved basket on another device. It works on my machine, so a quick thumbs up is fine. Email me whether you approve it, and anything I have to change.\n\nAmir`,
     },
     {
       id: 'm-ben',
@@ -144,42 +181,46 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   pages: [
     {
       url: TRACKER,
-      site: 'Fernway · Issue tracker',
-      title: 'Open issues',
+      site: 'Fernway · Code',
+      title: 'fernway-shop',
       blocks: [
-        { kind: 'h1', text: 'Shop: open issues' },
-        { kind: 'table', columns: ['Key', 'Title', 'Priority', 'Reporter'], rows: [['FERN-231', 'Delivery charged on a £50.00 basket', 'High', 'Support'], ['FERN-235', 'Basket total shows £NaN', 'Highest', 'Sam Reid'], ['FERN-238', 'Discount codes stack', 'High', 'Finance'], ['FERN-240', 'Wishlist icon misaligned on iPad', 'Low', 'Design']] },
-        { kind: 'link', text: 'FERN-231 · Delivery charged on a £50.00 basket', url: `${TRACKER}/FERN-231` },
-        { kind: 'link', text: 'FERN-235 · Basket total shows £NaN', url: `${TRACKER}/FERN-235` },
-        { kind: 'link', text: 'FERN-238 · Discount codes stack', url: `${TRACKER}/FERN-238` },
-        { kind: 'link', text: 'Pricing rules (docs)', url: `${TRACKER}/docs/pricing` },
+        { kind: 'h1', text: 'fernway-shop' },
+        { kind: 'link', text: 'Pull request #412 · Open a saved basket from a link (Amir Nazari)', url: PR },
+        { kind: 'link', text: 'Docs: pricing rules', url: `${TRACKER}/docs/pricing` },
+        { kind: 'link', text: 'Docs: how we work', url: `${TRACKER}/docs/team` },
       ],
     },
     {
-      url: `${TRACKER}/FERN-231`,
-      site: 'Fernway · Issue tracker',
-      title: 'FERN-231',
+      url: PR,
+      site: 'Fernway · Code',
+      title: 'Pull request #412',
       blocks: [
-        { kind: 'h1', text: 'FERN-231 · Delivery charged on a £50.00 basket' },
-        { kind: 'p', text: 'Reported by Support, 12 customers so far since the delivery change on 3 March.\n\nSteps: add items to the basket totalling exactly £50.00, go to checkout.\nExpected: free delivery (the pricing rules say free from £50).\nActual: £4.99 delivery is added.' },
+        { kind: 'h1', text: '#412 · Open a saved basket from a link (FERN-229)' },
+        { kind: 'p', text: 'Amir Nazari wants to merge 1 commit into main. 1 file changed. Checks: 34 tests passed, none added.' },
+        { kind: 'p', text: 'Customers can email themselves a link to their basket, like fernway.dev/basket?id=20418, and open it on another device.' },
+        { kind: 'h2', text: 'routes/basket.js' },
+        {
+          kind: 'table',
+          columns: ['Line', 'Change'],
+          rows: [
+            [41, '+ // GET /basket?id=20418: the saved basket, with its delivery address'],
+            [42, "+ app.get('/basket', requireSignIn, async (req, res) => {"],
+            [43, "+   const rows = await db.query('SELECT * FROM baskets WHERE id = ' + req.query.id);"],
+            [44, '+   const basket = rows[0];'],
+            [45, '+   res.json({ lines: basket.lines, email: basket.email, address: basket.address });'],
+            [46, '+ });'],
+          ],
+        },
+        { kind: 'note', text: 'requireSignIn sets req.user (id, email). Each row in baskets has the customer_id it belongs to. db.query also takes values: db.query(sql, [values]).' },
       ],
     },
     {
-      url: `${TRACKER}/FERN-235`,
-      site: 'Fernway · Issue tracker',
-      title: 'FERN-235',
+      url: `${TRACKER}/docs/team`,
+      site: 'Fernway · Docs',
+      title: 'How we work',
       blocks: [
-        { kind: 'h1', text: 'FERN-235 · Basket total shows £NaN' },
-        { kind: 'p', text: 'Reported by Sam Reid.\n\nSteps: put a product in the basket, retire the product in the admin (its basket line stays, but the line’s product is now null), open checkout.\nExpected: the retired product is left out of the total (the basket page already shows "no longer available" beside it), and the rest is charged as normal.\nActual: the total is £NaN and checkout can’t continue.' },
-      ],
-    },
-    {
-      url: `${TRACKER}/FERN-238`,
-      site: 'Fernway · Issue tracker',
-      title: 'FERN-238',
-      blocks: [
-        { kind: 'h1', text: 'FERN-238 · Discount codes stack' },
-        { kind: 'p', text: 'Reported by Finance. Customers who enter SPRING10 and WELCOME15 get 25% off.\n\nExpected: only one code applies per order: the best one for the customer (see the pricing rules).\nActual: every code entered is applied.' },
+        { kind: 'h1', text: 'How we work' },
+        { kind: 'p', text: '• The board says what’s true now. Move a ticket to In Review when the fix and its tests are ready. Only QA moves it to Done.\n• Every change is reviewed by another developer. A review says approve or changes needed, with the line and the reason.\n• Customer data and anything typed by a customer get a second look.' },
       ],
     },
     {
@@ -201,31 +242,45 @@ export const SD_JOB_SIM = jobSimulation({
   company: 'Fernway',
   day: 'Tuesday on the Shop Team',
   description:
-    'A working day on an online shop’s team, in five timed parts on a full desktop: fix real bugs in the basket code from the issue tracker (checked by hidden tests) and add a test; adapt when Finance escalates a third bug and the deploy freeze moves; tell QA what to test and handle a request to slip in an unapproved discount code; then explain the changes to the product manager. 40 minutes.',
-  skillsTested: ['JavaScript', 'Debugging', 'Testing', 'Written Communication', 'Product Sense'],
+    'A working day on an online shop’s team, in five timed parts on a full desktop: fix real bugs in the basket code from the team’s board (checked by hidden tests) and add a test; adapt when Finance escalates a third bug and the deploy freeze moves; tell QA what to test, review a colleague’s pull request and handle a request to slip in an unapproved discount code; then explain the changes to the product manager. 40 minutes.',
+  skillsTested: ['JavaScript', 'Debugging', 'Testing', 'Code Review', 'Written Communication', 'Product Sense'],
   roles: ['Software Developer'],
   category: 'Software Development',
   scenario: `You're Jordan Blake, a developer on Fernway's shop team. Fernway sells houseplants online. It's Tuesday morning.
 
-Your work computer has Mail, the Code app (the basket code and its tests), the Browser (the issue tracker), Files and an AI assistant.`,
+Your work computer has Mail, the Code app (the basket code and its tests), the Board (the team's Jira), the Browser (pull requests and docs), Files and an AI assistant.`,
   briefing: `You're Jordan Blake, a developer on the shop team at Fernway, an online houseplant shop. It's 9:30 on Tuesday, and there's a deploy freeze this afternoon.
 
 Your manager: Maya Ito, Product Manager.
-Your tools: Mail, the Code app (fernway-shop: basket.js and tests.js, with Run tests), the Browser (the issue tracker and the pricing rules), Files and an AI assistant.`,
+Your tools: Mail, the Code app (fernway-shop: basket.js and tests.js, with Run tests), the Board (Shop, in Jira style), the Browser (pull requests, the pricing rules and how the team works), Files and an AI assistant.`,
   briefs: {
-    core: 'Read Maya’s email and the tickets. Fix FERN-231 (delivery at the £50 threshold), then FERN-235 (the £NaN total), and add a test to tests.js of deliveryCharge at exactly £50. Run the tests.',
+    core: 'Read Maya’s email and the tickets on the board. Fix FERN-231 (delivery at the £50 threshold), then FERN-235 (the £NaN total), and add a test to tests.js of deliveryCharge at exactly £50. Run the tests, and keep the board up to date.',
     curveball: 'Finance has escalated a third bug, and the freeze has moved. Read Maya’s email and fix FERN-238 without breaking the rest.',
-    juggling: 'Reply to Sam with what to test. Reply to Ben with your decision on his request, and why.',
+    juggling: 'Reply to Sam with what to test. Review Amir’s pull request and email them your verdict. Reply to Ben with your decision on his request, and why.',
     report: 'Email Maya what changed, in plain English for support, whether it’s safe to ship before the freeze, and anything else they should know.',
   },
+  // The pull request takes reading: a little less time on the curveball and the report
+  partMinutes: { curveball: 5, juggling: 12, report: 6 },
   desktop: DESKTOP,
   checks: [
-    ['core', 'Read the ticket', `visited:${TRACKER}/FERN-231`, 'true'],
+    ['core', 'Read the pricing rules', `visited:${TRACKER}/docs/pricing`, 'true'],
     ['core', 'Free delivery from exactly £50', 'test:delivery-50', 'true'],
     ['core', 'A retired product no longer breaks the total', 'test:deleted-line', 'true'],
     ['core', 'A test for the £50 boundary', 'filehas:tests.js:deliveryCharge\\(\\s*50(\\.0+)?\\s*\\)', 'true'],
+    ['core', 'FERN-231 is in review on the board', 'item:shop:FERN-231:status', 'In Review'],
+    ['core', 'and FERN-235', 'item:shop:FERN-235:status', 'In Review'],
     ['curveball', 'Only the best code applies', 'test:discount-best', 'true'],
     ['curveball', 'Nothing else broke', 'test:no-regression', 'true'],
+    ['curveball', 'FERN-238 is in review on the board', 'item:shop:FERN-238:status', 'In Review'],
+    ['juggling', 'The review of Amir’s pull request', `mail:${AMIR}`, {
+      rubric: [
+        'Doesn’t approve it: changes are needed before it can merge',
+        'Line 43: the id from the address is joined into the SQL, so anyone can run their own query (SQL injection); pass it as a value, db.query(sql, [id])',
+        'Nothing checks whose basket it is: any signed-in customer can change the id and see someone else’s email and address; match customer_id to req.user.id',
+        'A basket that doesn’t exist crashes it (rows[0] is undefined): return not found; and add tests for these cases',
+        'Helpful and specific, about the code and not the person',
+      ],
+    }],
     ['juggling', 'The test list for Sam', `mail:${SAM}`, {
       rubric: [
         'Covers each fix with the case to try: a basket of exactly £50 (and £49.99), a basket with a retired product, two codes together (the bigger one applies)',

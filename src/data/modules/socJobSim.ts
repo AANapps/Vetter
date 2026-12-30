@@ -33,9 +33,20 @@ const VICTIM = 'k.osei';
 
 // ---------- This morning's logs ----------
 
+// Ordinary traffic round the rows that matter, the same every time
+const STAFF = ['a.lewis', 'j.hughes', 'p.nair', 'm.webb', 'r.singh', 't.brooks', 'l.ward', 'c.evans', 'n.khan', 'b.osman', 'e.walsh', 'g.morris', 'h.dale', 'o.grant'];
+const SITES = ['https://outlook.office.com/mail', 'https://teams.microsoft.com/', 'https://login.microsoftonline.com/', 'https://www.northgate-logistics.co.uk/', 'https://www.gov.uk/import-goods-into-uk', 'https://www.bbc.co.uk/weather', 'https://www.portofrotterdam.com/en', 'https://www.google.com/search?q=hgv+route+a14', 'https://northgate.sharepoint.com/sites/ops', 'https://www.linkedin.com/feed', 'https://www.microsoft.com/en-gb', 'https://www.xero.com/uk/login'];
+const clock = (s: number) => [s / 3600, (s / 60) % 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
+const inOrder = (rows: (string | number)[][]) => [rows[0], ...rows.slice(1).sort((a, b) => String(a[0]).localeCompare(String(b[0])))];
+const deskIp = (user: string) => (({ 'a.lewis': '10.20.14.22', 'j.hughes': '10.20.15.31', 'p.nair': '10.20.14.40', 'm.webb': '10.20.12.8', 'r.singh': '10.20.16.5' }) as Record<string, string>)[user] ?? `10.20.17.${20 + STAFF.indexOf(user)}`;
+const BROWSING = Array.from({ length: 160 }, (_, i) => {
+  const user = STAFF[(i * 5 + (i >> 3)) % STAFF.length];
+  return [clock(31215 + i * 23 + ((i * 13) % 17)), user, deskIp(user), 'GET', SITES[(i * 7 + (i >> 2)) % SITES.length], 200, 18000 + ((i * 7919) % 190000)];
+});
+
 // The web proxy: everyone's browsing from 08:40, with three people opening the phishing link (one twice) and one of
 // them posting their password to it
-const PROXY: (string | number)[][] = [
+const PROXY = inOrder([
   ['time', 'user', 'src_ip', 'method', 'url', 'status', 'bytes'],
   ['08:41:12', 'a.lewis', '10.20.14.22', 'GET', 'https://outlook.office.com/mail', 200, 48211],
   ['08:44:03', 'j.hughes', '10.20.15.31', 'GET', 'https://www.bbc.co.uk/news', 200, 120334],
@@ -54,9 +65,11 @@ const PROXY: (string | number)[][] = [
   ['09:29:15', 'm.webb', '10.20.12.8', 'GET', `https://${LOOKALIKE}/d/board-pack-q4`, 403, 0],
   ['09:31:40', 'd.ford', '10.20.13.17', 'POST', 'https://content.dropboxapi.com/2/files/upload', 200, 2468120334],
   ['09:33:12', 'r.singh', '10.20.16.5', 'GET', 'https://teams.microsoft.com/', 200, 77120],
-];
+  ...BROWSING,
+]);
+const MORNING = STAFF.slice(3).map((user, i) => [clock(28920 + i * 187), user, 'Success', deskIp(user), 'United Kingdom', `LAP-0${230 + i * 7} (managed)`, 'Passed']);
 // Sign-ins: the victim's from Lagos twenty minutes after they posted their password, with no MFA on the account
-const SIGNINS: (string | number)[][] = [
+const SIGNINS = inOrder([
   ['time', 'user', 'result', 'src_ip', 'country', 'device', 'mfa'],
   ['08:30:02', 'a.lewis', 'Success', '10.20.14.22', 'United Kingdom', 'LAP-0311 (managed)', 'Passed'],
   ['08:35:47', 'j.hughes', 'Success', '81.2.69.160', 'United Kingdom', 'LAP-0207 (managed)', 'Passed'],
@@ -67,7 +80,8 @@ const SIGNINS: (string | number)[][] = [
   ['09:12:40', 'p.nair', 'Success', '10.20.14.40', 'United Kingdom', 'LAP-0388 (managed)', 'Passed'],
   ['09:41:07', VICTIM, 'Success', '102.89.47.12', 'Nigeria', 'Windows 10, Chrome (unmanaged)', 'Not enrolled'],
   ['09:44:31', VICTIM, 'Success', '102.89.47.12', 'Nigeria', 'Windows 10, Chrome (unmanaged)', 'Not enrolled'],
-];
+  ...MORNING,
+]);
 
 // ---------- The alert queue ----------
 
@@ -112,7 +126,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   ],
   homepage: RUNBOOK,
   workbook: workbookStarter([
-    { name: 'Findings', rows: [['Question', 'Answer'], ['How many different people opened the phishing link?', ''], ['Who submitted their password to it? (username)', '']] },
+    { name: 'Findings', rows: [['Question', 'Answer'], ['Different people who opened the phishing link', ''], ['Username that submitted a password to it', '']] },
     { name: 'proxy_log', rows: PROXY },
     { name: 'signin_log', rows: SIGNINS },
   ]),
@@ -327,6 +341,7 @@ Your tools: Mail, the Help desk (Sentinel alerts), the Spreadsheet (soc_logs_tue
         'Short and clearly urgent',
       ],
     }],
+    ['curveball', 'still being worked, not closed', 'ticket:SEC-107:status', 'open|pending'],
     ['juggling', 'The leaver’s upload is treated as insider risk', 'tagged:SEC-106:insider_risk', 'true'],
     ['juggling', 'at high priority', 'ticket:SEC-106:priority', 'high|urgent'],
     ['juggling', 'The escalation on SEC-106', 'ticket:SEC-106:note', {
