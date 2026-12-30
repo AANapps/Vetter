@@ -13,9 +13,9 @@ import { appDocument, matchesExpected, readAppMessage, readPath } from '../lib/a
 // The glow, drawn inside the app's frame on the element the coach points at; the coach sends {source:'praxa-guide'}
 const GUIDE = `<style>
 #praxa-guide { position: fixed; inset: 0; pointer-events: none; z-index: 2147483646; }
-#praxa-guide .pg-ring { position: fixed; border: 3px solid #1b3a73; border-radius: 10px; box-shadow: 0 0 0 4px rgba(27,58,115,.25), 0 0 22px 4px rgba(27,58,115,.55); animation: pg 1.4s ease-in-out infinite; transition: all .2s; }
-#praxa-guide .pg-tip { position: fixed; max-width: 260px; padding: 8px 10px; background: #1b3a73; color: #fff; font: 600 12px/1.4 system-ui, sans-serif; border-radius: 8px; box-shadow: 0 6px 20px rgba(15,23,42,.3); }
-@keyframes pg { 50% { box-shadow: 0 0 0 7px rgba(27,58,115,.15), 0 0 30px 8px rgba(27,58,115,.4); } }
+#praxa-guide .pg-ring { position: fixed; border: 3px solid #24509a; border-radius: 10px; box-shadow: 0 0 0 4px rgba(36,80,154,.25), 0 0 22px 4px rgba(36,80,154,.55); animation: pg 1.4s ease-in-out infinite; transition: all .2s; }
+#praxa-guide .pg-tip { position: fixed; max-width: 260px; padding: 8px 10px; background: #24509a; color: #fff; font: 600 12px/1.4 system-ui, sans-serif; border-radius: 8px; box-shadow: 0 6px 20px rgba(15,23,42,.3); }
+@keyframes pg { 50% { box-shadow: 0 0 0 7px rgba(36,80,154,.15), 0 0 30px 8px rgba(36,80,154,.4); } }
 </style>
 <script>
 (function () {

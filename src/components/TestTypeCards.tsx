@@ -9,8 +9,8 @@ import React from 'react';
 const LINE = '#dadfe7';
 const FILL = '#f6f7f9';
 const INK = '#5c6777';
-const NAVY = '#1b3a73';
-const ACCENT = '#1b3a73';
+const NAVY = '#24509a';
+const ACCENT = '#24509a';
 const GREEN = '#00a060';
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
 
@@ -159,7 +159,7 @@ const Spreadsheet = () => {
 
 const Sql = () => (
   <Frame label="A SQL query and the table it returns">
-    <rect x={14} y={10} width={212} height={62} rx={8} fill="#1b3a73" />
+    <rect x={14} y={10} width={212} height={62} rx={8} fill="#24509a" />
     {[
       [['SELECT', '#b5cae9'], [' region, SUM(sales)', '#e4e8f3']],
       [['FROM', '#b5cae9'], [' orders', '#e4e8f3']],

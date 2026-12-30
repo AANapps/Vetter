@@ -423,7 +423,7 @@ export const TeamRequests: React.FC<{
   };
   return (
     <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-      <div className="h-1" style={{ background: '#1b3a73' }} />
+      <div className="h-1" style={{ background: '#24509a' }} />
       <div className="px-5 pt-4 pb-3 flex items-center gap-3">
         <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center shrink-0">
           <UserPlus className="w-4 h-4" />

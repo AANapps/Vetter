@@ -95,8 +95,8 @@ const Find = () => (
       ))}
     </div>
     <svg className="sa-a sa-glass absolute" style={{ left: 150, top: 6, ...at(0) }} width="26" height="26" viewBox="0 0 26 26">
-      <circle cx="10" cy="10" r="7" fill="rgba(255,255,255,0.35)" stroke="#1b3a73" strokeWidth="2.5" />
-      <path d="M15.5 15.5L22 22" stroke="#1b3a73" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="10" cy="10" r="7" fill="rgba(255,255,255,0.35)" stroke="#24509a" strokeWidth="2.5" />
+      <path d="M15.5 15.5L22 22" stroke="#24509a" strokeWidth="3" strokeLinecap="round" />
     </svg>
   </>
 );
@@ -160,7 +160,7 @@ const Live = () => (
         )}
       </div>
       <div className="flex -space-x-1.5 mt-2.5">
-        {['#1b3a73', '#10b981', '#f59e0b', '#1b3a73'].map((c, i) => (
+        {['#24509a', '#10b981', '#f59e0b', '#24509a'].map((c, i) => (
           <span key={c} className="sa-a sa-pop sa-dot w-4 h-4 ring-2 ring-white" style={{ background: c, ...at(1.4 + i * 0.3) }} />
         ))}
       </div>

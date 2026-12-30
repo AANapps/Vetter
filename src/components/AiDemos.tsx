@@ -404,7 +404,7 @@ const DataFlow: React.FC<{ loop: boolean }> = ({ loop }) => {
         const a = (start / cycle).toFixed(3);
         const b = ((start + STEP) / cycle).toFixed(3);
         return (
-          <circle key={d} r={4} fill="#1b3a73" opacity={0} style={{ filter: 'drop-shadow(0 0 3px rgba(123,76,240,0.7))' }}>
+          <circle key={d} r={4} fill="#24509a" opacity={0} style={{ filter: 'drop-shadow(0 0 3px rgba(123,76,240,0.7))' }}>
             <animateMotion
               path={d}
               dur={`${cycle}s`}
@@ -453,9 +453,9 @@ export const AgentFlowDemo: React.FC = () => {
           <svg viewBox="0 0 496 262" className="w-full h-auto block" aria-hidden="true">
             <defs>
               <linearGradient id="af-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="496" y2="262">
-                <stop offset="0" stopColor="#1b3a73" />
-                <stop offset="0.5" stopColor="#1b3a73" />
-                <stop offset="1" stopColor="#1b3a73" />
+                <stop offset="0" stopColor="#24509a" />
+                <stop offset="0.5" stopColor="#24509a" />
+                <stop offset="1" stopColor="#24509a" />
               </linearGradient>
             </defs>
             {stage >= 1 &&
