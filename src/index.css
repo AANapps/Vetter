@@ -1358,13 +1358,14 @@ html.dark .tool-name { color: var(--tool-dark); }
   .brief-btn, .brief-specks i { animation: none; }
 }
 
-/* The bouncing arrow pointing at the app to open first */
+/* The bouncing triangle pointing at the app to open first */
 .open-first {
-  animation: open-first 1s ease-in-out infinite;
+  animation: open-first 0.7s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  will-change: transform;
 }
 @keyframes open-first {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+  from { transform: translateY(0); }
+  to { transform: translateY(-9px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .open-first { animation: none; }

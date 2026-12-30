@@ -173,11 +173,11 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     onChange(JSON.stringify(latest.current));
   };
   // The day starts in the inbox when there is one
-  // In a test the desktop starts empty, with an arrow bouncing beside the app to open first, gone once it's opened
-  // (user, 2026-12-12)
+  // In a test the desktop starts empty, with a triangle bouncing over the app to open first, gone once it's opened
+  // (user, 2026-12-12). Emails waiting come first, whatever app the task is in (user, 2026-12-30)
   const startHere = startApp ?? (cfg.apps.includes('mail') ? 'mail' : null);
   const first = testMode ? null : startHere;
-  const [pointAt, setPointAt] = useState<string | null>(testMode ? startHere : null);
+  const [pointing, setPointing] = useState(testMode);
   const [open, setOpen] = useState<string[]>(first ? [first] : []);
   const [active, setActive] = useState<string | null>(first);
   const [toast, setToast] = useState<string | null>(null);
@@ -228,6 +228,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   const inbox = inboxOf(cfg, state);
   const files = filesOf(cfg, state);
   const unread = inbox.filter((m) => !state.read.includes(m.id)).length;
+  const pointAt = !pointing ? null : unread > 0 ? 'mail' : startHere;
 
   // Windows: minimised ones stay open (so nothing is lost) but hidden. Each opens windowed beside the desktop's
   // shortcuts, cascading, and can be dragged by its title bar; maximised, it fills the screen above the taskbar
@@ -258,7 +259,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   const posOf = (app: string): { x: number; y: number; w?: number; h?: number } => placed[app] ?? spot(Math.max(open.indexOf(app), 0));
   const [selected, setSelected] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
-  // Where the arrow sits: over that app on the taskbar, measured from the screen's left
+  // Where the triangle sits: over that app on the taskbar, measured from the screen's left
   const [pointX, setPointX] = useState<number | null>(null);
   useEffect(() => {
     if (!pointAt) return;
@@ -278,7 +279,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     };
   }, [pointAt]);
   const launch = (app: string) => {
-    if (app === pointAt) setPointAt(null);
+    if (app === pointAt) setPointing(false);
     if (!open.includes(app)) setMaxed((prev) => (prev.includes(app) ? prev : [...prev, app]));
     setOpen((prev) => (prev.includes(app) ? prev : [...prev, app]));
     setStack((prev) => [...prev.filter((a) => a !== app), app]);
@@ -846,10 +847,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             }}
           />
         )}
-        {/* A filled white arrow bouncing over the app to open first, on the taskbar */}
+        {/* A white triangle bouncing over the app to open first, on the taskbar */}
         {pointAt && pointX !== null && !briefing && (
-          <svg viewBox="0 0 24 24" className="open-first absolute bottom-1 z-[96] w-7 h-7 -ml-3.5 pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]" style={{ left: pointX }} aria-hidden="true" data-ref="open-first">
-            <path d="M9 2h6v10h5l-8 10-8-10h5z" fill="white" />
+          <svg viewBox="0 0 28 20" className="open-first absolute bottom-1.5 z-[96] w-7 h-5 -ml-3.5 pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]" style={{ left: pointX }} aria-hidden="true" data-ref="open-first">
+            <path d="M4 3h20L14 17z" fill="white" stroke="white" strokeWidth="3" strokeLinejoin="round" />
           </svg>
         )}
         {/* The Start menu: every app, and who's signed in */}
