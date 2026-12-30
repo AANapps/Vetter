@@ -434,7 +434,9 @@ export default function App() {
   useEffect(() => {
     const setMyHire = (hire: boolean) => setHireFor({ at: hireAt, hire });
     if (!firebaseEnabled || account?.role === 'admin') return (setMyWorkRole('owner'), setMyHire(true));
-    if (!company || !account || account.status !== 'active') return (setMyWorkRole('employee'), setMyHire(false));
+    // The company loads just after the account: Hire stays unknown until then. Saying no here sent every company that
+    // refreshed a Hire page to Work (user, 2026-12-30)
+    if (!company || !account || account.status !== 'active') return setMyWorkRole('employee');
     return watchMyWorkRole(company.id, account.uid, company.ownerUid, (role, hire) => {
       setMyWorkRole(role);
       setMyHire(hire);

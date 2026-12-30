@@ -76,6 +76,9 @@ export function useCompanySide(uid: string | null): CompanySide {
   const [company, setCompany] = useState<Company | null | undefined>(undefined);
   const [memberOk, setMemberOk] = useState<boolean | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
+  // Whose kept side has been read: until it has, it's not known which side they're on, and a refresh on the company's
+  // side would be taken for their own and lose its page
+  const [readFor, setReadFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!uid || !firebaseEnabled) return setMemberId(null);
@@ -84,6 +87,7 @@ export function useCompanySide(uid: string | null): CompanySide {
       asked = null;
     }
     setMemberId(stored(uid));
+    setReadFor(uid);
   }, [uid]);
 
   // The membership must still be active, and theirs
@@ -129,7 +133,7 @@ export function useCompanySide(uid: string | null): CompanySide {
     );
   }, [uid, memberId, memberOk]);
 
-  const status: CompanySide['status'] = !memberId ? 'off' : memberOk && company ? 'on' : 'checking';
+  const status: CompanySide['status'] = uid && firebaseEnabled && readFor !== uid ? 'checking' : !memberId ? 'off' : memberOk && company ? 'on' : 'checking';
   current = status === 'on' && memberId ? companyOfMember(memberId) : null;
 
   return {

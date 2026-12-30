@@ -1,3 +1,4 @@
+import { useBackCloses } from '../lib/back';
 import { isPhone } from '../lib/device';
 import { exitFullscreen, fullscreenElement, fullscreenEnabled, onFullscreenChange, requestFullscreen } from '../lib/fullscreen';
 import { RichText, TaskPrompt, splitParts } from './RichText';
@@ -658,6 +659,21 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     startedAtRef.current = Date.now();
     setHasStarted(true);
   };
+
+  // The browser's back on the pages before the test goes to the screen they came from; once it's started it asks first,
+  // like Exit. During the countdown and the marking it does nothing
+  useBackCloses(() => {
+    if (!hasStarted) {
+      if (committedRef.current) return false;
+      onClose();
+      return true;
+    }
+    if (isSubmitting) return false;
+    if (showCompletionModal) return handleConfirmFinish(), true;
+    if (preview) return onClose(), true;
+    setConfirmingExit(true);
+    return false;
+  });
 
   // What leaving costs: for a job, the try is already recorded and counts; otherwise only the answers are lost
   const attemptsLeftAfter = attempt?.limit !== undefined ? attempt.limit - attempt.number : undefined;
