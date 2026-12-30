@@ -1474,7 +1474,3 @@ html.dark .cand { --card-edge: #273246; }
 .cand :is(button, a):is(.rounded-lg, .rounded-md, .rounded-xl):is(.bg-indigo-600, .bg-slate-900, .bg-white, .border):is(.font-semibold, .font-bold):not(.w-full, .text-left, .p-4, .p-5) { border-radius: 9999px; }
 .cand button.bg-slate-900.rounded-lg { background-color: #5b50e5; border-radius: 9999px; }
 .cand button.bg-slate-900.rounded-lg:not(:disabled):hover { background-color: #4b3ed0; }
-
-/* The footer's "S = sample", only on a page showing a sample candidate on a leaderboard */
-.sample-key { display: none; }
-body:has([data-sample]) .sample-key { display: block; }

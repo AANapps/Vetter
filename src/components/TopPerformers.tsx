@@ -2,18 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Trophy } from 'lucide-react';
 import { LeaderboardTable } from './LeaderboardTable';
 import { AssessmentTest, User, isPublic, levelName } from '../types';
-import { getLeaderboard, getSampleEntries } from '../lib/leaderboard';
+import { getLeaderboard } from '../lib/leaderboard';
 import { isMainVersion } from '../lib/testLevels';
 
 const ROTATE_MS = 5000;
 const MAX_TESTS = 8;
 
-// The public tests with someone on the board, the ones real people have taken first, each with its leaderboard
+// The public tests people have actually taken, busiest first, each with its leaderboard
 export function rankedTests(tests: AssessmentTest[], candidates: User[]) {
   return tests
     .filter((t) => isPublic(t) && isMainVersion(t))
-    .map((test) => ({ test, entries: getLeaderboard(test.id, candidates), samples: getSampleEntries(test.id, candidates) }))
-    .filter((b) => b.entries.length + b.samples.length > 0)
+    .map((test) => ({ test, entries: getLeaderboard(test.id, candidates) }))
+    .filter((b) => b.entries.length > 0)
     .sort((a, b) => b.entries.length - a.entries.length);
 }
 
@@ -64,12 +64,12 @@ export const TopPerformers: React.FC<{
         <button onClick={() => onOpenTest(board.test.id)} className="block w-full text-left px-5 pt-3 pb-4 group">
           <div className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 truncate">{board.test.title}</div>
           <div className="text-[11px] text-slate-500 truncate">
-            {board.test.category} · {levelName(board.test.difficulty)} · {board.entries.length ? `${board.entries.length} ranked` : 'First place is open'}
+            {board.test.category} · {levelName(board.test.difficulty)} · {board.entries.length} ranked
           </div>
         </button>
 
         <div className="pb-3">
-          <LeaderboardTable entries={top} samples={board.samples} slots={3} variant="compact" />
+          <LeaderboardTable entries={top} slots={3} variant="compact" />
         </div>
       </div>
 

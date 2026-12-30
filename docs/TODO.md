@@ -25,7 +25,7 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [ ] Try the AI parts (AI assistant, agents, live colleagues) with real AI once the credit is topped up
 
 ## Example people, link pages (asked 2026-12-30, built)
-- [x] Leaderboards rank and count real people only; the 5 sample candidates fill spare places below them, marked S with a key (switch in Admin > Library). Tests with nobody on them are listed under Be the first to rank
+- [x] Leaderboards show real people and open places only; tests nobody has taken are listed under Be the first to rank. The 5 sample candidates show in Candidates only (switch in Admin > Library)
 - [x] Steps card always at the top of a link's page, with "No account needed" in small grey; the tests page opens on the search bar alone
 
 ## Nothing leaves the test, places kept on refresh (asked 2026-12-30, built)

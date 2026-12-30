@@ -6,12 +6,12 @@ import { calculateCandidateJobMatch } from '../lib/matchingAlgorithm';
 import { jobTestProgress } from '../lib/jobTests';
 import { jobForTest } from '../lib/fitReasons';
 import { FitFor } from './FitFor';
-import { getLeaderboard, getSampleEntries, getTestStats } from '../lib/leaderboard';
+import { getLeaderboard, getTestStats } from '../lib/leaderboard';
 import { isMainVersion } from '../lib/testLevels';
 import { LeaderboardTable } from './LeaderboardTable';
 import { RankDisc } from './RankDisc';
 
-type Board = { test: AssessmentTest; entries: ReturnType<typeof getLeaderboard>; samples: ReturnType<typeof getSampleEntries> };
+type Board = { test: AssessmentTest; entries: ReturnType<typeof getLeaderboard> };
 
 // Ranked: every public test's leaderboard. On the left, every test, most taken first, with how many candidates have
 // taken it; "All leaderboards" at the top is the collated view, every ranked test as a card with its top three. Picking
@@ -32,12 +32,12 @@ export const RankedPage: React.FC<{
     () =>
       tests
         .filter((t) => isPublic(t) && isMainVersion(t))
-        .map((test) => ({ test, entries: getLeaderboard(test.id, allCandidates), samples: getSampleEntries(test.id, allCandidates) }))
-        .sort((a, b) => b.entries.length - a.entries.length || b.samples.length - a.samples.length || a.test.title.localeCompare(b.test.title)),
+        .map((test) => ({ test, entries: getLeaderboard(test.id, allCandidates) }))
+        .sort((a, b) => b.entries.length - a.entries.length || a.test.title.localeCompare(b.test.title)),
     [tests, allCandidates]
   );
-  const ranked = boards.filter((b) => b.entries.length + b.samples.length > 0);
-  const open = boards.filter((b) => b.entries.length + b.samples.length === 0);
+  const ranked = boards.filter((b) => b.entries.length > 0);
+  const open = boards.filter((b) => b.entries.length === 0);
   const [allOpen, setAllOpen] = useState(false);
   const [search, setSearch] = useState('');
   // null: the collated view of every leaderboard
@@ -104,7 +104,7 @@ export const RankedPage: React.FC<{
             </label>
           </div>
           <ul className="max-h-[22rem] lg:max-h-[calc(100vh-12rem)] overflow-y-auto divide-y divide-slate-100">
-            {!q && listItem('all', selectedId === null, () => pick(null), 'All leaderboards', `${ranked.length} leaderboards`, null)}
+            {!q && listItem('all', selectedId === null, () => pick(null), 'All leaderboards', `${ranked.length} tests ranked`, null)}
             {shown.map((b) =>
               listItem(b.test.id, b.test.id === selectedId, () => pick(b.test.id), b.test.title, `${b.test.category} · ${levelName(b.test.difficulty)}`, b.entries.length)
             )}
@@ -143,12 +143,12 @@ export const RankedPage: React.FC<{
                     </div>
                     {/* The top three, padded with the open place and not yet ranked when fewer have taken it */}
                     <div className="w-[calc(100%+2.5rem)] -mx-5 flex-1" onClick={(e) => (e.target as HTMLElement).closest('button') && e.stopPropagation()}>
-                      <LeaderboardTable entries={b.entries.slice(0, 3)} samples={b.samples} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
+                      <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
                     </div>
                     <div className="w-full flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-100 pt-3">
                       <span className="inline-flex items-center gap-1">
                         <Users className="w-3.5 h-3.5" />
-                        {b.entries.length === 0 ? 'First place is open' : `${b.entries.length} ${b.entries.length === 1 ? 'candidate' : 'candidates'}`}
+                        {b.entries.length} {b.entries.length === 1 ? 'candidate' : 'candidates'}
                       </span>
                       <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-700">
                         Full leaderboard
@@ -277,7 +277,6 @@ const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void;
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
       <LeaderboardTable
         entries={board.entries.slice(0, TOP_COUNT)}
-        samples={board.samples}
         viewerId={viewerId}
         slots={SLOTS}
         pinned={yours}

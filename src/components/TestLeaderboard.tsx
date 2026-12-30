@@ -16,8 +16,6 @@ const SLOTS = 5;
 
 interface TestLeaderboardProps {
   entries: LeaderboardEntry[];
-  // Sample candidates for the spare places, marked S
-  samples?: LeaderboardEntry[];
   currentCandidateId?: string;
   // Starts the test, from the open place on the board
   onTakeTest?: () => void;
@@ -31,7 +29,7 @@ interface TestLeaderboardProps {
 
 // A test page's leaderboard: only the top ten are shown. A viewer ranked below them sees their own place underneath, in
 // the same format (e.g. #45), so nobody else's lower scores are on show
-export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, samples, currentCandidateId, onTakeTest, testId = '', companyJobs = [], onOpenPerson, showScores = false }) => {
+export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, currentCandidateId, onTakeTest, testId = '', companyJobs = [], onOpenPerson, showScores = false }) => {
   const [isOpen, setIsOpen] = useState(true);
   const [pickedJob, setPickedJob] = useState<string | null>(null);
   const fitJob = companyJobs.find((j) => j.id === pickedJob) ?? jobForTest(companyJobs, testId);
@@ -65,7 +63,6 @@ export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, sampl
         <div className="border-t border-slate-100">
           <LeaderboardTable
             entries={visible}
-            samples={samples}
             viewerId={currentCandidateId}
             slots={SLOTS}
             pinned={yourEntry}

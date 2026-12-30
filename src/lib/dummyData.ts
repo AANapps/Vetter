@@ -4,7 +4,7 @@ import { db, firebaseEnabled } from './firebase';
 
 /**
  * The five sample candidates (src/data/sampleCandidates.ts), switched on and off in Admin panel > Library visibility.
- * They show in Candidates, and fill spare places on leaderboards below everyone real, marked S (user, 2026-12-30).
+ * They show in Candidates only: leaderboards hold real people and open places (user, 2026-12-30).
  * Kept in settings/examples: anyone reads it, only an admin changes it. Without Firebase it's kept in the browser.
  */
 export interface DummyData {

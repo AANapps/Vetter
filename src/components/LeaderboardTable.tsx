@@ -6,7 +6,6 @@ import { RankDisc } from './RankDisc';
 import { fitTone } from '../lib/fitReasons';
 import { User } from '../types';
 import { CANDIDATE_SCORES } from '../lib/features';
-import { isSamplePerson } from '../lib/dummyData';
 
 export const formatDuration = (seconds?: number) => {
   if (seconds === undefined) return '—';
@@ -18,8 +17,6 @@ export const formatDuration = (seconds?: number) => {
 interface LeaderboardTableProps {
   // The ranked rows to show, best first
   entries: LeaderboardEntry[];
-  // Sample candidates to fill the spare places up to `slots`, below everyone real and marked S
-  samples?: LeaderboardEntry[];
   viewerId?: string;
   // The board always shows at least this many places: the first empty one invites the viewer to claim it, the rest
   // read "Open"
@@ -50,7 +47,6 @@ const COLS = {
 // are padded out so they never look empty: the next place is open for the viewer to take, the rest not yet ranked
 export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   entries,
-  samples = [],
   viewerId,
   slots = 0,
   pinned,
@@ -66,9 +62,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   const withFit = full && !!fitOf;
   const cols = withFit ? COLS.fit : COLS[variant];
   const viewerRanked = !!viewerId && (entries.some((e) => e.candidate.id === viewerId) || pinned?.candidate.id === viewerId);
-  const fillers = samples.slice(0, Math.max(0, slots - entries.length)).map((e, i) => ({ ...e, rank: entries.length + i + 1 }));
-  const open = Math.max(0, slots - entries.length - fillers.length);
-  const nextRank = fillers.at(-1)?.rank ?? entries.at(-1)?.rank ?? 0;
+  const open = Math.max(0, slots - entries.length);
+  const nextRank = (entries.at(-1)?.rank ?? 0) + 1;
   const pad = full ? 'px-5' : 'px-3';
   const avatar = full ? 'w-9 h-9' : 'w-7 h-7';
 
@@ -89,12 +84,6 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 </button>
               ) : (
                 <span className="truncate">{e.candidate.name}</span>
-              )}
-              {isSamplePerson(e.candidate.id) && (
-                <span data-sample title="Sample profile" className="shrink-0 w-4 h-4 grid place-items-center rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">
-                  <span aria-hidden="true">S</span>
-                  <span className="sr-only">Sample profile</span>
-                </span>
               )}
               {isYou && <span className="shrink-0 px-1.5 py-px rounded-full bg-indigo-600 text-white text-[9px] font-bold uppercase tracking-wider">You</span>}
             </span>
@@ -178,8 +167,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       )}
       <ol className="divide-y divide-slate-100">
         {entries.map(row)}
-        {fillers.map(row)}
-        {Array.from({ length: open }, (_, i) => empty(nextRank + 1 + i, i === 0))}
+        {Array.from({ length: open }, (_, i) => empty(nextRank + i, i === 0))}
       </ol>
       {pinned && !entries.includes(pinned) && (
         <div className="border-t border-dashed border-slate-200">

@@ -3726,8 +3726,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               </button>
             )}
           </div>
-          {/* Shows only while a leaderboard on the page has a sample candidate, marked S (.sample-key in index.css) */}
-          <p className="sample-key max-w-7xl mx-auto mt-3 text-[11px] text-slate-400">S = sample</p>
         </footer>}
       </div>
 
