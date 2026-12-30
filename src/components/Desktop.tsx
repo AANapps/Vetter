@@ -854,9 +854,9 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         )}
         {/* The Start menu: every app, and who's signed in */}
         {startOpen && <StartMenu cfg={cfg} unread={unread} onLaunch={launch} onClose={() => setStartOpen(false)} appInfo={appInfo} lookOf={(app) => (slot && app === slot.id ? slot.look ?? app : app)} />}
-        {/* Notifications pop up bottom right, like the computer's own */}
+        {/* Notifications pop up bottom right, just above the connection card so both can be read (user, 2026-12-30) */}
         {toast && (
-          <div role="status" className="absolute right-3 bottom-3 z-[60] w-80 max-w-[calc(100%-1.5rem)] bg-white/95 backdrop-blur text-slate-800 rounded-lg shadow-2xl border border-slate-200 p-3 flex gap-3">
+          <div role="status" className="absolute right-3 bottom-[76px] z-[60] w-80 max-w-[calc(100%-1.5rem)] bg-white/95 backdrop-blur text-slate-800 rounded-lg shadow-2xl border border-slate-200 p-3 flex gap-3">
             <AppIcon app={/email/i.test(toast) ? 'mail' : 'files'} Icon={Mail} tint="bg-sky-600" size={30} />
             <span className="min-w-0">
               <span className="block text-[11px] font-semibold text-slate-500">{cfg.company}</span>
