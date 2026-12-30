@@ -9,7 +9,7 @@ import { AnswerRecord, saveSubmission } from './lib/submissions';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BrandWordmark } from './components/Brand';
 import { CurrencyPicker } from './components/CurrencyPicker';
-import { User, UserRole, Assignment, Project, ProjectTask, TeamMember, AssessmentTest, JobPosting, Business, SocialState, AppNotification, JobInvitation, Lead, TestDraft, TestKind, TestRole, TrialResult, ResultBreakdown, hasAiTests, madeWithAI, isPublic, isClosedJob, isListed, isJobSim } from './types';
+import { PrivacyAgreement, User, UserRole, Assignment, Project, ProjectTask, TeamMember, AssessmentTest, JobPosting, Business, SocialState, AppNotification, JobInvitation, Lead, TestDraft, TestKind, TestRole, TrialResult, ResultBreakdown, hasAiTests, madeWithAI, isPublic, isClosedJob, isListed, isJobSim } from './types';
 import { INITIAL_RECRUITER, INITIAL_BUSINESSES, STANDARD_ASSESSMENTS } from './data/mockData';
 import { loadData, saveData, clearData, createSeedData } from './lib/store';
 import { initialsAvatar } from './data/seedCandidates';
@@ -1301,8 +1301,8 @@ export default function App() {
           setActiveTest(test);
         }, onHireHost ? 'candidate' : 'recruiter');
   // Pressing Begin on a library test is an attempt, finished or not
-  const recordTestStart = (test: AssessmentTest) =>
-    setCandidate((prev) => ({ ...prev, testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: new Date().toISOString(), sawAll: false }] }));
+  const recordTestStart = (test: AssessmentTest, privacy: PrivacyAgreement) =>
+    setCandidate((prev) => ({ ...prev, testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: new Date().toISOString(), sawAll: false, privacy }] }));
   // They've opened every question of the test they're on: leaving now locks it for the retake gap
   const recordSawAll = (test: AssessmentTest) =>
     setCandidate((prev) => {
@@ -2312,10 +2312,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   // The candidate signed and pressed Begin on one of a job's tests: the try counts from now, finished or not
-  const recordJobTestStart = (test: AssessmentTest, jobId: string) => {
+  const recordJobTestStart = (test: AssessmentTest, jobId: string, privacy: PrivacyAgreement) => {
     const invitation = jobsRef.current.find((j) => j.id === jobId)?.invitations.find((i) => i.candidateId === candidate.id);
     const now = new Date().toISOString();
-    updateInvitation(jobId, candidate.id, { attempts: withAttemptStarted(invitation, test.id, now), ...(invitation?.startedAt ? {} : { startedAt: now }) });
+    updateInvitation(jobId, candidate.id, { attempts: withAttemptStarted(invitation, test.id, now, privacy), ...(invitation?.startedAt ? {} : { startedAt: now }) });
   };
 
   // A new job is in its company's sector unless it was given one
@@ -3989,7 +3989,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             setActiveTestJobId(null);
             setActiveAttempt(null);
           }}
-          onBegin={isVisitor ? undefined : activeTestJobId ? () => recordJobTestStart(activeTest, activeTestJobId) : isPublic(activeTest) ? () => recordTestStart(activeTest) : undefined}
+          onBegin={isVisitor ? undefined : activeTestJobId ? (agreed) => recordJobTestStart(activeTest, activeTestJobId, agreed) : isPublic(activeTest) ? (agreed) => recordTestStart(activeTest, agreed) : undefined}
           getRankFor={!isVisitor && isPublic(activeTest) ? (score) => rankFor(activeTest.id, score) : undefined}
           retakeDays={!isVisitor && !activeTestJobId && isPublic(activeTest) ? RETAKE_DAYS : undefined}
           onSawAll={!isVisitor && !activeTestJobId && isPublic(activeTest) ? () => recordSawAll(activeTest) : undefined}

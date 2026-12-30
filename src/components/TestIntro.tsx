@@ -2,41 +2,36 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BrandSparkle } from './Brand';
 import { Pic } from './Pic';
 import { BackButton } from './BackButton';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock, FileText, Lock, ShieldCheck, X } from 'lucide-react';
-import { AssessmentTest, isJobSim, timerOf, levelName } from '../types';
+import { AlertTriangle, ArrowRight, Check, Lock, X } from 'lucide-react';
+import { AssessmentTest, PrivacyAgreement, isJobSim, timerOf, levelName } from '../types';
 import { QUESTION_TYPE_LABELS, describeChecks } from '../lib/testRoles';
 import { groupQuestions, isAnswerType, isWorkspaceType } from '../lib/questionTypes';
+import { LEGAL_DETAILS, PRIVACY } from '../data/legal';
 import { CaseBrief } from './CaseBrief';
+import { ChecksMode, TestChecks, screenProblem, useTestChecks } from './TestChecks';
 import { RETAKE_DAYS } from '../lib/results';
 
-export const INTEGRITY_RULES = [
-  'The test runs full screen. Stay in full screen, on this tab, for the whole test: leaving full screen, or switching tabs, windows or apps, is recorded, with how long you were away.',
-  'Use one screen. Corprax records how many screens are connected, and when your window is resized or made small enough to leave room beside it.',
-  'Copying, cutting and pasting are recorded. Pasting in text from outside the test counts heavily against you.',
-  'Activity is recorded: when you stop moving the mouse and typing, for how long, and how your answers are typed in.',
+// What the candidate agrees to do. What's recorded is on the Checks page, so it isn't said again here
+const RULES = [
   'Work alone. No help from other people, and no AI assistants, code generators or web searches.',
   'Your data is your own: the numbers in the tasks are different for every candidate, so someone else’s answers won’t fit yours.',
   'Don’t screenshot, copy or share the questions, during or after the test. One attempt at a time, on your own account.',
-  `Starting is recorded as an attempt. On a Corprax test, once you’ve opened every question (on a job simulation, reached its last part), quitting without submitting means you can’t retake it for ${RETAKE_DAYS} days.`,
 ];
+// Not on a job's test: its attempts are set out on the first page
+const RETAKE_RULE = `Starting is recorded as an attempt. On a Corprax test, once you’ve opened every question (on a job simulation, reached its last part), quitting without submitting means you can’t retake it for ${RETAKE_DAYS} days.`;
 
 // Shown before and during every test
 export const CHEATING_WARNING =
   'Suspected cheating is flagged to the company, which sees what the checks recorded and may reject the application.';
 
-const SLIDES = [
-  { title: 'Information', icon: FileText },
-  { title: 'Test modules', icon: FileText },
-  { title: 'Timing', icon: Clock },
-  { title: 'Conduct', icon: ShieldCheck },
-] as const;
+type Page = 'Information' | 'Test modules' | 'Privacy' | 'Checks' | 'Conduct';
 
 interface TestIntroProps {
   test: AssessmentTest;
   onBegin: () => void;
   onClose: () => void;
   // Signed and Begin pressed: from here the try counts, before the countdown even ends
-  onCommit?: () => void;
+  onCommit?: (agreed: PrivacyAgreement) => void;
   // Taken for a job: which try this is, and how many the job allows (no limit when unset)
   attempt?: { number: number; limit?: number };
   // A job simulation: a 3-minute practice on the desktop first, not scored or saved
@@ -45,6 +40,9 @@ interface TestIntroProps {
   brand?: { name: string; logo?: string };
   // A client trying the example sent to them: says the rules are what candidates agree to, and nothing is recorded
   demo?: boolean;
+  // The anti-cheat checks: a candidate must allow them to go on, someone trying the test out can skip them. Left out
+  // for training, which isn't watched for cheating
+  checks?: ChecksMode;
 }
 
 // A short, steady reference for this sitting, shown like an exam paper's number
@@ -81,18 +79,47 @@ const AttemptTerms: React.FC<{ attempt: { number: number; limit?: number }; isLa
   </div>
 );
 
+// The short version of the privacy policy, for this test: keep it true to src/data/legal.ts
+const PrivacyNotice: React.FC<{ job: boolean; training: boolean; company?: string }> = ({ job, training, company }) => (
+  <>
+    <dl className="border border-slate-200 rounded-xl divide-y divide-slate-200" data-ref="privacy-notice">
+      {[
+        ['What we keep', 'Your answers, the work you make, your time and scores, and your messages with the AI assistant if the test has one.'],
+        ...(training ? [] : [['What the checks record', 'What you do on the test page, such as leaving it or pasting. The next page lists each check. We never use your camera or microphone, or record your screen.']]),
+        [
+          'Who sees it',
+          training
+            ? 'The company that gave you this training, and the Corprax team.'
+            : job
+              ? `${company ?? 'The company'} sees your answers, work, results and what the checks recorded. So can the Corprax team.`
+              : 'Companies on Corprax can see your scores and what the checks recorded. A company that sent you this test also sees your answers and work. So can the Corprax team.',
+        ],
+        ['How it’s marked', 'Automatically, with AI marking some written answers. People at the company decide who to take forward, not the marking or the checks.'],
+        ['Your choices', `You can ask for a copy, a correction or deletion at ${LEGAL_DETAILS.email}, or delete your account at any time.`],
+      ].map(([k, v]) => (
+        <div key={k} className="p-4 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
+          <dt className="font-semibold text-slate-900">{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+    <p>
+      Press <strong>I agree</strong> to say you&rsquo;ve read this and want to go on. The full{' '}
+      <a href="/privacy/" target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 underline">
+        privacy policy
+      </a>{' '}
+      has the details.
+    </p>
+  </>
+);
+
 const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{children}</div>
 );
 
 // Before the clock starts: the test read like an exam's front pages, one at a time, ending in a signed declaration
-export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, onCommit, attempt, onPractice, brand, demo }) => {
+export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, onCommit, attempt, onPractice, brand, demo, checks }) => {
   const isLastAttempt = attempt?.limit !== undefined && attempt.number >= attempt.limit;
-  const attemptLabel = !attempt
-    ? 'Timed, single sitting'
-    : attempt.limit !== undefined
-    ? `${attempt.number} of ${attempt.limit}`
-    : `${attempt.number} (no limit)`;
   const [slide, setSlide] = useState(0);
   const [accepted, setAccepted] = useState(false);
   const [signature, setSignature] = useState('');
@@ -103,8 +130,14 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
   const limit = timerOf(test);
   const answerable = test.questions.filter((q) => q.type !== 'case');
   const signed = signature.trim().length >= 2;
-  const ready = accepted && signed;
-  const last = slide === SLIDES.length - 1;
+  const checked = useTestChecks();
+  const checksOk = checks !== 'required' || checked.passed;
+  const ready = accepted && signed && checksOk;
+  const pages: Page[] = ['Information', 'Test modules', 'Privacy', ...(checks ? ['Checks' as const] : []), 'Conduct'];
+  // The privacy notice, agreed to with its own button before anything can start (user, 2026-12-30)
+  const [agreedAt, setAgreedAt] = useState<string | null>(null);
+  const page = pages[slide];
+  const last = slide === pages.length - 1;
 
   // Three seconds' notice, then the clock starts
   useEffect(() => {
@@ -171,9 +204,9 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
           </button>
         </div>
         {/* Steps */}
-        <ol className="max-w-4xl mx-auto px-4 sm:px-6 grid grid-cols-4 gap-2 pb-3">
-          {SLIDES.map((s, i) => (
-            <li key={s.title}>
+        <ol className="max-w-4xl mx-auto px-4 sm:px-6 grid grid-flow-col auto-cols-fr gap-2 pb-3">
+          {pages.map((title, i) => (
+            <li key={title}>
               <button
                 onClick={() => i < slide && setSlide(i)}
                 disabled={i >= slide}
@@ -183,7 +216,7 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                 <div className={`h-0.5 rounded-full ${i <= slide ? 'bg-indigo-600' : 'bg-slate-200'}`} />
                 <div className={`mt-1.5 text-[11px] flex items-center gap-1 ${i === slide ? 'text-indigo-700 font-semibold' : i < slide ? 'text-slate-700' : 'text-slate-400'}`}>
                   {i < slide ? <Check className="w-3 h-3" /> : <span className="font-mono">{i + 1}.</span>}
-                  <span className="truncate">{s.title}</span>
+                  <span className="truncate">{title}</span>
                 </div>
               </button>
             </li>
@@ -198,9 +231,9 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
             <div className="px-6 sm:px-10 pt-8 pb-5 border-b border-slate-200 flex items-end justify-between gap-4">
               <div>
                 <Label>
-                  Section {slide + 1} of {SLIDES.length}
+                  Section {slide + 1} of {pages.length}
                 </Label>
-                <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{SLIDES[slide].title}</h1>
+                <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{page}</h1>
               </div>
               <div className="text-right text-[11px] text-slate-500 font-mono hidden sm:block">
                 {test.category} &middot; {levelName(test.difficulty)}
@@ -215,18 +248,17 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                     : 'This is the briefing your candidates go through before they start. The job simulation opens in full screen at the end of it.'}
                 </p>
               )}
-              {slide === 0 && (
+              {page === 'Information' && (
                 <>
                   <div>
                     <Label>Assessment</Label>
                     <h2 className="mt-1 text-lg font-bold text-slate-900">{test.title}</h2>
                     <p className="mt-2">{test.description}</p>
                   </div>
-                  <dl className="grid grid-cols-3 border border-slate-200 rounded-xl overflow-hidden divide-x divide-slate-200">
+                  <dl className="grid grid-cols-2 border border-slate-200 rounded-xl overflow-hidden divide-x divide-slate-200">
                     {[
                       ['Duration', limit === null ? `No limit (about ${test.estimatedMinutes} min)` : `${limit} minutes`],
                       ['Questions', `${answerable.length}`],
-                      ['Attempt', attemptLabel],
                     ].map(([k, v]) => (
                       <div key={k} className="p-4">
                         <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{k}</dt>
@@ -234,6 +266,23 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                       </div>
                     ))}
                   </dl>
+                  <div>
+                    <Label>Timing</Label>
+                    <ul className="mt-2 space-y-1.5 list-disc pl-5 marker:text-slate-400" data-ref="intro-timing">
+                      <li>
+                        The clock starts when you press <strong>Begin the test</strong>, stays on screen, and can&rsquo;t be paused.
+                      </li>
+                      {limit !== null && (
+                        <li>
+                          When time runs out, the test is <strong>submitted automatically</strong> with whatever you&rsquo;ve done.
+                        </li>
+                      )}
+                      <li>
+                        Leaving before you submit <strong>throws away your answers</strong>.
+                      </li>
+                      {!demo && checks && <li>Your finishing time is recorded and breaks ties on the leaderboard.</li>}
+                    </ul>
+                  </div>
                   {onPractice && isJobSim(test) && (
                     <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="min-w-0 flex-1">
@@ -246,10 +295,6 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                     </div>
                   )}
                   {test.scenario && <CaseBrief scenario={test.scenario} defaultOpen />}
-                  <p className="border-l-4 border-indigo-600 pl-4 text-slate-800">
-                    Read every section before you begin. The clock starts only when you press <strong>Begin the test</strong>, and it can&rsquo;t be
-                    paused once it has.
-                  </p>
                   {(() => {
                     // Which questions the company lets them use AI on, numbered as they'll see them
                     const numbered = groupQuestions(test.questions).flatMap((g) => g.questions).filter((q) => q.type !== 'case');
@@ -276,9 +321,9 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                 </>
               )}
 
-              {slide === 1 && (
+              {page === 'Test modules' && (
                 <>
-                  <p>The test is made up of the following. Marks show each part&rsquo;s share of your final score.</p>
+                  <p>The test is made up of the following. Marks show each part&rsquo;s share of your final score. The guide times are suggestions: spend your time as you choose.</p>
                   <table className="w-full text-xs border-t border-slate-200">
                     <thead>
                       <tr className="text-left text-[10px] uppercase tracking-[0.15em] text-slate-500 border-b border-slate-200">
@@ -322,44 +367,15 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                 </>
               )}
 
-              {slide === 2 && (
-                <>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-                    <div className="shrink-0 border-2 border-indigo-600 rounded-xl px-8 py-5 text-center">
-                      <Label>Time allowed</Label>
-                      <div className="mt-1 font-mono text-5xl font-bold tabular-nums text-indigo-700">
-                        {limit === null ? 'No limit' : `${String(limit).padStart(2, '0')}:00`}
-                      </div>
-                    </div>
-                    {limit === null ? (
-                      <p>
-                        There's <strong>no time limit</strong>: take the time you need. Most people take about {test.estimatedMinutes} minutes, and the time
-                        you've taken is shown at the top of the screen.
-                      </p>
-                    ) : (
-                      <p>
-                        You have <strong>{limit} minutes</strong> for the whole test. The time left is shown at the top of the screen throughout.
-                      </p>
-                    )}
-                  </div>
-                  <ol className="space-y-2 list-decimal pl-5 marker:font-mono marker:text-slate-400">
-                    <li>The times beside each item are a guide, not a limit. Spend your time as you choose.</li>
-                    <li>
-                      When the time runs out, the test is <strong>submitted automatically</strong> with whatever you&rsquo;ve done.
-                    </li>
-                    <li>Your finishing time is recorded and breaks ties on the leaderboard.</li>
-                    <li>
-                      Closing or leaving the test before you submit <strong>throws away your answers</strong>. There is no pause.
-                    </li>
-                  </ol>
-                </>
-              )}
+              {page === 'Privacy' && <PrivacyNotice job={!!attempt} training={!checks} company={brand?.name ?? test.companyName} />}
 
-              {slide === 3 && (
+              {page === 'Checks' && checks && <TestChecks checks={checked} mode={checks} />}
+
+              {page === 'Conduct' && (
                 <>
-                  <p>This assessment is monitored. By beginning it you agree to the following rules.</p>
+                  <p>By beginning the test you agree to these rules.</p>
                   <ol className="space-y-2.5">
-                    {INTEGRITY_RULES.map((r) =>
+                    {[...RULES, ...(attempt || !checks ? [] : [RETAKE_RULE])].map((r) =>
                       test.questions.some((q) => q.aiAllowed || (q.type === 'desktop' && !!q.desktop?.apps.includes('ai'))) && r.startsWith('Work alone.')
                         ? 'Work alone. No help from other people, and no outside AI, code generators or web searches. Where the company allows AI, use the AI assistant tab in the test.'
                         : r
@@ -370,7 +386,7 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                       </li>
                     ))}
                   </ol>
-                  <CheatingWarning />
+                  {checks && <CheatingWarning />}
                   {/* Each task and how it's marked, read before signing (user, 2026-12-12); the same list opens from the
                       brief's i during the test */}
                   {test.questions.some((q) => q.testCases.length) && (
@@ -399,13 +415,20 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                       </ol>
                     </details>
                   )}
-                  {attempt && <AttemptTerms attempt={attempt} isLast={isLastAttempt} />}
+                  {!checksOk && (
+                    <p role="alert" className="text-[13px] font-medium text-rose-700">
+                      {screenProblem(checked.screen) ?? 'A check hasn’t been allowed.'}{' '}
+                      <button onClick={() => setSlide(pages.indexOf('Checks'))} className="font-semibold underline">
+                        Back to Checks
+                      </button>
+                    </p>
+                  )}
                   <div className="border border-indigo-200 rounded-xl p-5 space-y-4 bg-indigo-50/40">
                     <Label>Candidate declaration</Label>
                     <label className="flex items-start gap-3 cursor-pointer text-slate-900">
                       <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-1 w-4 h-4 accent-indigo-600" />
                       <span>
-                        I have read the rules above. I will take this test alone, without outside help, and I understand that breaking the rules can
+                        I have read {checks ? 'the checks and rules' : 'the rules'}. I will take this test alone, without outside help, and I understand that breaking the rules can
                         void my result.
                         {attempt &&
                           ` I understand that pressing Begin uses ${
@@ -444,16 +467,16 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
             </button>
           )}
           <span className="ml-auto text-[11px] font-mono text-slate-400 tabular-nums">
-            {slide + 1} / {SLIDES.length}
+            {slide + 1} / {pages.length}
           </span>
           {last ? (
             <button
               onClick={() => {
-                onCommit?.();
+                onCommit?.({ at: agreedAt!, version: PRIVACY.updated });
                 setCountdown(3);
               }}
               disabled={!ready}
-              title={ready ? undefined : 'Tick the declaration and sign with your name first'}
+              title={ready ? undefined : !checksOk ? 'A check needs your attention: go back to Checks' : 'Tick the declaration and sign with your name first'}
               className="px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <Lock className="w-3.5 h-3.5" />
@@ -461,10 +484,16 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
             </button>
           ) : (
             <button
-              onClick={() => setSlide(slide + 1)}
-              className="px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs flex items-center gap-2"
+              onClick={() => {
+                if (page === 'Privacy') setAgreedAt((was) => was ?? new Date().toISOString());
+                setSlide(slide + 1);
+              }}
+              data-ref={page === 'Privacy' ? 'privacy-agree' : undefined}
+              disabled={page === 'Checks' && !checksOk}
+              title={page === 'Checks' && !checksOk ? 'Allow the checks first' : undefined}
+              className="px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
             >
-              Continue
+              {page === 'Privacy' && !agreedAt ? 'I agree' : 'Continue'}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}

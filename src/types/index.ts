@@ -120,7 +120,7 @@ export interface User {
   // Every time they pressed Begin on a library test. A start with no result after it was left unfinished, and it still
   // counts as an attempt: companies see it, and the next try waits for the retake gap
   // sawAll: they opened every question; from then on leaving locks the test for the retake gap
-  testStarts?: { testId: string; startedAt: string; sawAll?: boolean }[];
+  testStarts?: { testId: string; startedAt: string; sawAll?: boolean; privacy?: PrivacyAgreement }[];
   // Tests they've hidden from their public profile. Other candidates and visitors don't see them; companies still do
   hiddenTestIds?: string[];
   // The job they're after, asked at sign-up and changeable on Home and their profile: Home, the feed and Tests start from it
@@ -730,8 +730,15 @@ export interface JobInvitation {
   emailedTo?: string;
 }
 
+// When a candidate pressed I agree on the privacy notice before a test, and which version of the policy it was
+export interface PrivacyAgreement {
+  at: string; // ISO timestamp
+  version: string;
+}
+
 export interface JobTestAttempt {
   testId: string;
+  privacy?: PrivacyAgreement;
   startedAt: string; // ISO timestamp
   finishedAt?: string; // ISO timestamp
 }

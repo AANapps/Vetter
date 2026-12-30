@@ -5,9 +5,16 @@ import { AssessmentTest, Question } from '../types';
 import { hydrateTest } from '../lib/appRefs';
 import { AnswerRecord, Submission, loadSubmissions } from '../lib/submissions';
 import { usePlan } from '../lib/plan';
-import { Desktop, DeskFocus } from './Desktop';
+import { Desktop, DeskFocus, DeskSlot, baseAppInfo } from './Desktop';
 import { caseFor, focusOf } from '../lib/resultsReview';
-import { desktopApps } from '../lib/desktop';
+import { DesktopConfig, desktopApps } from '../lib/desktop';
+import { FinalView, HANDS_ON, finalViews, opensWork, sheetViews, workOf } from '../lib/finalWork';
+import { taskDesktop, taskSlot, taskWorkbook } from '../lib/taskDesktop';
+import { parseWorkbook } from '../lib/spreadsheet';
+import { SpreadsheetWindow } from './SpreadsheetWindow';
+import { DatabaseWindow } from './DatabaseWindow';
+import { AppWindow } from './AppWindow';
+import { Sim3D } from './sim3d/Sim3D';
 
 /**
  * See results (user, 2026-12-12), for companies from a job's test results: the candidate's simulation as they left it,
@@ -76,11 +83,43 @@ export const ResultsReview: React.FC<{
   const test = sub && tests.find((t) => t.id === sub.testId);
   // The desktop they worked on, when the test has one and it was kept whole
   const desk = useMemo(() => {
-    if (!sub || !test || !cur || cur.type !== 'desktop') return null;
-    const q = hydrateTest(test).questions.find((x) => x.id === cur.id && x.desktop);
-    if (!q || !opens(cur.answer)) return null;
-    return { a: cur, q, apps: desktopApps(q.desktop!.apps, q.desktop!.apps.includes('ai'), false).map(String) };
-  }, [sub?.id, test?.id, cur?.id]);
+    if (!sub || !test || !cur || !HANDS_ON.includes(cur.type)) return null;
+    const q = hydrateTest(test).questions.find((x) => x.id === cur.id);
+    const work = workOf(cur);
+    if (!q || !opensWork(work)) return null;
+    if (q.desktop) {
+      const cfg: DesktopConfig = q.desktop;
+      return { a: cur, q, answer: work, apps: desktopApps(cfg.apps, cfg.apps.includes('ai'), false).map(String), views: finalViews(cfg, work, (app) => baseAppInfo(cfg, app).label) };
+    }
+    if (cur.type === 'desktop' || (cur.type === 'app' && !q.scene3d && !q.appHtml)) return null;
+    // A skills test's task: its own app on the test's desktop, with the files saved and emails sent around it
+    const cfg = taskDesktop(test, q, false);
+    const slot = taskSlot(q);
+    const around = sub.answers.find((a) => a.desk)?.desk ?? '';
+    const views: FinalView[] = [
+      ...(q.type === 'sheet' ? sheetViews(parseWorkbook(work), parseWorkbook(q.starterCode), slot.id) : [{ key: slot.id, label: slot.label, focus: { app: slot.id } }]),
+      ...finalViews({ ...cfg, apps: ['mail', 'files'] }, around, (app) => baseAppInfo(cfg, app).label),
+    ];
+    return { a: cur, q: { ...q, desktop: cfg }, answer: around, apps: [slot.id, 'mail', 'files'], views, slot, work };
+  }, [sub?.id, test, cur?.id]);
+  // A skills test's task opens in its own app, on their saved work
+  const slot: DeskSlot | undefined = desk?.slot && {
+    ...desk.slot,
+    render: () =>
+      desk.q.type === 'sheet' ? (
+        <SpreadsheetWindow inWindow value={desk.work} onChange={() => {}} fileName={taskWorkbook(desk.q)} focusCell={focus?.cell ? { ref: focus.cell, n: focus.n } : undefined} />
+      ) : desk.q.type === 'database' ? (
+        <DatabaseWindow inWindow value={desk.work} onChange={() => {}} tables={desk.q.tables ?? []} databaseName={desk.q.contextData || 'Database'} />
+      ) : desk.q.scene3d ? (
+        <Sim3D scene={desk.q.scene3d} value={desk.work} onChange={() => {}} />
+      ) : (
+        <AppWindow inWindow value={desk.work} onChange={() => {}} html={desk.q.appHtml ?? ''} appName={desk.q.contextData || desk.q.title} />
+      ),
+  };
+  // On a task with a dashboard to show, it's what opens first
+  useEffect(() => {
+    if (desk && item?.check === undefined && desk.views[0]) setFocus({ ...desk.views[0].focus, n: Date.now() });
+  }, [desk]);
   const questionOf = (a: AnswerRecord): Question | undefined => (test ? hydrateTest(test).questions.find((q) => q.id === a.id) : undefined);
 
   const go = (key: string, a: AnswerRecord, check: NonNullable<AnswerRecord['checks']>[number], i: number) => {
@@ -143,8 +182,25 @@ export const ResultsReview: React.FC<{
             {/* Their desktop */}
             {/* Their desktop for this question, or their answer when it has none */}
             {desk ? (
-              <div className="flex-1 min-h-[50vh] lg:min-h-0 min-w-0 p-2 bg-slate-100">
-                <Desktop key={`${sub.id}:${cur.id}`} question={desk.q} answer={desk.a.answer} onChange={() => {}} company={test?.scenario?.company ?? test?.companyName} readOnly focus={focus} />
+              <div className="flex-1 min-h-[50vh] lg:min-h-0 min-w-0 p-2 bg-slate-100 flex flex-col gap-2">
+                {desk.views.length > 0 && (
+                  <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto" data-ref="final-work">
+                    <span className="shrink-0 px-1 text-xs font-bold text-slate-700">What they made</span>
+                    {desk.views.map((v) => (
+                      <button
+                        key={v.key}
+                        onClick={() => (setPicked(null), setFocus({ ...v.focus, n: Date.now() }))}
+                        className="shrink-0 h-8 px-3 rounded-full border border-slate-300 bg-white hover:border-indigo-400 text-xs font-semibold text-slate-800"
+                      >
+                        {v.label}
+                        {v.detail && <span className="ml-1.5 font-normal text-slate-500">{v.detail}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex-1 min-h-0">
+                <Desktop key={`${sub.id}:${cur.id}`} question={desk.q} answer={desk.answer} slot={slot} startApp={slot?.id} onChange={() => {}} company={test?.scenario?.company ?? test?.companyName} readOnly focus={focus} />
+                </div>
               </div>
             ) : (
               <div className="flex-1 min-h-[40vh] lg:min-h-0 min-w-0 overflow-y-auto bg-slate-50 p-6">
@@ -157,7 +213,7 @@ export const ResultsReview: React.FC<{
                     <div className="text-sm text-slate-700 whitespace-pre-wrap rounded-xl bg-white border border-slate-200 p-4">{cur.prompt}</div>
                     <div className="rounded-xl bg-white border border-slate-200 p-4">
                       <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Their answer</div>
-                      <div className={`mt-1.5 text-sm text-slate-900 whitespace-pre-wrap break-words ${cur.type === 'code' || cur.type === 'sql' ? 'font-mono text-[13px]' : ''}`}>{cur.answer || '(no answer)'}</div>
+                      <div className={`mt-1.5 text-sm text-slate-900 whitespace-pre-wrap break-words ${cur.type === 'code' || cur.type === 'sql' ? 'font-mono text-[13px]' : ''}`}>{HANDS_ON.includes(cur.type) ? (cur.answer ? 'This work can’t be opened here: it was too big to keep whole, or the test has changed since. The marking beside it still stands.' : 'They left this task as they found it.') : cur.answer || '(no answer)'}</div>
                     </div>
                     {cur.correct && (
                       <div className="rounded-xl bg-white border border-slate-200 p-4">
@@ -258,6 +314,12 @@ export const ResultsReview: React.FC<{
                       {cur.aiMarked ? ' Marked by Corprax’s AI.' : ''}
                     </p>
                   )}
+                  {cur.aiChat && (
+                    <details className="rounded-lg border border-slate-200 px-3 py-2 text-xs">
+                      <summary className="cursor-pointer font-semibold text-slate-700">Their messages with the AI assistant</summary>
+                      <p className="mt-2 whitespace-pre-wrap break-words text-slate-700">{cur.aiChat}</p>
+                    </details>
+                  )}
                   {cur.feedback.length > 0 && cur.score < 100 && (
                     <ul className="pl-4 list-disc text-[11px] text-slate-600 space-y-0.5">
                       {cur.feedback.slice(0, 4).map((f) => (
@@ -286,15 +348,6 @@ export const ResultsReview: React.FC<{
       </div>
     </div>
   );
-};
-
-const opens = (text: string) => {
-  try {
-    const v = JSON.parse(text);
-    return !!v && typeof v === 'object';
-  } catch {
-    return false;
-  }
 };
 
 interface Step {

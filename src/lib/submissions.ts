@@ -4,6 +4,7 @@ import { db, firebaseEnabled } from './firebase';
 import { assistantText } from './aiMarking';
 import { assistantAnswer, matchAnswer, emailAnswer, multiAnswer, orderAnswer, orderedQuestions } from './questionTypes';
 import type { QuestionRunResult } from './grading';
+import { HANDS_ON } from './finalWork';
 import { codeAnswer } from './languages';
 
 /**
@@ -29,6 +30,10 @@ export interface AnswerRecord {
   aiMarked?: boolean;
   // The candidate's answer, readable: the option picked, the order they put things in, the text or code written
   answer: string;
+  // Hands-on work: the conversation with the test's AI assistant, apart from the saved work so that can be opened
+  aiChat?: string;
+  // A skills test's desktop around its tasks (files saved, emails sent), kept once, on the first hands-on task
+  desk?: string;
   // What a right answer is, where there's one to show
   correct?: string;
   feedback: string[];
@@ -149,8 +154,8 @@ export function answerRecords(
         weight: q.weight,
         score: scores[q.id] ?? 0,
         ...(aiMarked[q.id] !== undefined && { aiMarked: true }),
-        // A desktop's whole saved state is kept, so the company can open their desktop as they left it
-        answer: q.type === 'desktop' ? cap(answer, MAX_DESKTOP) : cap(answer),
+        // Hands-on work's whole saved state is kept, so the company can open it as they left it
+        answer: HANDS_ON.includes(q.type) ? cap(answer, MAX_DESKTOP) : cap(answer),
         ...(correct && { correct: cap(correct, 4000) }),
         feedback: feedback[q.id] ?? [],
         ...(run && 'testCaseResults' in run && run.testCaseResults.length > 0 && {
@@ -166,12 +171,15 @@ export function answerRecords(
 }
 
 // Saved state of hands-on work is the first thing dropped if the whole thing is too big to store
-function fitted(sub: Submission): Submission {
+export function fitted(sub: Submission): Submission {
   const size = () => new Blob([JSON.stringify(sub)]).size;
   if (size() <= MAX_DOC) return sub;
-  sub = { ...sub, answers: sub.answers.map((a) => (['app', 'sheet', 'database'].includes(a.type) ? { ...a, answer: '(too large to keep)' } : a)) };
-  if (size() <= MAX_DOC) return sub;
-  sub = { ...sub, answers: sub.answers.map((a) => (a.type === 'desktop' ? { ...a, answer: '(too large to keep)' } : a)) };
+  // The biggest goes first, so the rest can still be opened
+  for (const { id } of sub.answers.filter((a) => HANDS_ON.includes(a.type)).sort((a, b) => b.answer.length - a.answer.length)) {
+    sub = { ...sub, answers: sub.answers.map((a) => (a.id === id ? { ...a, answer: '(too large to keep)' } : a)) };
+    if (size() <= MAX_DOC) return sub;
+  }
+  sub = { ...sub, answers: sub.answers.map(({ desk: _, ...a }) => a) };
   if (size() <= MAX_DOC) return sub;
   return { ...sub, answers: sub.answers.map((a) => ({ ...a, answer: cap(a.answer, 2000) })) };
 }

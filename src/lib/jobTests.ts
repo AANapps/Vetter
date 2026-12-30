@@ -1,5 +1,5 @@
 import { candidateOrigin } from './hireHost';
-import { AiMode, AssessmentTest, JobInvitation, JobPosting, JobTestAttempt, TestResult, User, isClosedJob, isJobSim, timerOf } from '../types';
+import { AiMode, AssessmentTest, JobInvitation, JobPosting, JobTestAttempt, PrivacyAgreement, TestResult, User, isClosedJob, isJobSim, timerOf } from '../types';
 import { jobPath } from './jobSeo';
 import { AGENTS_NOTE } from '../data/modules/jobSimKit';
 
@@ -126,9 +126,9 @@ export function jobTestProgress(job: JobPosting, candidate: User): JobTestProgre
 }
 
 // A start of one of the job's tests, recorded on the candidate's invitation
-export const withAttemptStarted = (invitation: JobInvitation | undefined, testId: string, at: string): JobTestAttempt[] => [
+export const withAttemptStarted = (invitation: JobInvitation | undefined, testId: string, at: string, privacy?: PrivacyAgreement): JobTestAttempt[] => [
   ...(invitation?.attempts ?? []),
-  { testId, startedAt: at },
+  { testId, startedAt: at, ...(privacy && { privacy }) },
 ];
 
 // The latest unsubmitted start of a test, marked as submitted

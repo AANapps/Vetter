@@ -36,7 +36,7 @@ export const PRIVACY: LegalPage = {
   path: '/privacy/',
   title: 'Privacy policy',
   description: 'What personal information Corprax collects, why, who sees it, where it goes and your rights, for candidates, companies and visitors.',
-  updated: '2026-12-28',
+  updated: '2026-12-30',
   sections: [
     {
       heading: 'Who we are',
@@ -51,8 +51,8 @@ export const PRIVACY: LegalPage = {
         'Account details: your name, email address and whether you are a candidate or a company. Passwords are handled by Google Firebase Authentication; we never see them. If you sign in with Google, we receive your name and email from Google.',
         'Your profile: what you add, such as your location, headline, work history, education, certifications, links and the job you are after. Your picture is drawn from your initials; we do not store photos.',
         'CV import: if you upload a CV or paste text from one, it is sent to our AI provider to read. We keep only the details you check and save to your profile, not the file.',
-        'Test work and results: your answers, the work you do in tests and job simulations (spreadsheets, code, emails, tickets and so on), time taken, scores, a breakdown by skill, and your messages with the AI assistant where a test has one.',
-        'Integrity monitoring during tests: whether you leave the test tab or window, leave full screen, copy, cut or paste, right-click, press screenshot keys, resize the window or change screens, how long you are inactive, and how many characters you type compared with what you paste. We do not use your camera or microphone, record your screen, or record what you type outside the test.',
+        'Test work and results: your answers, the work you do in tests and job simulations (spreadsheets, code, emails, tickets and so on), time taken, scores, a breakdown by skill, your messages with the AI assistant where a test has one, and when you agreed to the privacy notice shown before a test.',
+        'Integrity monitoring during tests: whether you leave the test tab or window, leave full screen, copy, cut or paste, right-click, press screenshot keys, resize the window or change screens, how many screens are connected, how long you are inactive, and how many characters you type compared with what you paste. We do not use your camera or microphone, record your screen, or record what you type outside the test.',
         'Applications and hiring: the jobs you apply to or are invited to, the stage a company moves you to, notes a company adds, and, if you are hired, the company\'s answers to check-ins 30 and 90 days later (a rating of how you are doing, whether you are still employed, and an optional note).',
         'Company accounts: your company\'s name and details, your work email, job ads, tests you make, people you invite to your team, and billing details. Card details are held by Stripe; we never see your full card number.',
         'Example simulations sent to businesses: if we send you a link to a job simulation, the business name, contact name and job title we put on it, and when the link was opened, started or finished. We do not receive your answers or score.',

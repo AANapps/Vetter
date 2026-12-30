@@ -183,7 +183,11 @@ export function combineReports(reports: IntegrityReport[]): IntegrityReport {
 
 // ---------- Watching a test ----------
 
-type ScreenDetails = { screens: unknown[]; addEventListener: (type: 'screenschange', fn: () => void) => void };
+type ScreenDetails = {
+  screens: unknown[];
+  addEventListener: (type: 'screenschange', fn: () => void) => void;
+  removeEventListener: (type: 'screenschange', fn: () => void) => void;
+};
 
 // Counts the screens connected. Chrome and Edge can count them with the candidate's permission (asked once, when they
 // press Begin); otherwise most can at least say whether there's more than one
@@ -200,6 +204,20 @@ export async function countScreens(ask: boolean): Promise<{ screens: number | nu
     }
   }
   return { screens: extended === false ? 1 : null, extended };
+}
+
+// The check before a test: one screen, more than one, permission blocked or passed over, or a browser that can't count
+export interface ScreenCheck {
+  state: 'one' | 'more' | 'blocked' | 'dismissed' | 'unavailable';
+  count?: number;
+  details?: ScreenDetails;
+}
+export async function checkScreens(): Promise<ScreenCheck> {
+  if (!('getScreenDetails' in window)) return { state: 'unavailable' };
+  const { screens, details } = await countScreens(true);
+  if (details) return { state: details.screens.length > 1 ? 'more' : 'one', count: screens ?? undefined, details };
+  const permission = await navigator.permissions?.query({ name: 'window-management' as PermissionName }).catch(() => null);
+  return { state: permission?.state === 'denied' ? 'blocked' : 'dismissed' };
 }
 
 

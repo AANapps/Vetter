@@ -10,6 +10,7 @@ import { BrandWordmark } from './Brand';
 import { PhoneBlock } from './PhoneBlock';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AnswerRecord, answerRecords } from '../lib/submissions';
+import { HANDS_ON } from '../lib/finalWork';
 import { BackButton } from './BackButton';
 import { AssessmentTest, CaseFile, Question, ResultBreakdown, timerOf, isPublic, levelName } from '../types';
 import { breakdownFor } from '../lib/modules';
@@ -34,6 +35,7 @@ import { ANY_LANGUAGE, LANGUAGES, answerLanguage, languageById, packAnswer, unpa
 import { CaseBrief } from './CaseBrief';
 import { AiPanel, AiTurn, FilesPanel, InboxItem, InboxPanel, WorkspaceTabs, WorkspaceView } from './Workspace';
 import { CheatingWarning, TestIntro } from './TestIntro';
+import type { PrivacyAgreement } from '../types';
 import { IntegrityReport, countScreens, startIntegrityMonitor } from '../lib/integrity';
 
 // The question column can be dragged wider or narrower; the width is remembered in this browser
@@ -119,7 +121,7 @@ interface TestRunnerProps {
   // Where the score goes, when it isn't the candidate's profile: e.g. a company trying its own test
   savedNote?: string;
   // Taken for a job: called once the candidate signs and presses Begin, so the try is recorded even if never submitted
-  onBegin?: () => void;
+  onBegin?: (agreed: PrivacyAgreement) => void;
   // Which try at the job's test this is, and how many the job allows
   attempt?: { number: number; limit?: number };
   // Where this score places them among everyone on the test, shown with the result (library tests)
@@ -284,7 +286,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     };
   }, [instant]);
   const enterFullscreen = () => {
-    if (wantsFullscreen && !fullscreenElement()) requestFullscreen().then(lockEscape, () => {});
+    if (!wantsFullscreen) return;
+    // Already full screen from the checks before the test: only Escape is left to hold
+    if (fullscreenElement()) lockEscape();
+    else requestFullscreen().then(lockEscape, () => {});
   };
   // In full screen, Chrome and Edge can hold Escape for the page: a tap no longer leaves full screen (holding it still
   // does, as the browser says). Elsewhere a tap leaves and the test is covered until they go back
@@ -355,6 +360,8 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // The desktop the test's tasks are worked on: its files, mail and the rest, shared by every task (the tasks' own work
   // stays in their answers)
   const [taskDesk, setTaskDesk] = useState('');
+  const taskDeskRef = useRef(taskDesk);
+  taskDeskRef.current = taskDesk;
   const aiChatsRef = useRef(aiChats);
   aiChatsRef.current = aiChats;
   const inboxItems: InboxItem[] = useMemo(
@@ -582,8 +589,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
       const chat = aiChatsRef.current[r.id];
       if (!chat?.length) return r;
       const transcript = chat.map((t) => `${t.role === 'user' ? 'Candidate' : 'AI'}: ${t.text}`).join('\n\n');
+      // Kept apart from hands-on work, which has to open again as they left it
+      if (HANDS_ON.includes(r.type)) return { ...r, aiChat: transcript.slice(0, 20000) };
       return { ...r, answer: `${r.answer}\n\n--- Used the AI assistant (${chat.filter((t) => t.role === 'user').length} messages) ---\n${transcript}`.slice(0, 20000) };
     });
+    // Files saved and emails sent on the desktop around a skills test's tasks go with the first of them
+    const around = taskDeskRef.current && answersRef.current.find((r) => ['sheet', 'database', 'app', 'code', 'sql'].includes(r.type));
+    if (around && taskDeskRef.current.length <= 200_000) answersRef.current = answersRef.current.map((r) => (r === around ? { ...r, desk: taskDeskRef.current } : r));
     setQuestionScores(perQuestion);
     setQuestionFeedback(feedback);
     setQuestionStrengths(
@@ -624,10 +636,10 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
 
   // Signed and Begin pressed: the try counts from here, so it's recorded once, before the countdown
   const committedRef = useRef(false);
-  const handleCommit = () => {
+  const handleCommit = (agreed: PrivacyAgreement) => {
     if (committedRef.current) return;
     committedRef.current = true;
-    onBegin?.();
+    onBegin?.(agreed);
     // Full screen needs a click to ask for it: this one
     enterFullscreen();
     // Counting screens needs the candidate's permission in Chrome and Edge, asked now while they've just clicked
@@ -860,7 +872,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   }
   if (!hasStarted) {
     return (
-      <TestIntro test={test} onBegin={handleBegin} onClose={onClose} onCommit={handleCommit} attempt={attempt} onPractice={onPractice} brand={brand} demo={demo} />
+      <TestIntro test={test} onBegin={handleBegin} onClose={onClose} onCommit={handleCommit} attempt={attempt} onPractice={onPractice} brand={brand} demo={demo} checks={training ? undefined : preview ? 'optional' : 'required'} />
     );
   }
 

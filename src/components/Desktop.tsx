@@ -101,7 +101,7 @@ const APPS: Record<DeskApp, { label: string; Icon: React.ComponentType<{ classNa
 const REPLY_DELAY_MS = 2500;
 
 // A custom app's look on the desktop and taskbar
-const baseAppInfo = (cfg: DesktopConfig, app: string) =>
+export const baseAppInfo = (cfg: DesktopConfig, app: string) =>
   (APPS as Record<string, (typeof APPS)[DeskApp]>)[app] ?? { label: cfg.customApps?.find((c) => c.id === app)?.label ?? app, Icon: LayoutGrid, tint: 'bg-teal-600' };
 
 // An app whose window the page supplies, for a skills test's task: its own spreadsheet, database, code editor or app
@@ -131,6 +131,8 @@ export interface DeskFocus {
   cell?: string;
   mail?: boolean;
   mailTo?: string;
+  // A file, shown in Files
+  file?: string;
   n: number;
 }
 
@@ -280,6 +282,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   };
   // Results review: open the app a check is about, at the spot it checked (user, 2026-12-12)
   useEffect(() => {
+    if (focus?.file) setFocusFile(focus.file);
     if (focus) launch(focus.app);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.n]);
