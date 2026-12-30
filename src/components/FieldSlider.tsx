@@ -6,7 +6,7 @@ import { FOCUS_SECTOR, roleInSector } from '../lib/sectors';
 import { isMainVersion } from '../lib/testLevels';
 import { DriftStrip } from './DriftStrip';
 
-// On Home in place of trending tests: fields of work drifting past; picking one opens the Tests page on its tests.
+// On the candidate's Courses page (moved from Home, user, 2026-12-30): fields of work drifting past; picking one opens the Tests page on its tests.
 export const FieldSlider: React.FC<{ tests: AssessmentTest[]; onOpenField: (field: TestField) => void }> = ({ tests, onOpenField }) => {
   const mains = tests.filter((t) => isPublic(t) && isMainVersion(t));
   // Only the fields in the sector Corprax is focused on, when it is

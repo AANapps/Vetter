@@ -32,9 +32,9 @@ export const NewJobs: React.FC<{
     .slice(0, 4);
   if (!list.length) return null;
   return (
-    <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3" aria-labelledby="new-jobs" data-ref="new-jobs">
+    <section className="@container bg-white border border-slate-200 rounded-2xl p-4 space-y-3" aria-label="New jobs" data-ref="new-jobs">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="new-jobs" className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
           <Briefcase className="w-4 h-4 text-indigo-600" />
           New jobs
         </h2>
@@ -53,7 +53,7 @@ export const NewJobs: React.FC<{
               tabIndex={0}
               onClick={() => onOpenJob(job.id)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpenJob(job.id))}
-              className="group flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm cursor-pointer transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="group flex flex-wrap @sm:flex-nowrap items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm cursor-pointer transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               <Pic src={job.companyLogo} alt="" className="w-10 h-10 rounded-lg object-cover bg-slate-100 border border-slate-200 shrink-0" />
               <span className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ export const NewJobs: React.FC<{
                   e.stopPropagation();
                   onStart(first, job.id);
                 }}
-                className="shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                className="shrink-0 w-full @sm:w-auto inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold !rounded-full"
               >
                 <Play className="w-3 h-3 fill-current" />
                 Start

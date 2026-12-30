@@ -13,8 +13,6 @@ import {
 import { getBestTestScore } from '../lib/matchingAlgorithm';
 import { Heart, MessageCircle } from 'lucide-react';
 import { FollowButton } from './DiscoverSidebar';
-import { FieldSlider } from './FieldSlider';
-import { TestField } from '../lib/testRoles';
 
 interface DiscoverFeedProps {
   candidate: User;
@@ -26,7 +24,6 @@ interface DiscoverFeedProps {
   onSocialChange: (update: (prev: SocialState) => SocialState) => void;
   onOpenTest: (testId: string) => void;
   onOpenJob: (jobId: string) => void;
-  onOpenField: (field: TestField) => void;
   // Set for visitors: following, kudos, comments and posting ask them to join instead
   onJoin?: () => void;
 }
@@ -62,7 +59,6 @@ export const DiscoverFeed: React.FC<DiscoverFeedProps> = ({
   onSocialChange,
   onOpenTest,
   onOpenJob,
-  onOpenField,
   onJoin,
 }) => {
   const [filter, setFilter] = useState<FeedFilter>('all');
@@ -127,15 +123,13 @@ export const DiscoverFeed: React.FC<DiscoverFeedProps> = ({
       return { ...prev, posts: prev.posts.filter((p) => p.id !== postId), comments };
     });
 
-  // The wide middle column on Home: fields of work to explore, then the feed
+  // The wide middle column on Home: the feed
   return (
     <div className="space-y-4 min-w-0 pt-4">
       <div>
         <h2 className="text-base font-bold text-slate-900 tracking-tight">Discover</h2>
         <p className="text-xs text-slate-500 mt-0.5">What people on Corprax are passing, sharing and hiring for.</p>
       </div>
-
-      <FieldSlider tests={tests} onOpenField={onOpenField} />
 
       {/* Composer: visitors are asked to join instead */}
       {onJoin ? (

@@ -79,6 +79,7 @@ import { roleFromUrl, roleUrl, testPathOf } from './lib/testsUrl';
 import { ALL_ROLES } from './lib/testGeneration';
 import { AccountGate, TeamRequests } from './components/AccountScreens';
 import { LoadingScreen, Pulse } from './components/Pulse';
+import { FieldSlider } from './components/FieldSlider';
 import { VisitorHome } from './components/VisitorHome';
 import { isJobsIndexPath, jobIdFromPath, jobPageTitle, jobPath } from './lib/jobSeo';
 import { LearnPage } from './components/LearnPage';
@@ -2849,7 +2850,9 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               track={currentTab === 'upskill' ? 'upskill' : 'switch'}
               onTrackChange={(t) => goToTab(t === 'upskill' ? 'upskill' : 'learn')}
               sector={sector}
-              progress={courseProgress.progress} onOpenCourse={openCoursePage} onTrainTeam={trainTeam} />
+              progress={courseProgress.progress} onOpenCourse={openCoursePage} onTrainTeam={trainTeam}
+              fields={activeRole === 'candidate' ? <FieldSlider tests={sectorTests} onOpenField={(field) => (openTestField(field), window.scrollTo(0, 0))} /> : undefined}
+            />
           )}
           {!detailPage && !testPageTest && activeRole === 'candidate' && currentTab === 'work' && (
             (() => {
@@ -3165,6 +3168,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               {(
               <div className="space-y-2 order-last lg:order-none lg:col-start-3 lg:row-start-1">
                 <TopPerformers tests={sectorTests} allCandidates={allCandidates} onOpenTest={openTestPage} onOpenRanked={() => goToTab('ranked')} />
+                {/* Under Top performers (user, 2026-12-30) */}
+                <div className="hidden lg:block">
+                  <NewJobs candidate={candidate} jobs={sectorJobs} tests={tests} onOpenJob={openJobPage} onStart={startJobTest} onSeeAll={() => goToTab('jobs')} />
+                </div>
                 <FollowSuggestions
                   viewer={candidate}
                   allCandidates={allCandidates}
@@ -3192,7 +3199,10 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                   onStartJobTest={startJobTest}
                 />
                 </div>
-                <NewJobs candidate={candidate} jobs={sectorJobs} tests={tests} onOpenJob={openJobPage} onStart={startJobTest} onSeeAll={() => goToTab('jobs')} />
+                {/* On phones the right column comes after the feed, so new jobs stay up here */}
+                <div className="lg:hidden">
+                  <NewJobs candidate={candidate} jobs={sectorJobs} tests={tests} onOpenJob={openJobPage} onStart={startJobTest} onSeeAll={() => goToTab('jobs')} />
+                </div>
                 {(
               <DiscoverFeed
                 candidate={candidate}
@@ -3205,10 +3215,6 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 onOpenTest={openTestPage}
                 onOpenJob={openJobPage}
                 onJoin={isVisitor ? () => setAuthDialog({ mode: 'sign-up', reason: 'Join Corprax to post, comment and follow people.' }) : undefined}
-                onOpenField={(field) => {
-                  openTestField(field);
-                  window.scrollTo(0, 0);
-                }}
               />
                 )}
               </div>
