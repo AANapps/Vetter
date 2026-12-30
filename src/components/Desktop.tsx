@@ -59,6 +59,7 @@ import { ContextMenu, EDGES, NotificationPanel, RecycleBin, SnapMenu, SnapPrevie
 import { BoardApp } from './desk/BoardApp';
 import { freeName, gridFromClipboard, gridToText } from '../lib/deskData';
 import { copyOfWindow } from './desk/windowCopy';
+import { ConnectionCard } from './desk/Connectivity';
 import { parseDatabaseWork } from '../lib/databaseWork';
 import { Save, Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, Volume2, BatteryMedium, Bell } from 'lucide-react';
 
@@ -686,6 +687,8 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             )}
           </div>
         </div>
+        {/* Part of the home screen, so every window opens over it */}
+        {!readOnly && <ConnectionCard />}
         {briefing && <Briefing cfg={cfg} phases={phases} left={phaseLeft} onStart={() => advance(0)} />}
         {/* Shortcuts down the left, as on any desktop: click to select, double-click (or Enter) to open */}
         <div className="absolute inset-y-0 left-0 p-2 flex flex-col flex-wrap content-start gap-1" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>

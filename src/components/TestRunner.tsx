@@ -35,6 +35,7 @@ import { ANY_LANGUAGE, LANGUAGES, answerLanguage, languageById, packAnswer, unpa
 import { CaseBrief } from './CaseBrief';
 import { AiPanel, AiTurn, FilesPanel, InboxItem, InboxPanel, WorkspaceTabs, WorkspaceView } from './Workspace';
 import { CheatingWarning, TestIntro } from './TestIntro';
+import { ConnectingDesktop } from './desk/Connectivity';
 import type { PrivacyAgreement } from '../types';
 import { IntegrityReport, countScreens, startIntegrityMonitor } from '../lib/integrity';
 
@@ -245,6 +246,9 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   const userCodesRef = useRef(userCodes);
   userCodesRef.current = userCodes;
   const startedAtRef = useRef(Date.now());
+  // The first desktop of the test shows it connecting before it opens; the clock waits, from this moment
+  const [connected, setConnected] = useState(false);
+  const connectingRef = useRef<number | null>(null);
   const submittedRef = useRef(false);
 
   // Timing and Integrity Proctor
@@ -430,6 +434,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   useEffect(() => {
     if (!hasStarted) return;
     const tick = () => {
+      if (connectingRef.current !== null) return;
       const elapsed = Math.floor((Date.now() - startedAtRef.current) / 1000);
       if (limitMinutes === null) {
         setSecondsRemaining(elapsed);
@@ -873,6 +878,20 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   if (!hasStarted) {
     return (
       <TestIntro test={test} onBegin={handleBegin} onClose={onClose} onCommit={handleCommit} attempt={attempt} onPractice={onPractice} brand={brand} demo={demo} checks={training ? undefined : preview ? 'optional' : 'required'} />
+    );
+  }
+
+  // Only the first time: the desktop isn't there yet, so no part of the day starts early
+  if (onDesktop && !connected) {
+    connectingRef.current ??= Date.now();
+    return (
+      <ConnectingDesktop
+        onDone={() => {
+          startedAtRef.current += Date.now() - (connectingRef.current ?? Date.now());
+          connectingRef.current = null;
+          setConnected(true);
+        }}
+      />
     );
   }
 
