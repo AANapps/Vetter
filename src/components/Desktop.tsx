@@ -34,12 +34,13 @@ import { DatabaseWindow } from './DatabaseWindow';
 import { AiPanel } from './Workspace';
 import { ChatMessages } from './AiChat';
 import { AppWindow } from './AppWindow';
-import { CodeField } from './CodeField';
-import { DeskProject, TestRun, runDeskTests } from '../lib/deskCode';
+import { BrowserApp } from './desk/BrowserApp';
+import { CodeApp } from './desk/CodeApp';
 import { BarChart3, ChevronLeft, ChevronRight, GripHorizontal, BookOpen, CalendarDays, ClipboardList, Contact, FileType2, Headphones, KanbanSquare, MessagesSquare, Users, Wrench, Zap } from 'lucide-react';
 import { AiSpark } from './icons';
 import { PeopleApp } from './desk/PeopleApp';
-import { Avatar as DeskAvatar, DeskCtx } from './desk/shared';
+import { Avatar as DeskAvatar, DeskCtx, Menu } from './desk/shared';
+import { MailDraft } from '../lib/deskApps';
 import { FilesApp, Folder } from './desk/FilesApp';
 import { ChatApp } from './desk/ChatApp';
 import { HelpdeskApp } from './desk/HelpdeskApp';
@@ -57,13 +58,13 @@ import { ApiConsoleApp } from './desk/ApiConsoleApp';
 import { McpApp } from './desk/McpApp';
 import { BrandSparkle, LOGO_NAME } from './Brand';
 import { AppIcon, BinIcon, FileIcon } from './desk/AppIcon';
-import { ContextMenu, EDGES, NotificationPanel, RecycleBin, SnapMenu, SnapPreview, SnapSide, TitleBarSlot, Wallpaper } from './desk/DeskChrome';
+import { ContextMenu, EDGES, NotificationPanel, QuickSettings, RecycleBin, SnapMenu, SnapPreview, SnapSide, TitleBarSlot, Wallpaper } from './desk/DeskChrome';
 import { BoardApp } from './desk/BoardApp';
 import { freeName, gridFromClipboard, gridToText } from '../lib/deskData';
 import { copyOfWindow } from './desk/windowCopy';
 import { ConnectionCard } from './desk/Connectivity';
 import { parseDatabaseWork } from '../lib/databaseWork';
-import { Save, Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, Volume2, BatteryMedium, Bell } from 'lucide-react';
+import { Save, Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, BatteryMedium, Bell, Archive, Flag, ArrowDownUp, Undo2, FileEdit, Trash2 } from 'lucide-react';
 
 // What's in the middle of the wallpaper: the company's logo or name on its own tests; nothing given means Corprax's
 // (powered: Corprax's own mark under it, on a simulation sent to a client)
@@ -227,7 +228,9 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
 
   const inbox = inboxOf(cfg, state);
   const files = filesOf(cfg, state);
-  const unread = inbox.filter((m) => !state.read.includes(m.id)).length;
+  const putAway = [...(state.desk?.mail?.archived ?? []), ...(state.desk?.mail?.deleted ?? [])];
+  const waiting = inbox.filter((m) => !state.read.includes(m.id) && !putAway.includes(m.id));
+  const unread = waiting.length;
   const pointAt = !pointing ? null : unread > 0 ? 'mail' : startHere;
 
   // Windows: minimised ones stay open (so nothing is lost) but hidden. Each opens windowed beside the desktop's
@@ -248,6 +251,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   // Each window's title bar, where its app can put its own buttons (InTitleBar)
   const [slots, setSlots] = useState<Record<string, HTMLElement>>({});
   const [panel, setPanel] = useState(false);
+  // Quick settings, from the taskbar: brightness and the evening's warmer light over the whole screen
+  const [quick, setQuick] = useState(false);
+  const [bright, setBright] = useState(100);
+  const [night, setNight] = useState(false);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [bigIcons, setBigIcons] = useState(false);
   const [bin, setBin] = useState<CaseFile[]>([]);
@@ -416,6 +423,13 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   // A new email to someone picked in People (n: each pick opens a fresh draft)
   const [composeTo, setComposeTo] = useState<{ to: string; n: number; attach?: string } | null>(null);
   const emailFile = (name: string) => (setComposeTo((c) => ({ to: '', n: (c?.n ?? 0) + 1, attach: name })), launch('mail'));
+  // Another app opened at something: the conversation with someone, a meeting with them, a new email to them
+  const [atApp, setAtApp] = useState<{ app: string; value: string; n: number } | null>(null);
+  const openApp = (app: string, at?: string) => {
+    if (app === 'mail' && at) setComposeTo((c) => ({ to: at, n: (c?.n ?? 0) + 1 }));
+    else if (at) setAtApp((a) => ({ app, value: at, n: (a?.n ?? 0) + 1 }));
+    launch(app);
+  };
   // Sending: the email is kept, and whoever it earns a reply from writes back a moment later
   const sendEmail = (m: Omit<SentEmail, 'at'>) => {
     const sent: SentEmail = { ...m, at: latest.current.sent.length + 1 };
@@ -493,6 +507,9 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     latest: () => latest.current,
     readOnly,
     me: { name: cfg.user.name, email: cfg.user.email },
+    openApp,
+    readAll: (ids) => save({ read: [...new Set([...latest.current.read, ...ids])] }),
+    at: atApp,
   };
   const work = cfg.work ?? {};
 
@@ -542,6 +559,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
       case 'mail':
         return (
           <MailApp
+            ctx={ctx}
             cfg={cfg}
             state={state}
             inbox={inbox}
@@ -559,12 +577,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         );
       case 'people':
         return (
-          <PeopleApp
-            cfg={cfg}
-            inbox={inbox}
-            onEmail={(email) => (setComposeTo((c) => ({ to: email, n: (c?.n ?? 0) + 1 })), launch('mail'))}
-            onOpenFile={(name) => (setFocusFile(name), launch('files'))}
-          />
+          <PeopleApp ctx={ctx} inbox={inbox} />
         );
       case 'browser':
         return (
@@ -575,6 +588,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
               if (!latest.current.downloads.some((d) => d.name === f.name)) save({ downloads: [...latest.current.downloads, f] });
               setToast(`${f.name} downloaded to Files`);
             }}
+            toast={setToast}
           />
         );
       case 'files':
@@ -834,9 +848,21 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             ]}
           />
         )}
+        {(bright < 100 || night) && <div className="absolute inset-0 z-[90] pointer-events-none" style={{ background: night ? 'rgba(255,147,41,.16)' : undefined, boxShadow: `inset 0 0 0 9999px rgba(0,0,0,${((100 - bright) / 100) * 0.6})` }} aria-hidden="true" />}
+        {quick && (
+          <QuickSettings
+            company={cfg.company}
+            bright={bright}
+            onBright={setBright}
+            night={night}
+            onNight={() => setNight(!night)}
+            battery={Math.max(20, 86 - Math.floor((tick - mountedAt) / 240000))}
+            onClose={() => setQuick(false)}
+          />
+        )}
         {panel && (
           <NotificationPanel
-            unread={[...inbox].reverse().filter((m) => !state.read.includes(m.id))}
+            unread={[...waiting].reverse()}
             time={dayClock.time}
             day={dayClock.day}
             onClose={() => setPanel(false)}
@@ -910,12 +936,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
           })}
         </TaskbarApps>
         <span className="flex-1 basis-0 min-w-max flex items-center justify-end gap-1 text-slate-700">
-          <span className={`hidden sm:flex items-center gap-2 h-9 px-2 rounded-md hover:bg-white/80`} aria-hidden="true">
-            <ChevronUp className="w-3.5 h-3.5" />
+          <button onClick={() => setQuick((v) => !v)} data-keeps-open aria-expanded={quick} aria-label="Quick settings" title="Wi-Fi, brightness and battery" className="hidden sm:flex items-center gap-2 h-9 px-2 rounded-md hover:bg-white/80" data-ref="taskbar-quick">
             <Wifi className="w-4 h-4" />
-            <Volume2 className="w-4 h-4" />
             <BatteryMedium className="w-4 h-4" />
-          </span>
+          </button>
           <button onClick={() => setPanel((v) => !v)} data-keeps-open aria-expanded={panel} aria-label={`Notifications${unread ? `: ${unread} unread emails` : ''}`} title={cfg.user.name} className="relative h-10 pl-2 pr-2 rounded-md hover:bg-white/80 text-right text-[11.5px] leading-tight flex items-center gap-2">
             <span className="flex flex-col">
               <span className="tabular-nums">{dayClock.time}</span>
@@ -1189,7 +1213,21 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
 
 // ---------- Mail ----------
 
+type MailFolder = 'inbox' | 'flagged' | 'drafts' | 'sent' | 'archive' | 'deleted';
+type Draft = MailDraft & { id?: string };
+const MAIL_FOLDERS: { id: MailFolder; label: string; Icon: typeof Inbox }[] = [
+  { id: 'inbox', label: 'Inbox', Icon: Inbox },
+  { id: 'flagged', label: 'Flagged', Icon: Flag },
+  { id: 'drafts', label: 'Drafts', Icon: FileEdit },
+  { id: 'sent', label: 'Sent', Icon: Send },
+  { id: 'archive', label: 'Archive', Icon: Archive },
+  { id: 'deleted', label: 'Deleted', Icon: Trash2 },
+];
+// Something they wrote or chose, so worth keeping: not just the quoted email under an untouched reply
+const hasWords = (d: Draft) => !!d.body.split('\n\n---\n')[0].trim() || d.attachments.length > 0 || (!d.body.includes('\n\n---\n') && !!d.subject.trim());
+
 const MailApp: React.FC<{
+  ctx: DeskCtx;
   cfg: DesktopConfig;
   state: DesktopState;
   inbox: (DeskEmail & { reply?: boolean })[];
@@ -1207,10 +1245,25 @@ const MailApp: React.FC<{
   openMail?: { id: string; n: number } | null;
   onUnread: (id: string) => void;
   onApp: (app: string) => void;
-}> = ({ cfg, state, inbox, files, onRead, onSend, onOpenFile, composeTo, onComposed, focusSent, openMail, onUnread, onApp }) => {
+}> = ({ ctx, cfg, state, inbox, files, onRead, onSend, onOpenFile, composeTo, onComposed, focusSent, openMail, onUnread, onApp }) => {
   const [find, setFind] = useState('');
   const [only, setOnly] = useState<'all' | 'unread'>('all');
-  const [folder, setFolder] = useState<'inbox' | 'sent'>('inbox');
+  const [folder, setFolder] = useState<MailFolder>('inbox');
+  const [order, setOrder] = useState<'newest' | 'oldest' | 'sender'>('newest');
+  // Flags, folders and drafts
+  const kept = state.desk?.mail ?? {};
+  const keepMail = (next: Partial<typeof kept>) => ctx.setWork('mail', { ...(ctx.latest().desk?.mail ?? {}), ...next });
+  const inBox = (k: 'flagged' | 'archived' | 'deleted', id: string) => (kept[k] ?? []).includes(id);
+  const flag = (id: string) => keepMail({ flagged: inBox('flagged', id) ? kept.flagged!.filter((x) => x !== id) : [...(kept.flagged ?? []), id] });
+  const move = (id: string, to: 'inbox' | 'archive' | 'deleted') => {
+    keepMail({
+      archived: [...(kept.archived ?? []).filter((x) => x !== id), ...(to === 'archive' ? [id] : [])],
+      deleted: [...(kept.deleted ?? []).filter((x) => x !== id), ...(to === 'deleted' ? [id] : [])],
+    });
+    if (openId === id) setOpenId(null);
+    ctx.toast(to === 'inbox' ? 'Moved to Inbox' : to === 'archive' ? 'Email archived' : 'Email moved to Deleted');
+  };
+  const folderOf = (id: string): MailFolder => (inBox('deleted', id) ? 'deleted' : inBox('archived', id) ? 'archive' : 'inbox');
   const [openId, setOpenId] = useState<string | null>(null);
   // A sent email open to read, by its place in state.sent
   const [sentAt, setSentAt] = useState<number | null>(null);
@@ -1225,11 +1278,36 @@ const MailApp: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusSent?.n]);
   const sentOpen = folder === 'sent' && sentAt !== null ? state.sent[sentAt] : undefined;
-  const [draft, setDraft] = useState<{ to: string; cc: string; subject: string; body: string; attachments: string[] } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  // An unsent email is kept in Drafts: as it's written, and when they go elsewhere
+  const store = (d: Draft) => {
+    const id = d.id ?? `d${Date.now().toString(36)}`;
+    keepMail({ drafts: [...(ctx.latest().desk?.mail?.drafts ?? []).filter((x) => x.id !== id), { ...d, id }] });
+    return id;
+  };
+  const dropDraft = (d: Draft | null) => d?.id && keepMail({ drafts: (ctx.latest().desk?.mail?.drafts ?? []).filter((x) => x.id !== d.id) });
+  const leaveDraft = () => {
+    if (draft && hasWords(draft)) store(draft);
+    setDraft(null);
+  };
+  useEffect(() => {
+    if (!draft || !hasWords(draft)) return;
+    const t = setTimeout(() => {
+      const id = store(draft);
+      if (!draft.id) setDraft((d) => d && { ...d, id });
+    }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
+  const write = (d: Draft) => {
+    if (draft && hasWords(draft)) store(draft);
+    setDraft(d);
+  };
   useEffect(() => {
     if (!composeTo) return;
     const file = composeTo.attach;
-    const base = file && draft ? draft : file && current ? replyTo(current, false) : { to: composeTo.to, cc: '', subject: '', body: '', attachments: [] };
+    if (!file && draft && hasWords(draft)) store(draft);
+    const base: Draft = file && draft ? draft : file && current ? replyTo(current, false) : { to: composeTo.to, cc: '', subject: '', body: '', attachments: [] };
     setDraft({ ...base, attachments: file ? [...base.attachments.filter((a) => a !== file), file] : [] });
     onComposed?.();
   }, [composeTo?.n]);
@@ -1243,7 +1321,12 @@ const MailApp: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openMail?.n]);
   const has = (...text: string[]) => text.join(' ').toLowerCase().includes(find.trim().toLowerCase());
-  const newest = [...inbox].reverse().filter((m) => has(m.from, m.subject, m.body, ...(m.attachments ?? []).map((a) => a.name)) && (only === 'all' || !state.read.includes(m.id) || m.id === openId));
+  const inFolder = (m: DeskEmail, f: MailFolder) => (f === 'flagged' ? inBox('flagged', m.id) && folderOf(m.id) !== 'deleted' : folderOf(m.id) === f);
+  const listing = folder !== 'sent' && folder !== 'drafts';
+  const newest = [...inbox].reverse().filter((m) => inFolder(m, folder) && has(m.from, m.subject, m.body, ...(m.attachments ?? []).map((a) => a.name)) && (only === 'all' || !state.read.includes(m.id) || m.id === openId));
+  if (order === 'oldest') newest.reverse();
+  if (order === 'sender') newest.sort((a, b) => (parseAddress(a.from).name || a.from).localeCompare(parseAddress(b.from).name || b.from));
+  const drafts = [...(kept.drafts ?? [])].reverse().filter((d) => has(d.to, d.subject, d.body));
   // Grouped by day, as an inbox is: "Mon 09:16" is today when the day starts on a Monday
   const dayOf = (date: string) => date.match(/^\S+/)?.[0] ?? '';
   const today = dayOf(cfg.time);
@@ -1251,16 +1334,28 @@ const MailApp: React.FC<{
   const sentList = state.sent.map((m, at) => ({ m, at })).reverse().filter(({ m }) => has(...m.to, m.subject, m.body));
   const nameOf = (addr: string) => parseAddress(addr).name || parseAddress(addr).email;
 
-  const startReply = (m: DeskEmail, all: boolean) => setDraft(replyTo(m, all));
+  const startReply = (m: DeskEmail, all: boolean) => write(replyTo(m, all));
+  // The rest of the conversation the open email belongs to
+  const topic = (s: string) => s.replace(/^((re|fwd?):\s*)+/i, '').trim().toLowerCase();
+  const earlier = current ? [...inbox.filter((m) => m.id !== current.id && topic(m.subject) === topic(current.subject)).map((m) => ({ key: m.id, who: nameOf(m.from), when: m.date, body: m.body })), ...state.sent.filter((m) => topic(m.subject) === topic(current.subject)).map((m, i) => ({ key: `s${i}`, who: `${cfg.user.name} (you)`, when: '', body: m.body.split('\n\n---\n')[0] }))] : [];
   function replyTo(m: DeskEmail, all: boolean) {
     const from = parseAddress(m.from).email;
     const others = all ? [...m.to, ...(m.cc ?? [])].map((a) => parseAddress(a).email).filter((e) => e && e.toLowerCase() !== cfg.user.email.toLowerCase() && e !== from) : [];
     return { to: from, cc: others.join(', '), subject: /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`, body: `\n\n---\nOn ${m.date}, ${nameOf(m.from)} wrote:\n${m.body}`, attachments: [] as string[] };
   }
-  const forward = (m: DeskEmail) => setDraft({ to: '', cc: '', subject: `Fw: ${m.subject}`, body: `\n\n---\nForwarded from ${nameOf(m.from)}:\n${m.body}`, attachments: (m.attachments ?? []).map((a) => a.name) });
+  const forward = (m: DeskEmail) => write({ to: '', cc: '', subject: `Fw: ${m.subject}`, body: `\n\n---\nForwarded from ${nameOf(m.from)}:\n${m.body}`, attachments: (m.attachments ?? []).map((a) => a.name) });
+
+  const goFolder = (f: MailFolder) => (setFolder(f), setOpenId(null), setSentAt(null), leaveDraft());
 
   return (
-    <div className="h-full flex flex-col text-sm text-[#242424]" data-ref="mail">
+    <div
+      className="h-full flex flex-col text-sm text-[#242424]"
+      data-ref="mail"
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === 'Delete' && current && !draft && !(e.target as HTMLElement).closest('input, textarea, select') && folderOf(current.id) !== 'deleted') move(current.id, 'deleted');
+      }}
+    >
       {/* The mail app's top bar and ribbon */}
       <div className="h-11 shrink-0 bg-[#0f6cbd] text-white flex items-center px-3 gap-3">
         <span className="text-[15px] font-semibold w-44">Mail</span>
@@ -1270,10 +1365,10 @@ const MailApp: React.FC<{
           {find && <button onClick={() => setFind('')} aria-label="Clear search"><X className="w-3.5 h-3.5" /></button>}
         </label>
         <span className="flex-1" />
-        <span className="w-8 h-8 rounded-full bg-white/20 grid place-items-center text-[11px] font-semibold">{cfg.user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('')}</span>
+        <Menu label="Account" right wide className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 grid place-items-center text-[11px] font-semibold" items={[{ label: cfg.user.email, off: true, onPick: () => {} }, { label: 'Mark all as read', line: true, off: ctx.readOnly, onPick: () => ctx.readAll(inbox.map((m) => m.id)) }]}>{cfg.user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('')}</Menu>
       </div>
       <div className="h-12 shrink-0 bg-[#f5f5f5] border-b border-[#e0e0e0] flex items-center gap-2 px-3 overflow-x-auto [&>*]:shrink-0">
-        <button onClick={() => setDraft({ to: '', cc: '', subject: '', body: '', attachments: [] })} className="h-8 px-3 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold flex items-center gap-1.5" data-ref="mail-new">
+        <button onClick={() => write({ to: '', cc: '', subject: '', body: '', attachments: [] })} className="h-8 px-3 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold flex items-center gap-1.5" data-ref="mail-new">
           <PenSquare className="w-4 h-4" />
           New mail
         </button>
@@ -1285,6 +1380,13 @@ const MailApp: React.FC<{
             <button onClick={() => forward(current)} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Forward className="w-4 h-4 text-[#0f6cbd]" />Forward</button>
             <span className="w-px h-6 bg-[#e0e0e0]" />
             <button onClick={() => (onUnread(current.id), setOpenId(null))} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Mail className="w-4 h-4 text-[#0f6cbd]" />Mark as unread</button>
+            <button onClick={() => flag(current.id)} aria-pressed={inBox('flagged', current.id)} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Flag className={`w-4 h-4 ${inBox('flagged', current.id) ? 'fill-[#c50f1f] text-[#c50f1f]' : 'text-[#0f6cbd]'}`} />{inBox('flagged', current.id) ? 'Unflag' : 'Flag'}</button>
+            {folderOf(current.id) === 'inbox' ? (
+              <button onClick={() => move(current.id, 'archive')} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Archive className="w-4 h-4 text-[#0f6cbd]" />Archive</button>
+            ) : (
+              <button onClick={() => move(current.id, 'inbox')} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Undo2 className="w-4 h-4 text-[#0f6cbd]" />Move to Inbox</button>
+            )}
+            {folderOf(current.id) !== 'deleted' && <button onClick={() => move(current.id, 'deleted')} className="h-8 px-2 rounded hover:bg-black/5 text-xs flex items-center gap-1.5"><Trash2 className="w-4 h-4 text-[#0f6cbd]" />Delete</button>}
           </>
         )}
       </div>
@@ -1299,44 +1401,51 @@ const MailApp: React.FC<{
       )}
       <aside className="hidden lg:block w-48 shrink-0 border-r border-[#e0e0e0] bg-[#f5f5f5] p-2 space-y-0.5">
         <div className="px-2.5 py-1 text-[11px] font-semibold text-[#424242] truncate" title={cfg.user.email}>{cfg.user.email}</div>
-        {(['inbox', 'sent'] as const).map((f) => (
-          <button key={f} onClick={() => (setFolder(f), setOpenId(null), setSentAt(null))} className={`w-full h-8 px-2.5 rounded flex items-center gap-2 text-xs ${folder === f ? 'bg-[#ebf3fc] text-[#242424] font-semibold' : 'text-[#424242] hover:bg-black/5'}`}>
-            {f === 'inbox' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
-            {f === 'inbox' ? 'Inbox' : 'Sent'}
-            <span className="ml-auto tabular-nums text-[#0f6cbd] font-semibold">{f === 'inbox' ? inbox.filter((m) => !state.read.includes(m.id)).length || '' : state.sent.length || ''}</span>
-          </button>
-        ))}
+        {MAIL_FOLDERS.map(({ id, label, Icon }) => {
+          const n = id === 'inbox' ? inbox.filter((m) => folderOf(m.id) === 'inbox' && !state.read.includes(m.id)).length : id === 'drafts' ? (kept.drafts ?? []).length : id === 'sent' ? state.sent.length : inbox.filter((m) => inFolder(m, id)).length;
+          return (
+            <button key={id} onClick={() => goFolder(id)} className={`w-full h-8 px-2.5 rounded flex items-center gap-2 text-xs ${folder === id ? 'bg-[#ebf3fc] text-[#242424] font-semibold' : 'text-[#424242] hover:bg-black/5'}`} data-ref={`mail-${id}`}>
+              <Icon className="w-4 h-4" />
+              {label}
+              <span className="ml-auto tabular-nums text-[#0f6cbd] font-semibold">{n || ''}</span>
+            </button>
+          );
+        })}
       </aside>
       {/* On a phone the list and the open item take turns */}
       <div className={`w-80 max-sm:w-auto max-sm:flex-1 min-w-0 shrink-0 border-r border-[#e0e0e0] overflow-y-auto bg-white ${draft || sentOpen || current ? 'max-sm:hidden' : ''}`}>
         <div className="sticky top-0 z-[1] bg-white h-10 px-3 flex items-end gap-4 border-b border-[#e0e0e0] text-xs">
-          {folder === 'inbox' ? (
+          {listing ? (
             (['all', 'unread'] as const).map((k) => (
               <button key={k} onClick={() => setOnly(k)} aria-pressed={only === k} className={`pb-2 border-b-2 ${only === k ? 'font-semibold border-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'}`}>
                 {k === 'all' ? 'All' : 'Unread'}
               </button>
             ))
           ) : (
-            <span className="pb-2 font-semibold">Sent items</span>
+            <span className="pb-2 font-semibold">{folder === 'sent' ? 'Sent items' : 'Drafts'}</span>
           )}
           {/* Narrow windows have no folder list */}
-          <button onClick={() => (setFolder(folder === 'inbox' ? 'sent' : 'inbox'), setOpenId(null), setSentAt(null))} className="lg:hidden ml-auto pb-2 text-[#0f6cbd]">{folder === 'inbox' ? 'Sent' : 'Inbox'}</button>
+          <span className="ml-auto pb-1 flex items-center gap-1">
+            {listing && <Menu label="Sort" right className="h-6 px-1.5 rounded hover:bg-black/5 flex items-center gap-1 text-[#616161]" items={([['newest', 'Newest first'], ['oldest', 'Oldest first'], ['sender', 'By sender']] as const).map(([k, l]) => ({ label: l, ticked: order === k, onPick: () => setOrder(k) }))}><ArrowDownUp className="w-3.5 h-3.5" />Sort</Menu>}
+            <span className="lg:hidden"><Menu label="Folders" right className="h-6 px-1.5 rounded text-[#0f6cbd]" items={MAIL_FOLDERS.map((f) => ({ label: f.label, ticked: folder === f.id, onPick: () => goFolder(f.id) }))}>Folders</Menu></span>
+          </span>
         </div>
-        {folder === 'inbox' && newest.length === 0 && <p className="p-4 text-xs text-slate-500">{find ? `Nothing found for “${find}”.` : only === 'unread' ? 'You’re all caught up.' : 'Nothing here yet.'}</p>}
-        {folder === 'inbox'
+        {listing && newest.length === 0 && <p className="p-4 text-xs text-slate-500">{find ? `Nothing found for “${find}”.` : only === 'unread' ? 'You’re all caught up.' : 'Nothing here yet.'}</p>}
+        {listing
           ? newest.map((m, i) => {
               const unread = !state.read.includes(m.id);
               const day = dayOf(m.date) === today ? 'Today' : dayOf(m.date);
               const prev = i > 0 && (dayOf(newest[i - 1].date) === today ? 'Today' : dayOf(newest[i - 1].date));
               return (
                 <React.Fragment key={m.id}>
-                {day !== prev && <div className="px-3 pt-2.5 pb-1 text-[11px] font-semibold text-[#616161]">{day}</div>}
-                <button onClick={() => (setOpenId(m.id), onRead(m.id), setDraft(null))} className={`relative w-full text-left pl-3.5 pr-3 py-2.5 flex gap-2.5 border-b border-[#f0f0f0] ${openId === m.id ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
+                {order !== 'sender' && day !== prev && <div className="px-3 pt-2.5 pb-1 text-[11px] font-semibold text-[#616161]">{day}</div>}
+                <button onClick={() => (setOpenId(m.id), onRead(m.id), leaveDraft())} className={`relative w-full text-left pl-3.5 pr-3 py-2.5 flex gap-2.5 border-b border-[#f0f0f0] ${openId === m.id ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
                   {(unread || openId === m.id) && <span className={`absolute left-0 top-0 bottom-0 w-[3px] ${openId === m.id ? 'bg-[#0f6cbd]' : 'bg-[#0f6cbd]/70'}`} />}
                   <DeskAvatar name={nameOf(m.from)} size={32} />
                   <span className="block flex-1 min-w-0">
                   <span className="flex items-center gap-1.5">
                     <span className={`truncate ${unread ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>{nameOf(m.from)}</span>
+                    {inBox('flagged', m.id) && <Flag className="w-3 h-3 shrink-0 fill-[#c50f1f] text-[#c50f1f]" />}
                     {m.attachments?.length ? <Paperclip className="w-3.5 h-3.5 ml-auto text-slate-400 shrink-0" /> : null}
                     <span className={`text-[11px] text-slate-500 shrink-0 ${m.attachments?.length ? 'ml-1' : 'ml-auto'}`}>{day === 'Today' ? m.date.replace(/^\S+\s*/, '') : m.date}</span>
                   </span>
@@ -1347,11 +1456,21 @@ const MailApp: React.FC<{
                 </React.Fragment>
               );
             })
+          : folder === 'drafts'
+            ? drafts.length === 0
+              ? <p className="p-4 text-xs text-slate-500">No drafts.</p>
+              : drafts.map((d) => (
+                  <button key={d.id} onClick={() => write(d)} className={`w-full text-left px-3 py-2.5 border-b border-slate-100 ${draft?.id === d.id ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
+                    <div className="truncate"><span className="text-[#c50f1f]">[Draft]</span> {d.to || '(no one yet)'}</div>
+                    <div className="truncate text-xs text-slate-800 font-medium">{d.subject || '(no subject)'}</div>
+                    <div className="truncate text-xs text-slate-500">{d.body.split('\n\n---\n')[0].trim()}</div>
+                  </button>
+                ))
           : sentList.length === 0
             ? <p className="p-4 text-xs text-slate-500">Nothing sent yet.</p>
             : sentList.map(({ m, at }) => {
                 return (
-                  <button key={at} onClick={() => (setSentAt(at), setDraft(null))} className={`w-full text-left px-3 py-2.5 border-b border-slate-100 ${sentAt === at ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
+                  <button key={at} onClick={() => (setSentAt(at), leaveDraft())} className={`w-full text-left px-3 py-2.5 border-b border-slate-100 ${sentAt === at ? 'bg-[#ebf3fc]' : 'hover:bg-[#f5f5f5]'}`}>
                     <div className="truncate text-slate-700">To: {m.to.join(', ')}</div>
                     <div className="truncate text-xs text-slate-800 font-medium">{m.subject || '(no subject)'}</div>
                     <div className="truncate text-xs text-slate-400">{m.attachments.length ? `📎 ${m.attachments.join(', ')} · ` : ''}{m.body.split('\n')[0]}</div>
@@ -1364,7 +1483,7 @@ const MailApp: React.FC<{
           <button onClick={() => (setOpenId(null), setSentAt(null))} className="sm:hidden m-3 mb-0 text-xs font-semibold text-[#0f6cbd]">← Back to the list</button>
         )}
         {draft ? (
-          <Composer cfg={cfg} files={files} draft={draft} onDraft={setDraft} onCancel={() => setDraft(null)} onSend={(m) => (onSend(m), setDraft(null))} />
+          <Composer cfg={cfg} files={files} draft={draft} onDraft={setDraft} onCancel={() => (dropDraft(draft), setDraft(null))} onSend={(m) => (dropDraft(draft), onSend(m), setDraft(null))} />
         ) : sentOpen ? (
           <article className="p-6 space-y-4" data-ref="mail-sent-open">
             <h2 className="text-[20px] font-semibold text-[#242424]">{sentOpen.subject || '(no subject)'}</h2>
@@ -1374,14 +1493,17 @@ const MailApp: React.FC<{
               </div>
               <div>To: {sentOpen.to.join(', ')}{sentOpen.cc?.length ? ` · Cc: ${sentOpen.cc.join(', ')}` : ''}</div>
             </div>
+            {!ctx.readOnly && (
+              <button onClick={() => write({ to: '', cc: '', subject: `Fw: ${sentOpen.subject}`, body: `\n\n---\nForwarded from ${cfg.user.name}:\n${sentOpen.body}`, attachments: [...sentOpen.attachments] })} className="h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-xs flex items-center gap-1.5"><Forward className="w-3.5 h-3.5" />Forward</button>
+            )}
             <div className="border-t border-slate-100 pt-4"><MailBody text={sentOpen.body} /></div>
             {sentOpen.attachments.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-2">
                 {sentOpen.attachments.map((a) => (
-                  <span key={a} className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs flex items-center gap-2">
+                  <button key={a} onClick={() => (a === cfg.workbookName ? onApp('sheet') : onOpenFile(a))} className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs flex items-center gap-2">
                     <FileText className="w-4 h-4 text-slate-500" />
                     {a}
-                  </span>
+                  </button>
                 ))}
               </div>
             )}
@@ -1416,6 +1538,17 @@ const MailApp: React.FC<{
                 ))}
               </div>
             ) : null}
+            {earlier.length > 0 && (
+              <div className="pt-2 space-y-2">
+                <div className="text-xs font-semibold text-[#616161]">In this conversation</div>
+                {earlier.map((m) => (
+                  <details key={m.key} className="rounded-md border border-slate-200">
+                    <summary className="px-3 py-2 cursor-pointer text-xs truncate"><span className="font-semibold text-[#242424]">{m.who}</span> <span className="text-[#616161]">{m.when} · {m.body.replace(/\s+/g, ' ').slice(0, 90)}</span></summary>
+                    <div className="px-3 pb-3"><MailBody text={m.body} /></div>
+                  </details>
+                ))}
+              </div>
+            )}
           </article>
         ) : (
           <div className="h-full grid place-items-center text-center text-xs text-[#616161]">
@@ -1435,8 +1568,8 @@ const MailApp: React.FC<{
 const Composer: React.FC<{
   cfg: DesktopConfig;
   files: CaseFile[];
-  draft: { to: string; cc: string; subject: string; body: string; attachments: string[] };
-  onDraft: (d: { to: string; cc: string; subject: string; body: string; attachments: string[] }) => void;
+  draft: Draft;
+  onDraft: (d: Draft) => void;
   onCancel: () => void;
   onSend: (m: Omit<SentEmail, 'at'>) => void;
 }> = ({ cfg, files, draft, onDraft, onCancel, onSend }) => {
@@ -1506,6 +1639,7 @@ const Composer: React.FC<{
           const at = el.selectionStart ?? draft.body.length;
           onDraft({ ...draft, body: `${draft.body.slice(0, at)}${gridToText(g)}\n${draft.body.slice(el.selectionEnd ?? at)}` });
         }}
+        onKeyDown={(e) => (e.ctrlKey || e.metaKey) && e.key === 'Enter' && (e.preventDefault(), send())}
         rows={12} aria-label="Message" className="w-full flex-1 min-h-[180px] px-1 py-3 text-sm leading-relaxed resize-none focus:outline-none" data-ref="mail-body" />
       <div className="flex flex-wrap items-center gap-2 border-t border-[#e0e0e0] pt-3">
         <label className="h-8 pl-2 pr-1 rounded-md border border-slate-200 flex items-center gap-1.5 text-xs text-slate-600">
@@ -1527,6 +1661,16 @@ const Composer: React.FC<{
             </button>
           </span>
         ))}
+        <button
+          onClick={() => {
+            const [mine, ...quoted] = draft.body.split('\n\n---\n');
+            const sign = `\n\nKind regards,\n${cfg.user.name}\n${cfg.user.role}, ${cfg.company}`;
+            if (!mine.includes(sign.trim())) onDraft({ ...draft, body: [mine.trimEnd() + sign, ...quoted].join('\n\n---\n') });
+          }}
+          className="h-8 px-2.5 rounded-md border border-slate-200 hover:bg-slate-50 text-xs text-slate-600"
+        >
+          Add signature
+        </button>
         <span className="ml-auto flex gap-2">
           <button onClick={onCancel} className="h-9 px-4 rounded-md border border-slate-200 text-xs font-semibold hover:bg-slate-50">Discard</button>
           <button onClick={send} className="h-9 px-4 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold flex items-center gap-1.5" data-ref="mail-send">
@@ -1536,258 +1680,6 @@ const Composer: React.FC<{
         </span>
       </div>
       {error && <p className="text-xs text-rose-600">{error}</p>}
-    </div>
-  );
-};
-
-// ---------- Browser ----------
-
-// A site's little mark: its first letter on a colour of its own
-const SITE_TINTS = ['#0b7a75', '#8a3ffc', '#c2410c', '#1d4ed8', '#be185d', '#3f6212', '#7c2d12', '#155e75'];
-const SiteMark: React.FC<{ name: string; size?: number }> = ({ name, size = 16 }) => (
-  <span className="shrink-0 grid place-items-center text-white font-bold" style={{ width: size, height: size, borderRadius: size / 4, fontSize: size * 0.58, background: SITE_TINTS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % SITE_TINTS.length] }} aria-hidden="true">
-    {(name.match(/[a-z0-9]/i)?.[0] ?? '?').toUpperCase()}
-  </span>
-);
-
-const BrowserApp: React.FC<{ cfg: DesktopConfig; onVisit: (url: string) => void; onDownload: (f: CaseFile) => void }> = ({ cfg, onVisit, onDownload }) => {
-  const pages = cfg.pages ?? [];
-  const home = cfg.homepage ?? pages[0]?.url ?? 'about:blank';
-  // Each tab keeps its own way back and forth
-  const [tabs, setTabs] = useState<{ id: number; history: string[]; at: number }[]>([{ id: 0, history: [home], at: 0 }]);
-  const [tabId, setTabId] = useState(0);
-  const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
-  const { history, at } = tab;
-  const setTab = (next: Partial<typeof tab>) => setTabs((prev) => prev.map((t) => (t.id === tab.id ? { ...t, ...next } : t)));
-  const setAt = (fn: (a: number) => number) => setTab({ at: fn(at) });
-  const url = history[at];
-  const [address, setAddress] = useState(url);
-  const norm = (u: string) => u.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase();
-  const pageAt = (u: string) => pages.find((p) => norm(p.url) === norm(u));
-  const page = pageAt(url);
-  useEffect(() => {
-    setAddress(url);
-    if (page) onVisit(page.url);
-  }, [url, tabId]);
-  const go = (u: string) => {
-    const next = [...history.slice(0, at + 1), u];
-    setTab({ history: next, at: next.length - 1 });
-  };
-  const newTab = (u = home) => {
-    const id = Math.max(...tabs.map((t) => t.id)) + 1;
-    setTabs((prev) => [...prev, { id, history: [u], at: 0 }]);
-    setTabId(id);
-  };
-  const closeTab = (id: number) => {
-    if (tabs.length === 1) return setTabs([{ id, history: [home], at: 0 }]);
-    const i = tabs.findIndex((t) => t.id === id);
-    const left = tabs.filter((t) => t.id !== id);
-    setTabs(left);
-    if (id === tab.id) setTabId(left[Math.max(0, i - 1)].id);
-  };
-  const block = (b: DeskBlock, i: number) => {
-    switch (b.kind) {
-      case 'h1':
-        return <h1 key={i} className="text-2xl font-bold text-slate-900">{b.text}</h1>;
-      case 'h2':
-        return <h2 key={i} className="text-lg font-semibold text-slate-900 pt-2">{b.text}</h2>;
-      case 'p':
-        return <p key={i} className="text-sm leading-relaxed text-slate-700 whitespace-pre-wrap">{b.text}</p>;
-      case 'note':
-        return <p key={i} className="text-sm leading-relaxed text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 whitespace-pre-wrap">{b.text}</p>;
-      case 'link':
-        return (
-          <p key={i}>
-            <button onClick={(e) => (e.ctrlKey || e.metaKey ? newTab(b.url) : go(b.url))} onAuxClick={(e) => e.button === 1 && newTab(b.url)} title={`${b.url} (Ctrl+click for a new tab)`} className="text-sm text-sky-700 hover:underline font-medium">{b.text}</button>
-          </p>
-        );
-      case 'download':
-        return (
-          <p key={i}>
-            <button onClick={() => onDownload(b.file)} className="h-9 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-800 inline-flex items-center gap-2">
-              <Download className="w-4 h-4 text-emerald-700" />
-              {b.text}
-            </button>
-          </p>
-        );
-      case 'table':
-        return (
-          <div key={i} className="overflow-x-auto border border-slate-200 rounded-lg">
-            {b.caption && <div className="px-3 py-2 text-xs font-semibold text-slate-600 bg-slate-50 border-b border-slate-200">{b.caption}</div>}
-            <table className="min-w-full text-[13px] select-text">
-              <thead className="bg-slate-50">
-                <tr>{b.columns.map((c) => <th key={c} className="px-3 py-1.5 text-left font-semibold text-slate-600 border-b border-slate-200">{c}</th>)}</tr>
-              </thead>
-              <tbody>
-                {b.rows.map((r, k) => (
-                  <tr key={k} className="border-b border-slate-100 last:border-0">
-                    {r.map((c, j) => <td key={j} className={`px-3 py-1.5 ${typeof c === 'number' ? 'text-right tabular-nums' : ''}`}>{c}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-    }
-  };
-  return (
-    <div className="h-full flex flex-col" data-ref="browser">
-      {/* The tab strip */}
-      <div className="h-9 shrink-0 bg-[#dee1e6] flex items-end px-2 gap-1">
-        {tabs.map((t) => {
-          const u = t.history[t.at];
-          const site = pageAt(u)?.site ?? u;
-          const on = t.id === tab.id;
-          return (
-            <div key={t.id} className={`h-8 min-w-0 flex-[0_1_224px] pl-3 pr-1.5 rounded-t-lg flex items-center gap-2 text-xs text-[#202124] ${on ? 'bg-white' : 'hover:bg-white/50'}`}>
-              <button onClick={() => setTabId(t.id)} aria-current={on ? 'page' : undefined} className="min-w-0 flex-1 h-full flex items-center gap-2 text-left">
-                <SiteMark name={site} />
-                <span className="truncate">{site}</span>
-              </button>
-              <button onClick={() => closeTab(t.id)} aria-label={`Close ${site}`} className="w-5 h-5 shrink-0 grid place-items-center rounded-full hover:bg-black/10 text-[#5f6368]"><X className="w-3 h-3" /></button>
-            </div>
-          );
-        })}
-        <button onClick={() => newTab()} aria-label="New tab" title="New tab" className="h-7 w-7 mb-0.5 grid place-items-center rounded-full hover:bg-black/10 text-[#5f6368] text-lg leading-none">+</button>
-      </div>
-      <div className="h-10 shrink-0 flex items-center gap-1 px-2 bg-white border-b border-[#dadce0]">
-        <button onClick={() => setAt((a) => Math.max(0, a - 1))} disabled={at === 0} aria-label="Back" className="w-8 h-8 grid place-items-center rounded-full hover:bg-slate-200 disabled:opacity-30"><ArrowLeft className="w-4 h-4" /></button>
-        <button onClick={() => setAt((a) => Math.min(history.length - 1, a + 1))} disabled={at >= history.length - 1} aria-label="Forward" className="w-8 h-8 grid place-items-center rounded-full hover:bg-slate-200 disabled:opacity-30"><ArrowRight className="w-4 h-4" /></button>
-        <button onClick={() => go(url)} aria-label="Reload" className="w-8 h-8 grid place-items-center rounded-full hover:bg-slate-200"><RotateCw className="w-4 h-4" /></button>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (address.trim()) go(address.trim());
-          }}
-          className="flex-1 flex items-center gap-2 h-8 px-3 rounded-full bg-[#f1f3f4] border-2 border-transparent focus-within:bg-white focus-within:border-[#1a73e8]"
-        >
-          <Lock className="w-3.5 h-3.5 text-[#5f6368]" />
-          <input value={address} onChange={(e) => setAddress(e.target.value)} className="flex-1 min-w-0 text-sm outline-none bg-transparent" aria-label="Address" data-ref="browser-address" />
-        </form>
-      </div>
-      <div className="h-8 shrink-0 flex items-center px-3 bg-white border-b border-[#dadce0] text-xs text-[#3c4043]">
-        <button onClick={() => go(home)} className="h-6 px-2 rounded-full hover:bg-[#f1f3f4] flex items-center gap-1.5"><SiteMark name={pageAt(home)?.site ?? 'Home'} />{pageAt(home)?.site ?? 'Home'}</button>
-      </div>
-      <div className="flex-1 min-h-0 overflow-y-auto bg-[#f6f7f9]">
-        {page ? (
-          <div className="min-h-full flex flex-col">
-            <div className="border-b border-slate-200 bg-white">
-              <div className="mx-auto max-w-5xl px-8 h-14 flex items-center gap-3">
-                <SiteMark name={page.site} size={28} />
-                <span className="text-[15px] font-semibold text-slate-900">{page.site}</span>
-              </div>
-            </div>
-            <div className="flex-1 mx-auto w-full max-w-5xl bg-white border-x border-slate-200 px-8 py-7 space-y-3.5">{page.blocks.map(block)}</div>
-          </div>
-        ) : (
-          <div className="h-full grid place-items-center text-center px-6">
-            <div>
-              <p className="text-lg font-semibold text-slate-800">This site can’t be reached</p>
-              <p className="text-sm text-slate-500 mt-1">Check the address for a typo: {url}</p>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-// ---------- Code ----------
-
-const CodeApp: React.FC<{ project: DeskProject; files: Record<string, string>; onFiles: (files: Record<string, string>) => void }> = ({ project, files, onFiles }) => {
-  const [open, setOpen] = useState(project.files[0]?.name ?? '');
-  const [run, setRun] = useState<TestRun | null>(null);
-  const [busy, setBusy] = useState(false);
-  const file = project.files.find((f) => f.name === open);
-  const text = (name: string) => files[name] ?? project.files.find((f) => f.name === name)?.content ?? '';
-  const runTests = async () => {
-    setBusy(true);
-    try {
-      setRun(await runDeskTests(project, Object.fromEntries(project.files.map((f) => [f.name, text(f.name)])), 'mine'));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const passed = run?.results.filter((r) => r.pass).length ?? 0;
-  return (
-    <div className="h-full flex flex-col text-sm bg-[#1e1e1e] text-[#cccccc]" data-ref="code">
-      <div className="flex-1 min-h-0 flex">
-      {/* Activity bar */}
-      <nav className="w-12 shrink-0 bg-[#333333] flex flex-col items-center pt-2 gap-1 text-[#858585]" aria-hidden="true">
-        <span className="w-12 h-11 grid place-items-center text-white border-l-2 border-white"><Files className="w-6 h-6" strokeWidth={1.5} /></span>
-        <span className="w-12 h-11 grid place-items-center"><Search className="w-6 h-6" strokeWidth={1.5} /></span>
-        <span className="w-12 h-11 grid place-items-center"><GitBranch className="w-6 h-6" strokeWidth={1.5} /></span>
-      </nav>
-      <aside className="w-52 shrink-0 bg-[#252526] flex flex-col">
-        <div className="px-5 h-9 flex items-center text-[11px] tracking-wide text-[#bbbbbb]">EXPLORER</div>
-        <div className="px-2 h-6 flex items-center gap-1 text-[11px] font-bold uppercase text-[#cccccc]">
-          <ChevronDown className="w-3.5 h-3.5" />
-          {project.name}
-        </div>
-        {project.files.map((f) => (
-          <button key={f.name} onClick={() => setOpen(f.name)} className={`text-left pl-6 pr-3 h-6 text-[13px] flex items-center gap-1.5 ${open === f.name ? 'bg-[#37373d] text-white outline outline-1 outline-[#007fd4] -outline-offset-1' : 'hover:bg-[#2a2d2e]'}`}>
-            <span className="text-[10px] font-bold text-[#e8c34b] w-4 shrink-0">{/\.ts$/.test(f.name) ? 'TS' : /\.json$/.test(f.name) ? '{}' : 'JS'}</span>
-            <span className={`truncate ${files[f.name] !== undefined && files[f.name] !== f.content ? 'text-[#e2c08d]' : ''}`}>{f.name}</span>
-            {files[f.name] !== undefined && files[f.name] !== f.content && <span className="ml-auto text-[10px] text-[#e2c08d]" title="Changed">M</span>}
-          </button>
-        ))}
-      </aside>
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="h-9 shrink-0 flex items-stretch bg-[#252526] text-[13px]">
-          <span className="px-3 flex items-center gap-2 bg-[#1e1e1e] text-white border-t border-[#007acc]">
-            {open}
-            {file?.readonly && <span className="text-[10px] text-[#858585]">read only</span>}
-          </span>
-          <button onClick={runTests} disabled={busy} title={`Run tests (${project.testFile})`} className="ml-auto mr-2 my-1 px-2.5 rounded hover:bg-white/10 disabled:opacity-50 text-[#89d185] text-xs flex items-center gap-1.5" data-ref="code-run">
-            <Play className="w-4 h-4" />
-            {busy ? 'Running…' : 'Run tests'}
-          </button>
-        </div>
-        <div className="flex-1 min-h-0 overflow-auto">
-          {file && (
-            <CodeField
-              key={open}
-              value={text(open)}
-              onChange={(v) => !file.readonly && onFiles({ [open]: v })}
-              language="JavaScript"
-              ariaLabel={open}
-              className="h-full"
-            />
-          )}
-        </div>
-        <div className="h-44 shrink-0 border-t border-[#414141] bg-[#1e1e1e] flex flex-col">
-        <div className="h-8 shrink-0 px-4 flex items-end gap-5 text-[11px] text-[#969696]">
-          <span>PROBLEMS</span>
-          <span>OUTPUT</span>
-          <span className="pb-1 text-[#e7e7e7] border-b border-[#e7e7e7]">TERMINAL</span>
-        </div>
-        <div className="flex-1 overflow-y-auto px-4 py-1 font-mono text-[12px]" data-ref="code-results" aria-live="polite">
-          {!run ? (
-            <span className="text-[#858585]">$ Press Run tests to run {project.testFile} against your code.</span>
-          ) : (
-            <>
-              <div className={passed === run.results.length && !run.error ? 'text-emerald-400' : 'text-amber-300'}>
-                {passed} of {run.results.length} tests passed{run.error ? ` · ${run.error}` : ''}
-              </div>
-              {run.results.map((r, i) => (
-                <div key={i} className={r.pass ? 'text-emerald-300' : 'text-rose-300'}>
-                  {r.pass ? '✓' : '✗'} {r.name}
-                  {r.error ? <span className="text-slate-400"> · {r.error}</span> : null}
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-        </div>
-      </div>
-      </div>
-      {/* Status bar */}
-      <div className="h-6 shrink-0 bg-[#007acc] text-white text-[11px] flex items-center gap-4 px-3">
-        <span className="inline-flex items-center gap-1"><GitBranch className="w-3 h-3" />main</span>
-        <span>{run ? `${passed}/${run.results.length} tests passed` : 'Ready'}</span>
-        <span className="ml-auto">UTF-8</span>
-        <span>JavaScript</span>
-      </div>
     </div>
   );
 };

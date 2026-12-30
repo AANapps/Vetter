@@ -17,18 +17,24 @@ interface CodeFieldProps {
   className?: string;
   ariaLabel?: string;
   minHeight?: string;
+  // Where the cursor is, as it moves
+  onCursor?: (line: number, col: number) => void;
+  // A line to go to; n goes up each time
+  goTo?: { line: number; n: number } | null;
 }
 
 /**
  * A code editor for any language: line numbers, highlighting, brackets closed and matched, indenting with Tab, undo,
  * search. The language's highlighting is loaded when it's first needed, so a test only downloads the ones it uses.
  */
-export const CodeField: React.FC<CodeFieldProps> = ({ value, onChange, language, dark = true, className = '', ariaLabel, minHeight }) => {
+export const CodeField: React.FC<CodeFieldProps> = ({ value, onChange, language, dark = true, className = '', ariaLabel, minHeight, onCursor, goTo }) => {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const lang = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onCursorRef = useRef(onCursor);
+  onCursorRef.current = onCursor;
 
   useEffect(() => {
     if (!host.current) return;
@@ -48,6 +54,11 @@ export const CodeField: React.FC<CodeFieldProps> = ({ value, onChange, language,
           }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current(u.state.doc.toString());
+            if (u.selectionSet && onCursorRef.current) {
+              const at = u.state.selection.main.head;
+              const l = u.state.doc.lineAt(at);
+              onCursorRef.current(l.number, at - l.from + 1);
+            }
           }),
           EditorView.contentAttributes.of({ 'aria-label': ariaLabel ?? 'Code editor', spellcheck: 'false' }),
         ],
@@ -82,6 +93,14 @@ export const CodeField: React.FC<CodeFieldProps> = ({ value, onChange, language,
       live = false;
     };
   }, [language, dark]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v || !goTo) return;
+    const l = v.state.doc.line(Math.max(1, Math.min(goTo.line, v.state.doc.lines)));
+    v.dispatch({ selection: { anchor: l.from }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+    v.focus();
+  }, [goTo?.n]);
 
   return <div ref={host} className={`overflow-hidden [&_.cm-editor]:h-full ${className}`} />;
 };

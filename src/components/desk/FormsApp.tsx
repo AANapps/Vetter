@@ -3,7 +3,7 @@ import { ClipboardList } from 'lucide-react';
 import { DoneMark } from '../icons';
 import { DeskForm, FormEntry, FormsConfig } from '../../lib/deskApps';
 import { recordsToGrid } from '../../lib/deskData';
-import { DataGrid, DeskCtx, TableActions, accent, btn, input, primary } from './shared';
+import { DataGrid, DeskCtx, TableActions, accent, btn, input, primary, Modal, SearchBox } from './shared';
 
 // Internal forms built from a schema (a refund request, an incident report, a new starter): fill one in with its
 // checks (required fields, emails, numbers, dates), submit it, and see every entry, which leaves as a CSV or a table
@@ -12,9 +12,13 @@ export const FormsApp: React.FC<{ ctx: DeskCtx; cfg: FormsConfig }> = ({ ctx, cf
   const [formId, setFormId] = useState(cfg.forms[0]?.id ?? '');
   const [tab, setTab] = useState<'fill' | 'entries'>('fill');
   const form = cfg.forms.find((f) => f.id === formId) ?? cfg.forms[0];
+  const [q, setQ] = useState('');
+  const [openId, setOpenId] = useState<string | number | null>(null);
   if (!form) return <div className="p-6 text-xs text-slate-500">No forms.</div>;
   const mine = entries.filter((e) => e.form === form.id);
-  const all = [...(form.entries ?? []).map((v) => ({ ...v, submitted_by: v.submitted_by ?? '' })), ...mine.map((e) => ({ ...e.values, submitted_by: ctx.me.name }))];
+  const every = [...(form.entries ?? []).map((v) => ({ ...v, submitted_by: v.submitted_by ?? '' })), ...mine.map((e) => ({ ...e.values, submitted_by: ctx.me.name }))].map((r, i) => ({ id: i, ...r }) as Record<string, string | number>);
+  const all = every.filter((r) => !q.trim() || Object.values(r).join(' ').toLowerCase().includes(q.trim().toLowerCase()));
+  const entry = every.find((r) => r.id === openId);
   return (
     <div className="h-full flex text-[13px]" data-ref="forms" style={accent('#673ab7', '#ede7f6')}>
       <aside className="w-60 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto">
@@ -23,7 +27,7 @@ export const FormsApp: React.FC<{ ctx: DeskCtx; cfg: FormsConfig }> = ({ ctx, cf
           {cfg.name ?? 'Forms'}
         </div>
         {cfg.forms.map((f) => (
-          <button key={f.id} onClick={() => (setFormId(f.id), setTab('fill'))} className={`w-full text-left px-3 py-2 border-b border-slate-100 ${f.id === form.id ? 'bg-white font-semibold text-slate-900' : 'text-slate-600 hover:bg-white/70'}`} data-ref={`form-${f.id}`}>
+          <button key={f.id} onClick={() => (setFormId(f.id), setTab('fill'), setOpenId(null), setQ(''))} className={`w-full text-left px-3 py-2 border-b border-slate-100 ${f.id === form.id ? 'bg-white font-semibold text-slate-900' : 'text-slate-600 hover:bg-white/70'}`} data-ref={`form-${f.id}`}>
             {f.title}
             <span className="block text-[11px] font-normal text-slate-400">{entries.filter((e) => e.form === f.id).length} submitted by you</span>
           </button>
@@ -33,11 +37,12 @@ export const FormsApp: React.FC<{ ctx: DeskCtx; cfg: FormsConfig }> = ({ ctx, cf
         <div className="h-11 shrink-0 px-3 flex items-center justify-center gap-1 border-b border-slate-200 bg-white relative">
           {(['fill', 'entries'] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`h-11 px-4 border-b-[3px] text-[14px] ${tab === t ? 'border-[#673ab7] font-medium text-[#673ab7]' : 'border-transparent text-[#5f6368]'}`}>
-              {t === 'fill' ? 'Fill in' : `Entries (${all.length})`}
+              {t === 'fill' ? 'Fill in' : `Entries (${every.length})`}
             </button>
           ))}
           {tab === 'entries' && (
             <span className="absolute right-3 flex gap-1.5">
+              <div className="w-40"><SearchBox value={q} onChange={setQ} placeholder="Search entries" /></div>
               <TableActions ctx={ctx} name={`${form.title} entries.csv`} grid={() => recordsToGrid(all, [...form.fields.map((f) => f.key), 'submitted_by'])} />
             </span>
           )}
@@ -55,10 +60,17 @@ export const FormsApp: React.FC<{ ctx: DeskCtx; cfg: FormsConfig }> = ({ ctx, cf
               done={mine.length}
             />
           ) : (
-            <DataGrid rows={all.map((r, i) => ({ id: i, ...r }))} columns={[...form.fields.map((f) => ({ key: f.key, label: f.label })), { key: 'submitted_by', label: 'Submitted by' }]} empty="No entries yet." />
+            <DataGrid rows={all} onOpen={(r) => setOpenId(r.id)} columns={[...form.fields.map((f) => ({ key: f.key, label: f.label })), { key: 'submitted_by', label: 'Submitted by' }]} empty="No entries yet." />
           )}
         </div>
       </section>
+      {entry && (
+        <Modal title={form.title} onClose={() => setOpenId(null)}>
+          {[...form.fields.map((f) => [f.label, entry[f.key]]), ['Submitted by', entry.submitted_by]].map(([l, v]) => (
+            <div key={String(l)}><div className="text-xs text-slate-600">{l}</div><div className="whitespace-pre-wrap select-text">{String(v || '—')}</div></div>
+          ))}
+        </Modal>
+      )}
     </div>
   );
 };

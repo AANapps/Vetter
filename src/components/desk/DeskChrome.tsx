@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Mail, X } from 'lucide-react';
+import { BatteryMedium, ChevronRight, Mail, Moon, Sun, Wifi, X } from 'lucide-react';
 import { CaseFile } from '../../types';
 import { DeskEmail } from '../../lib/desktop';
 import { parseAddress } from '../../lib/emailTasks';
@@ -163,6 +163,34 @@ export const NotificationPanel: React.FC<{ unread: DeskEmail[]; time: string; da
             </span>
           </button>
         ))}
+      </div>
+    </div>
+  );
+};
+
+// Quick settings, from the taskbar's Wi-Fi and battery: brightness and the warmer night light change the whole screen
+export const QuickSettings: React.FC<{ company: string; bright: number; onBright: (n: number) => void; night: boolean; onNight: () => void; battery: number; onClose: () => void }> = ({ company, bright, onBright, night, onNight, battery, onClose }) => {
+  const ref = useDismiss(onClose);
+  return (
+    <div ref={ref} role="dialog" aria-label="Quick settings" className="theme-light absolute right-2 bottom-2 z-[73] w-[min(320px,calc(100%-1rem))] rounded-xl bg-[#f3f3f3]/95 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 text-slate-800 text-xs p-4 space-y-4" data-ref="quick-settings">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="h-14 px-3 rounded-lg bg-[#005fb8] text-white flex items-center gap-2.5">
+          <Wifi className="w-4 h-4 shrink-0" />
+          <span className="min-w-0"><span className="block font-semibold truncate">{company}</span><span className="block opacity-80">Connected</span></span>
+        </div>
+        <button onClick={onNight} aria-pressed={night} className={`h-14 px-3 rounded-lg flex items-center gap-2.5 text-left ${night ? 'bg-[#005fb8] text-white' : 'bg-white ring-1 ring-black/5 hover:bg-slate-50'}`}>
+          <Moon className="w-4 h-4 shrink-0" />
+          <span><span className="block font-semibold">Night light</span><span className="block opacity-80">{night ? 'On' : 'Off'}</span></span>
+        </button>
+      </div>
+      <label className="flex items-center gap-3">
+        <Sun className="w-4 h-4" />
+        <input type="range" min={30} max={100} value={bright} onChange={(e) => onBright(Number(e.target.value))} aria-label="Brightness" className="flex-1 accent-[#005fb8]" />
+        <span className="w-8 text-right tabular-nums">{bright}%</span>
+      </label>
+      <div className="pt-3 border-t border-black/10 flex items-center gap-2">
+        <BatteryMedium className="w-4 h-4" />
+        {battery}%
       </div>
     </div>
   );

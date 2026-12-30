@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { BarChart3, Bell, Home, LayoutList, Lock, MessageSquare, Plus, Settings, Tag, Users, X } from 'lucide-react';
 import { HelpdeskConfig, Ticket, TicketStatus, TicketWork, ticketsNow } from '../../lib/deskApps';
 import { recordsToGrid } from '../../lib/deskData';
@@ -6,6 +6,7 @@ import { Avatar, DataGrid, DeskCtx, Modal, SearchBox, Select, TableActions, acce
 
 const STATUSES: TicketStatus[] = ['new', 'open', 'pending', 'on-hold', 'solved', 'closed'];
 const PRIORITIES: Ticket['priority'][] = ['low', 'normal', 'high', 'urgent'];
+const mailOf = (r: string) => (r.match(/<([^>]+)>/)?.[1] ?? r).trim().toLowerCase();
 const STATUS_TINT: Record<TicketStatus, string> = {
   new: 'bg-amber-400 text-amber-950',
   open: 'bg-rose-600 text-white',
@@ -24,6 +25,15 @@ const VIEWS = [
   { id: 'all', label: 'All tickets', test: () => true },
 ];
 
+type Area = 'home' | 'views' | 'customers' | 'reporting' | 'macros';
+const AREAS: { id: Area; label: string; Icon: typeof Home }[] = [
+  { id: 'home', label: 'Home', Icon: Home },
+  { id: 'views', label: 'Views', Icon: LayoutList },
+  { id: 'customers', label: 'Customers', Icon: Users },
+  { id: 'reporting', label: 'Reporting', Icon: BarChart3 },
+  { id: 'macros', label: 'Macros and reply times', Icon: Settings },
+];
+
 // A Zendesk-style help desk: views down the left, the queue, and a ticket with its conversation, public replies and
 // internal notes, macros, and its properties (status, priority, assignee, tags, the company's fields)
 export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ ctx, cfg }) => {
@@ -34,33 +44,115 @@ export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ c
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [area, setArea] = useState<Area>('views');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [who, setWho] = useState<string | null>(null);
+  // Replies being written, kept while they look at other tickets
+  const drafts = useRef<Record<string, string>>({});
+  const openTicket = (id: string) => (setArea('views'), setOpenId(id));
   const shown = tickets.filter((t) => VIEWS.find((v) => v.id === view)!.test(t, me) && (!q || `${t.id} ${t.subject} ${t.requester} ${(t.tags ?? []).join(' ')}`.toLowerCase().includes(q.toLowerCase())));
   const ticket = tickets.find((t) => t.id === openId);
   const change = (id: string, patch: TicketWork) => {
     const cur = work.tickets?.[id] ?? {};
     ctx.setWork('helpdesk', { ...work, tickets: { ...work.tickets, [id]: { ...cur, ...patch } } });
   };
+  // One change to every ticket ticked
+  const changeAll = (patch: TicketWork) => {
+    ctx.setWork('helpdesk', { ...work, tickets: { ...work.tickets, ...Object.fromEntries(picked.map((id) => [id, { ...(work.tickets?.[id] ?? {}), ...patch }])) } });
+    ctx.toast(`${picked.length} ticket${picked.length === 1 ? '' : 's'} updated`);
+    setPicked([]);
+  };
+  const waiting = tickets.filter((t) => t.status === 'new');
+  const live = (t: Ticket) => !['solved', 'closed'].includes(t.status);
+  const customers = [...new Map(tickets.map((t) => [mailOf(t.requester), t.requester])).entries()].map(([email, requester]) => ({ id: email, name: personName(ctx.cfg, requester), email, tickets: tickets.filter((t) => mailOf(t.requester) === email) }));
+  const customer = customers.find((c) => c.id === who);
 
   return (
     <div className="h-full flex text-[13px]" data-ref="helpdesk" style={accent('#1f73b7', '#edf7ff')}>
       {/* The product's icon rail, as help desks have down the far left */}
       <nav className="w-14 shrink-0 bg-[#03363d] flex flex-col items-center py-2 gap-1 text-white/70" aria-label="Help desk">
         <span className="w-9 h-9 mb-2 rounded-lg bg-[#78a300] grid place-items-center text-[#03363d] font-black text-sm">{(cfg.name ?? 'S')[0]}</span>
-        {(
-          [
-            [Home, 'Home'],
-            [LayoutList, 'Views'],
-            [Users, 'Customers'],
-            [BarChart3, 'Reporting'],
-          ] as const
-        ).map(([Icon, label]) => (
-          <span key={label} title={label} className={`w-10 h-10 rounded-md grid place-items-center ${label === 'Views' ? 'bg-white/15 text-white' : ''}`}>
+        {AREAS.map(({ id, label, Icon }) => (
+          <button key={id} onClick={() => (setArea(id), setOpenId(null))} title={label} aria-label={label} aria-current={area === id ? 'page' : undefined} className={`w-10 h-10 rounded-md grid place-items-center hover:bg-white/10 ${area === id ? 'bg-white/15 text-white' : ''}`} data-ref={`hd-${id}`}>
             <Icon className="w-5 h-5" />
-          </span>
+          </button>
         ))}
-        <span className="mt-auto w-10 h-10 grid place-items-center" title="Notifications"><Bell className="w-5 h-5" /></span>
-        <span className="w-10 h-10 grid place-items-center" title="Settings"><Settings className="w-5 h-5" /></span>
+        <span className="mt-auto relative">
+          <button onClick={() => (setArea('views'), setView('new'), setOpenId(null))} aria-label={`${waiting.length} new tickets`} title={`${waiting.length} new tickets`} className="w-10 h-10 rounded-md grid place-items-center hover:bg-white/10"><Bell className="w-5 h-5" /></button>
+          {waiting.length > 0 && <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold grid place-items-center pointer-events-none">{waiting.length}</span>}
+        </span>
       </nav>
+      {area === 'home' && (
+        <Page title={`Hello, ${me.split(' ')[0]}`}>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              ['Yours, unsolved', 'mine'],
+              ['Unassigned', 'unassigned'],
+              ['New', 'new'],
+              ['Recently solved', 'solved'],
+            ].map(([label, id]) => (
+              <button key={id} onClick={() => (setArea('views'), setView(id))} className="p-4 rounded-lg border border-slate-200 bg-white hover:border-[#1f73b7] text-left">
+                <span className="block text-2xl font-semibold">{tickets.filter((t) => VIEWS.find((v) => v.id === id)!.test(t, me)).length}</span>
+                <span className="text-xs text-slate-600">{label}</span>
+              </button>
+            ))}
+          </div>
+          <h3 className="font-semibold mt-6 mb-2">Oldest unsolved tickets</h3>
+          <TicketList ctx={ctx} list={tickets.filter(live).slice(0, 8)} onOpen={openTicket} />
+        </Page>
+      )}
+      {area === 'customers' && (
+        <Page title={customer ? customer.name : 'Customers'} back={customer ? () => setWho(null) : undefined}>
+          {customer ? (
+            <>
+              <p className="text-xs text-slate-600 mb-3 select-text">{customer.email}</p>
+              <TicketList ctx={ctx} list={customer.tickets} onOpen={openTicket} />
+            </>
+          ) : (
+            <DataGrid
+              rows={customers as unknown as Record<string, unknown>[]}
+              onOpen={(r) => setWho(String(r.id))}
+              columns={[
+                { key: 'name', label: 'Name', render: (r) => <span className="font-medium text-[#1f73b7]">{String(r.name)}</span> },
+                { key: 'email', label: 'Email' },
+                { key: 'open', label: 'Unsolved', render: (r) => (r.tickets as Ticket[]).filter(live).length },
+                { key: 'all', label: 'Tickets', render: (r) => (r.tickets as Ticket[]).length },
+              ]}
+            />
+          )}
+        </Page>
+      )}
+      {area === 'reporting' && (
+        <Page title="Reporting">
+          <div className="grid lg:grid-cols-2 gap-4">
+            <Bars title="Tickets by status" rows={STATUSES.map((s) => [s, tickets.filter((t) => t.status === s).length])} />
+            <Bars title="Tickets by priority" rows={[...PRIORITIES].reverse().map((s) => [s, tickets.filter((t) => t.priority === s).length])} />
+            <Bars title="Unsolved by assignee" rows={[...new Set(tickets.filter(live).map((t) => t.assignee || 'Unassigned'))].map((a) => [a, tickets.filter((t) => live(t) && (t.assignee || 'Unassigned') === a).length])} />
+            <Bars title="Tickets by tag" rows={[...new Set(tickets.flatMap((t) => t.tags ?? []))].map((g) => [g, tickets.filter((t) => t.tags?.includes(g)).length] as [string, number]).sort((a, b) => b[1] - a[1]).slice(0, 8)} />
+          </div>
+        </Page>
+      )}
+      {area === 'macros' && (
+        <Page title="Macros and reply times">
+          {cfg.sla && (
+            <div className="mb-5">
+              <h3 className="font-semibold mb-1.5">First reply due</h3>
+              {[...PRIORITIES].reverse().filter((x) => cfg.sla?.[x]).map((x) => <div key={x} className="flex max-w-xs py-1 border-b border-slate-100 capitalize">{x}<span className="ml-auto normal-case">within {cfg.sla![x]}h</span></div>)}
+            </div>
+          )}
+          <h3 className="font-semibold mb-1.5">Macros</h3>
+          {(cfg.macros ?? []).map((m) => (
+            <details key={m.name} className="border-b border-slate-200 py-2 max-w-2xl">
+              <summary className="cursor-pointer font-medium">{m.name}</summary>
+              <p className="mt-1.5 whitespace-pre-wrap text-slate-700 select-text">{m.body}</p>
+              {(m.status || m.tags?.length) && <p className="mt-1 text-xs text-slate-600">{[m.status && `Sets ${m.status}`, m.tags?.length && `Adds ${m.tags.join(', ')}`].filter(Boolean).join(' · ')}</p>}
+            </details>
+          ))}
+          {!cfg.macros?.length && <p className="text-slate-600">No macros here.</p>}
+        </Page>
+      )}
+      {area === 'views' && (
+      <>
       <aside className="w-56 shrink-0 bg-[#f8f9f9] border-r border-slate-200 flex flex-col">
         <div className="px-3 h-12 flex items-center text-[15px] font-semibold text-[#2f3941] border-b border-slate-200">Views</div>
         <div className="p-2">
@@ -71,7 +163,7 @@ export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ c
         </div>
         <nav className="flex-1 overflow-y-auto px-1">
                     {VIEWS.map((v) => (
-            <button key={v.id} onClick={() => (setView(v.id), setOpenId(null))} className={`w-full h-8 px-2 rounded flex items-center text-left ${view === v.id ? 'bg-[#e9ebed] font-semibold text-[#2f3941]' : 'text-[#49545c] hover:bg-[#f1f3f4]'}`} data-ref={`view-${v.id}`}>
+            <button key={v.id} onClick={() => (setView(v.id), setOpenId(null), setPicked([]))} className={`w-full h-8 px-2 rounded flex items-center text-left ${view === v.id ? 'bg-[#e9ebed] font-semibold text-[#2f3941]' : 'text-[#49545c] hover:bg-[#f1f3f4]'}`} data-ref={`view-${v.id}`}>
               <span className="truncate">{v.label}</span>
               <span className="ml-auto text-xs tabular-nums text-[#68737d]">{tickets.filter((t) => v.test(t, me)).length}</span>
             </button>
@@ -79,7 +171,7 @@ export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ c
         </nav>
       </aside>
       {ticket ? (
-        <TicketView ctx={ctx} cfg={cfg} ticket={ticket} onBack={() => setOpenId(null)} onChange={(p) => change(ticket.id, p)} />
+        <TicketView key={ticket.id} drafts={drafts.current} others={tickets.filter((t) => t.id !== ticket.id && mailOf(t.requester) === mailOf(ticket.requester))} onOpen={openTicket} step={{ at: shown.findIndex((t) => t.id === ticket.id), list: shown.map((t) => t.id) }} ctx={ctx} cfg={cfg} ticket={ticket} onBack={() => setOpenId(null)} onChange={(p) => change(ticket.id, p)} />
       ) : (
         <section className="flex-1 min-w-0 flex flex-col">
           <div className="h-12 shrink-0 px-4 flex items-center gap-2 border-b border-slate-200">
@@ -92,12 +184,22 @@ export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ c
               <TableActions ctx={ctx} name="tickets.csv" grid={() => recordsToGrid(shown.map((t) => ({ id: t.id, subject: t.subject, requester: t.requester, status: t.status, priority: t.priority, assignee: t.assignee ?? '', tags: (t.tags ?? []).join('; '), created: t.created, ...t.fields })))} />
             </span>
           </div>
+          {picked.length > 0 && (
+            <div className="shrink-0 px-4 py-1.5 flex items-center gap-2 bg-[#edf7ff] border-b border-slate-200 text-xs" data-ref="hd-bulk">
+              <span className="font-semibold">{picked.length} selected</span>
+              <Select value="" onChange={(v) => v && changeAll({ status: v as TicketStatus })} options={STATUSES.filter((x) => x !== 'new')} empty="Set status…" className={`${input} !w-32`} label="Set status" />
+              <Select value="" onChange={(v) => v && changeAll({ priority: v as Ticket['priority'] })} options={PRIORITIES} empty="Set priority…" className={`${input} !w-32`} label="Set priority" />
+              <Select value="" onChange={(v) => v && changeAll({ assignee: v })} options={[...new Set([me, ...(cfg.agents ?? [])])]} empty="Assign to…" className={`${input} !w-40`} label="Assign to" />
+              <button onClick={() => setPicked([])} className="ml-auto text-[#1f73b7] hover:underline">Clear</button>
+            </div>
+          )}
           <div className="flex-1 overflow-auto">
             <DataGrid
               rows={shown as unknown as Record<string, unknown>[]}
               onOpen={(r) => setOpenId(String(r.id))}
               empty="No tickets in this view."
               columns={[
+                ...(ctx.readOnly ? [] : [{ key: 'pick', label: '', width: 36, render: (r: Record<string, unknown>) => <input type="checkbox" checked={picked.includes(String(r.id))} onClick={(e) => e.stopPropagation()} onChange={(e) => setPicked(e.target.checked ? [...picked, String(r.id)] : picked.filter((x) => x !== r.id))} aria-label={`Select ticket ${String(r.id)}`} /> }]),
                 { key: 'status', label: 'Status', width: 90, render: (r) => <StatusPill s={r.status as TicketStatus} /> },
                 { key: 'id', label: 'ID', width: 70 },
                 { key: 'subject', label: 'Subject', render: (r) => <span className="font-medium text-slate-800">{String(r.subject)}</span> },
@@ -110,6 +212,8 @@ export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ c
           </div>
         </section>
       )}
+      </>
+      )}
       {creating && (
         <NewTicket
           ctx={ctx}
@@ -117,7 +221,7 @@ export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ c
           onCreate={(t) => {
             ctx.setWork('helpdesk', { ...work, created: [...(work.created ?? []), t] });
             setCreating(false);
-            setOpenId(t.id);
+            openTicket(t.id);
           }}
           nextId={String(Math.max(1000, ...tickets.map((t) => Number(t.id.replace(/\D/g, '')) || 0)) + 1)}
         />
@@ -126,11 +230,51 @@ export const HelpdeskApp: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig }> = ({ c
   );
 };
 
+const Page: React.FC<{ title: string; back?: () => void; children: React.ReactNode }> = ({ title, back, children }) => (
+  <section className="flex-1 min-w-0 overflow-y-auto p-6 bg-[#fbfbfb]">
+    {back && <button onClick={back} className="text-xs text-[#1f73b7] hover:underline">← Customers</button>}
+    <h2 className="text-xl font-semibold text-[#2f3941] mb-4">{title}</h2>
+    {children}
+  </section>
+);
+const TicketList: React.FC<{ ctx: DeskCtx; list: Ticket[]; onOpen: (id: string) => void }> = ({ ctx, list, onOpen }) => (
+  <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+    {list.map((t) => (
+      <li key={t.id}>
+        <button onClick={() => onOpen(t.id)} className="w-full px-3 py-2 flex items-center gap-3 text-left hover:bg-slate-50">
+          <StatusPill s={t.status} />
+          <span className="text-xs text-slate-500">#{t.id}</span>
+          <span className="font-medium truncate">{t.subject}</span>
+          <span className="ml-auto text-xs text-slate-600 whitespace-nowrap">{personName(ctx.cfg, t.requester)} · {t.created}</span>
+        </button>
+      </li>
+    ))}
+    {!list.length && <li className="px-3 py-4 text-slate-600">No tickets.</li>}
+  </ul>
+);
+const Bars: React.FC<{ title: string; rows: (string | number)[][] }> = ({ title, rows }) => {
+  const max = Math.max(1, ...rows.map((r) => Number(r[1])));
+  return (
+    <div className="p-4 bg-white border border-slate-200 rounded-lg">
+      <h3 className="font-semibold mb-2">{title}</h3>
+      {rows.map(([l, n]) => (
+        <div key={l} className="flex items-center gap-2 py-1 text-xs">
+          <span className="w-28 truncate capitalize">{l}</span>
+          <span className="flex-1"><span className="block h-3 rounded-sm bg-[#1f73b7]" style={{ width: `${(Number(n) / max) * 100}%` }} /></span>
+          <span className="w-6 text-right tabular-nums">{n}</span>
+        </div>
+      ))}
+      {!rows.length && <p className="text-xs text-slate-600">Nothing to show.</p>}
+    </div>
+  );
+};
+
 const StatusPill: React.FC<{ s: TicketStatus }> = ({ s }) => <span className={`inline-block px-2 py-px rounded-full text-[10.5px] font-semibold capitalize ${STATUS_TINT[s]}`}>{s}</span>;
 
-const TicketView: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig; ticket: ReturnType<typeof ticketsNow>[number]; onBack: () => void; onChange: (p: TicketWork) => void }> = ({ ctx, cfg, ticket: t, onBack, onChange }) => {
+const TicketView: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig; ticket: ReturnType<typeof ticketsNow>[number]; onBack: () => void; onChange: (p: TicketWork) => void; others: Ticket[]; onOpen: (id: string) => void; step: { at: number; list: string[] }; drafts: Record<string, string> }> = ({ drafts, ctx, cfg, ticket: t, onBack, onChange, others, onOpen, step }) => {
   const [mode, setMode] = useState<'public' | 'internal'>('public');
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(drafts[t.id] ?? '');
+  drafts[t.id] = body;
   const [status, setStatus] = useState<TicketStatus>(t.status === 'new' ? 'open' : t.status);
   const [tag, setTag] = useState('');
   const agents = cfg.agents?.length ? cfg.agents : [ctx.me.name];
@@ -198,6 +342,11 @@ const TicketView: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig; ticket: ReturnTy
             <input value={v} onChange={(e) => onChange({ fields: { ...(t.fields ?? {}), [k]: e.target.value } })} className={input} />
           </Prop>
         ))}
+        {others.length > 0 && (
+          <Prop label="Their other tickets">
+            {others.map((o) => <button key={o.id} onClick={() => onOpen(o.id)} className="block w-full py-0.5 text-left text-xs text-[#1f73b7] hover:underline truncate">#{o.id} {o.subject}</button>)}
+          </Prop>
+        )}
       </aside>
       <section className="flex-1 min-w-0 flex flex-col">
         <header className="px-4 py-2.5 border-b border-slate-200">
@@ -206,7 +355,17 @@ const TicketView: React.FC<{ ctx: DeskCtx; cfg: HelpdeskConfig; ticket: ReturnTy
             <span className="text-xs text-slate-400">#{t.id}</span>
             {t.channel && <span className="text-xs text-slate-400">via {t.channel}</span>}
           </div>
-          <h2 className="text-base font-semibold text-slate-900 mt-0.5">{t.subject}</h2>
+          <div className="flex items-center gap-1 mt-0.5">
+            <h2 className="text-base font-semibold text-slate-900 min-w-0">{t.subject}</h2>
+            <span className="ml-auto" />
+            {t.assignee !== ctx.me.name && !ctx.readOnly && <button className={btn} onClick={() => (onChange({ assignee: ctx.me.name }), ctx.toast('Assigned to you'))}>Take it</button>}
+            {step.at >= 0 && (
+              <>
+                <button className={btn} disabled={step.at === 0} onClick={() => onOpen(step.list[step.at - 1])} aria-label="Previous ticket" title="Previous ticket">‹</button>
+                <button className={btn} disabled={step.at >= step.list.length - 1} onClick={() => onOpen(step.list[step.at + 1])} aria-label="Next ticket" title="Next ticket">›</button>
+              </>
+            )}
+          </div>
         </header>
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 select-text">
           {[...t.thread.map((c) => ({ ...c, at: 0 })), ...t.added.map((a) => ({ from: ctx.me.name, body: a.body, internal: a.internal, time: 'Just now', at: a.at }))].map((c, i) => {

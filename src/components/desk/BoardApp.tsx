@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { FileUp, KanbanSquare, Plus, Table2, Trash2, X } from 'lucide-react';
+import { BarChart3, FileUp, KanbanSquare, Plus, Table2, Trash2, X } from 'lucide-react';
 import { BoardConfig, BoardItem, DeskBoard, boardItems } from '../../lib/deskApps';
 import { fileGrid, gridToRecords, recordsToGrid } from '../../lib/deskData';
-import { accent, Avatar, DeskCtx, FilePicker, SearchBox, TableActions, btn, input, primary } from './shared';
+import { accent, Avatar, Confirm, DeskCtx, FilePicker, SearchBox, TableActions, btn, input, primary } from './shared';
 
 const STATUS_COLORS = ['#c4c4c4', '#fdab3d', '#579bfc', '#a25ddc', '#00c875', '#e2445c', '#037f4c', '#ff642e'];
 // Each group of a work board in its own colour, as work management tools show them
@@ -19,10 +19,16 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
   const [boardId, setBoardId] = useState(cfg.boards[0]?.id ?? '');
   const b = cfg.boards.find((x) => x.id === boardId) ?? cfg.boards[0];
   const items = useMemo(() => (b ? boardItems(b, work, ctx.reached) : []), [b, work, ctx]);
-  const [view, setView] = useState<'table' | 'kanban'>(b?.style === 'jira' ? 'kanban' : 'table');
+  const [view, setView] = useState<'table' | 'kanban' | 'chart'>(b?.style === 'jira' ? 'kanban' : 'table');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [person, setPerson] = useState('');
+  const [status, setStatus] = useState('');
+  const [sort, setSort] = useState<{ by: string; desc: boolean }>({ by: '', desc: false });
+  const [shut, setShut] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [asking, setAsking] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   if (!b) return <div className="p-6 text-xs text-slate-500">No boards.</div>;
   const jira = b.style === 'jira';
@@ -34,8 +40,20 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
     save([...items, it]);
     setOpenId(it.id);
   };
-  const shown = items.filter((i) => !q || `${i.id} ${i.title} ${i.owner ?? ''} ${i.status}`.toLowerCase().includes(q.toLowerCase()));
+  const people = [...new Set([ctx.me.name, ...(b.people ?? []), ...items.map((i) => i.owner ?? '').filter(Boolean)])];
+  // Priorities and statuses sort in their own order, the rest by what's written; empty ones last
+  const rank = (i: BoardItem) => (sort.by === 'priority' ? PRIORITIES.indexOf(i.priority ?? '') + 1 || '' : sort.by === 'status' ? b.statuses.indexOf(i.status) + 1 : ((i as unknown as Record<string, string>)[sort.by] ?? ''));
+  const filtered = items.filter((i) => (!person || (i.owner ?? '') === (person === 'none' ? '' : person)) && (!status || i.status === status)).filter((i) => !q || `${i.id} ${i.title} ${i.owner ?? ''} ${i.status}`.toLowerCase().includes(q.toLowerCase()));
+  const shown = sort.by
+    ? [...filtered].sort((x, y) => {
+        const [m, n] = [rank(x), rank(y)];
+        if (m === '' || n === '') return m === n ? 0 : m === '' ? 1 : -1;
+        return (sort.desc ? -1 : 1) * String(m).localeCompare(String(n), undefined, { numeric: true });
+      })
+    : filtered;
   const open = items.find((i) => i.id === openId);
+  const changeAll = (patch: Partial<BoardItem>) => (save(items.map((i) => (picked.includes(i.id) ? { ...i, ...patch } : i))), setPicked([]));
+  const quick = (title: string, group?: string) => title.trim() && save([...items, { id: nextId(), title: title.trim(), status: b.statuses[0], group: group ?? b.groups?.[0], ...(jira ? { type: 'Task' } : {}) }]);
   const fields = jira ? ['id', 'title', 'type', 'status', 'owner', 'priority', 'points', 'due'] : ['title', 'group', 'status', 'owner', 'priority', 'due'];
   const importFile = (content: string, name: string) => {
     const g = fileGrid({ name: /\.(csv|tsv)$/i.test(name) ? name : `${name}.csv`, content });
@@ -102,7 +120,7 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
         <aside className={`w-52 shrink-0 py-2 ${jira ? 'bg-[#f7f8f9] border-r border-[#dfe1e6]' : ''}`}>
           <div className={`px-3 py-1 text-[12px] ${jira ? 'font-semibold text-[#44546f]' : 'font-medium text-[#676879]'}`}>{jira ? 'Projects' : 'Workspace'}</div>
           {cfg.boards.map((x) => (
-            <button key={x.id} onClick={() => (setBoardId(x.id), setOpenId(null), setView(x.style === 'jira' ? 'kanban' : 'table'))} className={`w-[calc(100%-12px)] mx-1.5 h-8 px-2.5 rounded flex items-center gap-2 text-left truncate ${x.id === b.id ? (jira ? 'bg-[#e9f2ff] text-[#0c66e4] font-medium' : 'bg-[#cce5ff] font-medium') : 'hover:bg-black/5'}`}>
+            <button key={x.id} onClick={() => (setBoardId(x.id), setOpenId(null), setPicked([]), setPerson(''), setStatus(''), setView(x.style === 'jira' ? 'kanban' : 'table'))} className={`w-[calc(100%-12px)] mx-1.5 h-8 px-2.5 rounded flex items-center gap-2 text-left truncate ${x.id === b.id ? (jira ? 'bg-[#e9f2ff] text-[#0c66e4] font-medium' : 'bg-[#cce5ff] font-medium') : 'hover:bg-black/5'}`}>
               {jira ? <KanbanSquare className="w-4 h-4 shrink-0" /> : <Table2 className="w-4 h-4 shrink-0" />}
               {x.name}
             </button>
@@ -112,12 +130,12 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
       <section className={`flex-1 min-w-0 flex flex-col bg-white ${jira ? '' : 'm-2 ml-0 rounded-lg shadow-sm overflow-hidden'} ${cfg.boards.length > 1 ? '' : '!ml-2'}`}>
         <div className="shrink-0 px-5 pt-3 border-b border-[#d0d4e4]">
           {jira && <div className="text-[12px] text-[#626f86] mb-0.5">Projects / {b.name}</div>}
-          <h2 className={jira ? 'text-[20px] font-medium' : 'text-[24px] font-semibold'}>{jira ? (view === 'table' ? 'List' : 'Board') : b.name}</h2>
+          <h2 className={jira ? 'text-[20px] font-medium' : 'text-[24px] font-semibold'}>{jira ? (view === 'table' ? 'List' : view === 'chart' ? 'Chart' : 'Board') : b.name}</h2>
           <div className="flex items-center gap-1 mt-1">
-            {(['table', 'kanban'] as const).map((v) => (
+            {(['table', 'kanban', 'chart'] as const).map((v) => (
               <button key={v} onClick={() => setView(v)} className={`h-9 px-3 border-b-2 flex items-center gap-1.5 ${view === v ? 'border-[var(--accent)] text-[var(--accent)] font-medium' : 'border-transparent text-[#676879] hover:text-[#323338]'}`}>
-                {v === 'table' ? <Table2 className="w-3.5 h-3.5" /> : <KanbanSquare className="w-3.5 h-3.5" />}
-                {v === 'table' ? (jira ? 'List' : 'Main table') : jira ? 'Board' : 'Kanban'}
+                {v === 'table' ? <Table2 className="w-3.5 h-3.5" /> : v === 'chart' ? <BarChart3 className="w-3.5 h-3.5" /> : <KanbanSquare className="w-3.5 h-3.5" />}
+                {v === 'chart' ? 'Chart' : v === 'table' ? (jira ? 'List' : 'Main table') : jira ? 'Board' : 'Kanban'}
               </button>
             ))}
             <span className="ml-auto flex items-center gap-1.5 pb-1">
@@ -136,17 +154,58 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
             </span>
           </div>
         </div>
+        <div className="shrink-0 px-5 py-1.5 flex items-center gap-2 text-xs border-b border-slate-100" data-ref="board-filters">
+          {picked.length ? (
+            <>
+              <span className="font-semibold">{picked.length} selected</span>
+              <select value="" onChange={(e) => e.target.value && changeAll({ status: e.target.value })} className={`${input} !w-32`} aria-label="Set status"><option value="">Set status…</option>{b.statuses.map((s) => <option key={s}>{s}</option>)}</select>
+              <select value="" onChange={(e) => e.target.value && changeAll({ owner: e.target.value })} className={`${input} !w-36`} aria-label="Set owner"><option value="">Assign to…</option>{people.map((s) => <option key={s}>{s}</option>)}</select>
+              <button className={btn} onClick={() => (save(items.flatMap((i, k) => (picked.includes(i.id) ? [i, { ...i, id: jira ? `${nextId().replace(/\d+$/, '')}${Number(nextId().split('-').pop()) + k}` : `${nextId()}${k}`, title: `${i.title} (copy)` }] : [i]))), setPicked([]))}>Duplicate</button>
+              <button className={btn} onClick={() => setAsking(true)}>Delete</button>
+              <button onClick={() => setPicked([])} className="ml-auto text-[var(--accent)] hover:underline">Clear</button>
+            </>
+          ) : (
+            <>
+              <select value={person} onChange={(e) => setPerson(e.target.value)} className={`${input} !w-36`} aria-label="Filter by person"><option value="">Anyone</option><option value="none">Unassigned</option>{people.map((s) => <option key={s}>{s}</option>)}</select>
+              <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${input} !w-32`} aria-label="Filter by status"><option value="">Any status</option>{b.statuses.map((s) => <option key={s}>{s}</option>)}</select>
+              <select value={sort.by} onChange={(e) => setSort({ ...sort, by: e.target.value })} className={`${input} !w-32`} aria-label="Sort by"><option value="">Board order</option>{fields.filter((f) => f !== 'group' && f !== 'type').map((f) => <option key={f} value={f}>{f === 'id' ? 'Key' : f[0].toUpperCase() + f.slice(1)}</option>)}</select>
+              {sort.by && <button className={btn} onClick={() => setSort({ ...sort, desc: !sort.desc })}>{sort.desc ? 'Descending' : 'Ascending'}</button>}
+              <span className="ml-auto text-slate-500">{shown.length} of {items.length} items</span>
+            </>
+          )}
+        </div>
         <div className="flex-1 overflow-auto bg-white">
-          {view === 'table' ? (
+          {view === 'chart' ? (
+            <div className="p-5 grid lg:grid-cols-2 gap-4">
+              {[
+                { title: 'By status', rows: b.statuses.map((s) => ({ l: s, n: shown.filter((i) => i.status === s).length, c: statusColor(b, s) })) },
+                { title: 'By owner', rows: ['', ...people].map((s) => ({ l: s || 'Unassigned', n: shown.filter((i) => (i.owner ?? '') === s).length, c: '#579bfc' })).filter((r) => r.n) },
+                { title: 'By priority', rows: ['', ...PRIORITIES].reverse().map((s) => ({ l: s || 'None', n: shown.filter((i) => (i.priority ?? '') === s).length, c: '#a25ddc' })) },
+              ].map((g) => (
+                <div key={g.title} className="p-4 border border-slate-200 rounded-lg">
+                  <h3 className="font-semibold mb-2">{g.title}</h3>
+                  {g.rows.map((r) => (
+                    <div key={r.l} className="flex items-center gap-2 py-1 text-xs">
+                      <span className="w-28 truncate">{r.l}</span>
+                      <span className="flex-1"><span className="block h-4 rounded-sm" style={{ background: r.c, width: `${(r.n / Math.max(1, ...g.rows.map((x) => x.n))) * 100}%` }} /></span>
+                      <span className="w-6 text-right tabular-nums">{r.n}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : view === 'table' ? (
             <div className="p-4 space-y-6">
               {groups.map((g) => {
                 const rows = shown.filter((i) => g === null || (i.group ?? b.groups?.[0]) === g);
                 return (
                   <div key={g ?? 'all'}>
-                    {g && <div className="font-semibold text-[16px] mb-1.5 flex items-center gap-1.5" style={{ color: GROUP_COLORS[(b.groups ?? []).indexOf(g) % GROUP_COLORS.length] }}>▾ {g}</div>}
+                    {g && <button onClick={() => setShut(shut.includes(g) ? shut.filter((x) => x !== g) : [...shut, g])} aria-expanded={!shut.includes(g)} className="font-semibold text-[16px] mb-1.5 flex items-center gap-1.5" style={{ color: GROUP_COLORS[(b.groups ?? []).indexOf(g) % GROUP_COLORS.length] }}>{shut.includes(g) ? '▸' : '▾'} {g}<span className="text-xs font-normal text-slate-500">{rows.length}</span></button>}
+                    {!(g && shut.includes(g)) && (
                     <table className="min-w-full border-l-[6px] rounded-l" style={{ borderLeftColor: g ? GROUP_COLORS[(b.groups ?? []).indexOf(g) % GROUP_COLORS.length] : '#579bfc' }}>
                       <thead>
                         <tr className="text-[12.5px] text-[#676879]">
+                          <th className="border border-slate-200 w-8"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => picked.includes(r.id))} onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...rows.map((r) => r.id)])] : picked.filter((x) => !rows.some((r) => r.id === x)))} aria-label="Select all" /></th>
                           {fields
                             .filter((f) => f !== 'group')
                             .map((f) => (
@@ -159,7 +218,8 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
                       </thead>
                       <tbody>
                         {rows.map((i) => (
-                          <tr key={i.id} className={`hover:bg-[#f5f6f8] ${openId === i.id ? 'bg-[var(--accent-soft)]' : ''}`}>
+                          <tr key={i.id} className={`hover:bg-[#f5f6f8] ${openId === i.id || picked.includes(i.id) ? 'bg-[var(--accent-soft)]' : ''}`}>
+                            <td className="border border-slate-200 text-center"><input type="checkbox" checked={picked.includes(i.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, i.id] : picked.filter((x) => x !== i.id))} aria-label={`Select ${i.title}`} /></td>
                             {fields
                               .filter((f) => f !== 'group')
                               .map((f) => (
@@ -175,14 +235,26 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
                           </tr>
                         ))}
                         <tr>
-                          <td colSpan={fields.length + 1} className="border border-slate-200">
-                            <button onClick={() => add({ group: g ?? undefined })} className="w-full h-8 text-left px-2 text-slate-400 hover:text-slate-700">
-                              + Add item
-                            </button>
+                          <td colSpan={fields.length + 2} className="border border-slate-200">
+                            <form onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; quick(String(new FormData(f).get('t')), g ?? undefined); f.reset(); }}>
+                              <input name="t" disabled={!!ctx.readOnly} placeholder="+ Add item" aria-label="Add item" className="w-full h-8 px-3 bg-transparent outline-none focus:ring-1 focus:ring-[var(--accent)]" />
+                            </form>
                           </td>
                         </tr>
                       </tbody>
+                      {rows.length > 0 && (
+                        <tfoot>
+                          <tr>
+                            <td colSpan={fields.length + 2} className="pt-1">
+                              <span className="flex h-2 rounded overflow-hidden" title={b.statuses.map((s) => `${s}: ${rows.filter((r) => r.status === s).length}`).join(', ')}>
+                                {b.statuses.map((s) => <span key={s} style={{ background: statusColor(b, s), width: `${(rows.filter((r) => r.status === s).length / rows.length) * 100}%` }} />)}
+                              </span>
+                            </td>
+                          </tr>
+                        </tfoot>
+                      )}
                     </table>
+                    )}
                   </div>
                 );
               })}
@@ -235,7 +307,8 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
           )}
         </div>
       </section>
-      {open && <ItemPanel ctx={ctx} b={b} item={open} onClose={() => setOpenId(null)} onChange={(p) => update(open.id, p)} onDelete={() => (save(items.filter((i) => i.id !== open.id)), setOpenId(null))} />}
+      {asking && <Confirm title="Delete these items?" text={`${picked.length} item${picked.length === 1 ? '' : 's'} will be deleted.`} yes="Delete" onClose={() => setAsking(false)} onYes={() => (save(items.filter((i) => !picked.includes(i.id))), setPicked([]))} />}
+      {open && <ItemPanel key={open.id} ctx={ctx} b={b} item={open} onClose={() => setOpenId(null)} onChange={(p) => update(open.id, p)} onDelete={() => (save(items.filter((i) => i.id !== open.id)), setOpenId(null))} />}
       {importing && <FilePicker ctx={ctx} kinds={['csv']} title="Import items from a CSV" pasteTable onClose={() => setImporting(false)} onPick={(f) => importFile(f.content, f.name)} />}
     </div>
   );
@@ -243,6 +316,7 @@ export const BoardApp: React.FC<{ ctx: DeskCtx; cfg: BoardConfig }> = ({ ctx, cf
 
 const ItemPanel: React.FC<{ ctx: DeskCtx; b: DeskBoard; item: BoardItem; onClose: () => void; onChange: (p: Partial<BoardItem>) => void; onDelete: () => void }> = ({ ctx, b, item, onClose, onChange, onDelete }) => {
   const [c, setC] = useState('');
+  const [asking, setAsking] = useState(false);
   return (
     <aside className="w-96 shrink-0 border-l border-slate-200 bg-white flex flex-col" aria-label="Item">
       <div className="px-4 py-3 border-b border-slate-200 flex items-start gap-2">
@@ -250,7 +324,8 @@ const ItemPanel: React.FC<{ ctx: DeskCtx; b: DeskBoard; item: BoardItem; onClose
           {b.style === 'jira' && <div className="text-xs text-sky-700 font-medium">{item.id}</div>}
           <input value={item.title} onChange={(e) => onChange({ title: e.target.value })} className="w-full text-base font-semibold text-slate-900 outline-none rounded focus:ring-2 focus:ring-sky-500/30" aria-label="Title" />
         </div>
-        <button onClick={onDelete} aria-label="Delete item" className="w-7 h-7 grid place-items-center rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600">
+        {asking && <Confirm title="Delete this item?" text={`${item.title} will be deleted.`} yes="Delete" onYes={onDelete} onClose={() => setAsking(false)} />}
+        <button onClick={() => setAsking(true)} aria-label="Delete item" className="w-7 h-7 grid place-items-center rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600">
           <Trash2 className="w-4 h-4" />
         </button>
         <button onClick={onClose} aria-label="Close item" className="w-7 h-7 grid place-items-center rounded hover:bg-slate-100">

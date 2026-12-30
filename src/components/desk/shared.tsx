@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, FileDown, FileUp, Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Check, Copy, FileDown, FileUp, Search, X } from 'lucide-react';
 import { CaseFile } from '../../types';
 import { DesktopConfig, DesktopState } from '../../lib/desktop';
 import { DeskAppsState } from '../../lib/deskApps';
@@ -32,7 +32,92 @@ export interface DeskCtx {
   // The company looking back at the candidate's desktop: nothing changes and nothing is sent
   readOnly?: boolean;
   me: { name: string; email: string };
+  // Opens another app at something in it: Mail (a new email to an address), Chat (the conversation with someone),
+  // Calendar (a new meeting with them)
+  openApp: (app: string, at?: string) => void;
+  // Marks emails as read, all at once
+  readAll: (ids: string[]) => void;
+  // What this app was last asked to open at; n goes up each time
+  at?: { app: string; value: string; n: number } | null;
 }
+
+// A drop-down of commands: a menu bar's File or Edit, a list's options. Closes on a pick, a click elsewhere or Escape.
+// The page's selection is left alone, so a command can act on it
+export interface MenuItem {
+  label: string;
+  onPick: () => void;
+  keys?: string;
+  off?: boolean;
+  ticked?: boolean;
+  // A line above it
+  line?: boolean;
+}
+export const Menu: React.FC<{ label: string; items: (MenuItem | false | null | undefined)[]; className?: string; children?: React.ReactNode; right?: boolean; up?: boolean; wide?: boolean }> = ({ label, items, className, children, right, up, wide }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  const shown = items.filter(Boolean) as MenuItem[];
+  const ticks = shown.some((i) => i.ticked !== undefined);
+  return (
+    <div ref={ref} className="relative inline-flex shrink-0">
+      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={(e) => (e.stopPropagation(), setOpen((v) => !v))} aria-haspopup="menu" aria-expanded={open} aria-label={children ? label : undefined} title={children ? label : undefined} className={className ?? 'px-1.5 h-6 rounded hover:bg-black/5'}>
+        {children ?? label}
+      </button>
+      {open && (
+        <div role="menu" aria-label={label} className={`absolute z-40 ${up ? 'bottom-full mb-1' : 'top-full mt-0.5'} ${right ? 'right-0' : 'left-0'} ${wide ? 'w-72' : 'w-56'} max-h-80 overflow-y-auto py-1 bg-white text-[#242424] border border-[#d1d1d1] rounded-md shadow-[0_8px_24px_rgba(0,0,0,.18)] text-[12.5px] font-normal`}>
+          {shown.map((i, k) => (
+            <React.Fragment key={`${i.label}-${k}`}>
+              {i.line && k > 0 && <div className="my-1 border-t border-[#e5e5e5]" />}
+              <button
+                type="button"
+                role="menuitem"
+                disabled={i.off}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => (e.stopPropagation(), setOpen(false), i.onPick())}
+                className="w-full min-h-7 px-3 py-1 flex items-center gap-2 text-left hover:bg-black/5 disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                {ticks && <span className="w-3.5 shrink-0">{i.ticked && <Check className="w-3.5 h-3.5" />}</span>}
+                <span className="flex-1 min-w-0 truncate">{i.label}</span>
+                {i.keys && <span className="text-[11px] text-[#767676]">{i.keys}</span>}
+              </button>
+            </React.Fragment>
+          ))}
+          {!shown.length && <p className="px-3 py-1.5 text-[#767676]">Nothing here yet.</p>}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// A yes or no before something is lost, inside the desktop (the browser's own would drop full screen)
+export const Confirm: React.FC<{ title: string; text: string; yes: string; onYes: () => void; onClose: () => void }> = ({ title, text, yes, onYes, onClose }) => (
+  <Modal
+    title={title}
+    onClose={onClose}
+    footer={
+      <>
+        <button className={btn} onClick={onClose}>
+          Cancel
+        </button>
+        <button className={primary} onClick={() => (onClose(), onYes())}>
+          {yes}
+        </button>
+      </>
+    }
+  >
+    <p>{text}</p>
+  </Modal>
+);
 
 export const btn = 'h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 disabled:opacity-40';
 // Each app sets its own accent (--accent, --accent-soft, --accent-ink) on its root, like the real tool's brand colour

@@ -66,6 +66,9 @@ export interface ChatPost {
   text: string;
   attachments?: string[];
   at: number;
+  // The message this one answers in a thread
+  thread?: string;
+  edited?: boolean;
 }
 
 // ---------- Help desk ----------
@@ -137,7 +140,7 @@ export interface CrmConfig {
 export interface CrmWork {
   // Each object's records as the candidate left them (a full copy once anything changes)
   records?: Record<string, Record<string, string>[]>;
-  notes?: { object: string; id: string; text: string; at: number }[];
+  notes?: { object: string; id: string; text: string; at: number; kind?: string }[];
 }
 
 // ---------- Docs ----------
@@ -160,6 +163,8 @@ export interface BiChart {
   filters?: { field: string; values: string[] }[];
   sort?: 'value-desc' | 'value-asc' | 'label';
   top?: number;
+  // The report page it's on; none is the first
+  page?: string;
 }
 export interface BiConfig {
   name?: string;
@@ -369,11 +374,27 @@ export interface DeskAppsConfig {
   mcp?: McpConfig;
 }
 
+export interface MailDraft {
+  to: string;
+  cc: string;
+  subject: string;
+  body: string;
+  attachments: string[];
+}
+export interface MailWork {
+  flagged?: string[];
+  archived?: string[];
+  deleted?: string[];
+  drafts?: (MailDraft & { id: string })[];
+}
 export interface DeskAppsState {
-  chat?: { posts: ChatPost[]; received: string[]; read?: string[] };
+  // reactions: the candidate's, by message id. dms: people they started a conversation with, by email
+  chat?: { posts: ChatPost[]; received: string[]; read?: string[]; reactions?: Record<string, string[]>; dms?: string[] };
+  // Mail beyond what's sent and read: emails flagged, archived and deleted (by id), and unsent drafts
+  mail?: MailWork;
   helpdesk?: { tickets: Record<string, TicketWork>; created?: Ticket[] };
   crm?: CrmWork;
-  bi?: { charts: BiChart[] };
+  bi?: { charts: BiChart[]; pages?: string[] };
   forms?: { entries: FormEntry[] };
   calendar?: CalendarWork;
   kb?: { viewed: string[] };
@@ -395,23 +416,24 @@ type Reached = (phase?: string) => boolean;
 export function chatChannels(cfg: ChatConfig, work: DeskAppsState['chat'], me: string, reached: Reached) {
   const posts = work?.posts ?? [];
   const got = work?.received ?? [];
-  return cfg.channels.map((ch) => {
+  const started: ChatChannel[] = (work?.dms ?? []).map((email) => ({ id: `dm:${email}`, name: email, kind: 'dm', with: email, messages: [] }));
+  return [...cfg.channels, ...started].map((ch) => {
     const base = ch.messages.filter((m) => reached(m.phase)).map((m) => ({ ...m, mine: false, at: 0 }));
-    const mine = posts.filter((p) => p.channel === ch.id).map((p, i) => ({ id: `me-${ch.id}-${i}`, time: undefined as string | undefined, from: me, text: p.text, attachments: (p.attachments ?? []).map((n) => ({ name: n, content: '' })), mine: true, at: p.at }));
+    const mine = posts.filter((p) => p.channel === ch.id).map((p) => ({ id: `me-${p.at}`, thread: p.thread, edited: p.edited, time: undefined as string | undefined, from: me, text: p.text, attachments: (p.attachments ?? []).map((n) => ({ name: n, content: '' })), mine: true, at: p.at }));
     const answers = got
       .map((key) => {
-        // Kept as "<rule id>[#otherwise]@<when it arrived>"
-        const [base, when] = key.split('@');
+        // Kept as "<rule id>[#otherwise]@<when it arrived>[@<the message whose thread it's in>]"
+        const [base, when, ...thread] = key.split('@');
         const [rid, kind] = base.split('#');
         const rule = cfg.replies?.find((r) => r.id === rid && r.channel === ch.id);
         const body = rule && (kind === 'otherwise' ? rule.otherwise : rule.reply);
         const at = Number(when ?? 0);
-        return body ? { ...body, id: key, mine: false, at } : null;
+        return body ? { ...body, id: key, mine: false, at, thread: thread.join('@') || undefined } : null;
       })
-      .filter(Boolean) as (ChatMessage & { mine: boolean; at: number })[];
+      .filter(Boolean) as (ChatMessage & { mine: boolean; at: number; thread?: string; edited?: boolean })[];
     // The day's messages first, then the candidate's and the answers in the order they happened
     const later = [...mine, ...answers].sort((a, b) => a.at - b.at);
-    return { ...ch, all: [...base, ...later] };
+    return { ...ch, all: [...base, ...later] as (ChatMessage & { mine: boolean; at: number; thread?: string; edited?: boolean })[] };
   });
 }
 

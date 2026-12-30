@@ -143,11 +143,21 @@ export function toNumber(v: unknown): number | null {
   return Number.isFinite(n) ? (neg ? -n : n) : null;
 }
 
+const styleOf = (el: Element): string => {
+  const css = el.getAttribute('style') ?? '';
+  const keep = ['text-align', 'color', 'background-color'].flatMap((k) => {
+    const v = css.match(new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*([#\\w(),.\\s%-]+)`, 'i'))?.[1]?.trim();
+    return v && !/url|expression|var/i.test(v) ? [`${k}:${v}`] : [];
+  });
+  return keep.length ? ` style="${keep.join(';')}"` : '';
+};
+
 // HTML from a document, kept to plain formatting: no scripts, styles, links or attributes. Documents are shown to the
 // company reviewing the work, so nothing a candidate writes may run there.
 const KEEP = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span']);
 // With links (a company's own Docs & notes), web and email addresses are kept too.
-export function cleanHtml(html: string, links = false): string {
+// styles keeps the few a document uses: alignment, text colour and highlight
+export function cleanHtml(html: string, links = false, styles = false): string {
   if (typeof DOMParser === 'undefined') return esc(htmlToText(html)).replace(/\n/g, '<br>');
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   const walk = (node: Node): string => {
@@ -163,9 +173,11 @@ export function cleanHtml(html: string, links = false): string {
     }
     // Google Docs wraps everything it copies in a <b> that isn't bold
     if (tag === 'b' && /font-weight:\s*(normal|400)/i.test(el.getAttribute('style') ?? '')) return inner;
+    const css = styles ? styleOf(el) : '';
+    if (css && tag === 'span') return `<span${css}>${inner}</span>`;
     if (!KEEP.has(tag)) return inner;
     if (tag === 'br' || tag === 'hr') return `<${tag}>`;
-    return `<${tag}>${inner}</${tag}>`;
+    return `<${tag}${css}>${inner}</${tag}>`;
   };
   return [...doc.body.childNodes].map(walk).join('');
 }
