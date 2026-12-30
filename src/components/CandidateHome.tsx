@@ -61,7 +61,7 @@ export const CandidateHome: React.FC<CandidateHomeProps> = ({ candidate, jobs, t
   };
 
   return (
-    <div className="@container space-y-8 min-w-0">
+    <div className="@container space-y-2 min-w-0">
       {visitor ? (
         <section className="bg-white border border-slate-200 rounded-xl">
           <div className="p-5 space-y-3">

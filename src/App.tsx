@@ -2604,6 +2604,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   // Pages that fill the window, with no room below and no footer: the company home chat and the Company Map
   const chatHome = !detailPage && activeRole !== 'candidate' && !workClosedHere && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-work');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
+  // The candidate side's look (index.css, .cand): grey page, flat white cards, lighter text. Not the landing page
+  const candLook = activeRole === 'candidate' && !(isVisitor && currentTab === 'home' && !detailPage);
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
   const candidateNotifications = bellNotes(notifications, candidate.id)
     .flatMap((n) => {
@@ -2718,7 +2720,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
 
   return (
     <PlanScope value={{ ...planAccess, lockedApplicants, hiddenLeads }}>
-    <div className={`min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-600 selection:text-white ${staffLayout ? 'lg:pl-16' : ''}`}>
+    <div className={`min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-600 selection:text-white ${staffLayout ? 'lg:pl-16' : ''} ${candLook ? 'cand-root' : ''}`}>
       <Navigation
         currentTab={currentTab}
         onTabChange={(tab) => {
@@ -2815,7 +2817,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       />
 
       {/* Room for the phone tab bar, which visitors don't have */}
-      <div className={`flex-1 min-w-0 flex flex-col ${isVisitor || staffLayout ? '' : 'pb-14 md:pb-0'}`}>
+      <div className={`flex-1 min-w-0 flex flex-col ${candLook ? 'cand' : ''} ${isVisitor || staffLayout ? '' : 'pb-14 md:pb-0'}`}>
         {/* The company home is a full-window chat: no room below it, and no footer */}
         <main className={`flex-1 bg-white ${chatHome ? '' : 'pb-16'}`}>
           {accountGate ?? (
@@ -3142,7 +3144,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               </div>
               <div
                 // All three columns from day one, before any test (user, 2026-12-12)
-                className="grid grid-cols-1 gap-6 items-start lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,280px)]"
+                className="grid grid-cols-1 gap-6 items-start lg:grid-cols-[minmax(0,248px)_minmax(0,1fr)_minmax(0,290px)]"
               >
               <CandidateHome
                 candidate={candidate}
@@ -3160,7 +3162,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 teamRequestCount={myTeamRequests.length}
               />
               {(
-              <div className="space-y-4 order-last lg:order-none lg:col-start-3 lg:row-start-1">
+              <div className="space-y-2 order-last lg:order-none lg:col-start-3 lg:row-start-1">
                 <TopPerformers tests={sectorTests} allCandidates={allCandidates} onOpenTest={openTestPage} onOpenRanked={() => goToTab('ranked')} />
                 <FollowSuggestions
                   viewer={candidate}
@@ -3171,7 +3173,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
                 />
               </div>
               )}
-              <div className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-2">
                 <div className="hidden lg:block">
                 <HomeNudges
                   candidate={candidate}

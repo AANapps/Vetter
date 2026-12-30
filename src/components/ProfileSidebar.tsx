@@ -45,7 +45,7 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({ candidate, tests
     .slice(0, LIMIT);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs">
         <h2 className="text-sm font-bold text-slate-900">Suggested tests</h2>
         {suggestedTests.length === 0 ? (

@@ -11,6 +11,9 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [x] On a phone: copy the link, or email it to yourself from your own mail app
 - [ ] Once signed up, the feedback pop-up shows once; there's no page to read it again
 
+## Candidate side designed like LinkedIn (asked 2026-12-30, built)
+- [x] Grey page, flat white cards 8px apart, regular/semibold text only, pill buttons, one 1128px page width, in Corprax's violet. All in `.cand` at the end of src/index.css, switched on in App.tsx (candLook); landing page, tests themselves, pop-ups and the company side keep their own look
+
 ## Test done before signing up stays done (asked 2026-12-30, built)
 - [x] Closing sign-up leaves a "Test done" card on the test or job page (a bar elsewhere), never the start again; a reload keeps it. Sign-up closes only with X or Escape and keeps what was typed (not the password)
 - [x] Dragging out of any pop-up while highlighting no longer closes it (src/lib/backdropPress.ts)

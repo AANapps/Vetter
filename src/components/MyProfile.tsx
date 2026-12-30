@@ -137,7 +137,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-2">
         {/* ---------- Header: photo with the strength ring, who they are, and their numbers at a glance ---------- */}
         <Card className="overflow-hidden">
           <div className="px-5 sm:px-7 pt-5 pb-6">
@@ -587,7 +587,7 @@ export const MyProfile: React.FC<MyProfileProps> = (p) => {
       </div>
 
       {/* ---------- Right column ---------- */}
-      <div className="space-y-4 min-w-0 lg:sticky lg:top-20">
+      <div className="space-y-2 min-w-0 lg:sticky lg:top-20">
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">Details</h2>

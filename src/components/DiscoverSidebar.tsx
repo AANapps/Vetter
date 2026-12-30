@@ -17,7 +17,7 @@ export const FollowSuggestions: React.FC<FollowSuggestionsProps> = ({ viewer, al
   const people = suggestedPeople(allCandidates, viewer.id, following);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4 shadow-xs">
         <h2 className="text-sm font-bold text-slate-900">People to follow</h2>
         {people.length === 0 ? (

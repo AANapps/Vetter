@@ -129,7 +129,7 @@ export const DiscoverFeed: React.FC<DiscoverFeedProps> = ({
 
   // The wide middle column on Home: fields of work to explore, then the feed
   return (
-    <div className="space-y-4 min-w-0">
+    <div className="space-y-4 min-w-0 pt-4">
       <div>
         <h2 className="text-base font-bold text-slate-900 tracking-tight">Discover</h2>
         <p className="text-xs text-slate-500 mt-0.5">What people on Corprax are passing, sharing and hiring for.</p>
@@ -213,7 +213,7 @@ export const DiscoverFeed: React.FC<DiscoverFeedProps> = ({
             : 'Nothing here yet.'}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-2">
           {visible.map((item) => (
             <FeedCard
               key={item.id}
