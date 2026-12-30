@@ -730,7 +730,7 @@ export interface JobInvitation {
   emailedTo?: string;
 }
 
-// When a candidate pressed I agree on the privacy notice before a test, and which version of the policy it was
+// When a candidate ticked the privacy notice before a test, and which version of the policy it was
 export interface PrivacyAgreement {
   at: string; // ISO timestamp
   version: string;

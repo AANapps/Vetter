@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ClipboardCheck, Clock, Columns2, Camera, Maximize, Monitor, PanelsTopLeft } from 'lucide-react';
 import { DoneMark } from './icons';
 import { ScreenCheck, checkScreens } from '../lib/integrity';
-import { fullscreenElement, fullscreenEnabled, requestFullscreen } from '../lib/fullscreen';
+import { fullscreenEnabled } from '../lib/fullscreen';
 
 /**
  * The checks page before a test (user, 2026-12-30). Three need the candidate to press Allow: counting screens (the
@@ -42,11 +42,8 @@ export function useTestChecks() {
     setScreen(found);
     setAsking(false);
   };
-  const allowFull = () => {
-    const done = () => live.current && setFull(fullscreenElement() ? 'ok' : 'problem');
-    if (fullscreenElement()) return done();
-    requestFullscreen().then(done, done);
-  };
+  // Agreed to here; the screen only fills once they press Begin (user, 2026-12-30)
+  const allowFull = () => setFull('ok');
   const screens: Outcome = !screen ? 'todo' : screen.state === 'one' ? 'ok' : screen.state === 'unavailable' ? 'unavailable' : 'problem';
   const passed = [screens, full, tabs].every((o) => o === 'ok' || o === 'unavailable');
   return { screen, screens, asking, full, tabs, passed, allowScreens, allowFull, allowTabs: () => setTabs('ok') };
@@ -142,9 +139,8 @@ export const TestChecks: React.FC<{ checks: TestChecksState; mode: ChecksMode }>
           id="fullscreen"
           icon={Maximize}
           title="Full screen"
-          body="The test runs in full screen. Each time you leave it is recorded, with how long for."
+          body="Your screen fills when you begin. Each time you leave full screen is recorded, with how long for."
           outcome={c.full}
-          problem="Full screen didn’t open. Allow it in your browser, then check again."
           unavailable="This browser doesn’t have full screen."
           onAllow={c.allowFull}
         />

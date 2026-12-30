@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BrandSparkle } from './Brand';
 import { Pic } from './Pic';
 import { BackButton } from './BackButton';
@@ -24,7 +24,7 @@ const RETAKE_RULE = `Starting is recorded as an attempt. On a Corprax test, once
 export const CHEATING_WARNING =
   'Suspected cheating is flagged to the company, which sees what the checks recorded and may reject the application.';
 
-type Page = 'Information' | 'Test modules' | 'Privacy' | 'Checks' | 'Conduct';
+type Page = 'Information' | 'Test modules' | 'Checks' | 'Conduct';
 
 interface TestIntroProps {
   test: AssessmentTest;
@@ -85,7 +85,7 @@ const PrivacyNotice: React.FC<{ job: boolean; training: boolean; company?: strin
     <dl className="border border-slate-200 rounded-xl divide-y divide-slate-200" data-ref="privacy-notice">
       {[
         ['What we keep', 'Your answers, the work you make, your time and scores, and your messages with the AI assistant if the test has one.'],
-        ...(training ? [] : [['What the checks record', 'What you do on the test page, such as leaving it or pasting. The next page lists each check. We never use your camera or microphone, or record your screen.']]),
+        ...(training ? [] : [['What the checks record', 'What you do on the test page, such as leaving it or pasting. The Checks page lists each one. We never use your camera or microphone, or record your screen.']]),
         [
           'Who sees it',
           training
@@ -104,7 +104,7 @@ const PrivacyNotice: React.FC<{ job: boolean; training: boolean; company?: strin
       ))}
     </dl>
     <p>
-      Press <strong>I agree</strong> to say you&rsquo;ve read this and want to go on. The full{' '}
+      The full{' '}
       <a href="/privacy/" target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 underline">
         privacy policy
       </a>{' '}
@@ -130,12 +130,17 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
   const limit = timerOf(test);
   const answerable = test.questions.filter((q) => q.type !== 'case');
   const signed = signature.trim().length >= 2;
+  // The privacy notice, ticked on its own beside the declaration before anything can start (user, 2026-12-30)
+  const [agreedAt, setAgreedAt] = useState<string | null>(null);
   const checked = useTestChecks();
   const checksOk = checks !== 'required' || checked.passed;
-  const ready = accepted && signed && checksOk;
-  const pages: Page[] = ['Information', 'Test modules', 'Privacy', ...(checks ? ['Checks' as const] : []), 'Conduct'];
-  // The privacy notice, agreed to with its own button before anything can start (user, 2026-12-30)
-  const [agreedAt, setAgreedAt] = useState<string | null>(null);
+  const ready = accepted && !!agreedAt && signed && checksOk;
+  // Each page is read from its top
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [slide]);
+  const pages: Page[] = ['Information', 'Test modules', ...(checks ? ['Checks' as const] : []), 'Conduct'];
   const page = pages[slide];
   const last = slide === pages.length - 1;
 
@@ -225,7 +230,7 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
       </header>
 
       {/* The page */}
-      <main className="flex-1 min-h-0 overflow-y-auto">
+      <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
           <article key={slide} className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden animate-in fade-in duration-200">
             <div className="px-6 sm:px-10 pt-8 pb-5 border-b border-slate-200 flex items-end justify-between gap-4">
@@ -262,7 +267,7 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                     ].map(([k, v]) => (
                       <div key={k} className="p-4">
                         <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{k}</dt>
-                        <dd className="mt-1 font-semibold text-slate-900">{v}</dd>
+                        <dd className={k === 'Duration' ? 'mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-indigo-600' : 'mt-1 font-semibold text-slate-900'}>{v}</dd>
                       </div>
                     ))}
                   </dl>
@@ -367,8 +372,6 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                 </>
               )}
 
-              {page === 'Privacy' && <PrivacyNotice job={!!attempt} training={!checks} company={brand?.name ?? test.companyName} />}
-
               {page === 'Checks' && checks && <TestChecks checks={checked} mode={checks} />}
 
               {page === 'Conduct' && (
@@ -425,8 +428,25 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                   )}
                   <div className="border border-indigo-200 rounded-xl p-5 space-y-4 bg-indigo-50/40">
                     <Label>Candidate declaration</Label>
+                    <details className="border border-slate-200 rounded-xl bg-white group" data-ref="intro-privacy">
+                      <summary className="cursor-pointer list-none px-5 py-3.5 flex items-center justify-between gap-3">
+                        <span>
+                          <span className="block text-sm font-semibold text-slate-900">Privacy notice</span>
+                          <span className="block text-xs text-slate-500 mt-0.5">What we keep, who sees it and your choices</span>
+                        </span>
+                        <span className="text-xs font-semibold text-indigo-700 group-open:hidden">Show</span>
+                        <span className="text-xs font-semibold text-indigo-700 hidden group-open:inline">Hide</span>
+                      </summary>
+                      <div className="px-5 pb-4 space-y-3">
+                        <PrivacyNotice job={!!attempt} training={!checks} company={brand?.name ?? test.companyName} />
+                      </div>
+                    </details>
                     <label className="flex items-start gap-3 cursor-pointer text-slate-900">
-                      <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-1 w-4 h-4 accent-indigo-600" />
+                      <input type="checkbox" checked={!!agreedAt} onChange={(e) => setAgreedAt(e.target.checked ? new Date().toISOString() : null)} className="mt-1 w-4 h-4 accent-indigo-600" data-ref="privacy-agree" />
+                      <span>I have read the privacy notice and I agree to it.</span>
+                    </label>
+                    <label className="flex items-start gap-3 cursor-pointer text-slate-900">
+                      <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-1 w-4 h-4 accent-indigo-600" data-ref="declaration-agree" />
                       <span>
                         I have read {checks ? 'the checks and rules' : 'the rules'}. I will take this test alone, without outside help, and I understand that breaking the rules can
                         void my result.
@@ -476,7 +496,7 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
                 setCountdown(3);
               }}
               disabled={!ready}
-              title={ready ? undefined : !checksOk ? 'A check needs your attention: go back to Checks' : 'Tick the declaration and sign with your name first'}
+              title={ready ? undefined : !checksOk ? 'A check needs your attention: go back to Checks' : 'Tick both boxes and sign with your name first'}
               className="px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <Lock className="w-3.5 h-3.5" />
@@ -484,16 +504,12 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
             </button>
           ) : (
             <button
-              onClick={() => {
-                if (page === 'Privacy') setAgreedAt((was) => was ?? new Date().toISOString());
-                setSlide(slide + 1);
-              }}
-              data-ref={page === 'Privacy' ? 'privacy-agree' : undefined}
+              onClick={() => setSlide(slide + 1)}
               disabled={page === 'Checks' && !checksOk}
               title={page === 'Checks' && !checksOk ? 'Allow the checks first' : undefined}
               className="px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
             >
-              {page === 'Privacy' && !agreedAt ? 'I agree' : 'Continue'}
+              Continue
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
