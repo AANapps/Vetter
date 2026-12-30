@@ -161,6 +161,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
   const draftIsSim = (d: TestDraft) => d.kind === 'simulation' || isSim(d.test);
   const shownDrafts = drafts.filter((d) => (kindTab === 'sims' ? draftIsSim(d) : !draftIsSim(d)));
   const simCount = companySims.length + teamSims.length + praxaSims.filter((t) => !teamSims.includes(t)).length;
+  // Counted on its own, not from the open tab's list, so it stays the same whichever tab is open
+  const testCount = new Set([...companyTests, ...vetterTests.filter((t) => !isSim(t))]).size;
   const sourceTabs = (
     isPraxa
       ? sims
@@ -406,7 +408,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({
           <div role="tablist" aria-label="Tests or job simulations" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(
               [
-                ['tests', 'Skills tests', allTests.length, 'One skill at a time, about 20 minutes: hands-on tasks in the tool, such as a spreadsheet, SQL or code.', FileText],
+                ['tests', 'Skills tests', testCount, 'One skill at a time, about 20 minutes: hands-on tasks in the tool, such as a spreadsheet, SQL or code.', FileText],
                 ['sims', 'Job simulations', simCount, 'A whole working day, about 40 minutes: the inbox, the job’s software and a curveball, in five timed parts.', Monitor],
               ] as const
             ).map(([id, label, count, blurb, Icon]) => {
