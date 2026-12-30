@@ -22,6 +22,7 @@ import {
   createAccount,
   refreshVerification,
   resendVerification,
+  CHECK_JUNK,
   signedInWithGoogle,
   signOut,
   watchMemberRequests,
@@ -73,13 +74,14 @@ export const AccountGate: React.FC<{ user: FirebaseUser; account: Account | null
         <p>
           We sent a link to <span className="font-semibold text-slate-900">{user.email}</span>. Click it to verify your email, then come back here.
         </p>
+        <p className="text-sm">{CHECK_JUNK}</p>
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           <button
             onClick={async () => {
               setChecking(true);
               const ok = await refreshVerification(user).catch(() => false);
               setChecking(false);
-              if (!ok) setMessage("Not verified yet. Click the link in the email first; it can take a minute to arrive.");
+              if (!ok) setMessage(`Not verified yet. Click the link in the email first; it can take a minute to arrive. ${CHECK_JUNK}`);
             }}
             className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg"
           >
@@ -88,7 +90,7 @@ export const AccountGate: React.FC<{ user: FirebaseUser; account: Account | null
           <button
             onClick={() =>
               resendVerification()
-                .then(() => setMessage('Sent again. Check your spam folder too.'))
+                .then(() => setMessage(`Sent again. ${CHECK_JUNK}`))
                 .catch((err) => setMessage(accountError(err)))
             }
             className="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg"

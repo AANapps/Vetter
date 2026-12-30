@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Briefcase, Check, PartyPopper, X } from 'lucide-react';
 import { PLANS, PlanId } from '../lib/plan';
+import { CHECK_JUNK } from '../lib/accounts';
 import { PASS_DAYS, creditsText } from '../../server/plans';
 
 const COLOURS = ['#24509a', '#1DE2A8', '#f59e0b', '#5f7fb8', '#e11d48', '#98b0d8'];
@@ -97,7 +98,7 @@ export const PaidCelebration: React.FC<{ plan: PlanId | null; onClose: () => voi
         >
           <Briefcase className="w-4 h-4" /> {pass ? 'Post your job' : 'Go to your jobs'}
         </button>
-        <p className="mt-3 text-[11px] text-slate-500">A receipt is on its way by email. Manage billing is in your name menu.</p>
+        <p className="mt-3 text-[11px] text-slate-500">A receipt is on its way by email. {CHECK_JUNK} Manage billing is in your name menu.</p>
       </div>
     </div>
   );

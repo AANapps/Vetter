@@ -6,7 +6,7 @@ import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
 import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword, verifyBeforeUpdateEmail } from 'firebase/auth';
 import { auth, firebaseEnabled } from '../lib/firebase';
 import { confirmItsYou, hasPassword, isGoogleSignIn } from '../lib/accountDeletion';
-import { accountError } from '../lib/accounts';
+import { CHECK_JUNK, accountError } from '../lib/accounts';
 import { imageFromFile, isRealImage } from '../lib/imageUpload';
 import { Business } from '../types';
 import { BusinessInfo, BusinessInfoEditor } from './BusinessInfoEditor';
@@ -305,7 +305,7 @@ export const AccountSettings: React.FC<{
     setBusy('reset');
     try {
       await sendPasswordResetEmail(auth(), user.email);
-      setPassNote({ ok: true, text: `We’ve emailed a reset link to ${user.email}.` });
+      setPassNote({ ok: true, text: `We’ve emailed a reset link to ${user.email}. ${CHECK_JUNK}` });
     } catch (err) {
       setPassNote({ ok: false, text: accountError(err) });
     } finally {
@@ -515,7 +515,7 @@ export const AccountSettings: React.FC<{
                       <div>
                         <p className="text-sm font-semibold text-slate-900">Check your inbox</p>
                         <p className="text-xs text-slate-600 mt-1">
-                          We&rsquo;ve sent a confirmation link to <b>{sentTo}</b>. Your email changes once you click it. Until then, keep signing in with {email}.
+                          We&rsquo;ve sent a confirmation link to <b>{sentTo}</b>. Your email changes once you click it. Until then, keep signing in with {email}. {CHECK_JUNK}
                         </p>
                       </div>
                       <button onClick={() => setSentTo('')} className="text-sm font-semibold text-indigo-700 hover:underline">

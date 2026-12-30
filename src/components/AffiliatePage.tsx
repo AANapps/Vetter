@@ -3,7 +3,7 @@ import { ArrowRight, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDa
 import { DoneMark, DoneMarkPlain } from './icons';
 import { firebaseEnabled } from '../lib/firebase';
 import { useAccount } from '../lib/useAccount';
-import { Account, accountError, continueWithGoogle, createAffiliateAccount, finishCompanySetup, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
+import { Account, CHECK_JUNK, accountError, continueWithGoogle, createAffiliateAccount, finishCompanySetup, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
 import {
   Affiliate,
   AffiliateStats,
@@ -202,7 +202,7 @@ const AccountForm: React.FC = () => {
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (mode === 'reset') return run(async () => (await resetPassword(email), setNote(`If there's an account for ${email}, a reset link is on its way.`)));
+        if (mode === 'reset') return run(async () => (await resetPassword(email), setNote(`If there's an account for ${email}, a reset link is on its way. ${CHECK_JUNK}`)));
         if (mode === 'sign-in') return run(() => signIn(email, password));
         if (!agreed) return setError('Tick that you agree to the affiliate terms first.');
         markSignedUpHere();
@@ -342,15 +342,15 @@ const Verify: React.FC = () => {
   return (
     <div className="text-center space-y-3">
       <h2 className="text-lg font-semibold">Verify your email first</h2>
-      <p className="text-sm text-slate-600">We sent a link to {user?.email}. Click it, then come back here.</p>
+      <p className="text-sm text-slate-600">We sent a link to {user?.email}. Click it, then come back here. {CHECK_JUNK}</p>
       <div className="flex justify-center gap-2">
         <button
-          onClick={async () => setNote(user && (await refreshVerification(user)) ? null : 'Not verified yet. Click the link in the email first.')}
+          onClick={async () => setNote(user && (await refreshVerification(user)) ? null : `Not verified yet. Click the link in the email first. ${CHECK_JUNK}`)}
           className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold"
         >
           I've verified it
         </button>
-        <button onClick={() => resendVerification().then(() => setNote('Sent again.'), () => setNote('Couldn’t send it. Try again in a minute.'))} className="h-9 px-4 rounded-lg border border-slate-300 text-sm font-semibold">
+        <button onClick={() => resendVerification().then(() => setNote(`Sent again. ${CHECK_JUNK}`), () => setNote('Couldn’t send it. Try again in a minute.'))} className="h-9 px-4 rounded-lg border border-slate-300 text-sm font-semibold">
           Send it again
         </button>
       </div>

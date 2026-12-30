@@ -166,6 +166,8 @@ export const signedInWithGoogle = (user: FirebaseUser) => user.providerData.some
 
 export const signIn = (email: string, password: string) => signInWithEmailAndPassword(auth(), email.trim(), password);
 export const signOut = () => firebaseSignOut(auth());
+// Said everywhere Corprax has just sent someone an email (user, 2026-12-30)
+export const CHECK_JUNK = 'Can’t see it? Check your junk or spam folder.';
 export const resetPassword = (email: string) => sendPasswordResetEmail(auth(), email.trim());
 // After the link in the verification email, people come back to the Corprax page they signed up on
 const verifyLinkSettings = () => (typeof window !== 'undefined' ? { url: `${window.location.origin}/` } : undefined);

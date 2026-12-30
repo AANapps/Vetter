@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, SameNameNotice, useInvite } from './CompanyJoinPicker';
 import { AlertCircle, Briefcase, Search, X } from 'lucide-react';
 import { DoneMark } from './icons';
-import { accountError, continueWithGoogle, createAccount, resetPassword, signIn, signUp } from '../lib/accounts';
+import { CHECK_JUNK, accountError, continueWithGoogle, createAccount, resetPassword, signIn, signUp } from '../lib/accounts';
 import { domainOf, domainsMatch, isFreeEmail } from '../lib/emailDomains';
 
 export type AuthMode = 'sign-in' | 'sign-up' | 'reset';
@@ -95,7 +95,7 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
         onClose();
       } else if (mode === 'reset') {
         await resetPassword(email);
-        setNotice(`If there's an account for ${email}, a link to reset the password is on its way.`);
+        setNotice(`If there's an account for ${email}, a link to reset the password is on its way. ${CHECK_JUNK}`);
       } else {
         await signUp({
           role,
