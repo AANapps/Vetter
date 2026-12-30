@@ -43,7 +43,7 @@ const fresh = async () => { forget(co); return billingFor(env, co, 'none'); };
     ok(b.ai.used === 300 && b.ai.credit === 500, `Starter allowance used before credit (used=${b.ai.used} credit=${b.ai.credit})`);
     const sw = await subscribe(env, co, b, 'growth', 'month', 'http://localhost:3000');
     b = await fresh();
-    ok(!!sw.switched && b.plan === 'growth' && b.ai.allowance === 2500 && b.jobLimit === 3 && b.simLimit === 2, `switched to Growth (plan=${b.plan} allowance=${b.ai.allowance} jobs=${b.jobLimit})`);
+    ok(!!sw.switched && b.plan === 'growth' && b.ai.allowance === 2500 && b.jobLimit === 10 && b.simLimit === 2, `switched to Growth (plan=${b.plan} allowance=${b.ai.allowance} jobs=${b.jobLimit})`);
     const inv = (await stripe(env, 'GET', '/invoices', { customer: b.customer.id, limit: 5 })).data;
     ok(inv.length >= 2 && inv.every((i: any) => i.status === 'paid'), `invoices paid: ${inv.map((i: any) => `${i.currency} ${i.amount_paid / 100} ${i.status}`).join(', ')}`);
     const cr = (await stripe(env, 'GET', `/customers/${b.customer.id}`)).balance;
