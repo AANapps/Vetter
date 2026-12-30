@@ -3,6 +3,8 @@ import { useSessionState } from '../lib/sessionState';
 import type { ProfilePart } from './AccountSettings';
 import { backOr } from '../lib/back';
 import { Pic } from './Pic';
+import { MovedUpBanner } from './ApplicationProgress';
+import { candidateStageLabel } from '../lib/applicationStage';
 import { AppNotification, User, AssessmentTest, JobPosting, CandidateJobMatch, Business, JobProfile } from '../types';
 import { activeProfileOf, asProfile, profilesOf } from '../lib/jobProfiles';
 import { TestField } from '../lib/testRoles';
@@ -294,6 +296,8 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
           )}
           </div>
 
+          {!visitor && <MovedUpBanner jobs={jobs} stages={stages} onOpenJob={onOpenJob} />}
+
           {/* Search, where, the rest of the filters behind a button, and the order */}
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="flex-1 flex flex-col sm:flex-row bg-white border border-slate-300 rounded-xl shadow-2xs focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 min-w-0">
@@ -469,7 +473,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
                           {isApplied && (
                             <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
                               <DoneMark className="w-3.5 h-3.5 text-indigo-600" />
-                              Applied
+                              {stages?.[job.id]?.stage && stages[job.id].stage !== 'invited' ? candidateStageLabel(stages[job.id].stage!) : 'Applied'}
                             </span>
                           )}
                         </div>

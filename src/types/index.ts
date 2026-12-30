@@ -751,6 +751,8 @@ export interface AppNotification {
   kind: 'job-invite' | 'applied' | 'stage';
   jobId: string;
   stage?: LeadStage;
+  // stage: a move up, which is congratulated
+  up?: boolean;
   score?: number;
   createdAt: string; // ISO timestamp
   read: boolean;

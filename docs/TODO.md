@@ -6,6 +6,7 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 ## Candidates told when their stage changes (asked 2026-12-30, built)
 - [x] Every move sends an in-app notification; the job page shows the stage (src/lib/applicationStage.ts). Ratings, notes and archive reasons stay private
+- [x] A move up is congratulated in the notification, on the job page and at the top of the job board (two weeks); completed stages are green
 - [ ] Emails for stage changes: no email sending set up; notifications are inside Corprax only
 - [ ] Moves made before 2026-12-30 aren't shown to candidates until the next move
 

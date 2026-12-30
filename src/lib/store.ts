@@ -164,7 +164,7 @@ export function loadData(): AppData {
       notifications: saved.notifications
         ? saved.notifications.flatMap((n) => {
             const jobId = n.jobId ?? saved.exams?.find((e) => e.id === n.examId)?.jobId;
-            return jobId ? [{ id: n.id, userId: n.userId, kind: n.kind ?? 'job-invite', jobId, ...(n.score !== undefined && { score: n.score }), ...(n.stage && { stage: n.stage }), createdAt: n.createdAt, read: n.read }] : [];
+            return jobId ? [{ id: n.id, userId: n.userId, kind: n.kind ?? 'job-invite', jobId, ...(n.score !== undefined && { score: n.score }), ...(n.stage && { stage: n.stage }), ...(n.up && { up: true }), createdAt: n.createdAt, read: n.read }] : [];
           })
         : seed.notifications,
     };

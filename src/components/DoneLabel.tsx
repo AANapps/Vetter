@@ -13,9 +13,10 @@ export const DoneLabel: React.FC<{ children?: React.ReactNode; big?: boolean } &
   </span>
 );
 
-// A finished step's or card's tick: the round numbered steps' shape, filled
-export const DoneDot: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
-  <span aria-hidden="true" className={`${className} rounded-full grid place-items-center shrink-0 bg-indigo-100 text-indigo-700`}>
+// A finished step's or card's tick: the round numbered steps' shape, filled. Green on an application's
+// stages (user, 2026-12-30)
+export const DoneDot: React.FC<{ className?: string; green?: boolean }> = ({ className = 'w-6 h-6', green }) => (
+  <span aria-hidden="true" className={`${className} rounded-full grid place-items-center shrink-0 ${green ? 'bg-emerald-600 text-white' : 'bg-indigo-100 text-indigo-700'}`}>
     <Check className="w-[55%] h-[55%]" strokeWidth={3} />
   </span>
 );

@@ -65,7 +65,7 @@ import { watchAffiliate } from './lib/affiliates';
 import { readJobAd } from './lib/jobAdClassifier';
 import { BuilderOpen, BuilderRestore, clearBuilder, loadBuilder, planDraftId, saveBuilderOpen, saveBuilderState } from './lib/builderSession';
 import { SavedChat, SavedTurn, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrent, slimTurns, today as chatToday } from './lib/chatHistory';
-import { bellNotes, latestStages, stageNews, stageNotification, tellsCandidate } from './lib/applicationStage';
+import { bellNotes, latestStages, movedUp, stageNews, stageNotification, tellsCandidate } from './lib/applicationStage';
 import { Viewer, apply, businessOf, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
 import { LeadChange } from './components/LeadsView';
@@ -2381,7 +2381,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       return [...prev.filter((l) => l.id !== row.id), next];
     });
     if (!change.stage || !tellsCandidate(from, change.stage, row.applied)) return;
-    const note = stageNotification(row.job.id, row.candidate.id, change.stage);
+    const note = stageNotification(row.job.id, row.candidate.id, change.stage, movedUp(from, change.stage));
     setNotifications((prev) => [note, ...prev]);
     if (change.stage !== 'invited') showToast(`Moved to ${stageInfo(change.stage).label}. Candidates are told when their stage changes.`);
   };
@@ -2536,7 +2536,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       if (!job) return [];
       const when = new Date(n.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
       if (n.kind === 'stage' && n.stage) {
-        const { text, next } = stageNews(n.stage, job.companyName, job.title);
+        const { text, next } = stageNews(n.stage, job.companyName, job.title, n.up);
         return [{ id: n.id, text, detail: next, when, read: n.read }];
       }
       return [

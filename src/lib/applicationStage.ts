@@ -20,21 +20,32 @@ const NEWS: Record<LeadStage, { text: (company: string, title: string) => string
   screening: { text: (c, t) => `${c} moved you to Screening for ${t}`, next: 'The company is looking at your application and results.' },
   interview: { text: (c, t) => `${c} moved you to Interview for ${t}`, next: 'The company will contact you to arrange it.' },
   offer: { text: (c, t) => `${c} moved you to Offer for ${t}`, next: 'The company will contact you with the details.' },
-  hired: { text: (c, t) => `${c} marked you as hired for ${t}`, next: 'Congratulations!' },
+  hired: { text: (c, t) => `${c} marked you as hired for ${t}`, next: 'The company will contact you about starting.' },
   archived: { text: (c, t) => `${c} has closed your application for ${t}`, next: 'It’s no longer being considered for this job.' },
 };
-export const stageNews = (stage: LeadStage, company: string, title: string) => ({ text: NEWS[stage].text(company, title), next: NEWS[stage].next });
+// A move up opens with congratulations (user, 2026-12-30); a move back or a closed application never does
+export const stageNews = (stage: LeadStage, company: string, title: string, up?: boolean) => ({
+  text: `${up ? 'Congratulations! ' : ''}${NEWS[stage].text(company, title)}`,
+  next: NEWS[stage].next,
+});
+export const movedUp = (from: LeadStage, to: LeadStage) => {
+  const at = (s: LeadStage) => CANDIDATE_STAGES.findIndex((x) => x.id === s);
+  return at(to) > 0 && at(to) > at(from);
+};
+// The job board congratulates them on a move up for two weeks
+export const isRecentMoveUp = (n: AppNotification, now = Date.now()) => !!n.up && now - Date.parse(n.createdAt) < 14 * 86400000;
 
 // Someone only invited, who never applied, isn't written to when the company tidies them away
 export const tellsCandidate = (from: LeadStage, to: LeadStage, applied: boolean) => from !== to && !(to === 'archived' && from === 'invited' && !applied);
 
 // Put back to Invited is sent already read and left out of the bell: it only sets the job's page back
-export const stageNotification = (jobId: string, userId: string, stage: LeadStage, now = new Date().toISOString()): AppNotification => ({
+export const stageNotification = (jobId: string, userId: string, stage: LeadStage, up = false, now = new Date().toISOString()): AppNotification => ({
   id: `note-stage-${jobId}-${userId}-${Date.parse(now)}`,
   userId,
   kind: 'stage',
   jobId,
   stage,
+  ...(up && { up: true }),
   createdAt: now,
   read: stage === 'invited',
 });
