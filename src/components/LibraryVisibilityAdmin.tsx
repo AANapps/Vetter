@@ -33,7 +33,7 @@ const Switch: React.FC<{ shown: boolean; onClick: () => void; label: string; dis
   </button>
 );
 
-// The example people shown while Corprax fills up, on or off for everyone at once
+// The sample candidates shown while Corprax fills up, on or off for everyone at once
 const DummyDataSwitches: React.FC = () => {
   const v = useDummyData();
   const [error, setError] = useState('');
@@ -42,8 +42,7 @@ const DummyDataSwitches: React.FC = () => {
     saveDummyData({ ...v, [key]: !v[key] }).catch((e) => setError(e instanceof Error ? e.message : 'Couldn’t save.'));
   };
   const rows: { key: keyof DummyData; title: string; note: string }[] = [
-    { key: 'leaderboards', title: 'Example people on leaderboards', note: 'Fill the places nobody has taken. In grey, below real people and not counted.' },
-    { key: 'candidates', title: 'The 5 sample candidates', note: 'In Candidates and on the leaderboards of the tests they were given.' },
+    { key: 'candidates', title: 'The 5 sample candidates', note: 'In Candidates only, never on leaderboards.' },
   ];
   return (
     <div className="rounded-lg border border-slate-200 divide-y divide-slate-100" data-ref="dummy-data">

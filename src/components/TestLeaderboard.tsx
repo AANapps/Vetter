@@ -63,7 +63,6 @@ export const TestLeaderboard: React.FC<TestLeaderboardProps> = ({ entries, curre
         <div className="border-t border-slate-100">
           <LeaderboardTable
             entries={visible}
-            testId={testId}
             viewerId={currentCandidateId}
             slots={SLOTS}
             pinned={yourEntry}

@@ -1,24 +1,20 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, firebaseEnabled } from './firebase';
-import { hashString } from '../data/seedCandidates';
 
 /**
- * Example people while Corprax fills up, switched on and off in Admin panel > Library visibility (user, 2026-12-30).
- * leaderboards: the empty places on every leaderboard show example people. They're in grey with one line under the board saying they're examples, come after
- *   everyone real and the open place, and are never counted as ranked, listed as candidates or opened as profiles.
- * candidates: the five sample candidates (src/data/sampleCandidates.ts).
+ * The five sample candidates (src/data/sampleCandidates.ts), switched on and off in Admin panel > Library visibility.
+ * They show in Candidates only: leaderboards hold real people and open places (user, 2026-12-30).
  * Kept in settings/examples: anyone reads it, only an admin changes it. Without Firebase it's kept in the browser.
  */
 export interface DummyData {
-  leaderboards: boolean;
   candidates: boolean;
 }
-const SHOWN: DummyData = { leaderboards: true, candidates: true };
+const SHOWN: DummyData = { candidates: true };
 const KEY = 'corprax-dummy-data';
 const CHANGED = 'corprax-dummy-data';
-const clean = (v: Partial<DummyData> | undefined): DummyData => ({ leaderboards: v?.leaderboards !== false, candidates: v?.candidates !== false });
-// The last known setting, so hidden examples don't flash up while the page loads
+const clean = (v: Partial<DummyData> | undefined): DummyData => ({ candidates: v?.candidates !== false });
+// The last known setting, so hidden samples don't flash up while the page loads
 const readLocal = (): DummyData => {
   try {
     return clean(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
@@ -64,23 +60,3 @@ export async function saveDummyData(v: DummyData): Promise<void> {
 }
 
 export const isSamplePerson = (id: string) => id.startsWith('cand-sample-');
-
-const NAMES = [
-  'Maya R.', 'Oliver T.', 'Aisha K.', 'Ben W.', 'Chloe M.', 'Dev P.', 'Elena S.', 'Finn O.', 'Grace L.', 'Hassan A.', 'Isla B.', 'Jonas V.',
-  'Keira D.', 'Liam C.', 'Mina H.', 'Noah F.', 'Orla G.', 'Pavel N.', 'Rosa E.', 'Sam Y.', 'Tara J.', 'Umar Q.', 'Violet I.', 'Will Z.',
-];
-export interface ExampleRow {
-  name: string;
-  score: number;
-  seconds: number;
-}
-// A test's example people, the same on every visit, scores going down from below the last real one
-export function exampleRows(testId: string, count: number, below = 94): ExampleRow[] {
-  const h = hashString(testId) >>> 0;
-  let score = Math.min(below, 94);
-  return Array.from({ length: count }, (_, i) => {
-    score = Math.max(0, score - 1 - ((h >>> (i * 3)) % 6));
-    // 5 has no factor in common with 24, so nobody appears twice on a board
-    return { name: NAMES[(h + i * 5) % NAMES.length], score, seconds: 540 + ((h >>> (i + 2)) % 700) };
-  });
-}

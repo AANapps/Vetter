@@ -9,7 +9,7 @@ import { FitFor } from './FitFor';
 import { getLeaderboard, getTestStats } from '../lib/leaderboard';
 import { isMainVersion } from '../lib/testLevels';
 import { LeaderboardTable } from './LeaderboardTable';
-import { useDummyData } from '../lib/dummyData';
+import { RankDisc } from './RankDisc';
 
 type Board = { test: AssessmentTest; entries: ReturnType<typeof getLeaderboard> };
 
@@ -37,8 +37,8 @@ export const RankedPage: React.FC<{
     [tests, allCandidates]
   );
   const ranked = boards.filter((b) => b.entries.length > 0);
-  // With example people on, every test has a board to show
-  const cards = useDummyData().leaderboards ? boards : ranked;
+  const open = boards.filter((b) => b.entries.length === 0);
+  const [allOpen, setAllOpen] = useState(false);
   const [search, setSearch] = useState('');
   // null: the collated view of every leaderboard
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -115,12 +115,14 @@ export const RankedPage: React.FC<{
         <div className="min-w-0">
           {board ? (
             <TestBoard board={board} allCandidates={allCandidates} viewerId={viewerId} onOpenTest={onOpenTest} onBack={() => pick(null)} companyJobs={companyJobs} onOpenPerson={onOpenPerson} showScores={showScores} />
-          ) : cards.length === 0 ? (
-            <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-6 text-center">{boards.length === 0 ? 'No tests in this sector yet.' : 'No one has been ranked yet. Take a test to be first.'}</p>
+          ) : boards.length === 0 ? (
+            <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-6 text-center">No tests in this sector yet.</p>
           ) : (
             // The collated view: every ranked test as a card with its top three, most taken first
+            <div className="space-y-8">
+            {ranked.length > 0 && (
             <ol className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {cards.map((b, i) => (
+              {ranked.map((b, i) => (
                 <li key={b.test.id} className="min-w-0">
                   {/* The card opens the board; a name in it opens that person's profile instead */}
                   <div
@@ -141,12 +143,12 @@ export const RankedPage: React.FC<{
                     </div>
                     {/* The top three, padded with the open place and not yet ranked when fewer have taken it */}
                     <div className="w-[calc(100%+2.5rem)] -mx-5 flex-1" onClick={(e) => (e.target as HTMLElement).closest('button') && e.stopPropagation()}>
-                      <LeaderboardTable testId={b.test.id} entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
+                      <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
                     </div>
                     <div className="w-full flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-100 pt-3">
                       <span className="inline-flex items-center gap-1">
                         <Users className="w-3.5 h-3.5" />
-                        {b.entries.length ? `${b.entries.length} ${b.entries.length === 1 ? 'candidate' : 'candidates'}` : 'Be the first'}
+                        {b.entries.length} {b.entries.length === 1 ? 'candidate' : 'candidates'}
                       </span>
                       <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-700">
                         Full leaderboard
@@ -157,6 +159,34 @@ export const RankedPage: React.FC<{
                 </li>
               ))}
             </ol>
+            )}
+            {/* The tests nobody has taken yet: first place is there for the taking */}
+            {open.length > 0 && (
+              <section data-ref="open-boards">
+                <h2 className="text-base font-bold text-slate-900">Be the first to rank</h2>
+                <p className="text-xs text-slate-600 mt-0.5 mb-3">Nobody has taken these yet. First place is open.</p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                  {(allOpen ? open : open.slice(0, 9)).map((b) => (
+                    <li key={b.test.id} className="min-w-0">
+                      <button onClick={() => onOpenTest(b.test.id)} className="w-full h-full text-left flex items-center gap-3 px-4 py-3 bg-white border border-slate-200 rounded-xl hover:border-indigo-300 hover:bg-indigo-50/40 group">
+                        <RankDisc rank={1} size="md" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-2">{b.test.title}</span>
+                          <span className="block text-[11px] text-slate-500 truncate">{b.test.category} · {levelName(b.test.difficulty)}</span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0 text-indigo-600" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {open.length > 9 && (
+                  <button onClick={() => setAllOpen(!allOpen)} aria-expanded={allOpen} className="mt-3 text-xs font-semibold text-indigo-700 hover:underline">
+                    {allOpen ? 'Show fewer' : `Show all ${open.length}`}
+                  </button>
+                )}
+              </section>
+            )}
+            </div>
           )}
         </div>
       </div>
@@ -246,7 +276,6 @@ const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void;
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
       <LeaderboardTable
-        testId={board.test.id}
         entries={board.entries.slice(0, TOP_COUNT)}
         viewerId={viewerId}
         slots={SLOTS}

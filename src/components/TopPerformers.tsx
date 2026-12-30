@@ -4,18 +4,16 @@ import { LeaderboardTable } from './LeaderboardTable';
 import { AssessmentTest, User, isPublic, levelName } from '../types';
 import { getLeaderboard } from '../lib/leaderboard';
 import { isMainVersion } from '../lib/testLevels';
-import { useDummyData } from '../lib/dummyData';
 
 const ROTATE_MS = 5000;
 const MAX_TESTS = 8;
 
 // The public tests people have actually taken, busiest first, each with its leaderboard
-// (and, with example people on, the rest after them)
-export function rankedTests(tests: AssessmentTest[], candidates: User[], withEmpty = false) {
+export function rankedTests(tests: AssessmentTest[], candidates: User[]) {
   return tests
     .filter((t) => isPublic(t) && isMainVersion(t))
     .map((test) => ({ test, entries: getLeaderboard(test.id, candidates) }))
-    .filter((b) => withEmpty || b.entries.length > 0)
+    .filter((b) => b.entries.length > 0)
     .sort((a, b) => b.entries.length - a.entries.length);
 }
 
@@ -27,8 +25,7 @@ export const TopPerformers: React.FC<{
   onOpenTest: (testId: string) => void;
   onOpenRanked: () => void;
 }> = ({ tests, allCandidates, onOpenTest, onOpenRanked }) => {
-  const examples = useDummyData().leaderboards;
-  const boards = useMemo(() => rankedTests(tests, allCandidates, examples).slice(0, MAX_TESTS), [tests, allCandidates, examples]);
+  const boards = useMemo(() => rankedTests(tests, allCandidates).slice(0, MAX_TESTS), [tests, allCandidates]);
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
 
@@ -67,12 +64,12 @@ export const TopPerformers: React.FC<{
         <button onClick={() => onOpenTest(board.test.id)} className="block w-full text-left px-5 pt-3 pb-4 group">
           <div className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 truncate">{board.test.title}</div>
           <div className="text-[11px] text-slate-500 truncate">
-            {board.test.category} · {levelName(board.test.difficulty)} · {board.entries.length ? `${board.entries.length} ranked` : 'be the first'}
+            {board.test.category} · {levelName(board.test.difficulty)} · {board.entries.length} ranked
           </div>
         </button>
 
         <div className="pb-3">
-          <LeaderboardTable testId={board.test.id} entries={top} slots={3} variant="compact" />
+          <LeaderboardTable entries={top} slots={3} variant="compact" />
         </div>
       </div>
 

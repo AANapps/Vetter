@@ -18,9 +18,8 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [ ] Try the AI parts (AI assistant, agents, live colleagues) with real AI once the credit is topped up
 
 ## Example people, link pages (asked 2026-12-30, built)
-- [x] Empty leaderboard places show example people in grey, one line under the board says so; hide them, or the 5 sample candidates, in Admin > Library
+- [x] Leaderboards show real people and open places only; tests nobody has taken are listed under Be the first to rank. The 5 sample candidates show in Candidates only (switch in Admin > Library)
 - [x] Steps card always at the top of a link's page, with "No account needed" in small grey; the tests page opens on the search bar alone
-- [ ] Hide the examples once enough real people are ranked
 
 ## Nothing leaves the test, places kept on refresh (asked 2026-12-30, built)
 - [x] No real downloads or uploads in a test: exports and app downloads go to the desktop's Files; Ctrl+S, P and O don't open the browser's windows

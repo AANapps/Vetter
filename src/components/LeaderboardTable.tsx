@@ -6,8 +6,6 @@ import { RankDisc } from './RankDisc';
 import { fitTone } from '../lib/fitReasons';
 import { User } from '../types';
 import { CANDIDATE_SCORES } from '../lib/features';
-import { ExampleRow, exampleRows, isSamplePerson, useDummyData } from '../lib/dummyData';
-import { initialsAvatar } from '../data/seedCandidates';
 
 export const formatDuration = (seconds?: number) => {
   if (seconds === undefined) return '—';
@@ -21,7 +19,7 @@ interface LeaderboardTableProps {
   entries: LeaderboardEntry[];
   viewerId?: string;
   // The board always shows at least this many places: the first empty one invites the viewer to claim it, the rest
-  // read "Not yet ranked"
+  // read "Open"
   slots?: number;
   // Shown under the rows when the viewer is ranked lower than the rows shown
   pinned?: LeaderboardEntry;
@@ -36,8 +34,6 @@ interface LeaderboardTableProps {
   onOpenPerson?: (candidateId: string) => void;
   // Scores beside each name: companies see them; candidates see names in order only (src/lib/features.ts)
   showScores?: boolean;
-  // The board's test: its places not yet taken show example people, while they're on (src/lib/dummyData.ts)
-  testId?: string;
 }
 
 const COLS = {
@@ -60,9 +56,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   fitOf,
   onOpenPerson,
   showScores = CANDIDATE_SCORES,
-  testId,
 }) => {
-  const dummy = useDummyData();
   const scores = showScores;
   const full = variant === 'full';
   const withFit = full && !!fitOf;
@@ -70,7 +64,6 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   const viewerRanked = !!viewerId && (entries.some((e) => e.candidate.id === viewerId) || pinned?.candidate.id === viewerId);
   const open = Math.max(0, slots - entries.length);
   const nextRank = (entries.at(-1)?.rank ?? 0) + 1;
-  const examples = testId && dummy.leaderboards && open > 1 ? exampleRows(testId, open - 1, entries.at(-1)?.score) : [];
   const pad = full ? 'px-5' : 'px-3';
   const avatar = full ? 'w-9 h-9' : 'w-7 h-7';
 
@@ -84,7 +77,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         <span className="flex items-center gap-3 min-w-0">
           <Pic src={e.candidate.avatarUrl} alt="" referrerPolicy="no-referrer" className={`${avatar} rounded-full object-cover shrink-0 bg-slate-100 ring-2 ring-white`} />
           <span className="min-w-0">
-            <span className={`flex items-center gap-1.5 ${full ? 'text-sm' : 'text-xs'} ${isSamplePerson(e.candidate.id) ? 'font-medium text-slate-500' : 'font-semibold text-slate-900'}`}>
+            <span className={`flex items-center gap-1.5 ${full ? 'text-sm' : 'text-xs'} font-semibold text-slate-900`}>
               {onOpenPerson ? (
                 <button onClick={() => onOpenPerson(e.candidate.id)} className="truncate hover:text-indigo-700 hover:underline text-left">
                   {e.candidate.name}
@@ -122,40 +115,20 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     );
   };
 
-  // An example person in a place nobody has taken: in grey, with one line under the board saying so (user,
-  // 2026-12-30: no label on each row), not a button, no fit or date
-  const example = (e: ExampleRow, rank: number) => (
-    <li key={`example-${rank}`} className={`grid ${cols} items-center gap-3 ${pad} ${full ? 'py-3' : 'py-2'}`} data-ref="example-row">
-      <span className={`text-center font-mono font-bold tabular-nums ${full ? 'text-xs' : 'text-[10px]'} text-slate-400`}>{rank}</span>
-      <span className="flex items-center gap-3 min-w-0">
-        <Pic src={initialsAvatar(e.name)} alt="" className={`${avatar} rounded-full object-cover shrink-0 bg-slate-100 opacity-70`} />
-        <span className={`flex items-center gap-1.5 min-w-0 ${full ? 'text-sm' : 'text-xs'} font-medium text-slate-500`}>
-          <span className="truncate">{e.name}</span>
-        </span>
-      </span>
-      {withFit && <span />}
-      <span className={`text-right font-mono tabular-nums ${full ? 'text-base' : 'text-sm'} text-slate-400`}>{scores ? e.score : ''}</span>
-      {full && <span className="hidden sm:block text-right text-xs font-mono tabular-nums text-slate-400">{formatDuration(e.seconds)}</span>}
-      {full && <span className="hidden md:block" />}
-    </li>
-  );
-
-  const anyExample = examples.length > 0 || entries.some((e) => isSamplePerson(e.candidate.id));
-
   const empty = (rank: number, invite: boolean) => (
-    <li key={`open-${rank}`} className={`grid ${cols} items-center gap-3 ${pad} ${full ? 'py-3' : 'py-2'}`}>
-      <span className={`text-center font-mono font-bold tabular-nums ${full ? 'text-xs' : 'text-[10px]'} ${invite ? 'text-indigo-600' : 'text-slate-300'}`}>{rank}</span>
+    <li key={`open-${rank}`} className={`grid ${cols} items-center gap-3 ${pad} ${full ? 'py-3' : 'py-2'} ${invite ? 'bg-indigo-50/60' : ''}`}>
+      <span className={`flex justify-center font-mono font-bold tabular-nums ${full ? 'text-xs' : 'text-[10px]'} ${invite ? 'text-indigo-600' : 'text-slate-400'}`}>{invite && rank === 1 ? <RankDisc rank={1} size={full ? 'md' : 'sm'} /> : rank}</span>
       <span className="flex items-center gap-3 min-w-0">
         <span
           className={`${avatar} rounded-full shrink-0 flex items-center justify-center ${
-            invite ? 'border-[1.5px] border-dashed border-indigo-300 text-indigo-500 bg-indigo-50/50' : 'bg-slate-100'
+            invite ? 'border-[1.5px] border-dashed border-indigo-400 text-indigo-600 bg-white' : 'border-[1.5px] border-dashed border-slate-200'
           }`}
         >
           {invite && <Plus className={full ? 'w-4 h-4' : 'w-3 h-3'} />}
         </span>
         {invite ? (
           <span className="min-w-0">
-            <span className={`block ${full ? 'text-sm' : 'text-xs'} font-semibold text-indigo-700 truncate`}>{viewerRanked || !viewerId ? 'Open spot' : 'Your spot'}</span>
+            <span className={`block ${full ? 'text-sm' : 'text-xs'} font-semibold text-indigo-700 truncate`}>{rank === 1 ? 'Be the first to rank' : viewerRanked || !viewerId ? 'Open spot' : 'Your spot'}</span>
             {full && (
               <span className="block text-[11px] text-slate-500 truncate">
                 {onClaim ? (
@@ -170,7 +143,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             )}
           </span>
         ) : (
-          <span className={`${full ? 'text-sm' : 'text-xs'} text-slate-300 truncate`}>Not yet ranked</span>
+          <span className={`${full ? 'text-sm' : 'text-xs'} text-slate-500 truncate`}>Open</span>
         )}
       </span>
       {withFit && <span />}
@@ -194,13 +167,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       )}
       <ol className="divide-y divide-slate-100">
         {entries.map(row)}
-        {Array.from({ length: open }, (_, i) => (i > 0 && examples[i - 1] ? example(examples[i - 1], nextRank + i) : empty(nextRank + i, i === 0)))}
+        {Array.from({ length: open }, (_, i) => empty(nextRank + i, i === 0))}
       </ol>
-      {anyExample && (
-        <p className={`${pad} py-2 text-[11px] text-slate-500`} data-ref="example-note">
-          Names in grey are examples.
-        </p>
-      )}
       {pinned && !entries.includes(pinned) && (
         <div className="border-t border-dashed border-slate-200">
           <div className={`${pad} pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400`}>Your position</div>

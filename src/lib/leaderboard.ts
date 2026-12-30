@@ -1,4 +1,5 @@
 import { AssessmentTest, User } from '../types';
+import { isSamplePerson } from './dummyData';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -10,9 +11,11 @@ export interface LeaderboardEntry {
   attempts: number;
 }
 
-// Each candidate's best attempt on a test, ranked by score, then speed, then who got there first
+// Each candidate's best attempt on a test, ranked by score, then speed, then who got there first. Real people only: the
+// sample candidates are never ranked or counted (user, 2026-12-30)
 export function getLeaderboard(testId: string, candidates: User[]): LeaderboardEntry[] {
   const entries = candidates.flatMap((candidate) => {
+    if (isSamplePerson(candidate.id)) return [];
     const attempts = candidate.testResults.filter((r) => r.testId === testId);
     if (attempts.length === 0) return [];
     const best = attempts.reduce((a, b) => {
