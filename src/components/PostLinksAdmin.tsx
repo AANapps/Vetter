@@ -11,9 +11,9 @@ import { guestCanTake } from '../lib/guestResult';
 
 type Kind = 'role' | 'test' | 'category' | 'search' | 'all';
 const KINDS: { id: Kind; label: string }[] = [
-  { id: 'role', label: 'One role' },
+  { id: 'role', label: 'Job category' },
   { id: 'test', label: 'One simulation or test' },
-  { id: 'category', label: 'A category' },
+  { id: 'category', label: 'Test category' },
   { id: 'search', label: 'A search' },
   { id: 'all', label: 'Everything' },
 ];
@@ -76,7 +76,7 @@ export const PostLinksAdmin: React.FC = () => {
         ))}
       </div>
       {kind === 'role' && (
-        <select aria-label="Role" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+        <select aria-label="Job category" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
           {roles.map((r) => (
             <option key={r}>{r}</option>
           ))}
@@ -101,7 +101,7 @@ export const PostLinksAdmin: React.FC = () => {
         </select>
       )}
       {kind === 'category' && (
-        <select aria-label="Category" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+        <select aria-label="Test category" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
           <option value="job-simulations">Job simulations</option>
           {cats.map((c) => (
             <option key={c} value={slugOf(c)}>
