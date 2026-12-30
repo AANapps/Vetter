@@ -5,7 +5,8 @@ import { ThemeToggle } from './ThemeToggle';
 import { Pic } from './Pic';
 import { UserRole } from '../types';
 import { ArrowLeftRight,
-  BookOpen, Building2, LogOut, Menu, ShieldCheck, Trophy, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical, Lock } from 'lucide-react';
+  BookOpen, Building2, LogOut, Menu, ShieldCheck, X, Bell, Briefcase, ChevronDown, ClipboardCheck, GraduationCap, House, UsersRound, FolderKanban, Search, Users, ListTodo, UserRound, MoreHorizontal, CreditCard, Network, Bot, Handshake, Settings, Zap, FlaskConical, Lock } from 'lucide-react';
+import { TrophyMarkPlain } from './icons';
 
 export type AppTab =
   | 'home'
@@ -43,7 +44,7 @@ export const NAV_TABS: Record<'candidate' | 'recruiter', { id: AppTab; label: st
   candidate: [
     // Ranked straight after Home (user, 2026-12-12)
     { id: 'home', label: 'Home', icon: House },
-    { id: 'ranked', label: 'Ranked', icon: Trophy },
+    { id: 'ranked', label: 'Ranked', icon: TrophyMarkPlain },
     { id: 'tests', label: 'Tests', icon: ClipboardCheck },
     { id: 'jobs', label: 'Jobs', icon: Briefcase },
     // Courses in the menu itself, no longer under More (user, 2026-12-12)

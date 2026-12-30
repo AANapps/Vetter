@@ -1,6 +1,7 @@
 import { CANDIDATE_SCORES } from '../lib/features';
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Search, Trophy, Users } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Search, Users } from 'lucide-react';
+import { TrophyMark } from './icons';
 import { AssessmentTest, JobPosting, User, isPublic, levelName } from '../types';
 import { calculateCandidateJobMatch } from '../lib/matchingAlgorithm';
 import { jobTestProgress } from '../lib/jobTests';
@@ -78,7 +79,7 @@ export const RankedPage: React.FC<{
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Trophy className="w-6 h-6 text-amber-500" />
+          <TrophyMark className="w-6 h-6" />
           Ranked
         </h1>
         <p className="text-sm text-slate-600 mt-1">Leaderboards for every test: everyone who has taken it, best first.</p>

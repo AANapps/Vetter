@@ -1,8 +1,8 @@
 import React, { useRef } from 'react';
 import { motion } from 'motion/react';
 import { Pic } from './Pic';
-import { ArrowRight, Briefcase, Check, ChevronDown, ClipboardCheck, Clock, Trophy } from 'lucide-react';
-import { DoneMark } from './icons';
+import { ArrowRight, Briefcase, Check, ChevronDown, ClipboardCheck, Clock } from 'lucide-react';
+import { DoneMark, TrophyMarkPlain } from './icons';
 import { Reveal, ScrollLine, ScrollProgress, WordsIn, useParallax } from './Motion';
 import { AiMarkingDemo, SkillsMarquee } from './AiDemos';
 import { BrandSparkle } from './Brand';
@@ -288,7 +288,7 @@ export const VisitorHome: React.FC<VisitorHomeProps> = ({ audience, onAudienceCh
                     </span>
                   </span>
                   <span className="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-slate-600">
-                    <Trophy className="w-3.5 h-3.5" /> {j.testIds.length} {j.testIds.length === 1 ? 'test' : 'tests'}
+                    <TrophyMarkPlain className="w-3.5 h-3.5" /> {j.testIds.length} {j.testIds.length === 1 ? 'test' : 'tests'}
                   </span>
                 </button>
               </Reveal>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Trophy } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { TrophyMark } from './icons';
 import { LeaderboardTable } from './LeaderboardTable';
 import { AssessmentTest, User, isPublic, levelName } from '../types';
 import { getLeaderboard } from '../lib/leaderboard';
@@ -51,7 +52,7 @@ export const TopPerformers: React.FC<{
     >
       <div className="px-5 pt-5 flex items-center justify-between gap-3">
         <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-amber-500" />
+          <TrophyMark className="w-4 h-4" />
           Top performers
         </h2>
         <span className="text-[11px] text-slate-500 tabular-nums">

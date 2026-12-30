@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bot, Briefcase, Cable, LineChart, MessageSquareText, Network, PlayCircle, Wand2, ChevronDown, ClipboardCheck, Eye, ShieldCheck, Trophy } from 'lucide-react';
-import { DoneMark } from './icons';
+import { ArrowRight, Bot, Briefcase, Cable, LineChart, MessageSquareText, Network, PlayCircle, Wand2, ChevronDown, ClipboardCheck, Eye, ShieldCheck } from 'lucide-react';
+import { DoneMark, TrophyMarkPlain } from './icons';
 import { TestTypeCards } from './TestTypeCards';
 import { PricingSection } from './PricingSection';
 import { Reveal, ScrollLine, WordsIn, motion } from './Motion';
@@ -57,7 +57,7 @@ const STEPS = [
     text: 'Pick a ready simulation for the role, or paste your job description and Corprax builds one: a working day on a desktop with the tools of the job.',
   },
   {
-    icon: Trophy,
+    icon: TrophyMarkPlain,
     title: 'Hire from the leaderboard',
     text: 'Every answer is marked for you. Candidates are ranked by what they can do, with every answer there to review.',
   },

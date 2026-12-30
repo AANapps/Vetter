@@ -100,3 +100,30 @@ export const TopMark: React.FC<IconProps> = ({ plain, ...p }) => {
 
 // One-colour done mark, for tab lists beside grey icons
 export const DoneMarkPlain: React.FC<IconProps> = (p) => <DoneMark {...p} plain />;
+
+// Leaderboards and rankings: a trophy cup in the logo's colours with the family's soft diamond on it
+export const TrophyMark: React.FC<IconProps> = ({ plain, ...p }) => {
+  const g = useGradient(AI_STOPS);
+  const cup = 'M7 3h10v6.5a5 5 0 0 1-10 0z';
+  const handles = 'M7 5H4.2v1.8A3.4 3.4 0 0 0 7 10M17 5h2.8v1.8a3.4 3.4 0 0 1-2.8 3.2';
+  const stand = 'M12 14.5V18M8 21h8M9.5 21c0-1.8 1-3 2.5-3s2.5 1.2 2.5 3';
+  const gem = 'M12 5.2 14.6 7.8 12 10.4 9.4 7.8z';
+  return plain ? (
+    <Svg {...p}>
+      <path d={cup} />
+      <path d={handles} />
+      <path d={stand} />
+    </Svg>
+  ) : (
+    <Svg {...p} stroke={g.url}>
+      {g.defs}
+      <path d={handles} />
+      <path d={stand} />
+      <path d={cup} fill={g.url} />
+      <path d={gem} fill="#fff" stroke="#fff" strokeWidth={0.8} />
+    </Svg>
+  );
+};
+
+// One-colour trophy, for menus and lists beside grey icons
+export const TrophyMarkPlain: React.FC<IconProps> = (p) => <TrophyMark {...p} plain />;
