@@ -18,7 +18,7 @@ import { demandFor, jobsUsing } from '../lib/demand';
 
 interface TestPageProps {
   test: AssessmentTest;
-  // Signed out (from a shared link): the three steps when it needs an account (user, 2026-12-12)
+  // Signed out (from a shared link): the three steps, always shown (user, 2026-12-30)
   // free: this one can be started without an account (src/lib/guestResult.ts)
   visitor?: { free?: boolean };
   // Signed in and a company sent it: when they submitted it, shown as a Submitted card in place of the rest
@@ -122,12 +122,15 @@ export const TestPage: React.FC<TestPageProps> = ({
     <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
       <BackButton onClick={onBack}>Back</BackButton>
 
-      {visitor?.free && (
-        <p className="px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl text-sm text-indigo-900" data-ref="no-account">
-          <span className="font-semibold">No account needed.</span> Take this test now, about {test.estimatedMinutes} min on a computer. Create a free account at the end to see your feedback.{isJobSim(test) && ' It runs without the AI assistant and agents, which need an account.'}
-        </p>
+      {visitor && (
+        <LinkSteps
+          company={test.type === 'custom' ? test.companyName : referredByCompany?.name}
+          tests={1}
+          minutes={test.estimatedMinutes}
+          free={visitor.free}
+          note={isJobSim(test) ? 'Runs without the AI assistant and agents, which need an account.' : undefined}
+        />
       )}
-      {visitor && !visitor.free && <LinkSteps company={test.type === 'custom' ? test.companyName : referredByCompany?.name} tests={1} minutes={test.estimatedMinutes} />}
       {!visitor && submittedAt && referredByCompany && <SubmittedCard company={referredByCompany.name} when={submittedAt} />}
 
       {referredByCompany && !submittedAt && (

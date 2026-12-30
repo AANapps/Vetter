@@ -441,8 +441,8 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        aria-label="Search tests"
-        placeholder={forBusiness ? 'Search a job, category or skill, e.g. Data Analyst, Excel, SQL' : 'Search a job, e.g. Data Analyst, Customer Support, Developer'}
+        aria-label={forBusiness ? 'Search tests' : 'Search simulations'}
+        placeholder={forBusiness ? 'Search a job, category or skill, e.g. Data Analyst, Excel, SQL' : 'Search simulations'}
         className={`w-full ${needsAccount ? 'h-14' : 'h-12'} pl-12 pr-10 rounded-full bg-transparent text-sm placeholder:text-slate-400 focus:outline-none`}
       />
       {q && (
@@ -468,17 +468,10 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
           {searchBar}
         </section>
       ) : (
-        // Candidates: just the search bar, at the top of the page (user, 2026-12-19). Signed out, one line says what this
-        // is, for someone arriving from a link (user, 2026-12-30)
+        // Candidates: just the search bar, at the top of the page (user, 2026-12-19). The same signed
+        // out, with no heading over it (user, 2026-12-30)
         <section className="space-y-5">
-          {needsAccount ? (
-            <div className="text-center pt-4 space-y-1.5">
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">Prove you can do the job</h1>
-              <p className="text-slate-600">Free, no CV needed. No account needed to start.</p>
-            </div>
-          ) : (
-            <h1 className="sr-only">Tests</h1>
-          )}
+          <h1 className="sr-only">Tests</h1>
           {searchBar}
         </section>
       )}

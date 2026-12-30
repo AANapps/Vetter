@@ -14,6 +14,7 @@ import { INITIAL_RECRUITER, INITIAL_BUSINESSES, STANDARD_ASSESSMENTS } from './d
 import { loadData, saveData, clearData, createSeedData } from './lib/store';
 import { initialsAvatar } from './data/seedCandidates';
 import { buildSampleCandidates } from './data/sampleCandidates';
+import { useDummyData } from './lib/dummyData';
 import { RETAKE_DAYS, addTestResult, nextAttemptAt, removeTestResults } from './lib/results';
 import { getLeaderboard } from './lib/leaderboard';
 import { simulateAttempt, simulateJobTestStep } from './lib/liveActivity';
@@ -551,7 +552,9 @@ export default function App() {
   // The signed-in candidate, when there is one; visitors and companies aren't among the candidates
   const isCandidateAccount = firebaseEnabled && !!viewer && viewer.role === 'candidate' && candidate.id === viewer.uid;
   // On the live site, five sample candidates join the real ones (src/data/sampleCandidates.ts)
-  const samples = useMemo(() => buildSampleCandidates(STANDARD_ASSESSMENTS), []);
+  // unless hidden in the admin panel (src/lib/dummyData.ts)
+  const showSamples = useDummyData().candidates;
+  const samples = useMemo(() => (showSamples ? buildSampleCandidates(STANDARD_ASSESSMENTS) : []), [showSamples]);
   // Without full access (src/lib/profiles.ts) the samples show only their public part too, like everyone else
   const otherCandidates = cloud ? [...cloud.profiles.filter((p) => p.id !== candidate.id), ...(cloud.fullProfiles ? samples : samples.map(publicView))] : localOthers;
   const othersRef = useRef(otherCandidates);

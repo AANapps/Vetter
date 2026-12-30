@@ -7,6 +7,7 @@ import { ROLE_GROUPS } from '../lib/testRoles';
 import { isMainVersion } from '../lib/testLevels';
 import { LibraryVisibility, awaitingApproval, hiddenOnItsOwn, roleHidden, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
 import { STANDARD_ASSESSMENTS } from '../data/mockData';
+import { DummyData, saveDummyData, useDummyData } from '../lib/dummyData';
 
 /**
  * Admin panel > Library visibility: hide whole categories (industries), single roles, or single tests from the library.
@@ -31,6 +32,34 @@ const Switch: React.FC<{ shown: boolean; onClick: () => void; label: string; dis
     {shown ? 'Shown' : 'Hidden'}
   </button>
 );
+
+// The example people shown while Corprax fills up, on or off for everyone at once
+const DummyDataSwitches: React.FC = () => {
+  const v = useDummyData();
+  const [error, setError] = useState('');
+  const flip = (key: keyof DummyData) => {
+    setError('');
+    saveDummyData({ ...v, [key]: !v[key] }).catch((e) => setError(e instanceof Error ? e.message : 'Couldn’t save.'));
+  };
+  const rows: { key: keyof DummyData; title: string; note: string }[] = [
+    { key: 'leaderboards', title: 'Example people on leaderboards', note: 'Fill the places nobody has taken. Marked Example, below real people and not counted.' },
+    { key: 'candidates', title: 'The 5 sample candidates', note: 'In Candidates and on the leaderboards of the tests they were given.' },
+  ];
+  return (
+    <div className="rounded-lg border border-slate-200 divide-y divide-slate-100" data-ref="dummy-data">
+      {rows.map((r) => (
+        <div key={r.key} className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">{r.title}</h3>
+            <p className="text-xs text-slate-500">{r.note}</p>
+          </div>
+          <Switch shown={v[r.key]} onClick={() => flip(r.key)} label={r.title} />
+        </div>
+      ))}
+      {error && <p className="px-4 py-2 text-xs text-rose-700">{error}</p>}
+    </div>
+  );
+};
 
 export const LibraryVisibilityAdmin: React.FC = () => {
   const v = useLibraryVisibility();
@@ -90,6 +119,7 @@ export const LibraryVisibilityAdmin: React.FC = () => {
           {shownTests} of {library.length} tests shown
         </span>
       </div>
+      <DummyDataSwitches />
       {error && <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p>}
 
       <div className="space-y-2">

@@ -11,6 +11,11 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [x] On a phone: copy the link, or email it to yourself from your own mail app
 - [ ] Once signed up, the feedback pop-up shows once; there's no page to read it again
 
+## Example people, link pages (asked 2026-12-30, built)
+- [x] Empty leaderboard places show people marked Example; hide them, or the 5 sample candidates, in Admin > Library
+- [x] Steps card always at the top of a link's page, with "No account needed" in small grey; the tests page opens on the search bar alone
+- [ ] Hide the examples once enough real people are ranked
+
 ## Nothing leaves the test, places kept on refresh (asked 2026-12-30, built)
 - [x] No real downloads or uploads in a test: exports and app downloads go to the desktop's Files; Ctrl+S, P and O don't open the browser's windows
 - [x] Refreshing keeps candidates who are on a company's team on their candidate page (the side is kept per tab), and the Corprax team on the view they're in

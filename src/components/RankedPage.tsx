@@ -9,6 +9,7 @@ import { FitFor } from './FitFor';
 import { getLeaderboard, getTestStats } from '../lib/leaderboard';
 import { isMainVersion } from '../lib/testLevels';
 import { LeaderboardTable } from './LeaderboardTable';
+import { useDummyData } from '../lib/dummyData';
 
 type Board = { test: AssessmentTest; entries: ReturnType<typeof getLeaderboard> };
 
@@ -36,6 +37,8 @@ export const RankedPage: React.FC<{
     [tests, allCandidates]
   );
   const ranked = boards.filter((b) => b.entries.length > 0);
+  // With example people on, every test has a board to show
+  const cards = useDummyData().leaderboards ? boards : ranked;
   const [search, setSearch] = useState('');
   // null: the collated view of every leaderboard
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -112,12 +115,12 @@ export const RankedPage: React.FC<{
         <div className="min-w-0">
           {board ? (
             <TestBoard board={board} allCandidates={allCandidates} viewerId={viewerId} onOpenTest={onOpenTest} onBack={() => pick(null)} companyJobs={companyJobs} onOpenPerson={onOpenPerson} showScores={showScores} />
-          ) : ranked.length === 0 ? (
+          ) : cards.length === 0 ? (
             <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-6 text-center">{boards.length === 0 ? 'No tests in this sector yet.' : 'No one has been ranked yet. Take a test to be first.'}</p>
           ) : (
             // The collated view: every ranked test as a card with its top three, most taken first
             <ol className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {ranked.map((b, i) => (
+              {cards.map((b, i) => (
                 <li key={b.test.id} className="min-w-0">
                   {/* The card opens the board; a name in it opens that person's profile instead */}
                   <div
@@ -138,12 +141,12 @@ export const RankedPage: React.FC<{
                     </div>
                     {/* The top three, padded with the open place and not yet ranked when fewer have taken it */}
                     <div className="w-[calc(100%+2.5rem)] -mx-5 flex-1" onClick={(e) => (e.target as HTMLElement).closest('button') && e.stopPropagation()}>
-                      <LeaderboardTable entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
+                      <LeaderboardTable testId={b.test.id} entries={b.entries.slice(0, 3)} viewerId={viewerId} slots={3} variant="compact" bare showScores={showScores} onOpenPerson={onOpenPerson} />
                     </div>
                     <div className="w-full flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-100 pt-3">
                       <span className="inline-flex items-center gap-1">
                         <Users className="w-3.5 h-3.5" />
-                        {b.entries.length} {b.entries.length === 1 ? 'candidate' : 'candidates'}
+                        {b.entries.length ? `${b.entries.length} ${b.entries.length === 1 ? 'candidate' : 'candidates'}` : 'Be the first'}
                       </span>
                       <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-700">
                         Full leaderboard
@@ -243,6 +246,7 @@ const RankTable: React.FC<{ board: Board; viewerId: string; onClaim: () => void;
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
       <LeaderboardTable
+        testId={board.test.id}
         entries={board.entries.slice(0, TOP_COUNT)}
         viewerId={viewerId}
         slots={SLOTS}

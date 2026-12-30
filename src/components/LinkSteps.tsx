@@ -14,21 +14,25 @@ export const LinkSteps: React.FC<{
   free?: boolean;
   // A job's page: start its first test
   onStart?: () => void;
-}> = ({ company, tests, minutes, free, onStart }) => {
+  // Added to the small grey line when no account is needed
+  note?: string;
+}> = ({ company, tests, minutes, free, onStart, note }) => {
   const account = free
-    ? { title: 'Create a free account', body: tests > 1 ? 'After the first test, to see your feedback' : 'To see your feedback and keep your result' }
+    ? { title: 'Create a free account', body: tests > 1 ? 'After the first test, to see your feedback' : 'Takes a minute' }
     : { title: 'Create a free account', body: 'Or sign in. You come straight back here.' };
-  const take = { title: tests > 1 ? `Take the ${tests} tests` : 'Take the test', body: `${minutes ? `About ${minutes} min` : 'In one sitting'}${free ? ', no account needed to start' : ', full screen'}` };
+  const take = { title: tests > 1 ? `Take the ${tests} tests` : 'Take the test', body: `${minutes ? `About ${minutes} min` : 'In one sitting'}${minutes ? ', full screen' : ''}` };
   const last = onStart
     ? { title: 'Apply', body: company ? `${company} sees your results` : 'Your results go with it' }
-    : { title: 'Submit', body: company ? `${company} gets your results` : 'See your feedback, and your result goes on your profile' };
+    : { title: free && !company ? 'See your feedback' : 'Submit', body: free && !company ? 'And your result goes on your profile' : company ? `${company} gets your results` : 'See your feedback, and your result goes on your profile' };
   const steps = (free ? [take, account, last] : [account, take, last]).map((s, i) => ({ ...s, n: i + 1 }));
+  // A job's or a company's link is an application; a library test on its own isn't
+  const title = onStart || company ? 'How to apply' : 'How it works';
   return (
-    <section aria-label="How it works" className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4" data-ref="link-steps">
+    <section aria-label={title} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4" data-ref="link-steps">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">How it works</h2>
-          <p className="text-xs text-slate-500">Three steps, and you&rsquo;re done.</p>
+          <h2 className="text-base font-bold text-slate-900">{title}</h2>
+          <p className="text-xs text-slate-500">{free ? `No account needed to start.${note ? ` ${note}` : ''}` : <>Three steps, and you&rsquo;re done.</>}</p>
         </div>
         {onStart && (
           <button onClick={onStart} className="shrink-0 h-10 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
