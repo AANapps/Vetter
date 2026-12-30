@@ -1,5 +1,5 @@
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { db, firebaseEnabled } from './firebase';
+import { answered, db, firebaseEnabled } from './firebase';
 import type { MapRole } from './companyModel';
 
 /**
@@ -40,7 +40,8 @@ export function watchMyWorkRole(companyId: string, uid: string, ownerUid: string
   }
   return onSnapshot(
     doc(rolesOf(companyId), uid),
-    (s) => onChange(((s.data()?.role as WorkRole) ?? 'employee') as WorkRole, s.data()?.hire === true),
+    { includeMetadataChanges: true },
+    (s) => answered(s, s.exists()) && onChange(((s.data()?.role as WorkRole) ?? 'employee') as WorkRole, s.data()?.hire === true),
     () => onChange('employee', false)
   );
 }

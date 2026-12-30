@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { deleteDoc, doc, onSnapshot } from 'firebase/firestore';
-import { db, firebaseEnabled } from './firebase';
+import { answered, db, firebaseEnabled } from './firebase';
 import type { Company } from './accounts';
 
 /**
@@ -96,7 +96,9 @@ export function useCompanySide(uid: string | null): CompanySide {
     if (!uid || !memberId) return;
     return onSnapshot(
       doc(db(), 'teamMembers', memberId),
+      { includeMetadataChanges: true },
       (s) => {
+        if (!answered(s, s.exists())) return;
         const m = s.data();
         const ok = !!m && m.status === 'active' && m.uid === uid;
         setMemberOk(ok);
@@ -128,7 +130,8 @@ export function useCompanySide(uid: string | null): CompanySide {
     };
     return onSnapshot(
       doc(db(), 'companies', id),
-      (s) => (s.exists() ? setCompany({ ...(s.data() as Company), id: s.id } as Company) : gone()),
+      { includeMetadataChanges: true },
+      (s) => !answered(s, s.exists()) ? undefined : (s.exists() ? setCompany({ ...(s.data() as Company), id: s.id } as Company) : gone()),
       gone
     );
   }, [uid, memberId, memberOk]);

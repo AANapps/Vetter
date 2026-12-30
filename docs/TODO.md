@@ -4,6 +4,12 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Loading, places kept, sign-ups (asked 2026-12-30, built)
+- [x] Loading screen going on and on, mostly on phones: Google's sign-in helper no longer holds it up, a dead connection is reopened, the feed isn't waited for, and the first screen offers Reload
+- [x] Refreshing a Hire page stays on it; back on a test's opening pages goes to the screen before
+- [x] Admin > Sign-ups lists every candidate and company account
+- [ ] The app's main file is about 2 MB to download (6.5 MB unpacked): split it so phones open faster
+
 ## Candidates told when their stage changes (asked 2026-12-30, built)
 - [x] Every move sends an in-app notification; the job page shows the stage (src/lib/applicationStage.ts). Ratings, notes and archive reasons stay private
 - [x] A move up is congratulated in the notification, on the job page and at the top of the job board (two weeks); completed stages are green

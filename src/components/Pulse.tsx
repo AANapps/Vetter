@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
+import { firebaseEnabled, reconnect } from '../lib/firebase';
 
 // Something is being worked on: the Corprax mark between two map nodes, with data flowing fast along the links. The
 // classes (cx-*) are styled in index.html, so the loading screen before the app loads is the same drawing
@@ -49,6 +50,20 @@ export const LoadingScreen: React.FC<{ label?: string; failed?: boolean; waiting
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), 12000);
     return () => clearTimeout(t);
+  }, []);
+  // Not in yet: open a fresh connection, a few times, and at once when a phone wakes or gets its signal back
+  useEffect(() => {
+    if (!firebaseEnabled || !waitingOn) return;
+    const again = () => void reconnect();
+    const woke = () => document.visibilityState === 'visible' && again();
+    const timers = [6000, 14000, 28000].map((ms) => setTimeout(again, ms));
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', woke);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener('online', again);
+      document.removeEventListener('visibilitychange', woke);
+    };
   }, []);
   const stuck = slow || failed;
   useEffect(() => {

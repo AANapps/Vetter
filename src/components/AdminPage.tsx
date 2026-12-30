@@ -35,6 +35,7 @@ import { CompanyPlansAdmin, PlanTiersAdmin } from "./PlansAdmin";
 import { AffiliatesAdmin } from "./AffiliatesAdmin";
 import { AFFILIATES_OPEN } from "../lib/features";
 import { ClientLinksAdmin } from "./ClientLinksAdmin";
+import { SignUpsAdmin } from "./SignUpsAdmin";
 import { AccountDeletionAdmin } from "./AccountDeletionAdmin";
 
 /**
@@ -612,7 +613,8 @@ export const AdminPage: React.FC = () => {
               <div hidden={tab !== "training"}>
                 <TrainingRequestsAdmin />
               </div>
-              <div hidden={tab !== "signups"}>
+              <div hidden={tab !== "signups"} className="space-y-3">
+                <SignUpsAdmin />
                 <CourseSignups />
               </div>
               <div hidden={tab !== "accounts"}>

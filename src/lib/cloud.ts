@@ -17,7 +17,7 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import { AppNotification, Assignment, Project, ProjectTask, AssessmentTest, Business, TeamMember, FeedComment, FeedPost, JobInvitation, JobPosting, Lead, SocialState, TestDraft, TrialResult, User } from '../types';
-import { db } from './firebase';
+import { answered, db } from './firebase';
 import { compactDraft, compactTest, hydrateTest, loadAppCodes, onAppCodes } from './appRefs';
 import { fromFirestore, toFirestore } from './firestoreSafe';
 import { Company } from './accounts';
@@ -151,11 +151,18 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
     setFollowing([]);
     setDetails(null);
     const stops: (() => void)[] = [];
-    const watch = (name: string, source: Query<DocumentData>, ...constraints: QueryConstraint[]) =>
+    const watch = (name: string, source: Query<DocumentData>, ...constraints: QueryConstraint[]) => {
+      let loaded = false;
       stops.push(
         onSnapshot(
           query(source, ...constraints),
-          (snap) => setParts((p) => ({ ...p, [name]: snap.docs.map((d) => ({ ...d.data(), id: d.id })) })),
+          { includeMetadataChanges: true },
+          (snap) => {
+            // Nothing yet, or nothing new since (only the connection changed)
+            if (loaded ? !snap.docChanges().length : !answered(snap, !snap.empty)) return;
+            loaded = true;
+            setParts((p) => ({ ...p, [name]: snap.docs.map((d) => ({ ...d.data(), id: d.id })) }));
+          },
           (err) => {
             console.error(`Loading ${name} failed`, err);
             setParts((p) => ({ ...p, [name]: p[name] ?? [] }));
@@ -163,6 +170,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
           }
         )
       );
+    };
     const d = db();
     watch('jobs', collection(d, 'jobs'));
     watch('tests', collection(d, 'tests'));
@@ -243,7 +251,8 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
       migrateProfiles(parts.profiles as Record<string, unknown>[], parts.profileDetails as (Record<string, unknown> & { id: string })[]);
   }, [viewer?.role, parts.profiles, parts.profileDetails]);
 
-  const needed = ['jobs', 'tests', 'profiles', 'companies', 'posts', 'comments', 'kudos', ...(hires ? ['applications', 'invitations', 'emailInvites'] : []), ...(viewer ? ['notifications'] : []), ...(viewer && viewer.role !== 'candidate' && hires ? ['leads', 'testDrafts', 'trials'] : []), ...(viewer ? ['teamByUid', 'assignments', 'projectTasks'] : []), ...(viewer && viewer.role !== 'candidate' ? ['projects'] : []), ...(viewer?.role === 'candidate' ? ['teamByEmail'] : [])];
+  // The feed fills in when it arrives: nothing waits on it (user, 2026-12-30: the loading screen went on and on)
+  const needed = ['jobs', 'tests', 'profiles', 'companies', ...(hires ? ['applications', 'invitations', 'emailInvites'] : []), ...(viewer ? ['notifications'] : []), ...(viewer && viewer.role !== 'candidate' && hires ? ['leads', 'testDrafts', 'trials'] : []), ...(viewer ? ['teamByUid', 'assignments', 'projectTasks'] : []), ...(viewer && viewer.role !== 'candidate' ? ['projects'] : []), ...(viewer?.role === 'candidate' ? ['teamByEmail'] : [])];
   if (!enabled || needed.some((n) => !parts[n])) return null;
 
   const applications = (parts.applications ?? []) as Application[];
@@ -276,11 +285,11 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
   });
 
   const comments: Record<string, FeedComment[]> = {};
-  for (const c of (parts.comments as (FeedComment & { itemId: string })[]).sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+  for (const c of ((parts.comments ?? []) as (FeedComment & { itemId: string })[]).slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
     const { itemId, ...comment } = c;
     (comments[itemId] ??= []).push(comment);
   }
-  const kudos = parts.kudos as { itemId: string; uid: string }[];
+  const kudos = (parts.kudos ?? []) as { itemId: string; uid: string }[];
   const kudosCounts: Record<string, number> = {};
   for (const k of kudos) if (k.uid !== viewer?.uid) kudosCounts[k.itemId] = (kudosCounts[k.itemId] ?? 0) + 1;
 
@@ -291,7 +300,7 @@ export function useCloudData(viewer: Viewer | null, enabled: boolean, onError: (
     fullProfiles,
     businesses: (parts.companies as (Company & Partial<Business>)[]).map(businessOf),
     social: {
-      posts: (parts.posts as FeedPost[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      posts: ((parts.posts ?? []) as FeedPost[]).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       comments,
       kudosGiven: kudos.filter((k) => k.uid === viewer?.uid).map((k) => k.itemId),
       kudosCounts,

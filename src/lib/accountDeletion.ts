@@ -22,7 +22,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { auth, db, googlePopup } from './firebase';
 import { aiFetch } from './aiRequest';
 import type { Account } from './accounts';
 
@@ -132,7 +132,7 @@ export async function confirmItsYou(password?: string) {
   const user = auth().currentUser;
   if (!user) throw new Error('You’re not signed in.');
   if (hasPassword(user) && password) return reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password));
-  if (isGoogleSignIn(user)) return reauthenticateWithPopup(user, new GoogleAuthProvider());
+  if (isGoogleSignIn(user)) return reauthenticateWithPopup(user, new GoogleAuthProvider(), googlePopup);
   throw new Error('Enter your password.');
 }
 

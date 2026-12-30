@@ -10,7 +10,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { collection, deleteField, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { answered, auth, db, googlePopup } from './firebase';
 import { domainOf, isFreeEmail } from './emailDomains';
 import { validRef } from './affiliates';
 import { AFFILIATES_OPEN } from './features';
@@ -157,7 +157,7 @@ export async function signUpAffiliate(input: { name: string; email: string; pass
 export async function continueWithGoogle() {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  const { user } = await signInWithPopup(auth(), provider);
+  const { user } = await signInWithPopup(auth(), provider, googlePopup);
   const hasAccount = (await getDoc(userRef(user.uid))).exists();
   return { user, hasAccount };
 }
@@ -256,7 +256,8 @@ export async function companyForDomain(domain: string): Promise<Company | null> 
 export function watchAccount(uid: string, onChange: (account: Account | null) => void, onError?: (err: unknown) => void) {
   return onSnapshot(
     userRef(uid),
-    (snap) => onChange(snap.exists() ? ({ uid, ...snap.data() } as Account) : null),
+    { includeMetadataChanges: true },
+    (snap) => answered(snap, snap.exists()) && onChange(snap.exists() ? ({ uid, ...snap.data() } as Account) : null),
     (err) => {
       console.error('Loading the account failed', err);
       onError?.(err);
@@ -270,7 +271,8 @@ export const updateCompanySector = (companyId: string, sector: SectorId) => upda
 export function watchCompany(id: string, onChange: (company: Company | null) => void, onError?: (err: unknown) => void) {
   return onSnapshot(
     companyRef(id),
-    (snap) => onChange(snap.exists() ? ({ id, ...snap.data() } as Company) : null),
+    { includeMetadataChanges: true },
+    (snap) => answered(snap, snap.exists()) && onChange(snap.exists() ? ({ id, ...snap.data() } as Company) : null),
     (err) => {
       console.error('Loading the company failed', err);
       onError?.(err);
@@ -348,6 +350,30 @@ export async function allCompanies(): Promise<AdminCompany[]> {
   return list
     .map((c) => ({ ...c, ownerEmail: emails.get(c.ownerUid) }))
     .sort((a, b) => (b.createdAt?.toDate?.()?.getTime() ?? 0) - (a.createdAt?.toDate?.()?.getTime() ?? 0));
+}
+
+// Everyone who's signed up, for the Corprax team (admin panel), newest first: candidates and company accounts, not the
+// team itself. company: the one they opened or joined, or the name they gave if they haven't finished signing up
+export interface SignUp {
+  uid: string;
+  name: string;
+  email: string;
+  kind: 'candidate' | 'company';
+  company?: string;
+  status: AccountStatus;
+  at?: Date;
+}
+export async function allSignUps(): Promise<SignUp[]> {
+  const [users, companies] = await Promise.all([getDocs(collection(db(), 'users')), getDocs(collection(db(), 'companies'))]);
+  const names = new Map(companies.docs.map((d) => [d.id, d.data().name as string | undefined]));
+  return users.docs
+    .map((d) => ({ uid: d.id, ...d.data() }) as Account & { createdAt?: { toDate?: () => Date } })
+    .filter((a) => a.role === 'candidate' || a.role === 'recruiter')
+    .map((a) => {
+      const company = a.role === 'recruiter' ? (a.companyId && names.get(a.companyId)) || a.companySetup?.name?.trim() : undefined;
+      return { uid: a.uid, name: a.name ?? '', email: a.email ?? '', kind: a.role === 'recruiter' ? ('company' as const) : ('candidate' as const), status: a.status, at: a.createdAt?.toDate?.(), ...(company && { company }) };
+    })
+    .sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0));
 }
 
 export type ReviewCompany = Company & { needsFix?: 'missing-company' | 'company-status' };

@@ -1,6 +1,6 @@
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { User } from '../types';
-import { db } from './firebase';
+import { db, withRetry } from './firebase';
 import { initialsAvatar } from '../data/seedCandidates';
 import { publicProfile } from './cloud';
 import { signedInHeaders } from './aiRequest';
@@ -32,7 +32,14 @@ export const blankProfile = (id: string): User =>
 export async function loadProfile(uid: string): Promise<User | null> {
   // Their details; before firestore.rules has profileDetails (or before they first save under it) the whole profile is
   // still in profiles/{uid}
-  const [details, open] = await Promise.all([getDoc(detailsRef(uid)).catch(() => null), getDoc(profileRef(uid))]);
+  const [details, open] = await Promise.all([
+    // Only a refusal falls back to the public part: no connection is tried again, or older progress could be taken for theirs
+    withRetry(() => getDoc(detailsRef(uid))).catch((err) => {
+      if ((err as { code?: string })?.code === 'unavailable') throw err;
+      return null;
+    }),
+    withRetry(() => getDoc(profileRef(uid))),
+  ]);
   const snap = details?.exists() ? details : open.exists() ? open : null;
   if (!snap) return null;
   const { updatedAt: _, ...profile } = snap.data() as User & { updatedAt?: unknown };

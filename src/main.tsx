@@ -38,7 +38,8 @@ const checking = leaving
   ? Promise.resolve(true)
   : signInCheck(async () => {
       if (!firebaseEnabled) return false;
-      await auth().authStateReady();
+      // Not for ever: a phone on a poor connection would never leave the first screen
+      await Promise.race([auth().authStateReady(), new Promise((r) => setTimeout(r, 8000))]);
       return !!auth().currentUser;
     });
 
