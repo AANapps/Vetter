@@ -424,7 +424,7 @@ From a code read-through of both flows (not clicked through live).
 
 ## Candidate's target role (2026-11-17)
 - Sign-up now asks "What job are you after?" and saves it on the profile as `targetRole` (src/lib/signUpRole.ts → App). Home's Start here, the profile path and the Tests page already start from it.
-- Still to do: rank the Discover feed by it (results, jobs and posts for that role first, src/lib/feed.ts `buildFeed`), and pin its field first in Explore by field (FieldSlider).
+- Still to do: rank the Discover feed by it (results, jobs and posts for that role first, src/lib/feed.ts `buildFeed`).
 - Google sign-up: a new candidate who didn't pick a job first is asked for it straight after (2026-11-22).
 
 ## Account deletion (built 2026-12-11)

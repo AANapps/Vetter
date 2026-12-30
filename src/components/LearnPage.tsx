@@ -16,8 +16,6 @@ interface LearnPageProps {
   progress: CourseProgress;
   onOpenCourse: (courseId: string) => void;
   onTrainTeam: () => void;
-  // Candidates: fields of work drifting past, above the courses
-  fields?: React.ReactNode;
   // The sector picked at the top of the page; courses outside it are left out
   sector?: SectorId;
 }
@@ -108,7 +106,7 @@ export const CourseCard: React.FC<{ course: Course; progress: CourseProgress; on
 const courseTitle = (id: string) => COURSES.find((c) => c.id === id)?.title ?? id;
 
 // The course catalogue, framed for career switchers (/learn/) or employees upskilling (/upskill/). Each course has its own page
-export const LearnPage: React.FC<LearnPageProps> = ({ track, onTrackChange, progress, onOpenCourse, onTrainTeam, sector = 'all', fields }) => {
+export const LearnPage: React.FC<LearnPageProps> = ({ track, onTrackChange, progress, onOpenCourse, onTrainTeam, sector = 'all' }) => {
   const [picked, setCategory] = useState('All');
   const t = TRACKS[track];
   const forTrack = COURSES.filter((c) => c.audiences.includes(t.audience) && courseInSector(sector)(c));
@@ -186,7 +184,6 @@ export const LearnPage: React.FC<LearnPageProps> = ({ track, onTrackChange, prog
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
-        {fields}
         <section>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-slate-900">{track === 'switch' ? 'Bootcamps and courses' : 'Courses'}</h2>

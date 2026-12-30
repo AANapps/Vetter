@@ -79,7 +79,6 @@ import { roleFromUrl, roleUrl, testPathOf } from './lib/testsUrl';
 import { ALL_ROLES } from './lib/testGeneration';
 import { AccountGate, TeamRequests } from './components/AccountScreens';
 import { LoadingScreen, Pulse } from './components/Pulse';
-import { FieldSlider } from './components/FieldSlider';
 import { VisitorHome } from './components/VisitorHome';
 import { isJobsIndexPath, jobIdFromPath, jobPageTitle, jobPath } from './lib/jobSeo';
 import { LearnPage } from './components/LearnPage';
@@ -2850,9 +2849,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               track={currentTab === 'upskill' ? 'upskill' : 'switch'}
               onTrackChange={(t) => goToTab(t === 'upskill' ? 'upskill' : 'learn')}
               sector={sector}
-              progress={courseProgress.progress} onOpenCourse={openCoursePage} onTrainTeam={trainTeam}
-              fields={activeRole === 'candidate' ? <FieldSlider tests={sectorTests} onOpenField={(field) => (openTestField(field), window.scrollTo(0, 0))} /> : undefined}
-            />
+              progress={courseProgress.progress} onOpenCourse={openCoursePage} onTrainTeam={trainTeam} />
           )}
           {!detailPage && !testPageTest && activeRole === 'candidate' && currentTab === 'work' && (
             (() => {
