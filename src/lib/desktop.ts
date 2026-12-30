@@ -3,6 +3,7 @@ import { AiMode, CaseFile, DataTable, EmailContact, Question } from '../types';
 import { checkSheet, parseWorkbook } from './spreadsheet';
 import { matchesExpected, parseAppState, readPath } from './appSimulation';
 import { roughWrittenMark } from './questionTypes';
+import { credit, foundOnOtherSheets } from './workElsewhere';
 import type { DeskProject } from './deskCode';
 import { DeskAppsConfig, DeskAppsState, DeskWorkApp, agentCatches, chatChannels, deskAppValue } from './deskApps';
 
@@ -308,12 +309,15 @@ export function filesOf(cfg: DesktopConfig, state: DesktopState): CaseFile[] {
   return all.filter((f) => (seen.has(f.name) ? false : (seen.add(f.name), true)));
 }
 
+// The files the day gave them: everything but what they saved themselves
+export const givenFiles = (cfg: DesktopConfig, state: DesktopState) => filesOf(cfg, { ...state, myFiles: [] });
+
 // A check on the desktop: its value, read as the check's kind says
 export function desktopValue(cfg: DesktopConfig, state: DesktopState, input: string): unknown {
   const at = input.indexOf(':');
   const kind = at < 0 ? input : input.slice(0, at);
   const rest = at < 0 ? '' : input.slice(at + 1);
-  const work = deskAppValue(cfg.work ?? {}, state.desk ?? {}, { files: filesOf(cfg, state), reached: (phase) => arrived(cfg, state, { phase } as DeskEmail) }, kind, rest);
+  const work = deskAppValue(cfg.work ?? {}, state.desk ?? {}, { files: filesOf(cfg, state), reached: (phase) => arrived(cfg, state, { phase } as DeskEmail), tables: cfg.tables, workbook: state.workbook }, kind, rest);
   if (work.known) return work.value;
   switch (kind) {
     case 'sent':
@@ -378,11 +382,38 @@ export function checkDesktop(q: Question, answer: string, testsPassed: Record<st
   const cfg = q.desktop!;
   const state = parseDesktop(answer, cfg);
   const wb = parseWorkbook(state.workbook);
-  return q.testCases.map((tc) => {
+  const results = q.testCases.map((tc) => {
     const r = checkOne(tc);
     // AI permitted: delegating to an agent was optional, so not doing it is left out of the score, not marked wrong
     return unusedAgent(cfg, state, tc) ? { ...r, skipped: true } : r;
   });
+  // Right work done on another sheet, or in a visual under another title, still counts
+  const met = { ...foundOnOtherSheets(q, results, wb, parseWorkbook(cfg.workbook ?? ''), givenFiles(cfg, state)), ...otherCharts() };
+  return Object.keys(met).length ? credit(results, met) : results;
+
+  // A visual that shows exactly the numbers asked for, under a title of the candidate's own, when none has the title
+  // asked for; what's asked of its kind is then read from that visual
+  function otherCharts(): Record<string, string> {
+    const out: Record<string, string> = {};
+    const charts = state.desk?.bi?.charts ?? [];
+    const titled = (words: string) => charts.some((c) => c.title.toLowerCase().includes(words.toLowerCase()));
+    const taken = new Set<string>();
+    for (const tc of q.testCases) {
+      const words = tc.input.slice(10);
+      if (!tc.input.startsWith('chartdata:') || titled(words)) continue;
+      const read = (c: (typeof charts)[number], kind: string) => {
+        const alone: DesktopState = { ...state, desk: { ...state.desk, bi: { charts: [{ ...c, title: words }] } } };
+        return desktopValue(cfg, alone, `${kind}:${words}`);
+      };
+      const c = charts.find((x) => !taken.has(x.id) && matchesExpected(read(x, 'chartdata'), tc.expectedOutput));
+      if (!c) continue;
+      taken.add(c.id);
+      const note = `(in the visual “${c.title || 'untitled'}”)`;
+      out[tc.id] = `${String(read(c, 'chartdata'))} ${note}`;
+      for (const k of q.testCases) if (k.input === `chartkind:${words}` && matchesExpected(c.kind, k.expectedOutput)) out[k.id] = `${c.kind} ${note}`;
+    }
+    return out;
+  }
   function checkOne(tc: Question['testCases'][number]) {
     if (tc.input.startsWith('test:')) {
       const passed = !!testsPassed[tc.input.slice(5)];

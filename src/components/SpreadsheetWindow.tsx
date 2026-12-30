@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, BetweenHorizontalStart, BetweenVerticalStart, Bold, Copy, Grid2x2, Italic, PaintBucket, PanelTopClose, Percent, PoundSterling, Scissors, Sigma, Trash2, Underline, ArrowDownAZ, ArrowDownToLine, ArrowUpZA, ClipboardPaste, Download, FileUp, Plus, Redo2, Replace, Rows3, Table2, Undo2, X, BarChart3, Filter, Paintbrush, SlidersHorizontal, Grid3x3, Database, RefreshCw } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, BetweenHorizontalStart, BetweenVerticalStart, Bold, Copy, Grid2x2, Italic, PaintBucket, PanelTopClose, Percent, PoundSterling, Scissors, Sigma, Trash2, Underline, ArrowDownAZ, ArrowDownToLine, ArrowUpZA, ClipboardPaste, Download, FileUp, Plus, Redo2, Replace, Rows3, Table2, Undo2, X, BarChart3, Filter, Paintbrush, SlidersHorizontal, Grid3x3, Database, RefreshCw, Save, Mail } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { AiSpark } from './icons';
 import { ChartBox, CondFormatDialog, FilterMenu, PickDialog, STYLE_CLASS, SlicerBox, TABLE_STYLE, TableDialog, columnValues } from './SheetExtras';
@@ -116,6 +116,8 @@ interface SpreadsheetWindowProps {
   files?: CaseFile[];
   // On a desktop: exports are saved to its Files, and a file opened from Files arrives here to import
   onSaveFile?: (f: CaseFile) => void;
+  // On a desktop with Mail: attaches the workbook to an email
+  onEmail?: () => void;
   incoming?: { name: string; content: string; key: number };
   // In a desktop window, whose own title bar already names the file: no second one, so more rows show
   inWindow?: boolean;
@@ -123,7 +125,7 @@ interface SpreadsheetWindowProps {
   focusCell?: { ref: string; n: number };
 }
 
-export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onChange, fileName, files = [], onSaveFile, incoming, inWindow, focusCell }) => {
+export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onChange, fileName, files = [], onSaveFile, onEmail, incoming, inWindow, focusCell }) => {
   const [wb, setWb] = useState<Workbook>(() => parseWorkbook(value));
   const [sheet, setSheet] = useState(0);
   const [active, setActive] = useState<Pos>({ r: 0, c: 0 });
@@ -961,6 +963,12 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
             <RibbonGroup label="This workbook">
               <RibbonButton big icon={<FileUp className="text-[#217346]" />} label="Import CSV" onClick={() => setDialog('import')} />
               <RibbonButton big icon={<Download className="text-[#217346]" />} label="Export CSV" title={onSaveFile ? 'Save this sheet to Files as a CSV' : 'Download this sheet as a CSV file'} onClick={exportCsv} />
+              {onEmail && (
+                <>
+                  <RibbonButton big icon={<Save className="text-[#217346]" />} label="Save" title="Your work saves as you go" onClick={() => flash(`${fileName} is saved. Attach it from Mail, or press Email workbook.`)} />
+                  <RibbonButton big icon={<Mail className="text-[#217346]" />} label="Email workbook" title={`Attach ${fileName} to an email`} onClick={onEmail} />
+                </>
+              )}
             </RibbonGroup>
           )}
           {tab === 'Home' && (

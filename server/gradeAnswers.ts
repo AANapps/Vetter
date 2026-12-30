@@ -31,7 +31,10 @@ const schema = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { id: { type: 'string' }, score: { type: 'integer' }, feedback: { type: 'string' } },
+        properties: { id: { type: 'string' }, score: { type: 'integer' }, feedback: { type: 'string' },
+          // Only for type "workbook": where each failed check's cells are in the candidate's own layout
+          moves: { type: 'array', items: { type: 'object', properties: { check: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' } }, required: ['check', 'from', 'to'], additionalProperties: false } },
+        },
         required: ['id', 'score', 'feedback'],
         additionalProperties: false,
       },
@@ -87,6 +90,18 @@ Writing done in a simulated app (type "app"):
   what they typed for each. Mark every piece against its points as for email replies (tone, clarity and fitness to
   send matter for anything a customer reads), each piece an equal share, and give one score for all the writing.
   A piece left empty scores 0. The rest of the task was checked automatically: don't mark it.
+
+Finding work in a spreadsheet (type "workbook"):
+- The reference lists checks that failed where they looked: each has an id, what it looks for, the formula that reads it
+  and what that should give. The answer is every sheet the candidate wrote in, cell by cell: value, then [formula].
+- The candidate may have done the same work somewhere else: a sheet of their own, other columns, another row order. For
+  each check whose work is there, give "moves": one for every reference in the check's formula that should be read
+  elsewhere, with "check" its id, "from" the reference exactly as the formula writes it (e.g. Summary!C2), and "to" where
+  the candidate's equivalent is (e.g. 'My summary'!B5). Match rows by what they're about (the same store, the same month),
+  never by whether the number fits. One cell maps to one cell, a range or whole column to a range or whole column.
+- Point only at the candidate's finished answer to that task: never at raw data or a step on the way. If the work isn't
+  there, or is wrong, leave the check out. Corprax runs the check again on the cells you give, so don't adjust anything.
+- Score 0 and an empty feedback: this item isn't marked by you. Leave "moves" out of every other type.
 
 Code and SQL:
 - Judge the approach and how close it is to working, not just the failed checks.

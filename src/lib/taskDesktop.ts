@@ -29,6 +29,9 @@ export function taskSlot(q: Question): { id: string; label: string; look: DeskAp
   }
 }
 
+// A spreadsheet task's workbook, as its window and Mail's attachments name it
+export const taskWorkbook = (q: Question) => q.contextData || `${q.title}.xlsx`;
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'company';
 
 // The desktop a skills test's task is worked on
@@ -46,6 +49,7 @@ export function taskDesktop(test: AssessmentTest, q: Question, aiHere: boolean):
     contacts: test.scenario?.people ?? [],
     inbox,
     files: test.scenario?.files ?? [],
+    ...(q.type === 'sheet' && { workbookName: taskWorkbook(q) }),
   };
 }
 

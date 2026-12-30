@@ -5,6 +5,7 @@ import { AssessmentTest, Question } from '../types';
 import { executeSqlQuery, openTaskDatabase, queryRows, runSchemaChecks, SqlExecutionResult, SqlTable } from './sqlEngine';
 import { parseDatabaseWork } from './databaseWork';
 import { checkSheet, parseWorkbook } from './spreadsheet';
+import { credit, foundOnOtherSheets } from './workElsewhere';
 import { checkAppState } from './appSimulation';
 import { runJavaScriptCode, CodeExecutionResult } from './codeEngine';
 import { gradeAnswer, isAnswerType } from './questionTypes';
@@ -79,10 +80,12 @@ async function runSqlQuestion(q: Question, code: string): Promise<QuestionRunRes
 function gradeSheetQuestion(q: Question, answer: string): QuestionRunResult {
   const start = performance.now();
   const wb = parseWorkbook(answer || q.starterCode);
-  const testCaseResults = q.testCases.map((tc) => {
+  const checked = q.testCases.map((tc) => {
     const { passed, actual } = checkSheet(wb, tc.input, tc.expectedOutput);
     return { id: tc.id, description: tc.description, passed, input: tc.input, expected: tc.expectedOutput, actual, executionMs: 0 };
   });
+  // Right work on a sheet of the candidate's own still counts
+  const testCaseResults = credit(checked, foundOnOtherSheets(q, checked, wb, parseWorkbook(q.starterCode)));
   const passed = testCaseResults.filter((r) => r.passed).length;
   return {
     type: 'code',

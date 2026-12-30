@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, BarChartHorizontal, Copy, Database, FileDown, Hash, Image, LineChart, Pencil, PieChart, Plus, Table2, Trash2 } from 'lucide-react';
+import { BarChart3, BarChartHorizontal, Copy, Database, FileDown, Hash, Image, LineChart, Mail, Pencil, PieChart, Plus, Save, Table2, Trash2 } from 'lucide-react';
 import { Agg, BiChart, BiConfig, ChartKind, Dataset, chartData, datasetsOf } from '../../lib/deskApps';
 import { copyGrid, toCsv } from '../../lib/deskData';
 import { DataGrid, DeskCtx, FilePicker, Modal, Select, accent, btn, primary } from './shared';
@@ -38,6 +38,10 @@ export const BiApp: React.FC<{ ctx: DeskCtx; cfg: BiConfig }> = ({ ctx, cfg }) =
     return { id: `c${Date.now().toString(36)}`, title: '', source: ds?.name ?? '', kind: 'column', x: ds?.grid[0]?.[0], y: ds?.grid[0]?.[1], agg: 'sum', sort: 'value-desc' };
   };
   const ds = datasets.find((d) => d.name === dataAt) ?? datasets[0];
+  // The report as a file: a picture of its visuals as they stand, saved over the last one, to open in Files or attach
+  const reportFile = `${(cfg.name ?? 'Report').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Report'}.pbix`;
+  const saveReport = (note?: string) => ctx.saveFile({ name: reportFile, content: reportPicture(cfg.name ?? 'Report', charts, datasets) }, note);
+  const noReport = !charts.length || tab !== 'report' || !!ctx.readOnly;
 
   return (
     <div className="h-full flex flex-col bg-[#eaeaea] text-[13px] text-[#252423]" data-ref="bi" style={accent('#f2c811', '#fff8d6', '#252423')}>
@@ -60,6 +64,14 @@ export const BiApp: React.FC<{ ctx: DeskCtx; cfg: BiConfig }> = ({ ctx, cfg }) =
             New visual
           </button>
           <span className="w-px bg-[#edebe9] mx-1" />
+          <button className="w-20 whitespace-nowrap rounded hover:bg-[#f3f2f1] flex flex-col items-center justify-center gap-1 text-[11px] disabled:opacity-40" disabled={noReport} onClick={() => saveReport(`${reportFile} saved to Files. Attach it from Mail, or press Email report`)} title={`Save the report to Files as ${reportFile}`} data-ref="bi-save-report">
+            <Save className="w-5 h-5 text-[#605e5c]" />
+            Save report
+          </button>
+          <button className="w-20 whitespace-nowrap rounded hover:bg-[#f3f2f1] flex flex-col items-center justify-center gap-1 text-[11px] disabled:opacity-40" disabled={noReport} onClick={() => (saveReport(''), ctx.emailFile(reportFile))} title="Save the report and attach it to an email" data-ref="bi-email-report">
+            <Mail className="w-5 h-5 text-[#605e5c]" />
+            Email report
+          </button>
         </div>
       </div>
       <div className="flex-1 min-h-0 flex">
@@ -184,6 +196,41 @@ export const BiApp: React.FC<{ ctx: DeskCtx; cfg: BiConfig }> = ({ ctx, cfg }) =
     </div>
   );
 };
+
+// The report page as one picture (SVG): its visuals two to a row, as on the page
+function reportPicture(name: string, charts: BiChart[], datasets: Dataset[]): string {
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const text = (x: number, y: number, size: number, s: string, more = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="#252423" font-family="Segoe UI, sans-serif" ${more}>${esc(s)}</text>`;
+  const W = 480;
+  const tiles = charts.map((c) => {
+    const d = chartData(c, datasets.find((x) => x.name === c.source));
+    const title = text(12, 22, 14, c.title || `${aggLabel(c.agg)} of ${c.y ?? 'rows'} by ${c.x ?? ''}`, 'font-weight="600"');
+    const drawn = document.getElementById(`bi-${c.id}`);
+    if (drawn) {
+      const svg = drawn.cloneNode(true) as Element;
+      const [, , w, h] = (svg.getAttribute('viewBox') ?? '0 0 460 240').split(' ').map(Number);
+      for (const [k, v] of Object.entries({ x: 10, y: 32, width: w, height: h })) svg.setAttribute(k, String(v));
+      svg.removeAttribute('id');
+      svg.removeAttribute('class');
+      return { h: h + 44, body: title + new XMLSerializer().serializeToString(svg) };
+    }
+    // A table visual, or one with nothing to show
+    if (!d.labels.length) return { h: 70, body: title + text(12, 50, 12, 'No rows match.') };
+    const row = (l: string, v: string, i: number, more = '') => text(12, 48 + i * 18, 12, l, more) + text(W - 14, 48 + i * 18, 12, v, `text-anchor="end" ${more}`);
+    const rows = [row(c.x ?? '', `${aggLabel(c.agg)} of ${c.y ?? 'rows'}`, 0, 'font-weight="600"'), ...d.labels.map((l, i) => row(l, fmt(d.values[i]), i + 1))];
+    return { h: 48 + rows.length * 18, body: title + rows.join('') };
+  });
+  let y = 48;
+  let out = '';
+  for (let i = 0; i < tiles.length; i += 2) {
+    const pair = tiles.slice(i, i + 2);
+    const h = Math.max(...pair.map((t) => t.h));
+    pair.forEach((t, j) => (out += `<g transform="translate(${16 + j * (W + 16)} ${y})"><rect width="${W}" height="${h}" fill="#fff" stroke="#e1dfdd"/>${t.body}</g>`));
+    y += h + 16;
+  }
+  const width = W * 2 + 48;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${y}" width="${width}" height="${y}"><rect width="100%" height="100%" fill="#fff"/>${text(16, 32, 20, name, 'font-weight="600"')}${out}</svg>`;
+}
 
 const Tile: React.FC<{ ctx: DeskCtx; chart: BiChart; ds?: Dataset; onEdit: () => void; onDelete: () => void }> = ({ ctx, chart, ds, onEdit, onDelete }) => {
   const d = chartData(chart, ds);

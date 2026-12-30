@@ -4,6 +4,13 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Work saved, sent and marked wherever it's done (asked 2026-12-30, built)
+- [x] Every app window has Save (to Files) and Email (attached to the reply); BI has Save report / Email report, Docs and Spreadsheet an Email button
+- [x] Spreadsheet work on the candidate's own sheet, or in another layout, is found and marked (src/lib/workElsewhere.ts); BI visuals count under any title and from workbook or database data
+- [ ] Top up the Anthropic credit (empty again on 2026-12-30), then try the AI step live: the same answer with its rows and columns moved round
+- [ ] Not covered: a chart made in the Spreadsheet when the task asks for BI, or a task answered only inside an email
+- [ ] Attach files to help desk tickets, CRM records and board items (Mail and Chat can today)
+
 ## Realistic analyst tests, desktop and apps (asked 2026-12-27, built)
 - [x] Data Analyst library tests: 70 to 330 rows a task, colleagues' emails in the inbox, realistic mess; model answers checked in daModules.test.ts
 - [x] Desktop, Mail, Browser, Spreadsheet, Database, Lumen BI, Vizly and the library apps made to look and work like the real thing

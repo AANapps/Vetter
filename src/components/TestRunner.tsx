@@ -3,7 +3,7 @@ import { exitFullscreen, fullscreenElement, fullscreenEnabled, onFullscreenChang
 import { RichText, TaskPrompt, splitParts } from './RichText';
 import { Desktop, DeskPhaseState, DeskWallpaper } from './Desktop';
 import { SimItem, TestPane } from './SimControls';
-import { firstWorkApp, taskDesktop, taskSlot } from '../lib/taskDesktop';
+import { firstWorkApp, taskDesktop, taskSlot, taskWorkbook } from '../lib/taskDesktop';
 import type { DeskCtx } from './desk/shared';
 import { Pic } from './Pic';
 import { BrandWordmark } from './Brand';
@@ -16,6 +16,7 @@ import { breakdownFor } from '../lib/modules';
 import { MOCK_DATABASE } from '../lib/sqlEngine';
 import { runQuestion, gradeTest, QuestionRunResult, weightedScore } from '../lib/grading';
 import { makeVariant, newVariantSeed } from '../lib/variants';
+import { parseDatabaseWork } from '../lib/databaseWork';
 import { AiMark, aiMarks } from '../lib/aiMarking';
 import { aiScoreOf, capabilityScores } from '../lib/capabilities';
 import { Pulse } from './Pulse';
@@ -572,7 +573,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     const feedback = { ...graded.feedback };
     for (const [id, mark] of Object.entries(marks)) {
       perQuestion[id] = mark.score;
-      feedback[id] = mark.feedback ? [mark.feedback] : feedback[id];
+      feedback[id] = mark.feedback ? [mark.feedback] : mark.missed ?? feedback[id];
     }
     const score = weightedScore(test, perQuestion);
     setAiMarked(marks);
@@ -699,6 +700,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   const shellDesktop = (render: (ctx: DeskCtx) => React.ReactNode) => {
     const slot = taskSlot(currentQ);
     const cfg = taskDesktop(test, currentQ, aiHere);
+    // Code and queries go to Files as their text; other apps as a copy of their window
+    const taskCopy =
+      currentQ.type === 'database'
+        ? () => ({ name: 'queries.sql', content: parseDatabaseWork(currentCode || currentQ.starterCode).script })
+        : currentQ.type === 'sql' || currentQ.type === 'code'
+          ? () => ({ name: currentQ.type === 'sql' ? 'query.sql' : 'code.txt', content: currentQ.language ? editorCode : currentCode })
+          : undefined;
     return (
       <Desktop
         key={`shell-${currentQ.id}`}
@@ -707,7 +715,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
         onChange={setTaskDesk}
         company={cfg.company}
         startApp={slot.id}
-        slot={{ ...slot, render }}
+        slot={{ ...slot, render, copy: taskCopy }}
         frameless
         wallpaper={wallpaper}
         {...deskBar}
@@ -717,7 +725,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
   // A skills task's own window, inside the desktop: its files are the desktop's, and exports are saved there
   const taskWindow = (ctx: DeskCtx) =>
     currentQ.type === 'sheet' ? (
-      <SpreadsheetWindow key={currentQ.id} inWindow value={currentCode || currentQ.starterCode} onChange={handleCodeChange} fileName={currentQ.contextData || `${currentQ.title}.xlsx`} files={ctx.files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
+      <SpreadsheetWindow key={currentQ.id} inWindow value={currentCode || currentQ.starterCode} onChange={handleCodeChange} fileName={taskWorkbook(currentQ)} files={ctx.files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} onEmail={() => ctx.emailFile(taskWorkbook(currentQ))} />
     ) : currentQ.type === 'database' ? (
       <DatabaseWindow key={currentQ.id} inWindow value={currentCode || currentQ.starterCode} onChange={handleCodeChange} tables={currentQ.tables ?? []} databaseName={currentQ.contextData || 'Database'} files={ctx.files.filter((f) => /\.(csv|tsv)$/i.test(f.name))} onSaveFile={(f) => ctx.saveFile(f)} />
     ) : currentQ.scene3d ? (

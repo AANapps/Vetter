@@ -591,7 +591,8 @@ export function chartData(ch: BiChart, ds: Dataset | undefined): { labels: strin
 export function deskAppValue(
   apps: DeskAppsConfig,
   work: DeskAppsState,
-  ctx: { files: CaseFile[]; reached: Reached },
+  // tables, workbook: BI's other data, as the BI app itself reads it (datasetsOf)
+  ctx: { files: CaseFile[]; reached: Reached; tables?: Parameters<typeof datasetsOf>[1]; workbook?: string },
   kind: string,
   rest: string
 ): { known: boolean; value?: unknown } {
@@ -710,7 +711,7 @@ export function deskAppValue(
       const ch = charts.find((c) => lower(c.title) === lower(rest)) ?? charts.find((c) => lower(c.title).includes(lower(rest)));
       if (!ch) return { known: true, value: '' };
       if (kind === 'chartkind') return { known: true, value: ch.kind };
-      const d = chartData(ch, datasetsOf(ctx.files, []).find((x) => x.name === ch.source));
+      const d = chartData(ch, datasetsOf(ctx.files, ctx.tables ?? [], ctx.workbook).find((x) => x.name === ch.source));
       return { known: true, value: ch.kind === 'card' ? d.values[0] ?? '' : d.labels.map((l, i) => `${l} ${d.values[i]}`).join(', ') };
     }
     case 'agent':

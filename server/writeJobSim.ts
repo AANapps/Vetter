@@ -246,7 +246,9 @@ MADE FOR THIS COMPANY AND THIS JOB
   Database Save results, the help desk, CRM, board and forms' Save as CSV, BI's Save data) and opened, imported, attached
   or pasted in another (Spreadsheet Import CSV, Database Import flat file, CRM and board Import, BI Get data, Mail and
   Chat attachments, Docs paste as a table). A good day makes the candidate carry work across apps (e.g. export the
-  tickets, analyse them in the spreadsheet, chart them in BI, attach the chart to the report).
+  tickets, analyse them in the spreadsheet, chart them in BI, attach the chart to the report). Every app's window also has
+  Save and Email (a copy of what it shows, to Files or an email), and BI's Save report gives "<report name>.pbix", so an
+  email asking for a report, a dashboard or a workbook can always be answered with it attached.
 - The cast: the candidate (user; their email is first.last@domain, made by Corprax) and 3 to 6 colleagues in contacts,
   each "First Last", their role and first.last@domain. Everyone who writes or is written to is in contacts.
 - The figures must be consistent everywhere: emails, pages, files and data say the same thing.

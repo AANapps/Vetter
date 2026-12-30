@@ -58,7 +58,9 @@ import { AppIcon, BinIcon, FileIcon } from './desk/AppIcon';
 import { ContextMenu, EDGES, NotificationPanel, RecycleBin, SnapMenu, SnapPreview, SnapSide, TitleBarSlot, Wallpaper } from './desk/DeskChrome';
 import { BoardApp } from './desk/BoardApp';
 import { freeName, gridFromClipboard, gridToText } from '../lib/deskData';
-import { Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, Volume2, BatteryMedium, Bell } from 'lucide-react';
+import { copyOfWindow } from './desk/windowCopy';
+import { parseDatabaseWork } from '../lib/databaseWork';
+import { Save, Files, GitBranch, LayoutGrid, Check, ChevronDown, ChevronUp, Clock, Search, Square, Copy, Wifi, Volume2, BatteryMedium, Bell } from 'lucide-react';
 
 // What's in the middle of the wallpaper: the company's logo or name on its own tests; nothing given means Corprax's
 // (powered: Corprax's own mark under it, on a simulation sent to a client)
@@ -109,6 +111,8 @@ export interface DeskSlot {
   label: string;
   // A built-in app whose icon it borrows
   look?: DeskApp;
+  // Its work as a file, for the title bar's Save and Email; without one, a copy of what its window shows
+  copy?: () => CaseFile;
   render: (ctx: DeskCtx) => React.ReactNode;
 }
 
@@ -400,7 +404,8 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   };
 
   // A new email to someone picked in People (n: each pick opens a fresh draft)
-  const [composeTo, setComposeTo] = useState<{ to: string; n: number } | null>(null);
+  const [composeTo, setComposeTo] = useState<{ to: string; n: number; attach?: string } | null>(null);
+  const emailFile = (name: string) => (setComposeTo((c) => ({ to: '', n: (c?.n ?? 0) + 1, attach: name })), launch('mail'));
   // Sending: the email is kept, and whoever it earns a reply from writes back a moment later
   const sendEmail = (m: Omit<SentEmail, 'at'>) => {
     const sent: SentEmail = { ...m, at: latest.current.sent.length + 1 };
@@ -460,6 +465,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
       setToast(`${name} moved to the Recycle Bin`);
     },
     openFile,
+    emailFile,
     toast: setToast,
     setWork: (app, next) => save({ desk: { ...(latest.current.desk ?? {}), [app]: next } }),
     reached,
@@ -468,6 +474,33 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     me: { name: cfg.user.name, email: cfg.user.email },
   };
   const work = cfg.work ?? {};
+
+  // Save and Email on every window's title bar, so work in any app can go to Files, an email or a chat. Mail and Files
+  // have no work of their own to send, and BI and Docs have their own buttons for it
+  const canCopy = (app: string) => !readOnly && !['mail', 'files', 'bi', 'docs', 'people', 'ai'].includes(app) && !(slot && app === slot.id && q.scene3d);
+  const workbookFile = cfg.workbookName ?? 'Book1.xlsx';
+  const copyApp = async (app: string, email: boolean, el: HTMLElement) => {
+    // The workbook saves as it goes, and is always there to attach
+    if (app === 'sheet') return email ? emailFile(workbookFile) : setToast(`${workbookFile} is saved. Attach it from Mail`);
+    try {
+      const label = appInfo(cfg, app).label;
+      const f =
+        slot && app === slot.id && slot.copy
+          ? slot.copy()
+          : app === 'sql'
+            ? { name: 'queries.sql', content: parseDatabaseWork(latest.current.database).script }
+            : app === 'code' && cfg.project
+              ? { name: 'code.txt', content: cfg.project.files.filter((x) => latest.current.code?.[x.name] !== undefined && latest.current.code[x.name] !== x.content).map((x) => `===== ${x.name} =====\n${latest.current.code[x.name]}`).join('\n\n') || '(no changes yet)' }
+              : await copyOfWindow(el, label);
+      // An earlier copy is replaced; a file they were given never is
+      const own = (latest.current.myFiles ?? []).some((x) => x.name === f.name);
+      const name = own || !files.some((x) => x.name === f.name) ? f.name : freeName(f.name, files.map((x) => x.name));
+      saveFile({ ...f, name }, email ? '' : `${name} saved to Files. Attach it from Mail`);
+      if (email) emailFile(name);
+    } catch {
+      setToast('That couldn’t be saved. Try again in a moment');
+    }
+  };
 
   const appWindow = (app: string) => {
     if (slot && app === slot.id) return slot.render(ctx);
@@ -535,6 +568,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
             focusCell={focus?.app === 'sheet' && focus.cell ? { ref: focus.cell, n: focus.n } : undefined}
             files={files.filter((f) => /\.(csv|tsv|txt)$/i.test(f.name))}
             onSaveFile={saveFile}
+            onEmail={hasApp(cfg, 'mail') && !readOnly ? () => emailFile(workbookFile) : undefined}
             incoming={incoming?.app === 'sheet' ? incoming : undefined}
           />
         );
@@ -729,6 +763,16 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                 <span className={`text-xs truncate ${focused ? 'text-[#1b1b1b]' : 'text-[#8a8a8a]'}`}>{titleOf(app)}</span>
                 <span className="ml-auto flex items-stretch h-full">
                   <span ref={(el) => void (el && slots[app] !== el && setSlots((prev) => ({ ...prev, [app]: el })))} className="flex items-center gap-1 pr-2" />
+                  {canCopy(app) &&
+                    [
+                      { label: 'Save', title: 'Save a copy to Files', Icon: Save, email: false },
+                      ...(hasApp(cfg, 'mail') ? [{ label: 'Email', title: 'Attach a copy to an email', Icon: Mail, email: true }] : []),
+                    ].map(({ label, title, Icon, email }) => (
+                      <button key={label} onClick={(e) => copyApp(app, email, e.currentTarget.closest('section')!.querySelector<HTMLElement>('[data-window-body]')!)} title={title} aria-label={`${title}: ${info.label}`} className="self-center h-6 px-2 rounded hover:bg-black/10 flex items-center gap-1 text-[11px] text-[#424242]" data-ref={`window-${label.toLowerCase()}`}>
+                        <Icon className="w-3 h-3" />
+                        {!small && label}
+                      </button>
+                    ))}
                   <button onClick={() => minimise(app)} aria-label={`Minimise ${info.label}`} title="Minimise" className="w-11 grid place-items-center hover:bg-black/10 text-[#1b1b1b]">
                     <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
@@ -743,7 +787,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
                   </button>
                 </span>
               </header>
-              <div className="flex-1 min-h-0 overflow-hidden">
+              <div className="flex-1 min-h-0 overflow-hidden" data-window-body>
                 <TitleBarSlot.Provider value={slots[app] ?? null}>{appWindow(app)}</TitleBarSlot.Provider>
               </div>
               {at && EDGES.map(({ edge, className }) => <span key={edge} onPointerDown={(e) => stretch(app, edge, e)} className={`absolute z-30 touch-none ${className}`} aria-hidden="true" />)}
@@ -1128,8 +1172,9 @@ const MailApp: React.FC<{
   onRead: (id: string) => void;
   onSend: (m: Omit<SentEmail, 'at'>) => void;
   onOpenFile: (name: string) => void;
-  // Someone picked in People: a new email to them, opened once
-  composeTo?: { to: string; n: number } | null;
+  // Someone picked in People: a new email to them, opened once. Or a file sent from another app (attach): it joins the
+  // email being written, else a reply to the one open, else a new one
+  composeTo?: { to: string; n: number; attach?: string } | null;
   onComposed?: () => void;
   // Results review: open the last email sent to this address (or the last sent at all)
   focusSent?: { to?: string; n: number } | null;
@@ -1158,7 +1203,9 @@ const MailApp: React.FC<{
   const [draft, setDraft] = useState<{ to: string; cc: string; subject: string; body: string; attachments: string[] } | null>(null);
   useEffect(() => {
     if (!composeTo) return;
-    setDraft({ to: composeTo.to, cc: '', subject: '', body: '', attachments: [] });
+    const file = composeTo.attach;
+    const base = file && draft ? draft : file && current ? replyTo(current, false) : { to: composeTo.to, cc: '', subject: '', body: '', attachments: [] };
+    setDraft({ ...base, attachments: file ? [...base.attachments.filter((a) => a !== file), file] : [] });
     onComposed?.();
   }, [composeTo?.n]);
   useEffect(() => {
@@ -1179,11 +1226,12 @@ const MailApp: React.FC<{
   const sentList = state.sent.map((m, at) => ({ m, at })).reverse().filter(({ m }) => has(...m.to, m.subject, m.body));
   const nameOf = (addr: string) => parseAddress(addr).name || parseAddress(addr).email;
 
-  const startReply = (m: DeskEmail, all: boolean) => {
+  const startReply = (m: DeskEmail, all: boolean) => setDraft(replyTo(m, all));
+  function replyTo(m: DeskEmail, all: boolean) {
     const from = parseAddress(m.from).email;
     const others = all ? [...m.to, ...(m.cc ?? [])].map((a) => parseAddress(a).email).filter((e) => e && e.toLowerCase() !== cfg.user.email.toLowerCase() && e !== from) : [];
-    setDraft({ to: from, cc: others.join(', '), subject: /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`, body: `\n\n---\nOn ${m.date}, ${nameOf(m.from)} wrote:\n${m.body}`, attachments: [] });
-  };
+    return { to: from, cc: others.join(', '), subject: /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`, body: `\n\n---\nOn ${m.date}, ${nameOf(m.from)} wrote:\n${m.body}`, attachments: [] as string[] };
+  }
   const forward = (m: DeskEmail) => setDraft({ to: '', cc: '', subject: `Fw: ${m.subject}`, body: `\n\n---\nForwarded from ${nameOf(m.from)}:\n${m.body}`, attachments: (m.attachments ?? []).map((a) => a.name) });
 
   return (

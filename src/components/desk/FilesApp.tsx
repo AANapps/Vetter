@@ -10,6 +10,9 @@ const btn = 'h-8 px-2.5 rounded hover:bg-black/5 text-xs text-[#1a1a1a] inline-f
 void plainBtn;
 // A file's type and size, as the Details view lists them
 const TYPES: Record<string, string> = { csv: 'CSV file', doc: 'Document', image: 'Image', other: 'File' };
+const typeOf = (name: string) => (/\.pbix$/i.test(name) ? 'BI report' : TYPES[fileKind(name)] ?? 'File');
+// A picture, whatever the file is called: an image, or a saved BI report
+const isPicture = (f: CaseFile) => /^\s*<svg/i.test(f.content);
 const sizeOf = (f: CaseFile) => `${Math.max(1, Math.ceil(f.content.length / 1024)).toLocaleString('en-GB')} KB`;
 import { hasApp } from '../../lib/desktop';
 
@@ -151,7 +154,7 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
                     {icon(f.name)}
                     <span className="truncate text-[12.5px]">{f.name}</span>
                   </span>
-                  <span className="text-[11.5px] text-[#5c5c5c] truncate">{TYPES[fileKind(f.name)] ?? 'File'}</span>
+                  <span className="text-[11.5px] text-[#5c5c5c] truncate">{typeOf(f.name)}</span>
                   <span className="text-[11.5px] text-[#5c5c5c] text-right">{sizeOf(f)}</span>
                 </button>
               )}
@@ -174,7 +177,7 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
                     Copy table
                   </button>
                 )}
-                <button className={btn} onClick={() => downloadFile(kind === 'doc' ? file.name.replace(/\.docx$/i, '.doc') : file.name, kind === 'doc' ? `<html><body>${cleanHtml(file.content)}</body></html>` : file.content, kind === 'csv' ? 'text/csv' : kind === 'image' ? 'image/svg+xml' : 'text/plain')} title="Save to your own computer">
+                <button className={btn} onClick={() => downloadFile(kind === 'doc' ? file.name.replace(/\.docx$/i, '.doc') : isPicture(file) ? file.name.replace(/\.[^.]+$/, '.svg') : file.name, kind === 'doc' ? `<html><body>${cleanHtml(file.content)}</body></html>` : file.content, kind === 'csv' ? 'text/csv' : isPicture(file) ? 'image/svg+xml' : 'text/plain')} title="Save to your own computer">
                   <Download className="w-3.5 h-3.5" />
                 </button>
                 {mine(file) && (
@@ -208,7 +211,7 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
                   </>
                 ) : kind === 'doc' ? (
                   <div className="desk-doc max-w-2xl bg-white border border-slate-200 shadow-sm px-10 py-8 text-[13.5px] leading-relaxed select-text [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6" dangerouslySetInnerHTML={{ __html: cleanHtml(file.content) }} />
-                ) : kind === 'image' && /^\s*<svg/i.test(file.content) ? (
+                ) : isPicture(file) ? (
                   <img alt={file.name} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(file.content)}`} className="max-w-full border border-slate-200 bg-white" />
                 ) : (
                   <pre className="text-[12.5px] whitespace-pre-wrap font-mono text-slate-800 select-text">{file.content}</pre>

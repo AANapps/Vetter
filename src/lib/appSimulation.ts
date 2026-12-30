@@ -202,6 +202,33 @@ window.addEventListener('message', function (e) {
   window.vetter.files = e.data.files;
   (window.__praxaFileListeners || []).forEach(function (fn) { try { fn(e.data.files); } catch (err) {} });
 });
+// A copy of the page as it looks now, when the desktop asks (its title bar's Save and Email): a picture (SVG) and its HTML
+window.addEventListener('message', function (e) {
+  if (e.source !== parent || !e.data || e.data.source !== 'vetter-copy') return;
+  try {
+    var body = document.body.cloneNode(true);
+    var now = document.body.querySelectorAll('input, textarea, select');
+    Array.prototype.forEach.call(body.querySelectorAll('input, textarea, select'), function (el, i) {
+      var was = now[i];
+      if (was.type === 'password' || was.type === 'file') return;
+      if (was.tagName === 'TEXTAREA') el.textContent = was.value;
+      else if (was.tagName === 'SELECT') Array.prototype.forEach.call(el.options, function (o, k) { if (k === was.selectedIndex) o.setAttribute('selected', ''); else o.removeAttribute('selected'); });
+      else if (was.type === 'checkbox' || was.type === 'radio') { if (was.checked) el.setAttribute('checked', ''); else el.removeAttribute('checked'); }
+      else el.setAttribute('value', was.value);
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('script, style, link, iframe'), function (x) { x.remove(); });
+    var css = Array.prototype.map.call(document.querySelectorAll('style'), function (s) { return s.textContent; }).join(' ').replace(/@import[^;]+;/g, '');
+    var w = Math.max(window.innerWidth, 320), h = Math.max(window.innerHeight, 240);
+    var style = document.createElement('style');
+    style.textContent = css;
+    body.insertBefore(style, body.firstChild);
+    body.style.height = h + 'px';
+    var xml = new XMLSerializer().serializeToString(body);
+    var picture = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject width="' + w + '" height="' + h + '">' + xml + '</foreignObject></svg>';
+    style.remove();
+    parent.postMessage({ source: 'vetter-app', copy: { picture: picture, html: body.innerHTML } }, '*');
+  } catch (err) { parent.postMessage({ source: 'vetter-app', copy: { picture: '', html: document.body.innerHTML } }, '*'); }
+});
 window.addEventListener('error', function (e) { parent.postMessage({ source: 'vetter-app', error: String(e.message || e) }, '*'); });
 // A link never takes the frame away from the page: in a frame made from text, even href="#" would load Corprax itself.
 // In-page links still move the #fragment, and download links still download

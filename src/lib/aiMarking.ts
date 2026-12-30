@@ -1,6 +1,9 @@
 import { splitScore } from './capabilities';
 import { AssessmentTest, Question } from '../types';
 import { QuestionRunResult } from './grading';
+import { givenFiles, parseDesktop } from './desktop';
+import { parseWorkbook } from './spreadsheet';
+import { Move, applyMoves, credit, workToFind } from './workElsewhere';
 import { codeAnswer, languageById } from './languages';
 import { ASSISTANT_RESULT_SHARE, assistantAnswer, emailAnswer, emailMark } from './questionTypes';
 
@@ -17,7 +20,17 @@ const TIMEOUT_MS = 45000;
 export interface AiMark {
   score: number;
   feedback: string;
+  // The checks still missed, when the AI found work the automatic checks didn't
+  missed?: string[];
 }
+
+// The workbook a spreadsheet or desktop task was worked in, what it started as, and the files that came with the day
+function workbookOf(q: Question, answer: string) {
+  if (q.type === 'sheet') return { wb: parseWorkbook(answer || q.starterCode), starter: parseWorkbook(q.starterCode), given: [] };
+  const state = parseDesktop(answer, q.desktop!);
+  return { wb: parseWorkbook(state.workbook), starter: parseWorkbook(q.desktop!.workbook ?? ''), given: givenFiles(q.desktop!, state) };
+}
+const FIND = ':find';
 
 function describe(q: Question, run: QuestionRunResult): { reference: string; autoResult: string } {
   if (q.type === 'app' || q.type === 'desktop') {
@@ -104,7 +117,16 @@ export async function aiMarks(test: AssessmentTest, codes: Record<string, string
       autoScore: perQuestion[q.id],
       ...describe(q, runs[q.id]),
     }));
-  if (items.length === 0) return {};
+  // Spreadsheet checks that failed where the candidate worked somewhere else too: the AI says where the work is, and the
+  // same checks are run there (src/lib/workElsewhere.ts)
+  const finds = test.questions.flatMap((q) => {
+    const run = runs[q.id];
+    if ((q.type !== 'sheet' && !(q.type === 'desktop' && q.desktop)) || !run) return [];
+    const { wb, starter, given } = workbookOf(q, codes[q.id] ?? '');
+    const find = workToFind(q, run.testCaseResults, wb, starter, given);
+    return find ? [{ id: `${q.id}${FIND}`, type: 'workbook', title: q.title, prompt: q.prompt, answer: find.work, autoScore: perQuestion[q.id], reference: find.checks, autoResult: 'These checks failed where they looked.' }] : [];
+  });
+  if (items.length + finds.length === 0) return {};
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -112,12 +134,23 @@ export async function aiMarks(test: AssessmentTest, codes: Record<string, string
     const res = await fetch('/api/grade-answers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items }),
+      body: JSON.stringify({ items: [...finds, ...items] }),
       signal: controller.signal,
     });
     if (!res.ok) return {};
-    const { marks } = (await res.json()) as { marks?: { id: string; score: number; feedback: string }[] };
+    const { marks } = (await res.json()) as { marks?: { id: string; score: number; feedback: string; moves?: Move[] }[] };
     const result: Record<string, AiMark> = {};
+    // First the work found elsewhere, so a task's score counts it along with its writing
+    for (const m of marks ?? []) {
+      const q = finds.some((f) => f.id === m.id) && test.questions.find((x) => `${x.id}${FIND}` === m.id);
+      if (!q || !m.moves?.length) continue;
+      const run = runs[q.id];
+      const { wb, starter, given } = workbookOf(q, codes[q.id] ?? '');
+      const met = applyMoves(q, run.testCaseResults, wb, starter, given, m.moves);
+      if (!Object.keys(met).length) continue;
+      run.testCaseResults = credit(run.testCaseResults, met);
+      result[q.id] = { score: splitScore(q, run.testCaseResults).score, feedback: '', missed: run.testCaseResults.filter((r) => !r.passed && !r.skipped).map((r) => r.description) };
+    }
     for (const m of marks ?? []) {
       const q = test.questions.find((x) => x.id === m.id);
       if (!q || !items.some((it) => it.id === m.id)) continue;

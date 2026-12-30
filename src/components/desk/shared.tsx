@@ -18,6 +18,8 @@ export interface DeskCtx {
   removeFile: (name: string) => void;
   // Opens a file in the app that reads it (Spreadsheet, Docs, BI…), or in Files
   openFile: (name: string, app?: string) => void;
+  // Attaches a file to the email being written, or to a reply to the one open in Mail, else to a new one
+  emailFile: (name: string) => void;
   toast: (text: string) => void;
   // Updates one work app's state
   setWork: <K extends keyof DeskAppsState>(app: K, next: DeskAppsState[K]) => void;

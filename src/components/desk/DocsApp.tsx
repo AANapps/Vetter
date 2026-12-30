@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bold, Copy, FileDown, FilePlus2, Heading1, Heading2, Italic, List, ListOrdered, Redo2, Save, Table2, Underline, Undo2 } from 'lucide-react';
+import { Bold, Copy, Mail, FileDown, FilePlus2, Heading1, Heading2, Italic, List, ListOrdered, Redo2, Save, Table2, Underline, Undo2 } from 'lucide-react';
 import { CaseFile } from '../../types';
 import { cleanHtml, fileKind, freeName, gridFromClipboard, gridToHtml, htmlToText } from '../../lib/deskData';
 import { downloadFile } from '../../lib/csv';
@@ -72,10 +72,11 @@ const Editor: React.FC<{ ctx: DeskCtx; doc: CaseFile; onClose: () => void; onRen
   const html = () => cleanHtml(ref.current?.innerHTML ?? '');
   const save = (quiet = false) => {
     const n = `${title.trim() || 'Untitled document'}.docx`;
-    if (n !== doc.name && ctx.files.some((f) => f.name === n)) return ctx.toast(`There's already a file called ${n}.`);
+    if (n !== doc.name && ctx.files.some((f) => f.name === n)) return void ctx.toast(`There's already a file called ${n}.`);
     ctx.saveFile({ name: n, content: html() }, quiet ? '' : undefined, doc.name);
     if (n !== doc.name) onRename(n);
     setDirty(false);
+    return n;
   };
   // Saves on its own a moment after typing stops, as online editors do
   useEffect(() => {
@@ -119,6 +120,17 @@ const Editor: React.FC<{ ctx: DeskCtx; doc: CaseFile; onClose: () => void; onRen
           <button className="h-9 px-5 rounded-full bg-[#c2e7ff] hover:bg-[#b3dcf7] text-[#001d35] text-[13px] font-medium inline-flex items-center gap-1.5" onClick={() => save()} title="Save (Ctrl+S)">
             <Save className="w-4 h-4" />
             Save
+          </button>
+          <button
+            className={btn}
+            onClick={() => {
+              const n = save(true);
+              if (n) ctx.emailFile(n);
+            }}
+            title="Save, and attach it to an email"
+          >
+            <Mail className="w-3.5 h-3.5" />
+            Email
           </button>
           <button
             className={btn}
