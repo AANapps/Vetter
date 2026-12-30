@@ -219,6 +219,8 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
           test={t.test}
           score={t.score}
           attemptsLeft={t.attemptsLeft}
+          // The company's own view of a closed job (no onApply) can still try its tests
+          closed={!!onApply && isClosedJob(job)}
           onStart={() => onStartJobTest(t.test)}
           onOpenTest={onOpenTest}
         />
@@ -358,12 +360,15 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
 
 // One test on the job, on one line: what it's for, then your score or a button to take it
 // Each of a job's tests: Start, or Completed once it's done (user, 2026-12-12)
-const StartOrDone: React.FC<{ done: boolean; attemptsLeft?: number; onStart?: () => void }> = ({ done, attemptsLeft, onStart }) =>
+// A closed job's tests can't be started, so they have no button
+const StartOrDone: React.FC<{ done: boolean; closed?: boolean; attemptsLeft?: number; onStart?: () => void }> = ({ done, closed, attemptsLeft, onStart }) =>
   done ? (
     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 whitespace-nowrap" data-ref="job-test-completed">
       <DoneMark className="w-4 h-4 text-indigo-600" />
       Completed
     </span>
+  ) : closed ? (
+    <span className="text-[11px] font-medium text-slate-500" data-ref="job-test-closed">Job closed</span>
   ) : attemptsLeft === 0 ? (
     <span className="text-[11px] font-medium text-slate-500">No attempts left</span>
   ) : onStart ? (
@@ -386,9 +391,10 @@ const TestRow: React.FC<{
   test: AssessmentTest;
   score?: number;
   attemptsLeft?: number;
+  closed?: boolean;
   onStart: () => void;
   onOpenTest: (testId: string) => void;
-}> = ({ label, labelTone, test, score, attemptsLeft, onStart, onOpenTest }) => {
+}> = ({ label, labelTone, test, score, attemptsLeft, closed, onStart, onOpenTest }) => {
   return (
     <li className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
       <div className="min-w-0 flex items-baseline gap-2 flex-wrap">
@@ -399,7 +405,7 @@ const TestRow: React.FC<{
       </div>
 
       <div className="flex items-center gap-2.5 shrink-0 ml-auto">
-        <StartOrDone done={score !== undefined} attemptsLeft={attemptsLeft} onStart={onStart} />
+        <StartOrDone done={score !== undefined} closed={closed} attemptsLeft={attemptsLeft} onStart={onStart} />
       </div>
     </li>
   );
@@ -523,8 +529,8 @@ export const JobDetailsModal: React.FC<JobDetailsProps & { onClose: () => void; 
 // visitor from a company's link sees step 1 first; someone signed in sees where they're up to and the one thing to do
 const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; onSignIn: () => void } }> = ({ job, candidate, tests, isApplied, onApply, onStartJobTest, visitor }) => {
   const jobTests = getJobTests(job, candidate, tests);
-  // Closed: nothing to do here unless they've already applied (the header says it's closed)
-  if (!onApply || (isClosedJob(job) && !isApplied)) return null;
+  // Closed: nothing to do here (the header says it's closed), unless they applied and finished every test
+  if (!onApply || (isClosedJob(job) && (!isApplied || jobTests.some((t) => t.score === undefined)))) return null;
   const minutes = jobTests.reduce((sum, t) => sum + (t.test.estimatedMinutes ?? 0), 0);
   const next = jobTests.find((t) => t.score === undefined && t.attemptsLeft !== 0);
   const done = jobTests.filter((t) => t.score !== undefined).length;

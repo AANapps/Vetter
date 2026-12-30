@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Briefcase, ClipboardCheck, Monitor, Play, X } from 'lucide-react';
 import { DoneMark } from './icons';
-import { AssessmentTest, JobPosting, User, isJobSim } from "../types";
+import { AssessmentTest, JobPosting, User, isClosedJob, isJobSim } from "../types";
 import { attemptsAt, jobTestProgress, jobTestsOf } from "../lib/jobTests";
 
 /**
@@ -29,11 +29,11 @@ export const YourJobs: React.FC<{
       const done = list.filter(
         (t) => progress.scores[t.id] !== undefined,
       ).length;
-      return { job, progress, list, done, all: done === list.length };
+      return { job, progress, list, done, all: done === list.length, closed: isClosedJob(job) };
     })
     .filter((x) => x.list.length > 0)
     // Ones with something left to do first
-    .sort((a, b) => Number(a.all) - Number(b.all));
+    .sort((a, b) => Number(a.all || a.closed) - Number(b.all || b.closed));
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -42,7 +42,7 @@ export const YourJobs: React.FC<{
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   if (!mine.length) return null;
-  const toDo = mine.filter((m) => !m.all).length;
+  const toDo = mine.filter((m) => !m.all && !m.closed).length;
   return (
     <>
       <button
@@ -92,7 +92,7 @@ export const YourJobs: React.FC<{
               </button>
             </div>
             <ul className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3">
-              {mine.map(({ job, progress, list, done: doneCount, all }) => (
+              {mine.map(({ job, progress, list, done: doneCount, all, closed }) => (
                 // The whole card opens the job (user, 2026-12-12); Start now starts the test itself
                 <li
                   key={job.id}
@@ -116,9 +116,9 @@ export const YourJobs: React.FC<{
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${all ? "bg-emerald-50 text-emerald-700" : "bg-indigo-50 text-indigo-700"}`}
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${all ? "bg-emerald-50 text-emerald-700" : closed ? "bg-slate-100 text-slate-600" : "bg-indigo-50 text-indigo-700"}`}
                     >
-                      {all ? "All done" : `${doneCount} of ${list.length} done`}
+                      {all ? "All done" : closed ? "Job closed" : `${doneCount} of ${list.length} done`}
                     </span>
                   </div>
                   <ul className="divide-y divide-slate-100 border-t border-slate-100">
@@ -147,6 +147,10 @@ export const YourJobs: React.FC<{
                             >
                               <DoneMark className="w-3.5 h-3.5" />
                               Done
+                            </span>
+                          ) : closed ? (
+                            <span className="shrink-0 text-xs font-medium text-slate-500" data-ref="job-test-closed">
+                              Not taken
                             </span>
                           ) : left === 0 ? (
                             <span
