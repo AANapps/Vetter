@@ -4,6 +4,11 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Candidates told when their stage changes (asked 2026-12-30, built)
+- [x] Every move sends an in-app notification; the job page shows the stage (src/lib/applicationStage.ts). Ratings, notes and archive reasons stay private
+- [ ] Emails for stage changes: no email sending set up; notifications are inside Corprax only
+- [ ] Moves made before 2026-12-30 aren't shown to candidates until the next move
+
 ## Spreadsheet functions, files for the AI, no giveaways (asked 2026-12-30, built)
 - [x] About 480 Excel functions, counting across sheets; any file attachable to the AI assistant, agents and AI-assisted tasks; the ordinary AI chat doesn't know the question
 - [x] AI workspace app that sees every file: Admin > Test lab only (`AI_WORKSPACE_OPEN = false`)

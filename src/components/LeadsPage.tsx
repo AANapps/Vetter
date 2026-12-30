@@ -24,7 +24,7 @@ export const LeadsPage: React.FC<LeadsPageProps> = ({ business, jobs, rows, onUp
         <h2 className="text-base font-bold text-slate-900">Leads</h2>
         <p className="text-sm text-slate-500">
           Everyone {business ? 'you sent tests to or who applied' : 'sent tests or who applied'}, across {business ? 'your' : 'every company’s'} jobs. Move them through
-          your stages, rate them and keep notes. Candidates never see their stage.
+          your stages, rate them and keep notes. Candidates are told when you move them; your ratings, notes and archive reasons stay private.
         </p>
       </div>
 

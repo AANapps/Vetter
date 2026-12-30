@@ -65,6 +65,7 @@ import { watchAffiliate } from './lib/affiliates';
 import { readJobAd } from './lib/jobAdClassifier';
 import { BuilderOpen, BuilderRestore, clearBuilder, loadBuilder, planDraftId, saveBuilderOpen, saveBuilderState } from './lib/builderSession';
 import { SavedChat, SavedTurn, archive, loadCurrent, loadHistory, newChatId, removeFromHistory, saveCurrent, slimTurns, today as chatToday } from './lib/chatHistory';
+import { bellNotes, latestStages, stageNews, stageNotification, tellsCandidate } from './lib/applicationStage';
 import { Viewer, apply, businessOf, syncAssignments, syncProjects, syncProjectTasks, syncTeam, syncJobs, syncLeads, syncNotifications, syncSocial, putTestDraft, putTrial, syncTestDrafts, syncTests, useCloudData } from './lib/cloud';
 import { LeadsPage } from './components/LeadsPage';
 import { LeadChange } from './components/LeadsView';
@@ -115,7 +116,7 @@ import { PlanPreviewBar } from './components/PlanPreviewBar';
 import { TrainingBuilder } from './components/TrainingBuilder';
 import { TrainingRequestDialog } from './components/TrainingRequestDialog';
 import { TrainingRunner } from './components/TrainingRunner';
-import { lockedByJob, withinApplicantLimit } from './lib/leads';
+import { lockedByJob, withinApplicantLimit, stageInfo } from './lib/leads';
 import { AdvisorTurn, HomeBuild, testOutline } from './lib/testAdvisor';
 import type { ChatState, TestPlan as AgreedPlan } from './lib/testChat';
 import { jobBrief } from './lib/testGeneration';
@@ -2372,11 +2373,18 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   };
 
   // Moves a lead to a stage or changes its rating, note, tags or date, starting from what's stored now
-  const handleUpdateLead = (row: LeadRow, change: LeadChange) =>
+  // A move to another stage is told to the candidate, in their notifications and on the job's page (user, 2026-12-30)
+  const handleUpdateLead = (row: LeadRow, change: LeadChange) => {
+    const from = leadsRef.current.find((l) => l.id === row.id)?.stage ?? row.stage;
     setLeads((prev) => {
       const next = updatedLead({ ...row, lead: prev.find((l) => l.id === row.id) }, change);
       return [...prev.filter((l) => l.id !== row.id), next];
     });
+    if (!change.stage || !tellsCandidate(from, change.stage, row.applied)) return;
+    const note = stageNotification(row.job.id, row.candidate.id, change.stage);
+    setNotifications((prev) => [note, ...prev]);
+    if (change.stage !== 'invited') showToast(`Moved to ${stageInfo(change.stage).label}. Candidates are told when their stage changes.`);
+  };
 
   const handleUpdateJobRequirements = (jobId: string, requirements: JobPosting['requirements']) => {
     setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, requirements } : j)));
@@ -2522,12 +2530,15 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
   const chatHome = !detailPage && activeRole !== 'candidate' && !workClosedHere && (currentTab === 'business-home' || currentTab === 'business-map' || currentTab === 'business-agents' || currentTab === 'business-work');
   // Companies and the Corprax team get the chat-app layout: the menu down the left (Navigation's StaffNav)
   const staffLayout = !navPending && !isVisitor && activeRole !== 'candidate';
-  const candidateNotifications = notifications
-    .filter((n) => n.userId === candidate.id)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const candidateNotifications = bellNotes(notifications, candidate.id)
     .flatMap((n) => {
       const job = jobs.find((j) => j.id === n.jobId);
       if (!job) return [];
+      const when = new Date(n.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      if (n.kind === 'stage' && n.stage) {
+        const { text, next } = stageNews(n.stage, job.companyName, job.title);
+        return [{ id: n.id, text, detail: next, when, read: n.read }];
+      }
       return [
         {
           id: n.id,
@@ -2536,7 +2547,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             n.kind === 'applied'
               ? `Sent when you finished the job's tests${CANDIDATE_SCORES && n.score !== undefined ? `, with your score of ${n.score}/100` : ''}`
               : `${job.testIds.length} ${job.testIds.length === 1 ? 'test' : 'tests'}${job.closingDate ? ` · closes ${new Date(job.closingDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}`,
-          when: new Date(n.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+          when,
           read: n.read,
         },
       ];
@@ -2960,6 +2971,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               onStartTest={startTest}
               onStartJobTest={startJobTest}
               onApplyJob={handleApplyJob}
+              stages={isVisitor ? undefined : latestStages(notifications, candidate.id)}
               onUpdateProfiles={(jobProfiles, activeProfileId) =>
                 setCandidate((prev) => ({ ...prev, jobProfiles, activeProfileId }))
               }

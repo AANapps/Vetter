@@ -253,6 +253,7 @@ await check('sees who she sent the job to', () => getDocs(query(collectionGroup(
 await check('sees Cara\'s application', () => getDocs(query(collection(db, 'applications'), where('businessId', '==', 'acme.io'))), true);
 const caraLead = { id: `job-1__${cara}`, jobId: 'job-1', candidateId: cara, businessId: 'acme.io', stage: 'interview', note: 'Strong', updatedAt: '2026-10-31', history: [{ stage: 'interview', at: '2026-10-31' }] };
 await check('moves Cara to interview', () => setDoc(doc(db, 'leads', caraLead.id), caraLead), true);
+await check('tells Cara her new stage', () => setDoc(doc(db, 'notifications', 'note-stage-1'), { id: 'note-stage-1', userId: cara, kind: 'stage', stage: 'interview', jobId: 'job-1', createdAt: new Date().toISOString(), read: false }), true);
 await check('sees her leads', () => getDocs(query(collection(db, 'leads'), where('businessId', '==', 'acme.io'))), true);
 await check('reads Cara\'s answers on Acme\'s test', async () => { const s = await getDocs(query(collection(db, 'submissions'), where('businessId', '==', 'acme.io'), where('candidateId', '==', cara))); if (s.size !== 1) throw new Error(`${s.size}`); }, true);
 await check('cannot change Cara\'s answers', () => updateDoc(doc(db, 'submissions', `test-1__${cara}__1`), { score: 10 }), false);

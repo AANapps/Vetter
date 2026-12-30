@@ -3,7 +3,7 @@ import { useSessionState } from '../lib/sessionState';
 import type { ProfilePart } from './AccountSettings';
 import { backOr } from '../lib/back';
 import { Pic } from './Pic';
-import { User, AssessmentTest, JobPosting, CandidateJobMatch, Business, JobProfile } from '../types';
+import { AppNotification, User, AssessmentTest, JobPosting, CandidateJobMatch, Business, JobProfile } from '../types';
 import { activeProfileOf, asProfile, profilesOf } from '../lib/jobProfiles';
 import { TestField } from '../lib/testRoles';
 import { SectorId, jobInSector, sectorLabel } from '../lib/sectors';
@@ -70,6 +70,8 @@ interface CandidatePortalProps {
   // Set when the candidate is on a job's own page (/jobs/<slug>/)
   jobPageId?: string | null;
   onOpenJob: (jobId: string) => void;
+  // The latest stage a company moved their application to, by job
+  stages?: Record<string, AppNotification>;
   // The one pencil on their profile: opens Settings on its Profile tab
   onOpenSettings?: () => void;
   // A part of the CV picked in Settings, opened here in its editor, then cleared
@@ -102,6 +104,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
   onToggleHidden,
   jobPageId,
   onOpenJob,
+  stages,
   testField,
   onTestFieldChange,
   sector,
@@ -197,6 +200,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
     tests,
     business: businesses.find((b) => b.id === job.businessId),
     isApplied: !!candidate.appliedJobIds?.includes(job.id),
+    moved: stages?.[job.id],
     onApply: () => {
       beforeLeaving();
       openApplication(job);
@@ -484,6 +488,7 @@ export const CandidatePortal: React.FC<CandidatePortalProps> = ({
                       match={calculateCandidateJobMatch(candidate, paneJob)}
                       titleAs="h2"
                       isApplied={!!candidate.appliedJobIds?.includes(paneJob.id)}
+                      moved={stages?.[paneJob.id]}
                       onApply={() => openApplication(paneJob)}
                       showFit={fitKnown(paneJob, candidate)}
                     >

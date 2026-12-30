@@ -746,16 +746,19 @@ export interface JobTestAttempt {
 export interface AppNotification {
   id: string;
   userId: string;
-  // job-invite: a company sent the job's tests. applied: finishing the job's tests sent the application, with the score
-  kind: 'job-invite' | 'applied';
+  // job-invite: a company sent the job's tests. applied: finishing the job's tests sent the application, with the score.
+  // stage: the company moved their application, with the stage it's now at (src/lib/applicationStage.ts)
+  kind: 'job-invite' | 'applied' | 'stage';
   jobId: string;
+  stage?: LeadStage;
   score?: number;
   createdAt: string; // ISO timestamp
   read: boolean;
 }
 
 // Where a candidate is in a company's hiring for one job. Invited and applied are where everyone starts;
-// the rest are set by the company. Private to the company: candidates never see their stage
+// the rest are set by the company. The candidate is told each move (user, 2026-12-30);
+// ratings, notes and archive reasons stay private to the company
 export type LeadStage = 'invited' | 'applied' | 'screening' | 'interview' | 'offer' | 'hired' | 'archived';
 
 export type ArchiveReason = 'Not a fit' | 'Low score' | 'Suspected cheating' | 'Withdrew' | 'No response' | 'Hired elsewhere' | 'Role filled' | 'Other';

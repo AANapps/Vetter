@@ -7,7 +7,9 @@ import { BackButton } from './BackButton';
 import { ChevronLeft, ChevronRight, MapPin, Play, Send, X } from 'lucide-react';
 import { DoneMark } from './icons';
 import { DoneDot, DoneLabel } from './DoneLabel';
-import { AssessmentTest, Business, CandidateJobMatch, JobPosting, User, isClosedJob } from '../types';
+import { ApplicationProgress } from './ApplicationProgress';
+import { candidateStageLabel } from '../lib/applicationStage';
+import { AppNotification, AssessmentTest, Business, CandidateJobMatch, JobPosting, User, isClosedJob } from '../types';
 import { attemptsAt, jobTestProgress, jobTestsOf } from '../lib/jobTests';
 
 const DAY_MS = 86400000;
@@ -182,6 +184,8 @@ interface JobDetailsProps {
   tests: AssessmentTest[];
   business?: Business;
   isApplied: boolean;
+  // The company's latest move of their application, if it's made one
+  moved?: AppNotification;
   // Left out when a company is looking: they see the job as candidates do, but can't apply or see a fit
   onApply?: () => void;
   // One of the job's tests: finishing them all can send the application
@@ -414,11 +418,12 @@ export const JobHeader: React.FC<{
   match: CandidateJobMatch;
   titleAs: 'h1' | 'h2';
   isApplied: boolean;
+  moved?: AppNotification;
   onApply?: () => void;
   children?: React.ReactNode;
   // The fit only means something once they've taken one of the job's tests
   showFit?: boolean;
-}> = ({ job, match, titleAs: Title, isApplied, onApply, children, showFit = true }) => (
+}> = ({ job, match, titleAs: Title, isApplied, moved, onApply, children, showFit = true }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div className="flex items-start gap-4 min-w-0">
       <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-100">
@@ -438,8 +443,10 @@ export const JobHeader: React.FC<{
           <span className="font-mono text-slate-700 font-medium">{job.salaryRange}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          {!onApply ? null : isApplied ? (
-            <DoneLabel big>Applied</DoneLabel>
+          {!onApply ? null : moved?.stage === 'archived' ? (
+            <span className="h-11 px-5 rounded-full bg-slate-100 text-sm font-semibold text-slate-600 inline-flex items-center">Application closed</span>
+          ) : isApplied ? (
+            <DoneLabel big>{moved?.stage && moved.stage !== 'invited' ? candidateStageLabel(moved.stage) : 'Applied'}</DoneLabel>
           ) : isClosedJob(job) ? (
             <span className="h-11 px-5 rounded-full bg-slate-100 text-sm font-semibold text-slate-600 inline-flex items-center">No longer taking applications</span>
           ) : (
@@ -497,7 +504,7 @@ export const JobDetailsModal: React.FC<JobDetailsProps & { onClose: () => void; 
         className="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative text-slate-900"
       >
         <div className="sm:sticky top-0 z-10 bg-white border-b border-slate-200 p-6 pr-14">
-          <JobHeader job={job} match={match} titleAs="h2" isApplied={props.isApplied} onApply={props.onApply} showFit={fitKnown(props.job, props.candidate)}>
+          <JobHeader job={job} match={match} titleAs="h2" isApplied={props.isApplied} moved={props.moved} onApply={props.onApply} showFit={fitKnown(props.job, props.candidate)}>
             {onOpenPage && (
               <button onClick={onOpenPage} className="h-11 px-5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700 whitespace-nowrap transition-colors">
                 Open job page &rarr;
@@ -521,7 +528,7 @@ export const JobDetailsModal: React.FC<JobDetailsProps & { onClose: () => void; 
 
 // How to apply, in three steps, at the top of the job's page: an account, the job's tests, then the application. A
 // visitor from a company's link sees step 1 first; someone signed in sees where they're up to and the one thing to do
-const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; onSignIn: () => void } }> = ({ job, candidate, tests, isApplied, onApply, onStartJobTest, visitor }) => {
+const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; onSignIn: () => void } }> = ({ job, candidate, tests, isApplied, moved, onApply, onStartJobTest, visitor }) => {
   const jobTests = getJobTests(job, candidate, tests);
   // Closed: nothing to do here (the header says it's closed), unless they applied and finished every test
   if (!onApply || (isClosedJob(job) && (!isApplied || jobTests.some((t) => t.score === undefined)))) return null;
@@ -536,6 +543,9 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
   const at = visitor ? 1 : jobTests.length && !allTaken ? 2 : sent ? 4 : 3;
   // From a link: signed out, the three steps; signed in and applied, just an Applied card (user, 2026-12-12)
   if (visitor && jobTests.length) return <LinkSteps company={job.companyName} tests={jobTests.length} minutes={minutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />;
+  // Once the company has moved the application, its progress says it all (above this on the page)
+  if (!visitor && sent && (allTaken || !jobTests.length) && moved?.stage && moved.stage !== 'invited') return null;
+  if (!visitor && moved?.stage === 'archived') return null;
   if (!visitor && allTaken && sent) {
     return <SubmittedCard applied company={job.companyName} what={jobTests.length > 1 ? 'Your tests' : 'Your test'} />;
   }
@@ -613,10 +623,11 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
 export const JobPage: React.FC<JobDetailsProps & { onBack: () => void; visitor?: { onJoin: () => void; onSignIn: () => void } }> = ({ onBack, visitor, ...props }) => (
   <div className="space-y-6">
     <BackButton onClick={onBack}>Back</BackButton>
+    {!visitor && props.moved && <ApplicationProgress job={props.job} moved={props.moved} applied={props.isApplied} />}
     <ApplySteps {...props} visitor={visitor} />
     <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
       <div className="p-6 border-b border-slate-200">
-        <JobHeader job={props.job} match={props.match} titleAs="h1" isApplied={props.isApplied} onApply={props.onApply} showFit={fitKnown(props.job, props.candidate)} />
+        <JobHeader job={props.job} match={props.match} titleAs="h1" isApplied={props.isApplied} moved={props.moved} onApply={props.onApply} showFit={fitKnown(props.job, props.candidate)} />
       </div>
       <JobDetails {...props} />
     </div>
