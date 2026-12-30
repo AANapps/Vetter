@@ -124,7 +124,7 @@ console.log('D');
 \`\`\``,
       [
         order('js-s2-a', 'What Prints First', 'Put what the last four lines print in order.', ['A', 'D', 'C', 'B']),
-        choice('js-s2-b', 'The Missing Await', 'What goes wrong in loadOrders?', ['fetch isn’t awaited, so res is a Promise and res.json is not a function', 'filter can’t be used on JSON', 'async functions can’t return arrays', 'Nothing: it works'], 0),
+        choice('js-s2-b', 'What Goes Wrong', 'What goes wrong in loadOrders?', ['fetch isn’t awaited, so res is a Promise and res.json is not a function', 'filter can’t be used on JSON', 'async functions can’t return arrays', 'Nothing: it works'], 0),
         short('js-s2-c', 'Promise.all', 'Promise.all is given three promises and the second one rejects. Does Promise.all resolve or reject? (One word.)', ['reject', 'rejects', 'it rejects']),
         written(
           'js-s2-d',
@@ -325,7 +325,7 @@ basket.js line 14: \`const lineTotal = (line) => line.product.price * line.qty;\
         written(
           'dbg-s1-d',
           'The Real Fix',
-          'A colleague suggests changing line 14 to `line.product?.price * line.qty`. Is that a good fix? What would you do?',
+          'A colleague suggests using optional chaining (`?.`) on line 14, so it stops throwing. Is that a good fix? What would you do?',
           [
             'Says optional chaining only hides the problem: it gives NaN or a wrong total instead of an error',
             'Looks for why a line has no product (deleted product, bad data, a bug upstream) and fixes that',
@@ -346,8 +346,8 @@ basket.js line 14: \`const lineTotal = (line) => line.product.price * line.qty;\
 • It only happens for some orders, and only for customers outside the UK`,
     [
       choice('dbg-s2-a', 'The Likely Cause', 'What’s the most likely cause?', ['The time is stored without a time zone, so each browser reads it in its own zone', 'A typo in the date format', 'The database is in the wrong country', 'toLocaleDateString is broken'], 0),
-      multi('dbg-s2-b', 'Useful Checks', 'Which would help confirm it? Tick all that apply.', ['Reproduce it with the browser set to a New Zealand time zone', 'Check whether failing orders were placed just after midnight', 'Log the raw value the API returns', 'Restart the database', 'Clear the browser cache'], [0, 1, 2]),
-      short('dbg-s2-c', 'The Format', 'What standard date-time format, with a time zone, should the API return? (Its name.)', ['ISO 8601', 'iso 8601', 'iso8601', 'ISO-8601', 'UTC ISO 8601']),
+      multi('dbg-s2-b', 'Useful Checks', 'Which would help confirm it? Tick all that apply.', ['Reproduce it on a computer set up the way one in New Zealand would be', 'Check whether failing orders were placed just after midnight', 'Log the raw value the API returns', 'Restart the database', 'Clear the browser cache'], [0, 1, 2]),
+      short('dbg-s2-c', 'The Format', 'What’s the name of the international standard for writing dates and times that the API should follow?', ['ISO 8601', 'iso 8601', 'iso8601', 'ISO-8601', 'UTC ISO 8601']),
       written(
         'dbg-s2-d',
         'Preventing It',
@@ -573,8 +573,8 @@ function hasDupB(xs) {
           ['Customer by email', 'Hash map'],
           ['Earliest delivery slot', 'Priority queue (heap)'],
         ]),
-        choice('dsa-s2-b', 'Why a Heap', 'Why a heap for delivery slots rather than a sorted array?', ['Adding and taking the earliest are both O(log n); inserting into a sorted array is O(n)', 'Heaps use less memory', 'Arrays can’t hold times', 'Heaps keep everything fully sorted'], 0),
-        short('dsa-s2-c', 'Map Lookup', 'What is the average time complexity of looking up a key in a hash map? (Big O.)', ['O(1)', 'o(1)', '1', 'constant']),
+        choice('dsa-s2-b', 'The Sorted Array', 'A colleague keeps the delivery slots in a sorted array. What does that cost as slots are added?', ['Each insert is O(n), as later slots have to move along', 'Nothing: inserting is O(1)', 'Each insert is O(log n), as binary search finds the place', 'The whole array must be sorted again, O(n²)'], 0),
+        short('dsa-s2-c', 'Looking Up', 'With the right structure, what is the average time complexity of feature 3, finding a customer by email? (Big O.)', ['O(1)', 'o(1)', '1', 'constant']),
         written(
           'dsa-s2-d',
           'Recently Viewed',
@@ -779,13 +779,13 @@ DELETE /tasks/:id        delete a task (admins only)
 \`\`\``,
       [
         match('api-s1-a', 'Status Codes', 'Match each situation to the status code the API should return.', [
-          ['A task was created', '201 Created'],
-          ['The body is missing a title', '400 Bad Request'],
-          ['No token, or an invalid one', '401 Unauthorized'],
-          ['A valid token without permission', '403 Forbidden'],
+          ['A task with that id already exists', '409 Conflict'],
+          ['One client is sending far too many requests', '429 Too Many Requests'],
+          ['A bug in the API threw an error', '500 Internal Server Error'],
+          ['The API is down for maintenance', '503 Service Unavailable'],
         ]),
         choice('api-s1-b', 'Idempotent', 'Which request can be repeated safely with the same effect each time?', ['DELETE /tasks/12', 'POST /tasks', 'Both', 'Neither'], 0),
-        short('api-s1-c', 'Wrong Method', 'What status code fits PUT /tasks, when /tasks exists but doesn’t allow PUT? (The number.)', ['405']),
+        short('api-s1-c', 'Nothing New', 'A client asks for a task it already has a copy of, sending the copy’s ETag. The task hasn’t changed. What status code says so? (The number.)', ['304']),
         written(
           'api-s1-d',
           'Pagination',

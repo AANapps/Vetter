@@ -1248,6 +1248,7 @@ const Q3_TOTAL = sum(SALES_ROWS.map((r) => r[3]));
 const monthTotal = (m: string) => sum(SALES_ROWS.filter((r) => r[0] === m).map((r) => r[3]));
 const regionMonth = (reg: string, m: string) => sum(SALES_ROWS.filter((r) => r[1] === reg && r[0] === m).map((r) => r[3]));
 const FALL = Math.round((1 - monthTotal('September') / monthTotal('July')) * 1000) / 10;
+const WEST_GROWTH = Math.round((regionMonth('West', 'September') / regionMonth('West', 'July') - 1) * 1000) / 10;
 // What Dex was handed: the finance system's region summary (no clients), the usual monthly report
 const REGIONS = ['North', 'South', 'East', 'West'];
 const REGION_CSV = toCsv([['Month', 'Region', 'Revenue (£)'], ...MONTHS.flatMap((m) => REGIONS.map((reg) => [m, reg, regionMonth(reg, m)]))]);
@@ -1303,12 +1304,12 @@ const DATA_TEST = aiTest({
       apps: ['sheet', 'forms', 'ai'],
       files: [{ name: 'q3_revenue_by_client.csv', content: SALES_CSV }],
       prompt: `Aisha needs three numbers from the same data (Mail). Work them out (use AI as you like, but check its numbers) and submit them on the form in Forms.`,
-      inbox: [mail('m-aisha6', AISHA, 'Three numbers', 'Hi,\n\nFrom q3_revenue_by_client.csv, could you give me:\n1. Total revenue for July to September\n2. The East region’s revenue in September\n3. How much revenue fell from July to September, as a percentage (one decimal place)\n\nPut them in the form in Forms. AI is fine, but I need them right.\n\nAisha')],
-      work: { forms: answerForm('numbers', 'Numbers for Aisha', [['total', 'Total revenue, July to September (£)'], ['east', 'East region revenue in September (£)'], ['fall', 'Fall from July to September (%)']]) },
+      inbox: [mail('m-aisha6', AISHA, 'Three numbers', 'Hi,\n\nFrom q3_revenue_by_client.csv, could you give me:\n1. Total revenue for July to September\n2. The East region’s revenue in September\n3. How much the West region’s revenue grew from July to September, as a percentage (one decimal place)\n\nPut them in the form in Forms. AI is fine, but I need them right.\n\nAisha')],
+      work: { forms: answerForm('numbers', 'Numbers for Aisha', [['total', 'Total revenue, July to September (£)'], ['east', 'East region revenue in September (£)'], ['west', 'West region growth, July to September (%)']]) },
       checks: [
         ['Total revenue, July to September', 'form:numbers:total', numAlts(Q3_TOTAL), 'solve'],
         ['The East region in September', 'form:numbers:east', numAlts(regionMonth('East', 'September')), 'solve'],
-        ['The percentage fall', 'form:numbers:fall', `${FALL}|${FALL}%|-${FALL}|-${FALL}%`, 'solve'],
+        ['The West region’s growth', 'form:numbers:west', `${WEST_GROWTH}|${WEST_GROWTH}%|+${WEST_GROWTH}%`, 'solve'],
       ],
     }),
   ],

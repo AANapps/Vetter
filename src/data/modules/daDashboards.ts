@@ -79,14 +79,20 @@ export const ORDERS = (() => {
   );
 })();
 const FILE = 'orders_2026.csv';
-const ORDERS_CSV = toCsv([['Order ID', 'Date', 'Month', 'Region', 'Category', 'Product', 'Units', 'Status', 'Revenue'], ...ORDERS.map((o) => [o.id, o.date, o.month, o.region, o.category, o.product, o.units, o.status, o.revenue])]);
+const csvOf = (orders: typeof ORDERS) => toCsv([['Order ID', 'Date', 'Month', 'Region', 'Category', 'Product', 'Units', 'Status', 'Revenue'], ...orders.map((o) => [o.id, o.date, o.month, o.region, o.category, o.product, o.units, o.status, o.revenue])]);
+const ORDERS_CSV = csvOf(ORDERS);
 const sold = ORDERS.filter((o) => o.status === 'Delivered');
 const rev = (month: string, region?: string) => round2(sum(sold.filter((o) => o.month === month && (!region || o.region === region)).map((o) => o.revenue)));
 const count = (month: string) => sold.filter((o) => o.month === month).length;
 const [APR, MAY] = ['2026-04', '2026-05'];
 const shown = (pairs: (readonly [string, number])[]) => pairs.map(([l, v]) => `${l} ${v}`).join(', ');
+// The dashboard they build is the plants range's, so the whole shop's finished dashboard in the next task doesn't show its answers
+const PLANT_FILE = 'plant_orders_2026.csv';
+const PLANTS = ORDERS.filter((o) => o.category === 'Plants');
+const plantsIn = (month: string) => PLANTS.filter((o) => o.status === 'Delivered' && o.month === month);
+const total = (orders: typeof ORDERS) => round2(sum(orders.map((o) => o.revenue)));
 const biggest = (key: 'region' | 'product') =>
-  [...new Set(sold.filter((o) => o.month === MAY).map((o) => o[key]))].map((k) => [k, round2(sum(sold.filter((o) => o.month === MAY && o[key] === k).map((o) => o.revenue)))] as const).sort((a, b) => b[1] - a[1]);
+  [...new Set(plantsIn(MAY).map((o) => o[key]))].map((k) => [k, total(plantsIn(MAY).filter((o) => o[key] === k))] as const).sort((a, b) => b[1] - a[1]);
 
 export const STORY = { rev: pct(rev(MAY), rev(APR)), orders: pct(count(MAY), count(APR)), north: pct(rev(MAY, 'North'), rev(APR, 'North')) };
 
@@ -107,17 +113,17 @@ export const BUILD_DASHBOARD = deskTask({
   id: 'rp-d1',
   title: 'Build the Monthly Dashboard',
   apps: ['bi'],
-  prompt: `Grace Oduya in Finance needs May's sales dashboard. Build it in BI from ${FILE} (in Files, and already in BI's data). Only orders with Status Delivered count, so filter every visual by it. Use New visual, and give each visual exactly the title shown.
+  prompt: `Grace Oduya in Finance needs May's dashboard for the plants range. Build it in BI from ${PLANT_FILE} (in Files, and already in BI's data). Only orders with Status Delivered count, so filter every visual by it. Use New visual, and give each visual exactly the title shown.
 
-Q1. Two cards: May revenue (the sum of Revenue for 2026-05) and May orders (how many orders).
-Q2. A line chart titled Revenue by month: January to May, in date order.
-Q3. A bar or column chart titled May revenue by region: May only, largest first.
-Q4. A bar chart titled Top 5 products in May: the five products with the most revenue in May, largest first.`,
-  files: [{ name: FILE, content: ORDERS_CSV }],
+Q1. Two cards: May plant revenue (the sum of Revenue for 2026-05) and May plant orders (how many orders).
+Q2. A line chart titled Plant revenue by month: January to May, in date order.
+Q3. A bar or column chart titled May plant revenue by region: May only, largest first.
+Q4. A bar chart titled Top 5 plants in May: the five products with the most revenue in May, largest first.`,
+  files: [{ name: PLANT_FILE, content: csvOf(PLANTS) }],
   inbox: [
-    email('m-ask', GRACE, 'Mon 08:32', 'May dashboard', `Hi,
+    email('m-ask', GRACE, 'Mon 08:32', 'May plants dashboard', `Hi,
 
-Could you build May's dashboard? The page Helen looks at every month: the two headline numbers, the trend since January, then regions and best sellers.
+Could you build May's dashboard for the plants range? The page our buyers look at every month: the two headline numbers, the trend since January, then regions and best sellers.
 
 Refunded orders are still in the export. They aren't revenue, so please leave them out of everything. Last month's page had them in and the total didn't match my accounts.
 
@@ -125,17 +131,17 @@ Thanks,
 Grace`),
   ],
   checks: [
-    [1, 'May revenue is right, refunds left out', 'chartdata:May revenue', String(rev(MAY))],
-    [1, 'May orders is right', 'chartdata:May orders', String(count(MAY))],
-    [1, 'It’s shown as a card', 'chartkind:May revenue', 'card'],
-    [2, 'The trend is a line chart', 'chartkind:Revenue by month', 'line'],
-    [2, 'Every month is right and in date order', 'chartdata:Revenue by month', shown(MONTHS.map(([m]) => [m, rev(m)] as const))],
-    [3, 'Regions compared with bars or columns', 'chartkind:May revenue by region', 'bar|column'],
-    [3, 'May’s regions are right, largest first', 'chartdata:May revenue by region', shown(biggest('region'))],
-    [4, 'The best sellers are bars', 'chartkind:Top 5 products in May', 'bar'],
-    [4, 'The five best sellers are right, largest first', 'chartdata:Top 5 products in May', shown(biggest('product').slice(0, 5))],
+    [1, 'May revenue is right, refunds left out', 'chartdata:May plant revenue', String(total(plantsIn(MAY)))],
+    [1, 'May orders is right', 'chartdata:May plant orders', String(plantsIn(MAY).length)],
+    [1, 'It’s shown as a card', 'chartkind:May plant revenue', 'card'],
+    [2, 'The trend is a line chart', 'chartkind:Plant revenue by month', 'line'],
+    [2, 'Every month is right and in date order', 'chartdata:Plant revenue by month', shown(MONTHS.map(([m]) => [m, total(plantsIn(m))] as const))],
+    [3, 'Regions compared with bars or columns', 'chartkind:May plant revenue by region', 'bar|column'],
+    [3, 'May’s regions are right, largest first', 'chartdata:May plant revenue by region', shown(biggest('region'))],
+    [4, 'The best sellers are bars', 'chartkind:Top 5 plants in May', 'bar'],
+    [4, 'The five best sellers are right, largest first', 'chartdata:Top 5 plants in May', shown(biggest('product').slice(0, 5))],
   ],
-  work: { bi: { name: 'Fernway monthly sales' } },
+  work: { bi: { name: 'Fernway plants' } },
 });
 
 // ---------- Explain a dashboard ----------

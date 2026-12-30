@@ -994,7 +994,7 @@ export const AI_RISK_MODULE: ModuleSkeleton = {
         0
       )
     ),
-    ...tagged('case', B, short('m-rk-x-b1', 'The Assessment', 'What is the three-letter abbreviation for the impact assessment UK GDPR requires for high-risk processing?', ['DPIA'])),
+    ...tagged('case', B, short('m-rk-x-b1', 'The Clock Starts', 'A personal data breach puts people at risk. Within how many hours of finding out must a UK company report it to the ICO?', ['72', '72 hours', '72 hrs', '72h'])),
     ...tagged(
       'case',
       J,
@@ -1510,7 +1510,7 @@ export const AIC_SIM_MODULE: ModuleSkeleton = {
         0
       )
     ),
-    ...tagged('case', B, short('m-aics-x-b1', 'Hours to £', '40 hours a month of staff time at £18/hour is worth how much a year, in £? (12 months.)', ['8640', '£8,640', '8,640', '£8640'])),
+    ...tagged('case', B, short('m-aics-x-b1', 'Hours to £', '50 hours a month of staff time at £18/hour is worth how much a year, in £? (12 months.)', ['10800', '£10,800', '10,800', '£10800'])),
     ...tagged(
       'case',
       J,
@@ -1546,7 +1546,7 @@ export const AIC_SIM_MODULE: ModuleSkeleton = {
 
 A junior colleague asked an AI assistant to draft the proposal. It wrote:
 
-"Recommendation: automate tenant referencing end to end with AI, auto-approving or rejecting applicants. Saves 105 hours/month = £45,360/year. Also replace 6 negotiators with an AI agent (£150,000/year). Total savings: £195,360/year for a £40,000 investment. Risks: none significant, as AI is now highly accurate."`,
+"Recommendation: automate tenant referencing end to end with AI, auto-approving or rejecting applicants. Saves £45,360/year of staff time. Also replace 6 negotiators with an AI agent (£150,000/year). Total savings: £195,360/year for a £40,000 investment. Risks: none significant, as AI is now highly accurate."`,
         'Discovery and AI draft'
       ),
       multi(
@@ -1554,7 +1554,7 @@ A junior colleague asked an AI assistant to draft the proposal. It wrote:
         'What’s Wrong',
         'Which are real problems with the AI draft? Tick all that apply.',
         [
-          '105 hours/month at £18/hour is £22,680 a year, not £45,360',
+          'The £45,360 is about double what the referencing hours cost at £18 an hour',
           'Auto-rejecting tenants is a solely automated decision with significant effects, and a fairness risk',
           'Replacing 6 negotiators has no basis in the discovery and ignores what they do',
           '“Risks: none significant” ignores data protection, accuracy, fairness and staff',

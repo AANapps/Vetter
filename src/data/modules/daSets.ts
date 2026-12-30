@@ -270,7 +270,7 @@ amount      object
       ),
       order('py-s2-c', 'Cleaning amount', 'Put these steps for cleaning amount in order.', [
         "Strip the £ and commas with str.replace",
-        "Convert with pd.to_numeric(..., errors='coerce')",
+        'Convert it to numbers, with NaN for anything that can’t be converted',
         'Count how many values became NaN',
         'Decide whether to fix, fill or drop them',
         'Check the total against the source',
@@ -517,8 +517,8 @@ p-value for the difference in conversion: 0.03`,
       ),
       written(
         'mt-s1-d',
-        'The Uneven Split',
-        'What does the 10,000 against 8,600 split tell you, and what would you do before trusting the result?',
+        'Would You Trust It?',
+        'Look closely at the numbers in the readout. Would you trust this result? Say why, and what you’d do first.',
         [
           'Recognises a sample ratio mismatch: a 50/50 split this far off is very unlikely by chance, so assignment or tracking is broken',
           'Says the result can’t be trusted as it stands, as the missing B users may differ from the rest',
@@ -722,7 +722,7 @@ Date      1096  DateKey, Date, Month, Year`,
         'pbi-s2-a',
         'The Shape',
         'What kind of model is this, and which way should its relationships filter?',
-        ['A star schema: Products, Stores and Date (one side) filter Sales (many side), single direction', 'A snowflake: Sales filters each of the other tables', 'A flat table: no relationships are needed', 'Many to many between every table, filtering both ways'],
+        ['A star schema: Products, Stores and Date filter Sales, single direction', 'A snowflake: Sales filters each of the other tables', 'A flat table: no relationships are needed', 'Many to many between every table, filtering both ways'],
         0
       ),
       short('pbi-s2-b', 'Cardinality', 'What is the cardinality of the relationship from Products to Sales? (e.g. one to one)', ['one to many', '1:*', '1 to many', 'one-to-many', 'many to one', '*:1', 'many-to-one']),
@@ -774,7 +774,7 @@ Customer Sales  = { FIXED [Customer] : SUM([Sales]) }
         ['It weights by sales: averaging row ratios counts a £5 order the same as a £5,000 one', 'AVG doesn’t work on calculated fields', 'Row Ratio can’t be shown by region', 'They always give the same answer'],
         0
       ),
-      short('tab-s1-b', 'Level of Detail', 'Which LOD keyword computes at exactly the dimensions it lists, whatever is in the view? (One word.)', ['FIXED', 'fixed']),
+      short('tab-s1-b', 'Level of Detail', 'Which LOD keyword computes at the view’s dimensions plus the ones it lists? (One word.)', ['INCLUDE', 'include']),
       match('tab-s1-c', 'Reading the Data Pane', 'Match each to what it means.', [
         ['Blue pill', 'Discrete: draws headers'],
         ['Green pill', 'Continuous: draws an axis'],
@@ -911,7 +911,7 @@ ORDER BY revenue DESC;
         ['It sends people’s personal data to a company Fernway has no agreement with', 'Chatbots can’t remove duplicates', 'The file would lose its formatting', 'There’s no problem if the names are spelt right'],
         0
       ),
-      short('ai-s2-c', 'Say It Right', 'A colleague’s draft says refunds are “down 6.1%”, which isn’t what these figures show. By how many percentage points did the refund rate fall from January to March?', ['6.1', '6.1 points', '6.1 percentage points', '6.1pp', '6.1 pp']),
+      short('ai-s2-c', 'Say It Right', 'A colleague’s draft says how far the refund rate fell as a percentage, not in percentage points. By how many percentage points did the refund rate fall from January to March?', ['6.1', '6.1 points', '6.1 percentage points', '6.1pp', '6.1 pp']),
       written(
         'ai-s2-d',
         'Can It Run Itself?',

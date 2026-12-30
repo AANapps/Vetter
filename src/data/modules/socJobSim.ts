@@ -141,7 +141,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Tue 09:52',
       subject: 'SEC-107: is this our phish?',
-      body: `Sam, SEC-107 just fired for ${VICTIM}. If that's the person who gave their password to the phishing page, treat it as a compromised account: set the alert's priority and verdict, and get the identity team to contain it now (they need the username and exactly what to do). Check the sign-in log too.\n\nRhea`,
+      body: `Sam, SEC-107 just fired for ${VICTIM}. Work out from the sign-in log and this morning's work whether it's connected. Set the alert's priority and verdict, and if the account is compromised, get the identity team to contain it now (they need the username and exactly what to do).\n\nRhea`,
     },
     {
       id: 'm-marcus',

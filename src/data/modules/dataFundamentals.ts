@@ -617,8 +617,8 @@ export const DATA_FUNDAMENTALS_MODULE: ModuleSkeleton = {
         'The Typical Order',
         `Priya wants one number for "the typical order last week" on a slide. Which do you give her?`,
         [
-          `The median, ${money(MEDIAN)}: one trade order of £1,240 pulls the mean up`,
-          `The mean, ${money(MEAN)}, because it uses every order`,
+          'The median: one trade order of £1,240 pulls the mean up',
+          'The mean, because it uses every order',
           `The mean without the £1,240 order, deleted from the data`,
           `The largest order, £1,240`,
         ],

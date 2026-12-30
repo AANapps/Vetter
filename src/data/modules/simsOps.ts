@@ -502,7 +502,7 @@ return cmd+': command not found (type help)';`,
         ],
         { minutes: 10 }
       ),
-      short('m-sim-at-2', 'Why Not Build?', 'In a few words, why not build their own model (request 5)?', ['too expensive', 'cost', 'not needed', 'unnecessary', 'too costly', 'overkill', 'off the shelf is enough'], { taskId: 'm-sim-at-1', minutes: 2 }),
+      short('m-sim-at-2', 'Time on Listings', 'Writing a property description by hand takes about 15 minutes. How many hours a month do all of them take today? (Request 2 has the volume.)', ['30', '30 hours', '30 hrs', '30h'], { taskId: 'm-sim-at-1', minutes: 2 }),
     ],
   },
 
@@ -545,7 +545,7 @@ return cmd+': command not found (type help)';`,
         ],
         { minutes: 12 }
       ),
-      short('m-sim-uc-2', 'Why Not Evictions?', 'In a few words, why not automate eviction notices?', ['high risk to tenants', 'automated decision', 'needs human judgement', 'legal risk', 'affects vulnerable people', 'harm to tenants', 'unlawful'], { taskId: 'm-sim-uc-1', minutes: 2 }),
+      short('m-sim-uc-2', 'Calls Checked Today', 'How many calls a month do supervisors listen to today? (A number.)', ['160', '160 calls'], { taskId: 'm-sim-uc-1', minutes: 2 }),
     ],
   },
 
@@ -622,14 +622,14 @@ return {kpis:[['Cost','£'+Math.round(c).toLocaleString('en-GB')],['Benefit','£
           ),
           recordFields: [
             { key: 'tier', label: 'EU AI Act tier', type: 'select', options: ['Prohibited', 'High-risk', 'Limited risk (transparency)', 'Minimal risk'] },
-            { key: 'control', label: 'Key control', type: 'select', options: ['Tell people they’re talking to AI', 'Human oversight, bias testing, DPIA and documentation', 'Don’t deploy', 'Label AI-generated content and check rights', 'Normal good practice'] },
+            { key: 'control', label: 'Key control', type: 'select', options: ['Tell people they’re talking to AI', 'Human oversight, bias testing and documentation', 'Don’t deploy', 'Label AI-generated content and check rights', 'Normal good practice'] },
           ],
         }),
         [
           ['1: limited risk', 'records.P1.tier', 'Limited risk (transparency)'],
           ['1: tell people it’s AI', 'records.P1.control', 'Tell people they’re talking to AI'],
           ['2: high-risk', 'records.P2.tier', 'High-risk'],
-          ['2: human oversight, bias testing, DPIA', 'records.P2.control', 'Human oversight, bias testing, DPIA and documentation'],
+          ['2: human oversight and bias testing', 'records.P2.control', 'Human oversight, bias testing and documentation'],
           ['3: minimal risk', 'records.P3.tier', 'Minimal risk'],
           ['4: label and check rights', 'records.P4.control', 'Label AI-generated content and check rights'],
           ['5: prohibited (emotion recognition at work)', 'records.P5.tier', 'Prohibited'],
@@ -638,7 +638,7 @@ return {kpis:[['Cost','£'+Math.round(c).toLocaleString('en-GB')],['Benefit','£
         ],
         { minutes: 10 }
       ),
-      short('m-sim-rk-2', 'Assessment Needed', 'Which data protection assessment does proposal 2 need? (Abbreviation.)', ['DPIA'], { taskId: 'm-sim-rk-1', minutes: 2 }),
+      short('m-sim-rk-2', 'Assessment Needed', 'Which data protection assessment does proposal 2 need? (Abbreviation.)', ['DPIA', 'data protection impact assessment', 'a DPIA'], { taskId: 'm-sim-rk-1', minutes: 2 }),
     ],
   },
 

@@ -78,8 +78,8 @@ If a document is missing, it goes back to the resident and starts again at step 
 "Half my day is people asking where their permit is." (Call handler)`, [
       choice('ba-pr-s2-a', 'We Need an App', 'What’s the best reply to “We need an app”?', ['“What would people be able to do that they can’t today?”', '“Which phones should it work on?”', '“I’ll write that down as a requirement”', '“Apps are expensive”'], 0),
       choice('ba-pr-s2-b', 'One Need, Two People', 'Which need do the resident and the call handler share?', ['Knowing how far an application has got', 'An app', 'A faster payment', 'Longer phone hours'], 0),
-      match('ba-pr-s2-c', 'Name It', 'Match each to what it is.', [['Keep payments for seven years', 'A legal rule'], ['See how far my application has got', 'A user need'], ['We need an app', 'A solution, not a need'], ['Permits in 3 days, not 7', 'A measure of success']]),
-      written('ba-pr-s2-d', 'Make It Testable', 'Write one acceptance criterion for “residents can see how far their application has got”. Use given, when, then.', ['Uses given, when and then', 'Names what the resident does and exactly what they see, such as the stage and the date', 'Could be passed or failed by a tester'], 'Given I have applied and have my reference number, when I enter it on the permits page, then I see its stage (received, being checked, paid or posted) and the date it got there.'),
+      match('ba-pr-s2-c', 'Name It', 'Match each to what it is.', [['Keep payments for seven years', 'A legal rule'], ['Pay without going to the office', 'A user need'], ['We need an app', 'A solution, not a need'], ['Permits in 3 days, not 7', 'A measure of success']]),
+      written('ba-pr-s2-d', 'Make It Testable', 'Write one acceptance criterion for the need the resident and the call handler share. Use given, when, then.', ['Uses given, when and then', 'Names what the resident does and exactly what they see, such as the stage and the date', 'Could be passed or failed by a tester'], 'Given I have applied and have my reference number, when I enter it on the permits page, then I see its stage (received, being checked, paid or posted) and the date it got there.'),
     ]),
   ],
   tasks: [
@@ -121,7 +121,7 @@ Joan`)],
       prompt: `The team can build about half of this by spring. The requests are on the board; what we know about each is in Rhys's email.
 
 Q1. Set the priority of PER-1 to PER-4: one Highest, one High and two Low.
-Q2. Add a story (type Story) for a resident finding out how far their application has got, with who, what and why.
+Q2. Add a story (type Story) for the need Rhys says isn't on the board yet, with who, what and why.
 Q3. Give it at least two acceptance criteria that can be tested, one of them for a reference number that doesn't exist.
 Q4. Reply to Rhys (rhys.cole@fairlea.example): what comes first and why, and what waits.`,
       work: {
@@ -142,7 +142,7 @@ Q4. Reply to Rhys (rhys.cole@fairlea.example): what comes first and why, and wha
       inbox: [mailFrom(COUNCIL, 'Rhys Cole', 'm1', 'Mon 08:58', 'The wish list', `Hi, here's what I know:
 
 - PER-3, payment records: it's the law. We can't take a single payment online without it.
-- PER-1, proof of address: the biggest cause of delay. Everything else works without it, just slowly.
+- PER-1, proof of address: it would cut delays. Everything else works without it, just slowly.
 - PER-2, permit colours: two councillors love it.
 - PER-4, fingerprints: nice, but passwords work.
 
@@ -153,12 +153,12 @@ I'd start with the colours, they're quick and people will notice. You?
 Rhys`)],
       checks: [
         [1, 'The legal one is first', 'item:per:PER-3:priority', 'Highest'],
-        [1, 'then the biggest cause of delay', 'item:per:PER-1:priority', 'High'],
+        [1, 'then what cuts the delays', 'item:per:PER-1:priority', 'High'],
         [1, 'The nice extras wait', 'item:per:PER-2:priority', 'Low|Lowest'],
         [1, 'Fingerprints too', 'item:per:PER-4:priority', 'Low|Lowest'],
         [2, 'The story', 'newitems:per:Story', ['As a resident, I want to see how far my application has got, so that I don’t have to phone', 'It’s about the need, not a design or a technology']],
         [3, 'Its acceptance criteria', 'newitems:per:Story', ['Given a real reference number, when I enter it, then I see the stage and its date', 'Given a reference number that doesn’t exist, then a clear message says so and what to do next']],
-        [4, 'The reply to Rhys', 'mail:rhys.cole@fairlea.example', ['Payment records come first: it’s the law, and nothing can go live without it', 'Proof of address is next, as it’s the biggest cause of delay', 'Colours and fingerprints wait, said politely and with the reason', 'Tracking an application has been added, to cut 40 calls a day']],
+        [4, 'The reply to Rhys', 'mail:rhys.cole@fairlea.example', ['Payment records come first: it’s the law, and nothing can go live without it', 'Proof of address is next, as it cuts delays', 'Colours and fingerprints wait, said politely and with the reason', 'Tracking an application has been added, to cut 40 calls a day']],
       ],
     }),
   ],
@@ -347,7 +347,7 @@ Saves £15,000 a year for 5 years
 We use a 10% discount rate. £1 a year for 5 years is worth £3.79 today.`, [
       short('fa-fc-s2-a', 'Payback', 'How many years until it has paid for itself? (One decimal place.)', ['3.3', '3.3 years', '3.33']),
       short('fa-fc-s2-b', 'Net Present Value', 'What is its net present value, in pounds? (£15,000 x 3.79, less the cost.)', ['6850', '6,850', '£6,850', '£6850']),
-      choice('fa-fc-s2-c', 'What That Means', 'The net present value is above zero. What does that say?', ['It earns more than the 10% we ask for', 'It pays back in under a year', 'It has no risk', 'It makes £6,850 a year'], 0),
+      choice('fa-fc-s2-c', 'What That Means', 'What does a net present value above zero say about a project?', ['It earns more than the 10% we ask for', 'It pays back in under a year', 'It has no risk', 'That’s the profit it makes each year'], 0),
       multi('fa-fc-s2-d', 'Before Saying Yes', 'What would you check first? Tick all that apply.', ['Where the £15,000 saving comes from', 'What happens if it saves only £12,000', 'Whether there’s cash for it now', 'What colour the paint is'], [0, 1, 2]),
     ]),
   ],
@@ -490,7 +490,7 @@ const ACC_TEST = skillTest({
 3. Bought a £2,400 camera, on credit (ignore VAT)
 4. The owner put £5,000 into the business`, [
       match('ac-bk-s1-a', 'Which Account Is Debited', 'Match each entry to the account it debits.', [['1. The sale', 'Trade debtors'], ['2. Paying the supplier', 'Trade creditors'], ['3. The camera', 'Equipment'], ['4. The owner’s money', 'Bank']]),
-      short('ac-bk-s1-b', 'What the Customer Owes', 'How much is debited to trade debtors for entry 1, in pounds?', ['1200', '1,200', '£1,200', '£1200']),
+      short('ac-bk-s1-b', 'What the Customer Owes', 'How much does the customer in entry 1 owe, in pounds?', ['1200', '1,200', '£1,200', '£1200']),
       choice('ac-bk-s1-c', 'Paying a Supplier', 'What does entry 2 do to profit?', ['Nothing: the cost was counted when the bill came in', 'Lowers it by £360', 'Raises it by £360', 'Lowers it by £300'], 0),
       choice('ac-bk-s1-d', 'It Balances, So It’s Right?', 'The trial balance balances. Which mistake could still be there?', ['A van repair posted to office costs', 'A debit with no credit', 'A credit of £90 against a debit of £900', 'None: balancing proves it’s right'], 0),
     ]),
@@ -540,8 +540,8 @@ Bea`)],
 
 Q1. The scanner put all four bills in Office costs. Put each in the right account and approve it.
 Q2. Get each bill's VAT right.
-Q3. The cleaners worked in November but haven't sent a bill. Post it as an accrual that reverses next month.
-Q4. Move the part of the software payment that belongs to later months to Prepayments.`,
+Q3. The cleaners worked in November but haven't sent a bill. Make sure November has the cost, and that it isn't counted twice when the bill comes.
+Q4. Leave only November's share of the software payment in November's costs.`,
       inbox: [mailFrom(STUDIO, 'Bea Holloway', 'm1', 'Tue 08:51', 'Rules for November', `Hi,
 
 - Anything over £500 that lasts more than a year is equipment, not a cost.

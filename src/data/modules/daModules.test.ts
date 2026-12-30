@@ -159,18 +159,18 @@ describe('data analyst dashboard and AI tasks', () => {
   const task = (id: string) => DA_MODULE_TESTS.flatMap((t) => t.questions).find((q) => q.id === id)!;
   const built = (charts: Omit<BiChart, 'id' | 'source'>[]) => {
     const q = task('rp-d1');
-    const answer = { ...emptyDesktop(q.desktop!), desk: { bi: { charts: charts.map((c, i) => ({ ...c, id: `c${i}`, source: 'orders_2026.csv' })) } } };
+    const answer = { ...emptyDesktop(q.desktop!), desk: { bi: { charts: charts.map((c, i) => ({ ...c, id: `c${i}`, source: 'plant_orders_2026.csv' })) } } };
     return checkDesktop(q, JSON.stringify(answer)).filter((r) => !r.passed).map((r) => `${r.description}: ${r.actual}`);
   };
   const delivered = { field: 'Status', values: ['Delivered'] };
   const may = { field: 'Month', values: ['2026-05'] };
   const page = (filters: BiChart['filters'], trend: BiChart['filters']): Omit<BiChart, 'id' | 'source'>[] => [
     // A card keeps whatever category the new visual started with
-    { title: 'May revenue', kind: 'card', x: 'Order ID', y: 'Revenue', agg: 'sum', filters },
-    { title: 'May orders', kind: 'card', agg: 'count', filters },
-    { title: 'Revenue by month', kind: 'line', x: 'Month', y: 'Revenue', agg: 'sum', filters: trend },
-    { title: 'May revenue by region', kind: 'column', x: 'Region', y: 'Revenue', agg: 'sum', sort: 'value-desc', filters },
-    { title: 'Top 5 products in May', kind: 'bar', x: 'Product', y: 'Revenue', agg: 'sum', sort: 'value-desc', top: 5, filters },
+    { title: 'May plant revenue', kind: 'card', x: 'Order ID', y: 'Revenue', agg: 'sum', filters },
+    { title: 'May plant orders', kind: 'card', agg: 'count', filters },
+    { title: 'Plant revenue by month', kind: 'line', x: 'Month', y: 'Revenue', agg: 'sum', filters: trend },
+    { title: 'May plant revenue by region', kind: 'column', x: 'Region', y: 'Revenue', agg: 'sum', sort: 'value-desc', filters },
+    { title: 'Top 5 plants in May', kind: 'bar', x: 'Product', y: 'Revenue', agg: 'sum', sort: 'value-desc', top: 5, filters },
   ];
 
   it('the dashboard built as asked earns every mark', () => {

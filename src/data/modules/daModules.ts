@@ -701,7 +701,7 @@ Josh`),
       `The Test sheet has the totals from a two-week test of a new checkout (B) against the old one (A), for Imani Clarke, the Product Manager. Answer with formulas.
 
 Q1. E2 and E3: conversion (orders ÷ visitors, as a fraction) for A and B.
-Q2. E5: B's relative uplift in conversion over A, as a fraction (B ÷ A − 1).
+Q2. E5: B's relative uplift in conversion over A, as a fraction.
 Q3. E6: B's lift in conversion in percentage points (B − A, × 100).
 Q4. F2 and F3: revenue per visitor for A and B.`,
       [{ name: 'Test', rows: [['Variant', 'Visitors', 'Orders', 'Revenue', 'Conversion', 'Revenue per visitor'], ...(['A', 'B'] as const).map((v) => [v, MT_AB[v].visitors, MT_AB[v].orders, MT_AB[v].revenue]), [], [null, null, null, 'Relative uplift'], [null, null, null, 'Lift (points)']] }],
@@ -719,10 +719,10 @@ Q4. F2 and F3: revenue per visitor for A and B.`,
       'business_metrics.xlsx',
       `Josh Lindqvist, Head of Growth, needs these for the board. Answer with formulas.
 
-Q1. Cohorts sheet, E and F: month-1 and month-2 retention for each cohort, as fractions of its starting users.
+Q1. Cohorts sheet, E and F: month-1 and month-2 retention for each cohort, as fractions.
 Q2. Cohorts sheet, G: each cohort's churn between month 1 and month 2 (the share of its month-1 users lost by month 2).
 Q3. Payments sheet: D2 the mean payment, D3 the median, D4 the standard deviation (sample) and D5 the mean with the single largest payment left out.
-Q4. Unit sheet: B7 customer acquisition cost (spend per new customer), B8 average revenue per active user, and B9 how many months of that revenue pay back one customer's acquisition cost.`,
+Q4. Unit sheet: B7 customer acquisition cost (CAC), B8 average revenue per user (ARPU), and B9 the payback period in months.`,
       [
         { name: 'Cohorts', rows: [['Cohort', 'Users', 'Active M1', 'Active M2', 'Retention M1', 'Retention M2', 'Churn M1→M2'], ...MT_COHORT.map((c) => [...c])] },
         { name: 'Payments', rows: [['Payment', null, 'Measure', 'Value'], ...MT_VALUES.map((v, i) => [v, null, ['Mean', 'Median', 'Std dev', 'Mean without the largest'][i] ?? null])] },
@@ -953,7 +953,7 @@ Tom`),
 Q1. Make Amount a Decimal number (select the column, then Data type).
 Q2. Keep only real orders: remove the web team's test orders (Region TEST) and the blank rows.
 Q3. Tidy Region so it reads exactly North, South, East or West (Format: Trim, then Capitalize Each Word).
-Q4. In the Model view, relate Sales to Products on ProductKey and Sales to Date on Date: many to one, single direction.`,
+Q4. In the Model view, relate Sales to Products on ProductKey and Sales to Date on Date, with the right cardinality and cross-filter direction.`,
       powerBiApp({
         product: 'Lumen BI',
         file: 'fernway_sales.pbix',
@@ -980,7 +980,7 @@ Q4. In the Model view, relate Sales to Products on ProductKey and Sales to Date 
       `Tom Ellery, the Regional Sales Manager, needs this for a 10 o'clock meeting. The Sales table is loaded (Table view shows it). Use New measure and the formula bar: type Name = expression and press Enter.
 
 Q1. A measure named Total Sales: the total of Amount.
-Q2. A measure named Margin %: (total Amount − total Cost) ÷ total Amount, using DIVIDE.
+Q2. A measure named Margin %: (total Amount − total Cost) ÷ total Amount.
 Q3. A measure named Online Sales: Total Sales for the Online channel only, using CALCULATE.
 Q4. On the report page, a Clustered bar chart of Total Sales by Region.`,
       powerBiApp({ product: 'Lumen BI', file: 'fernway_report.pbix', kind: 'report', table: { name: 'Sales', columns: ['OrderID', 'Date', 'Region', 'Channel', 'Category', 'Product', 'Amount', 'Cost'], rows: PB_SALES } }),

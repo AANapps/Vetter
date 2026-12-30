@@ -537,6 +537,12 @@ export const DEPTH_STYLE_RULES = `
 
 // How a test is put together: what the hire needs first, then sections that build up to the hands-on work
 export const TASK_RULES = `
+- NO QUESTION GIVES AWAY ANOTHER'S ANSWER: candidates can go back and change earlier answers. Read each question's title,
+  prompt, options, material, files, starting data and checks' descriptions against the answer to every other question. A
+  figure they were asked to work out, a cause they were asked to find, a term they were asked for or a choice they were
+  asked to make is never stated later: not "Why is the median, £42, better?" after asking for the median. Refer to it
+  without saying it ("the average you chose", "the fault you found"), or ask about a different case or other figures. A
+  title never hints at the answer either.
 BLUEPRINT: before writing any question, work out what this hire really needs to be able to do, from the job and the
 conversation: 4 to 7 competencies, each with why it matters in this job (what goes wrong when someone lacks it), how the
 test proves it, and its share of the marks (adding up to 100). Every question serves one of them, and the weights decide

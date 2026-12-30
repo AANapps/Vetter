@@ -385,7 +385,7 @@ const TASK_FORECAST = sheetTask(
 const FINDINGS = written(
   'xls-t5-a',
   'Findings: Tell Hester What It Means',
-  `Hester takes your forecast to the board and isn't a spreadsheet person. Write her 80 to 120 words from your Monthly and Plan sheets: how sales have been going, what you forecast for April to June against the target, what November was about, how far she can rely on the forecast, and what you suggest.`,
+  `Hester takes your forecast to the board and isn't a spreadsheet person. Write her 80 to 120 words from your Monthly and Plan sheets: how sales have been going, what you forecast for April to June against the target, what the unusual month was about, how far she can rely on the forecast, and what you suggest.`,
   [
     'Says sales have been growing steadily month on month since January 2025 (by roughly £900 a month)',
     `Gives the forecast for April to June, about ${pounds(C5_TOTAL)}, and that it falls about ${pounds(C5_GAP)} short of the ${pounds(C5_TARGET)} target`,

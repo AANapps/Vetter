@@ -97,14 +97,14 @@ const IT_TEST = skillTest({
       library: { id: 'keystone', label: 'Keystone', data: keystone([laptop('lap-201', 'ThinkPad T14', 'sam-okoro'), laptop('lap-205', 'ThinkPad T14', 'marcus-bell')]) },
       prompt: `Work through Nora's email in Keystone. Follow the access policy: least access, the owner approves, and old access goes when someone changes job.
 
-Q1. Sam Okoro moves from the front desk to Billing today. Set Sam's groups for the new job.
+Q1. Sam Okoro moves to Billing today. Set Sam's groups for the new job.
 Q2. Sam needs a Billing Suite licence, and there are none left. Find one that isn't needed and move it.
 Q3. Eli Grant wants full access to Patient Records. Give Eli only what the owner approved.
 Q4. Reply to Eli (eli.grant@brightwater.example): what they've got, and why not the rest.`,
       inbox: [
         mailFrom(CLINIC, 'Nora Feld', 'm1', 'Tue 08:41', 'Two requests for this morning', `Morning,
 
-1. Sam Okoro starts in Billing today and won't cover the front desk any more. Marcus Bell has approved the Billing group. Sam needs the Billing Suite licence too. We can't buy more this quarter.
+1. Sam Okoro starts in Billing today and won't cover reception any more. Marcus Bell has approved the Billing group. Sam needs the Billing Suite licence too. We can't buy more this quarter.
 
 2. Eli Grant, the refit contractor, has asked for access. I put it to Dr Osei, who owns Patient Records. The answer: "No. A contractor measuring rooms has no reason to see patient notes." Eli can have Site Plans, which I own.
 
@@ -290,7 +290,7 @@ Te1/1/1   Uplink        connected   trunk   full    10000`, [
 Q1. Belt 2: get its scanner dock's port working.
 Q2. Belt 1: its scanners can't reach the stock server. Fix it without breaking what already works.
 Q3. The supervisor's PC is on the wrong network. Put it on the right one.
-Q4. Save your changes, so a power cut doesn't undo them.`,
+Q4. Make sure your changes would survive a power cut.`,
       inbox: [mailFrom(DEPOT, 'Asha Menon', 'm1', 'Wed 08:50', 'Nothing scans!', `Morning,
 
 - Belt 2: the scanner dock is completely dead.
@@ -316,7 +316,7 @@ Asha`)],
 
 Q1. Change the access list SCANNERS-IN, so scanners (10.40.20.0/24) reach the stock server (10.40.30.10) on TCP port 443 and nothing else: not the payroll server, not the internet.
 Q2. Add a route so the core reaches the Hull depot's network, 10.60.0.0/16, through 10.40.99.6.
-Q3. Save your changes, so a restart doesn't undo them.
+Q3. Make sure your changes would survive a restart.
 Q4. Email Hugo (hugo.lind@tidewell.example): what changed, how you checked it, and how to undo it.`,
       inbox: [mailFrom(DEPOT, 'Hugo Lind', 'm1', 'Wed 08:30', 'Two changes, approved for this morning', `Hi,
 
@@ -395,7 +395,7 @@ R4. Only signed-in staff can see a member's address.`, [
       choice('sa-mp-s2-a', 'Can’t Be Tested', 'Which one can’t be tested as it’s written?', ['R1', 'R2', 'R3', 'R4'], 0),
       match('sa-mp-s2-b', 'What Kind', 'Match each to its kind.', [['R2, renewing a loan', 'Functional requirement'], ['R1, being fast', 'Performance requirement'], ['R3, a blue button', 'A design choice, not a need'], ['R4, who sees addresses', 'Security requirement']]),
       multi('sa-mp-s2-c', 'Testing R2', 'Which tests does R2 need? Tick all that apply.', ['Renew a book nobody has reserved', 'Try to renew a book someone else has reserved', 'Renew a book the same member has reserved', 'Check the button’s colour', 'Print the member’s address'], [0, 1, 2]),
-      written('sa-mp-s2-d', 'Rewrite R1', 'Rewrite R1 so a tester could pass or fail it.', ['Names an action, such as searching the catalogue or opening a page', 'Gives a number and unit, such as results within 2 seconds', 'Gives the conditions, such as 95% of searches with 200 people using it at once'], 'When a member searches the catalogue, results appear within 2 seconds for 95% of searches, with 200 members using the site at the same time.'),
+      written('sa-mp-s2-d', 'Rewrite R1', 'Rewrite the one you chose, so a tester could pass or fail it.', ['Names an action, such as searching the catalogue or opening a page', 'Gives a number and unit, such as results within 2 seconds', 'Gives the conditions, such as 95% of searches with 200 people using it at once'], 'When a member searches the catalogue, results appear within 2 seconds for 95% of searches, with 200 members using the site at the same time.'),
     ]),
   ],
   tasks: [
@@ -514,8 +514,9 @@ const cirrus = (o: { incident: boolean }) => ({
   budget: 4000,
   alarms: o.incident ? [{ name: 'player-api: slow replies', since: '08:47', detail: 'Episodes take 9 seconds to start (normally under 1)', fixedBy: GOOD }] : [],
   events: o.incident ? [{ time: '08:44', what: 'Deployed player-api 2.9.0', by: 'release-bot' }, { time: '08:05', what: 'Deployed site 5.1.0', by: 'release-bot' }] : [{ time: 'Fri 17:55', what: 'Changed pinecast-drafts: public access on', by: 'j.reyes' }],
+  // The check-up doesn't list player-api: its version there would give away the first task's answer
   services: [
-    { id: 'player-api', name: 'player-api', version: o.incident ? '2.9.0' : '2.8.4', versions: [{ v: '2.9.0', when: 'Today 08:44', by: 'release-bot', what: 'Reads episode lists straight from the database (cache removed)' }, { v: '2.8.4', when: '19 Nov', by: 'release-bot', what: 'Security fix for private episodes. Needed' }, { v: '2.8.3', when: '12 Nov', by: 'release-bot', what: 'Private episodes could be guessed' }] },
+    ...(o.incident ? [{ id: 'player-api', name: 'player-api', version: '2.9.0', versions: [{ v: '2.9.0', when: 'Today 08:44', by: 'release-bot', what: 'Reads episode lists straight from the database (cache removed)' }, { v: '2.8.4', when: '19 Nov', by: 'release-bot', what: 'Security fix for private episodes. Needed' }, { v: '2.8.3', when: '12 Nov', by: 'release-bot', what: 'Private episodes could be guessed' }] }] : []),
     { id: 'site', name: 'site', version: '5.1.0', versions: [{ v: '5.1.0', when: 'Today 08:05', by: 'release-bot', what: 'New footer' }, { v: '5.0.9', when: '20 Nov', by: 'release-bot', what: 'Search page' }] },
   ],
   scaling: [{ id: 'player', name: 'player-api', size: 'c2.large', min: 2, desired: 3, max: 4, policy: 'CPU over 60%' }],
@@ -591,7 +592,7 @@ Developers need to read files in the bucket app-logs.`, [
 Q1. Find the release behind the slow player, and go back to the right version. Read what each version did.
 Q2. Get player-api ready for tonight's launch, as Lena asks: set its minimum, desired and maximum servers.
 Q3. Email Lena (lena.brook@pinecast.example): what listeners saw, the cause, and what you did.
-Q4. In the same email, say what should change before 2.9.0 goes out again.`,
+Q4. In the same email, say what should change before that release goes out again.`,
       inbox: [mailFrom(STREAM, 'Lena Brook', 'm1', 'Mon 09:22', 'Player is crawling', `Morning,
 
 Listeners say episodes take ages to start. Can you find out why and get it back? Fix it first, explain after.
@@ -702,7 +703,7 @@ const UX_TEST = skillTest({
       short('ux-in-s2-a', 'Readable', 'What contrast must normal-size text have to meet WCAG level AA? (A number, to 1.)', ['4.5', '4.5:1', '4.5 to 1', '4.5 : 1']),
       choice('ux-in-s2-b', 'Only Red', 'Why isn’t a red box enough to show a mistake?', ['People who can’t tell the colour, or can’t see it, get no message, and nobody learns how to fix it', 'Red is a rude colour', 'Red has low contrast on white', 'It is enough'], 0),
       multi('ux-in-s2-c', 'Vanishing Labels', 'What goes wrong when the label disappears as you type? Tick all that apply.', ['People forget what the field was for', 'It’s hard to check answers before sending', 'The grey label can look like an answer already given', 'The form sends twice'], [0, 1, 2]),
-      match('ux-in-s2-d', 'Say It Better', 'Match each message to a clearer one.', [['“Invalid input”', '“Enter your number plate, like AB12 CDE”'], ['“Submit”', '“Pay £2.40”'], ['“Error 402”', '“Your card was declined. Try another card”'], ['“No data”', '“No parking yet. Start your first session”']]),
+      match('ux-in-s2-d', 'Say It Better', 'Match each message to a clearer one.', [['“Invalid date”', '“Enter the date like this: 14 June 2026”'], ['“OK”, on deleting a card', '“Remove card”'], ['“Error 402”', '“Your card was declined. Try another card”'], ['“404”', '“We can’t find that page. Go back to the map”']]),
     ]),
   ],
   tasks: [

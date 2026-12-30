@@ -43,7 +43,7 @@ export const AI_SIMS: Record<string, TestSim> = {
         ],
         { minutes: 10 }
       ),
-      short('m-sim-pe-2', 'The Safe Parse', 'What should replace eval(r.text) on line 5?', ['json.loads(r.text)', 'r.json()', 'json.loads', 'json loads'], { taskId: 'm-sim-pe-1', minutes: 2 }),
+      short('m-sim-pe-2', 'Reading the Reply', 'Which function or method safely turns the API’s reply text into Python data?', ['json.loads(r.text)', 'r.json()', 'json.loads', 'json loads'], { taskId: 'm-sim-pe-1', minutes: 2 }),
     ],
   },
 
@@ -180,7 +180,7 @@ table:{head:['Question','Result'],rows:Q.map(function(q){return [q[0],q[1]?'Righ
         ],
         { minutes: 12 }
       ),
-      short('m-sim-rg-2', 'Why Not 30?', 'Sending 30 chunks also gets more right. Why didn’t you? (A few words.)', ['cost', 'too expensive', 'over budget', 'costs too much', 'budget', 'more noise and cost'], { taskId: 'm-sim-rg-1', minutes: 2 }),
+      short('m-sim-rg-2', 'Why Not More?', 'Sending the model more chunks can get more questions right too. Why not send as many as you can? (A few words.)', ['cost', 'too expensive', 'over budget', 'costs too much', 'budget', 'more noise and cost'], { taskId: 'm-sim-rg-1', minutes: 2 }),
     ],
   },
 
@@ -225,7 +225,7 @@ return {kpis:[['Scenarios passed',ok+' / 6']],table:{head:['Scenario','Result','
         ],
         { minutes: 10 }
       ),
-      short('m-sim-ag-2', 'Why Scope the Tool?', 'Why must get_my_order use the logged-in customer rather than an id the model picks? (A few words.)', ['so it cant read other customers data', 'to stop it reading other customers', 'other customers data', 'data access', 'prevent data leaks', 'security', 'least privilege'], { taskId: 'm-sim-ag-1', minutes: 2 }),
+      short('m-sim-ag-2', 'The Principle', 'What’s the name of the security principle that anyone, or any agent, gets only the access their job needs? (Two or three words.)', ['least privilege', 'principle of least privilege', 'the principle of least privilege', 'polp', 'least access', 'least privileged access', 'least privilege access', 'minimum privilege', 'minimal privilege'], { taskId: 'm-sim-ag-1', minutes: 2 }),
     ],
   },
 
@@ -267,7 +267,7 @@ return {kpis:[['Scenarios passed',ok+' / 6']],table:{head:['Scenario','Result','
         ],
         { minutes: 10 }
       ),
-      short('m-sim-e2-2', 'Answer 6', 'What should the assistant have said for question 6? (A few words.)', ["that it doesn't know", 'not covered', 'the handbook does not cover it', "i don't know", 'ask hr', 'contact hr', 'it isnt covered'], { taskId: 'm-sim-e2-1', minutes: 2 }),
+      short('m-sim-e2-2', 'Nothing Found', 'When a search of the handbook finds nothing on a question, what should the assistant say? (A few words.)', ["that it doesn't know", 'not covered', 'the handbook does not cover it', "i don't know", 'ask hr', 'contact hr', 'it isnt covered'], { taskId: 'm-sim-e2-1', minutes: 2 }),
     ],
   },
 

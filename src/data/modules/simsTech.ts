@@ -259,8 +259,8 @@ note:flags>800?'Over the team’s 800 a day.':'',results:{threshold:t,flags:flag
       ),
       short(
         'm-sim-ev-2',
-        'Why Not 0.3?',
-        'Threshold 0.3 catches more fraud. Give one reason it’s the wrong choice here. (A few words.)',
+        'Why Not Lower?',
+        'A lower threshold than the one you chose would catch more fraud. Give one reason it’s the wrong choice here. (A few words.)',
         ['over capacity', 'too many flags', 'more than 800 flags', 'costs more', 'higher cost', 'over 800', 'team cant handle it', 'exceeds capacity'],
         { taskId: 'm-sim-ev-1', minutes: 2 }
       ),

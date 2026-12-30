@@ -4,6 +4,14 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Spreadsheet functions, files for the AI, no giveaways (asked 2026-12-30, built)
+- [x] About 480 Excel functions, counting across sheets; any file attachable to the AI assistant, agents and AI-assisted tasks; the ordinary AI chat doesn't know the question
+- [x] AI workspace app that sees every file: Admin > Test lab only (`AI_WORKSPACE_OPEN = false`)
+- [x] Jobs with a library test done earlier: the page says the test is done, Apply stays, applying shows it to the company
+- [x] Every library question and job simulation read for answers given away later, and fixed; the rule is in the AI writers and the simulation checker; noGiveaways.test.ts guards the library
+- [ ] Try live once the Anthropic credit is topped up: attached files, the ordinary chat refusing "answer question 1", the AI workspace, and a new AI-built test for giveaways
+- [ ] Switching & Access Rules: the second task's switch settings show the first task's repair to someone who compares the two; small, left as it is
+
 ## Work saved, sent and marked wherever it's done (asked 2026-12-30, built)
 - [x] Every app window has Save (to Files) and Email (attached to the reply); BI has Save report / Email report, Docs and Spreadsheet an Email button
 - [x] Spreadsheet work on the candidate's own sheet, or in another layout, is found and marked (src/lib/workElsewhere.ts); BI visuals count under any title and from workbook or database data

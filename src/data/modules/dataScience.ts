@@ -607,7 +607,7 @@ ${CUSTOMERS}`,
         'What’s Wrong',
         'Which are real problems with the AI’s pipeline? Tick all that apply.',
         [
-          'days_to_cancel only exists for churners, so it gives the answer away',
+          'One of the features wouldn’t be known yet when the model is used',
           'plan isn’t standardised, so basic and BASIC become separate columns',
           'country isn’t standardised, so UK, U.K. and United Kingdom are three countries',
           'The mean fill and the scaler are fitted on all rows before the split, leaking test data',
@@ -818,7 +818,7 @@ export const MODELLING_MODULE: ModuleSkeleton = {
       multi(
         'm-ml-f-j1',
         'Taming a Tree',
-        'Which help a decision tree that overfits? Tick all that apply.',
+        'A decision tree scores far better on its training data than on new data. Which would help? Tick all that apply.',
         ['Limit its depth', 'Require more samples per leaf', 'Get more training data', 'Let it grow until every leaf is pure'],
         [0, 1, 2]
       )

@@ -112,8 +112,8 @@ First-reply targets: Urgent 1 hour, High 4 hours, Normal 8 business hours, Low 2
       choice(
         'cs-tr-s1-b',
         'Shouting and the Plan',
-        '4102 is in capitals and from a Business customer. Why isn’t it Urgent?',
-        ['Priority is impact and urgency: nothing is broken; the plan only changes how fast the reply target is', 'Business customers are never urgent', 'Capitals mean it’s spam', 'It’s Urgent: the plan decides priority'],
+        'What should capitals and a Business plan do to a ticket’s priority?',
+        ['Nothing: priority is impact and urgency, and the plan only changes how fast the reply target is', 'The plan decides it: Business customers always go first', 'Capitals mean it’s spam, so it can wait', 'Capitals make it Urgent, whatever it’s about'],
         0
       ),
       short('cs-tr-s1-c', 'Time Left', '4103 is set to High and has waited 25 minutes. How many minutes are left before its first-reply target is missed?', ['215', '215 minutes', '215 mins', '3h 35m', '3 hours 35 minutes']),
@@ -166,7 +166,7 @@ First-reply targets: Urgent 1 hour, High 4 hours, Normal 8 business hours, Low 2
       written(
         'cs-tr-s2-d',
         'The Escalation Note',
-        'Write the internal note escalating 4103 (error 500 when sending invoices) to Tier 2. The customer tried Chrome and Edge, it started about 08:10, downloading a PDF still works, and two other customers have reported the same since.',
+        'Write the internal note for the team who’ll fix 4103 (error 500 when sending invoices). The customer tried Chrome and Edge, it started about 08:10, downloading a PDF still works, and two other customers have reported the same since.',
         [
           'States what’s broken and the exact error (error 500 when pressing Send on an invoice)',
           'Gives when it started (about 08:10), what was tried (Chrome and Edge) and the workaround that works (PDF download)',
@@ -242,7 +242,7 @@ Q4. The suspicious "Is this email from you?" ticket: tag it phishing.`,
 
 Q1. Route each ticket you can't solve to the right group.
 Q2. Solve "How do I add my bookkeeper as a user?" yourself: reply with the steps (a read-only user) and submit it as Solved.
-Q3. Escalate the bank feed ticket to Tier 2 with an internal note they can act on.
+Q3. Leave an internal note on the bank feed ticket that whoever picks it up can act on.
 Q4. The expired reset link: reply with what to do, and submit it as Pending (you're waiting for the customer to try again).`,
       tallyhub('Sam Patel', SOLVE_QUEUE, { kb: SOLVE_KB }),
       [
@@ -556,8 +556,8 @@ Today is 20 May.`,
       short('cs-rf-s1-b', 'Part of an Order', 'An order had three items (£36, £18 and £24) and £4.95 delivery. Six days after delivery the £18 item arrives broken, with a photo; the rest are fine. How much do you refund, in pounds?', ['18', '£18', '18.00', '£18.00']),
       choice(
         'cs-rf-s1-c',
-        'Too Late for the Lamp',
-        'The customer with the lamp is upset you can’t refund it. What do you do?',
+        'A Late Return',
+        'A customer wants to return a vase, unused, 45 days after delivery, and is upset you can’t refund it. What do you do?',
         [
           'Explain kindly that change-of-mind returns are within 30 days of delivery and this is past that, and tell them what would still apply (repair or replacement if it turns out to be faulty)',
           'Refund it to keep them happy',
@@ -569,14 +569,14 @@ Today is 20 May.`,
       written(
         'cs-rf-s1-d',
         'Saying No Well',
-        'Write the reply declining the personalised doormat refund.',
+        'Jo bought a rug three weeks ago, has used it since, and now wants a refund because the colour isn’t right. Write the reply declining it.',
         [
           'Declines clearly and early, without hiding it',
-          'Gives the reason in plain words (personalised items can’t be resold, so no change-of-mind refunds)',
+          'Gives the reason in plain words (only unused items can be returned for a change of mind)',
           'Is warm and acknowledges their disappointment',
           'Offers anything that does apply (e.g. if it’s faulty we’ll help; how to get in touch) and signs off with a name',
         ],
-        'Hi Jo, thanks for getting in touch, and I’m sorry this one isn’t right for you. Because the doormat was made with your name on it, we can’t resell it, so personalised items can’t be returned for a change of mind. If it ever turns out to be faulty, though, just send me a photo and I’ll sort it straight away. Alex'
+        'Hi Jo, thanks for getting in touch, and I’m sorry this one isn’t right for you. Because the rug has been used, I can’t refund it: we can only take items back for a change of mind if they’re unused. If it ever turns out to be faulty, though, just send me a photo and I’ll sort it straight away. Alex'
       ),
     ]
   ),
@@ -599,7 +599,7 @@ Reason:     Change of mind`,
         'cs-rf-s2-a',
         'What’s Wrong',
         'Which mistakes are on the form? Tick all that apply.',
-        ['The order number is the lamp order, not the chair', 'The refund should go to the original payment method', 'The reason should be damaged or faulty', 'It needs a Team Lead’s approval first', 'The delivery charge is missing from the amount', 'Personalised furniture can’t be refunded at all'],
+        ['The order number is the lamp order, not the chair', 'The refund should go to the original payment method', 'The reason should be damaged or faulty', 'It needs a Team Lead’s approval first', 'The amount is wrong', 'Personalised furniture can’t be refunded at all'],
         [0, 1, 2, 3, 4]
       ),
       short('cs-rf-s2-b', 'The Right Amount', 'What is the correct refund, in pounds?', ['268', '£268', '268.00', '£268.00']),
@@ -681,7 +681,7 @@ const REFUNDS_TEST = moduleTest(
 Q1. Set the Refund decision on every ticket: Approve, Decline or Needs approval.
 Q2. Issue the refunds you approved (Issue refund in the Actions panel), with the right order and amount, to the original payment method.
 Q3. The one that needs approval: assign it to Team Leads with an internal note.
-Q4. Reply to Jo (#6104) declining the doormat refund.`,
+Q4. Reply to Jo (#6104) with your decision.`,
       {
         product: 'Deskly',
         company: 'Hartwell Home',
@@ -721,7 +721,7 @@ Q4. Reply to Jo (#6104) declining the doormat refund.`,
       `Priya Nair's damaged armchair refund has been approved by your Team Lead (see the note on #6201). Check her orders carefully.
 
 Q1. Issue the refund on the right order.
-Q2. For the right amount: the chair and its delivery.
+Q2. For the right amount.
 Q3. To the right place, with the right reason.
 Q4. Deal with #6202, which asks for the refund to go to new bank details.`,
       {
@@ -766,7 +766,7 @@ const LISTEN_SETS: Question[] = [
         'cs-ls-s1-a',
         'The Real Problem',
         'What is the problem you need to solve?',
-        ['An invoice went out with last year’s prices although she updated her price list, so a client paid £240 too little', 'The reports page loads slowly', 'She doesn’t like the new green colour', 'She wants a bigger logo'],
+        ['An invoice went out with last year’s prices although she updated her price list, so a client paid too little', 'The reports page loads slowly', 'She doesn’t like the new green colour', 'She wants a bigger logo'],
         0
       ),
       multi(
@@ -821,13 +821,13 @@ Never ask for: their password, 2-step codes, card numbers.`,
       written(
         'cs-ls-s2-d',
         'Explain the Fix',
-        'Write the message telling a customer who signed up with Google how to get in.',
+        'A customer clicks the reset link in yesterday’s email and sees “This link has expired”. Write the message telling them how to get in.',
         [
-          'Explains simply why: they signed up with Google, so there’s no separate password',
-          'Gives the steps: go to the sign-in page, press Continue with Google, choose the same Google account',
+          'Explains simply why: reset links last 1 hour, and only the newest one works',
+          'Gives the steps: ask for a new link on the sign-in page, open the newest email within the hour, choose a new password',
           'Offers what to do if it still fails, in a friendly tone without jargon',
         ],
-        'Good news, I can see what’s happening: you created your account with Google, so there isn’t a separate Tallyhub password. On the sign-in page, press Continue with Google and pick the same Google account you used before, and you’ll be straight in. If that doesn’t work, reply here and I’ll help.'
+        'Good news, I can see what’s happening: reset links only last an hour, so yesterday’s has run out. On the sign-in page, press Forgot password to get a new one, open the newest email within the hour and choose a new password, and you’ll be straight in. If that doesn’t work, reply here and I’ll help.'
       ),
     ]
   ),
@@ -855,10 +855,10 @@ const LISTEN_TEST = moduleTest(
       'The Long Email',
       `Ruth Ames (#7101) wrote a long email. Read it all, and check her customer panel and the knowledge base.
 
-Q1. Set the Type to Incident and a priority that fits: she isn't blocked, but her client has been under-billed.
+Q1. Set the Type to Incident and a priority that fits: she isn't blocked, but there's money involved.
 Q2. Tag it invoices, and keep it with Tier 1 Support (the knowledge base explains the cause).
 Q3. Leave an internal note summarising the real problem in a sentence or two.
-Q4. Reply to Ruth: explain what happened and how to fix the £240 shortfall.`,
+Q4. Reply to Ruth: explain what happened and how to put it right.`,
       tallyhub('Sam Patel', LISTEN_T1, { kb: [...TALLYHUB_KB, ...LOGIN_KB] }),
       [
         [1, 'Type is Incident', 'tickets.7101.type', 'Incident'],

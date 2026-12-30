@@ -211,7 +211,7 @@ const AGENTS: AgentsConfig = {
       context: 'Hannah asked Ada for a first draft of the board summary from your workbook. It’s yours to check: the summary that goes to Hannah is yours.',
       agent: 'ada',
       brief: 'Draft the Q1 store performance summary for Friday’s board from Jamie’s workbook.',
-      goal: 'Draft the Q1 store performance summary for the board: 6 to 9 short lines, a headline, each store that missed with its % of target and why, the stores that met, March till revenue for the sample stores, and a next step.',
+      goal: 'Draft the Q1 store performance summary for the board: 6 to 9 short lines, a headline, the stores that missed and why, how many met, March till revenue for the sample stores, and a next step. Don’t give stores’ sales figures or % of target (say they’re in the workbook), except where a line can’t be said without one.',
       facts: [
         ...STORES.map((s) => `${s.name}: Q1 sales £${q1(s.id).toLocaleString('en-GB')}, signed-off target £${target(s.id).toLocaleString('en-GB')}, ${pc(pctFinal(s.id))} (${pctFinal(s.id) < 1 ? 'missed' : 'met'})`),
         `Manchester Deansgate’s target was raised in the January sign-off from £${OLD_MCR_TARGET.toLocaleString('en-GB')} (the December draft) to £${MCR_TARGET.toLocaleString('en-GB')} for its new seating area.`,

@@ -93,7 +93,7 @@ const DOM_TEST = fieldModule({
 \`\`\``,
       [
         choice('fe-dom-s1-a', 'How Many Columns', 'On a 1000px-wide container, how does the grid lay out its columns?', ['As many 220px-or-wider columns as fit (4 here), sharing the spare width', 'Exactly 220px columns, leaving a gap at the end', 'One column per card, scrolling sideways', 'Always 3 columns'], 0),
-        short('fe-dom-s1-b', 'Pushed Down', 'What does margin-top: auto do to .price inside the column flexbox? (A few words.)', ['pushes it to the bottom', 'pushes it to the bottom of the card', 'moves it to the bottom', 'sticks it to the bottom', 'pushes price to the bottom']),
+        short('fe-dom-s1-b', 'The Auto Margin', 'What does margin-top: auto do to .price inside the column flexbox? (A few words.)', ['pushes it to the bottom', 'pushes it to the bottom of the card', 'moves it to the bottom', 'sticks it to the bottom', 'pushes price to the bottom']),
         match('fe-dom-s1-c', 'The Right Tool', 'Match each layout job to the tool for it.', [
           ['A responsive grid of product cards', 'CSS grid with auto-fill'],
           ['A row of buttons that wraps', 'Flexbox with flex-wrap'],
@@ -176,7 +176,7 @@ else if (question === 'q2') {
       language: 'javascript',
       prompt: `The data is a page as a tree of elements: { tag, id, attrs, text, children }. Look through every element, however deeply nested, in document order.
 
-Q1. Print how many img elements have no alt attribute at all (alt="" is fine: it's decorative).
+Q1. Print how many img elements have no alt attribute at all (an empty alt="" counts as having one).
 Q2. Print the ids of buttons and links (a) with no accessible name (no text and no aria-label), separated by commas.
 Q3. Print the text of every heading that skips a level going down (e.g. an h3 straight after an h1), separated by commas.
 Q4. Print the ids of inputs with no label (no label whose for is the input's id, and no aria-label), separated by commas.`,
@@ -276,12 +276,12 @@ function ProductPage({ id }) {
 \`\`\``,
       [
         choice('fe-react-s1-a', 'The Stale Page', 'Navigating from one product to another (a new id) keeps showing the first product. Why?', ['The effect’s dependency array is empty, so it doesn’t run again when id changes', 'useState can’t hold objects', 'fetch caches the first answer', 'The Spinner hides the update'], 0),
-        short('fe-react-s1-b', 'The Fix', 'What should the dependency array be? (As written in code.)', ['[id]', '[ id ]']),
+        short('fe-react-s1-b', 'How Many Requests', 'On the live site, a user opens product 1, then 2, then 3, without the page component ever unmounting. How many times does this code call fetch? (A number.)', ['1', 'one', 'once', '1 time', 'one time']),
         multi('fe-react-s1-c', 'Rules of Hooks', 'Which break the rules of hooks? Tick all that apply.', ['Calling useState inside an if', 'Calling useEffect inside a loop', 'Calling a hook from a regular helper function that isn’t a hook or component', 'Calling two useState hooks one after another at the top of a component', 'Calling a custom hook from a component'], [0, 1, 2]),
         written(
           'fe-react-s1-d',
           'A Race',
-          'A user clicks quickly through three products and sometimes sees the wrong one. Why can that happen with this effect, and how would you fix it?',
+          'Say the page now fetches every product a user opens. Someone who clicks quickly through three sometimes ends up seeing the wrong one. Why can that happen, and how would you fix it?',
           ['Explains responses can arrive out of order, so an older request can set state after a newer one', 'Fixes it with a cleanup that ignores stale responses (an ignore flag) or AbortController to cancel the old request', 'Includes id in the dependencies (or uses a data-fetching library that handles it)'],
           'Each click starts a fetch, and they can finish in any order, so the first product’s slow response can land last and overwrite the right one. Return a cleanup from the effect that sets ignore = true (or aborts with AbortController), only call setProduct if not ignored, and put id in the dependency array. A library like React Query does this for you.'
         ),

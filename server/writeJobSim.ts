@@ -252,6 +252,11 @@ MADE FOR THIS COMPANY AND THIS JOB
 - The cast: the candidate (user; their email is first.last@domain, made by Corprax) and 3 to 6 colleagues in contacts,
   each "First Last", their role and first.last@domain. Everyone who writes or is written to is in contacts.
 - The figures must be consistent everywhere: emails, pages, files and data say the same thing.
+- NOTHING GIVES AWAY AN ANSWER: the desktop is one place, so the candidate can go back and change earlier work. No brief,
+  email, reply, page, file, finished dashboard or agent's draft states what another part asks them to work out, find or
+  decide (a total, which stores missed, the cause of a fault, the planted issue). A later email says "the figure you
+  worked out" or "the fault you found", never the figure or the fault. The one exception is the curveball's own new
+  fact, and a colleague's or agent's planted wrong figure.
 
 THE DESKTOP'S CONTENT
 - time: when the day starts, e.g. "Mon 09:00". day: e.g. "Monday at <company>".
