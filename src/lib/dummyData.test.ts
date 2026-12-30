@@ -14,13 +14,13 @@ describe('example people on leaderboards', () => {
     }
   });
   afterEach(() => vi.unstubAllGlobals());
-  it('fill the places after the open one, marked, and go when switched off', () => {
+  it('fill the places after the open one, with one line saying they are examples, and go when switched off', () => {
     const rows = (saved: string) => {
       vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'corprax-dummy-data' ? saved : null), setItem: () => {} });
       const html = renderToString(createElement(LeaderboardTable, { entries: [], slots: 5, testId: 'test-da-sql' }));
-      return { examples: html.split('data-ref="example-row"').length - 1, tags: html.split('>Example<').length - 1 };
+      return { examples: html.split('data-ref="example-row"').length - 1, notes: html.split('data-ref="example-note"').length - 1 };
     };
-    expect(rows('{}')).toEqual({ examples: 4, tags: 4 });
-    expect(rows('{"leaderboards":false}')).toEqual({ examples: 0, tags: 0 });
+    expect(rows('{}')).toEqual({ examples: 4, notes: 1 });
+    expect(rows('{"leaderboards":false}')).toEqual({ examples: 0, notes: 0 });
   });
 });

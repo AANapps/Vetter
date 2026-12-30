@@ -40,8 +40,6 @@ interface LeaderboardTableProps {
   testId?: string;
 }
 
-const ExampleTag = () => <span title="Not a real person: shows how the board looks" className="shrink-0 px-1.5 py-px rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[9px] font-semibold">Example</span>;
-
 const COLS = {
   full: 'grid-cols-[2.25rem_minmax(0,1fr)_5.5rem] sm:grid-cols-[2.25rem_minmax(0,1fr)_7rem_5rem] md:grid-cols-[2.25rem_minmax(0,1fr)_7rem_5rem_5.5rem]',
   // With the company's fit column, before the score
@@ -86,7 +84,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         <span className="flex items-center gap-3 min-w-0">
           <Pic src={e.candidate.avatarUrl} alt="" referrerPolicy="no-referrer" className={`${avatar} rounded-full object-cover shrink-0 bg-slate-100 ring-2 ring-white`} />
           <span className="min-w-0">
-            <span className={`flex items-center gap-1.5 ${full ? 'text-sm' : 'text-xs'} font-semibold text-slate-900`}>
+            <span className={`flex items-center gap-1.5 ${full ? 'text-sm' : 'text-xs'} ${isSamplePerson(e.candidate.id) ? 'font-medium text-slate-500' : 'font-semibold text-slate-900'}`}>
               {onOpenPerson ? (
                 <button onClick={() => onOpenPerson(e.candidate.id)} className="truncate hover:text-indigo-700 hover:underline text-left">
                   {e.candidate.name}
@@ -95,7 +93,6 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 <span className="truncate">{e.candidate.name}</span>
               )}
               {isYou && <span className="shrink-0 px-1.5 py-px rounded-full bg-indigo-600 text-white text-[9px] font-bold uppercase tracking-wider">You</span>}
-              {isSamplePerson(e.candidate.id) && <ExampleTag />}
             </span>
             {full && e.candidate.title && <span className="block text-[11px] text-slate-500 truncate">{e.candidate.title}</span>}
           </span>
@@ -125,15 +122,15 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     );
   };
 
-  // An example person in a place nobody has taken: marked, not a button, no fit or date
+  // An example person in a place nobody has taken: in grey, with one line under the board saying so (user,
+  // 2026-12-30: no label on each row), not a button, no fit or date
   const example = (e: ExampleRow, rank: number) => (
     <li key={`example-${rank}`} className={`grid ${cols} items-center gap-3 ${pad} ${full ? 'py-3' : 'py-2'}`} data-ref="example-row">
       <span className={`text-center font-mono font-bold tabular-nums ${full ? 'text-xs' : 'text-[10px]'} text-slate-400`}>{rank}</span>
       <span className="flex items-center gap-3 min-w-0">
         <Pic src={initialsAvatar(e.name)} alt="" className={`${avatar} rounded-full object-cover shrink-0 bg-slate-100 opacity-70`} />
-        <span className={`flex items-center gap-1.5 min-w-0 ${full ? 'text-sm' : 'text-xs'} font-medium text-slate-600`}>
+        <span className={`flex items-center gap-1.5 min-w-0 ${full ? 'text-sm' : 'text-xs'} font-medium text-slate-500`}>
           <span className="truncate">{e.name}</span>
-          <ExampleTag />
         </span>
       </span>
       {withFit && <span />}
@@ -142,6 +139,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       {full && <span className="hidden md:block" />}
     </li>
   );
+
+  const anyExample = examples.length > 0 || entries.some((e) => isSamplePerson(e.candidate.id));
 
   const empty = (rank: number, invite: boolean) => (
     <li key={`open-${rank}`} className={`grid ${cols} items-center gap-3 ${pad} ${full ? 'py-3' : 'py-2'}`}>
@@ -197,6 +196,11 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         {entries.map(row)}
         {Array.from({ length: open }, (_, i) => (i > 0 && examples[i - 1] ? example(examples[i - 1], nextRank + i) : empty(nextRank + i, i === 0)))}
       </ol>
+      {anyExample && (
+        <p className={`${pad} py-2 text-[11px] text-slate-500`} data-ref="example-note">
+          Names in grey are examples.
+        </p>
+      )}
       {pinned && !entries.includes(pinned) && (
         <div className="border-t border-dashed border-slate-200">
           <div className={`${pad} pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400`}>Your position</div>

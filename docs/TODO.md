@@ -18,7 +18,7 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 - [ ] Try the AI parts (AI assistant, agents, live colleagues) with real AI once the credit is topped up
 
 ## Example people, link pages (asked 2026-12-30, built)
-- [x] Empty leaderboard places show people marked Example; hide them, or the 5 sample candidates, in Admin > Library
+- [x] Empty leaderboard places show example people in grey, one line under the board says so; hide them, or the 5 sample candidates, in Admin > Library
 - [x] Steps card always at the top of a link's page, with "No account needed" in small grey; the tests page opens on the search bar alone
 - [ ] Hide the examples once enough real people are ranked
 

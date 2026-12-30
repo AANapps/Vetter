@@ -5,7 +5,7 @@ import { hashString } from '../data/seedCandidates';
 
 /**
  * Example people while Corprax fills up, switched on and off in Admin panel > Library visibility (user, 2026-12-30).
- * leaderboards: the empty places on every leaderboard show example people. They're always marked Example, come after
+ * leaderboards: the empty places on every leaderboard show example people. They're in grey with one line under the board saying they're examples, come after
  *   everyone real and the open place, and are never counted as ranked, listed as candidates or opened as profiles.
  * candidates: the five sample candidates (src/data/sampleCandidates.ts).
  * Kept in settings/examples: anyone reads it, only an admin changes it. Without Firebase it's kept in the browser.

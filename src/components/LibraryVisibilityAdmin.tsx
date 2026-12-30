@@ -42,7 +42,7 @@ const DummyDataSwitches: React.FC = () => {
     saveDummyData({ ...v, [key]: !v[key] }).catch((e) => setError(e instanceof Error ? e.message : 'Couldn’t save.'));
   };
   const rows: { key: keyof DummyData; title: string; note: string }[] = [
-    { key: 'leaderboards', title: 'Example people on leaderboards', note: 'Fill the places nobody has taken. Marked Example, below real people and not counted.' },
+    { key: 'leaderboards', title: 'Example people on leaderboards', note: 'Fill the places nobody has taken. In grey, below real people and not counted.' },
     { key: 'candidates', title: 'The 5 sample candidates', note: 'In Candidates and on the leaderboards of the tests they were given.' },
   ];
   return (
