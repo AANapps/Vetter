@@ -2,21 +2,27 @@ import React from 'react';
 import { DoneDot } from './DoneLabel';
 
 /**
- * A shared test or job link (user, 2026-12-12). Signed out: the three steps, sign in, take the test, submit, with
- * sign-in buttons. Signed in and submitted: one "Submitted" card, nothing else.
+ * A shared test or job link (user, 2026-12-12), signed out: the three steps. No sign-in buttons on it (user, 2026-12-30):
+ * a first test needs no account, so taking it comes first; when one is needed, Start asks for it. Signed in and
+ * submitted: one "Submitted" card, nothing else.
  */
 export const LinkSteps: React.FC<{
   company?: string;
   tests: number;
   minutes?: number;
-  onJoin: () => void;
-  onSignIn: () => void;
-}> = ({ company, tests, minutes, onJoin, onSignIn }) => {
-  const steps = [
-    { n: 1, title: 'Sign in', body: 'Or create a free account. You come straight back here.' },
-    { n: 2, title: tests > 1 ? `Take the ${tests} tests` : 'Take the test', body: minutes ? `About ${minutes} min, in one sitting` : 'In one sitting, full screen' },
-    { n: 3, title: 'Submit', body: company ? `${company} gets your results` : 'See your feedback, and your result goes on your profile' },
-  ];
+  // The first test can be taken before signing up
+  free?: boolean;
+  // A job's page: start its first test
+  onStart?: () => void;
+}> = ({ company, tests, minutes, free, onStart }) => {
+  const account = free
+    ? { title: 'Create a free account', body: tests > 1 ? 'After the first test, to see your feedback' : 'To see your feedback and keep your result' }
+    : { title: 'Create a free account', body: 'Or sign in. You come straight back here.' };
+  const take = { title: tests > 1 ? `Take the ${tests} tests` : 'Take the test', body: `${minutes ? `About ${minutes} min` : 'In one sitting'}${free ? ', no account needed to start' : ', full screen'}` };
+  const last = onStart
+    ? { title: 'Apply', body: company ? `${company} sees your results` : 'Your results go with it' }
+    : { title: 'Submit', body: company ? `${company} gets your results` : 'See your feedback, and your result goes on your profile' };
+  const steps = (free ? [take, account, last] : [account, take, last]).map((s, i) => ({ ...s, n: i + 1 }));
   return (
     <section aria-label="How it works" className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4" data-ref="link-steps">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -24,14 +30,11 @@ export const LinkSteps: React.FC<{
           <h2 className="text-base font-bold text-slate-900">How it works</h2>
           <p className="text-xs text-slate-500">Three steps, and you&rsquo;re done.</p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button onClick={onSignIn} className="h-10 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
-            Sign in
+        {onStart && (
+          <button onClick={onStart} className="shrink-0 h-10 px-5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
+            {tests > 1 ? 'Start test 1' : 'Start the test'}
           </button>
-          <button onClick={onJoin} className="h-10 px-5 rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold whitespace-nowrap">
-            Create account
-          </button>
-        </div>
+        )}
       </div>
       <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {steps.map((st) => (

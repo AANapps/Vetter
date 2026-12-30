@@ -46,7 +46,7 @@ export const PostLinksAdmin: React.FC = () => {
     kind === 'role'
       ? `Opens only the ${pick} tests and job simulation.`
       : kind === 'test'
-        ? `Opens ${test?.title ?? 'it'} on its own page. ${test && guestCanTake(test) ? 'No account needed for a visitor’s first test.' : 'Visitors create a free account to start it.'}`
+        ? `Opens ${test?.title ?? 'it'} on its own page. ${test && guestCanTake(test) ? 'No account needed to take it: they sign up at the end to see their feedback.' : 'It uses live AI, so visitors create a free account to start it.'}`
         : kind === 'category'
           ? 'Opens the tests page on this category.'
           : kind === 'search'

@@ -5,7 +5,7 @@ import { BackButton } from './BackButton';
 import { Bot, Eye, GitFork, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, UsersRound } from 'lucide-react';
 import { AiSpark } from './icons';
 import { approveTest, awaitingApproval, hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
-import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isPublic, levelName } from '../types';
+import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isJobSim, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
 import { getLeaderboard, getTestStats } from '../lib/leaderboard';
 import { TestLeaderboard, formatDuration } from './TestLeaderboard';
@@ -18,9 +18,9 @@ import { demandFor, jobsUsing } from '../lib/demand';
 
 interface TestPageProps {
   test: AssessmentTest;
-  // Signed out (from a shared link): the three steps, sign in, take it, submit (user, 2026-12-12)
+  // Signed out (from a shared link): the three steps when it needs an account (user, 2026-12-12)
   // free: this one can be started without an account (src/lib/guestResult.ts)
-  visitor?: { onJoin: () => void; onSignIn: () => void; free?: boolean };
+  visitor?: { free?: boolean };
   // Signed in and a company sent it: when they submitted it, shown as a Submitted card in place of the rest
   submittedAt?: string;
   // The Corprax team: any test can be started at once, with no retake gap (an admin run, nothing saved)
@@ -124,10 +124,10 @@ export const TestPage: React.FC<TestPageProps> = ({
 
       {visitor?.free && (
         <p className="px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl text-sm text-indigo-900" data-ref="no-account">
-          <span className="font-semibold">No account needed.</span> Take this test now, about {test.estimatedMinutes} min on a computer. Create a free account at the end to see your feedback.
+          <span className="font-semibold">No account needed.</span> Take this test now, about {test.estimatedMinutes} min on a computer. Create a free account at the end to see your feedback.{isJobSim(test) && ' It runs without the AI assistant and agents, which need an account.'}
         </p>
       )}
-      {visitor && !visitor.free && <LinkSteps company={test.type === 'custom' ? test.companyName : referredByCompany?.name} tests={1} minutes={test.estimatedMinutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />}
+      {visitor && !visitor.free && <LinkSteps company={test.type === 'custom' ? test.companyName : referredByCompany?.name} tests={1} minutes={test.estimatedMinutes} />}
       {!visitor && submittedAt && referredByCompany && <SubmittedCard company={referredByCompany.name} when={submittedAt} />}
 
       {referredByCompany && !submittedAt && (

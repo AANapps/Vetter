@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Download, FileText, Inbox, Lock, Paperclip, X } from 'lucide-react';
+import { Bot, FileText, Inbox, Lock, Paperclip, X } from 'lucide-react';
 import { AiSpark } from './icons';
 import { ChatMessages, Composer, useStickToBottom } from './AiChat';
 import { CaseFile, EmailMessage } from '../types';
@@ -141,14 +141,6 @@ export const InboxPanel: React.FC<{ items: InboxItem[]; read: Set<number>; onRea
 export const FilesPanel: React.FC<{ files: CaseFile[] }> = ({ files }) => {
   const [open, setOpen] = useState(0);
   const f = files[open];
-  const download = (file: CaseFile) => {
-    const url = URL.createObjectURL(new Blob([file.content], { type: 'text/plain' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
   return (
     <div className="h-full flex bg-white">
       <ul className="w-64 shrink-0 border-r border-slate-200 overflow-y-auto">
@@ -165,10 +157,6 @@ export const FilesPanel: React.FC<{ files: CaseFile[] }> = ({ files }) => {
         <div className="flex-1 min-w-0 flex flex-col">
           <div className="px-4 py-2 border-b border-slate-200 flex items-center justify-between">
             <span className="text-sm font-semibold text-slate-900">{f.name}</span>
-            <button onClick={() => download(f)} className="text-xs font-semibold text-indigo-700 inline-flex items-center gap-1">
-              <Download className="w-3.5 h-3.5" />
-              Download
-            </button>
           </div>
           <pre className="flex-1 overflow-auto p-4 text-xs font-mono text-slate-800 whitespace-pre">{f.content}</pre>
         </div>

@@ -474,7 +474,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
           {needsAccount ? (
             <div className="text-center pt-4 space-y-1.5">
               <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">Prove you can do the job</h1>
-              <p className="text-slate-600">Free, no CV needed. Your first skills test needs no account.</p>
+              <p className="text-slate-600">Free, no CV needed. No account needed to start.</p>
             </div>
           ) : (
             <h1 className="sr-only">Tests</h1>
@@ -608,7 +608,7 @@ export const TestsBrowser: React.FC<TestsBrowserProps> = ({ candidate, allCandid
                             <Clock className="w-3 h-3" />~{t.estimatedMinutes} min
                           </span>
                           <span className="tl-chip">5 timed parts</span>
-                          {needsAccount && <span className="tl-chip">Free account</span>}
+                          {needsAccount && <span className="tl-chip">{needsAccount(t) ? 'Free account' : 'No account needed'}</span>}
                           {score !== undefined && <span className="tl-chip !text-emerald-700 !font-semibold">{CANDIDATE_SCORES ? `Best ${score}` : 'Taken'}</span>}
                         </div>
                         <button onClick={() => onStartTest(t)} className={`mt-auto h-9 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 ${score === undefined ? 'tl-primary' : 'tl-ghost'}`}>

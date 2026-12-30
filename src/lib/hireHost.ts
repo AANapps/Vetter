@@ -68,6 +68,16 @@ const toMain = (u: URL) => `${mainOrigin()}${u.pathname}${u.search}${u.hash}`;
 // in there, it opens there; otherwise straight back here, marked as checked so it doesn't go round again
 export const SIGNIN_CHECK = 'signin-check';
 const CHECKED = 'checked';
+// Looked once per tab: someone already on this site stays on it, so refreshing a test or job page doesn't open
+// corprax.app's company side (user, 2026-12-30)
+const HERE_KEY = 'corprax.onHire';
+const alreadyHere = () => {
+  try {
+    return sessionStorage.getItem(HERE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 const isSharedLink = (u: URL) => /^\/(tests|jobs)\/[^/]+/.test(u.pathname);
 const withParam = (u: URL, key: string, drop?: string) => {
   const next = new URL(u.href);
@@ -120,10 +130,15 @@ export function setUpHireHost(): boolean {
   }
   if (isSharedLink(here)) {
     if (here.searchParams.has(CHECKED)) window.history.replaceState(window.history.state, '', without(here, CHECKED));
-    else {
+    else if (!alreadyHere()) {
       window.location.replace(toMain(withParam(here, SIGNIN_CHECK)));
       return true;
     }
+  }
+  try {
+    sessionStorage.setItem(HERE_KEY, '1');
+  } catch {
+    // Private mode: it looks again next time
   }
   // The candidate site opens on the job seekers' landing, at its plain address
   // Moving to a company page goes to the main site

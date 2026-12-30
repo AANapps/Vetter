@@ -1,10 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, FileDown, FileUp, Search, X } from 'lucide-react';
 import { CaseFile } from '../../types';
 import { DesktopConfig, DesktopState } from '../../lib/desktop';
 import { DeskAppsState } from '../../lib/deskApps';
 import { FileKind, Grid, copyGrid, fileKind, gridFromClipboard, toCsv } from '../../lib/deskData';
-import { readTextFile } from '../../lib/csv';
 import { AiFile } from '../../lib/aiFiles';
 
 // What every work app gets from the desktop: the day, the computer's files, and ways to save and hand things on
@@ -168,9 +167,8 @@ export const Modal: React.FC<{ title: string; onClose: () => void; children: Rea
   </div>
 );
 
-// Picks a file on the computer (of the kinds the app reads), or one from the candidate's own computer
+// Picks a file on the computer (of the kinds the app reads). Never the candidate's own computer: that would take them out of the test
 export const FilePicker: React.FC<{ ctx: DeskCtx; kinds: FileKind[]; title: string; onPick: (f: CaseFile) => void; onClose: () => void; pasteTable?: boolean }> = ({ ctx, kinds, title, onPick, onClose, pasteTable }) => {
-  const ref = useRef<HTMLInputElement>(null);
   const [pasted, setPasted] = useState('');
   const files = ctx.files.filter((f) => kinds.includes(fileKind(f.name)));
   return (
@@ -207,22 +205,6 @@ export const FilePicker: React.FC<{ ctx: DeskCtx; kinds: FileKind[]; title: stri
           </button>
         </div>
       )}
-      <div className="space-y-1.5">
-        <div className="text-xs font-semibold text-slate-600">From your own computer</div>
-        <button className={btn} onClick={() => ref.current?.click()}>
-          Choose a file…
-        </button>
-        <input
-          ref={ref}
-          type="file"
-          className="hidden"
-          accept=".csv,.tsv,.txt,.md,.html,.htm"
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (f) onPick({ name: f.name, content: await readTextFile(f) });
-          }}
-        />
-      </div>
     </Modal>
   );
 };

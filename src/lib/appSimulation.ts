@@ -230,16 +230,47 @@ window.addEventListener('message', function (e) {
   } catch (err) { parent.postMessage({ source: 'vetter-app', copy: { picture: '', html: document.body.innerHTML } }, '*'); }
 });
 window.addEventListener('error', function (e) { parent.postMessage({ source: 'vetter-app', error: String(e.message || e) }, '*'); });
-// A link never takes the frame away from the page: in a frame made from text, even href="#" would load Corprax itself.
-// In-page links still move the #fragment, and download links still download
-document.addEventListener('click', function (e) {
-  var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-  if (!a || a.hasAttribute('download')) return;
-  var href = a.getAttribute('href') || '';
-  if (/^(blob:|data:)/i.test(href)) return;
-  e.preventDefault();
-  if (href.charAt(0) === '#' && href.length > 1) { try { location.hash = href; } catch (err) {} }
-}, true);
+// An app's own download (a link marked download, or one made in code) goes to the desktop's Files, never to the
+// candidate's computer: a real download would take them out of the test
+(function () {
+  var blobs = {};
+  var make = URL.createObjectURL;
+  URL.createObjectURL = function (b) { var u = make.call(URL, b); if (b instanceof Blob) blobs[u] = b; return u; };
+  function keep(a) {
+    var href = a.getAttribute('href') || '';
+    var name = a.getAttribute('download') || 'download.txt';
+    var send = function (text) { window.vetter.saveFile(name, text); };
+    if (blobs[href]) {
+      if (/^image\\/(?!svg)/i.test(blobs[href].type)) { var r = new FileReader(); r.onload = function () { send(r.result); }; r.readAsDataURL(blobs[href]); }
+      else blobs[href].text().then(send);
+    } else if (/^data:/i.test(href)) {
+      var comma = href.indexOf(',');
+      var head = href.slice(0, comma);
+      if (/^data:image\\/(?!svg)/i.test(head)) return send(href);
+      try {
+        var body = href.slice(comma + 1);
+        send(/;base64/i.test(head) ? new TextDecoder().decode(Uint8Array.from(atob(decodeURIComponent(body)), function (c) { return c.charCodeAt(0); })) : decodeURIComponent(body));
+      } catch (err) { send(href.slice(comma + 1)); }
+    }
+  }
+  // A link clicked in code is usually not on the page, so the listener below never hears of it
+  var click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download') && !this.isConnected) keep(this); else click.call(this); };
+  // A link never takes the frame away from the page: in a frame made from text, even href="#" would load Corprax itself.
+  // In-page links still move the #fragment
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    e.preventDefault();
+    if (a.hasAttribute('download')) return keep(a);
+    if (href.charAt(0) === '#' && href.length > 1) { try { location.hash = href; } catch (err) {} }
+  }, true);
+  // The browser's own Save, Print and Open windows would cover the test
+  window.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^[spo]$/i.test(e.key)) e.preventDefault();
+  }, true);
+})();
 </script>`;
 }
 

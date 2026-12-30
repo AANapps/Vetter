@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Download, FilePlus2, FileSpreadsheet, FileText, FolderOpen, Home, Image, Pencil, RotateCw, Search, Trash2, Upload } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, FilePlus2, FileSpreadsheet, FileText, FolderOpen, Home, Image, Pencil, RotateCw, Search, Trash2 } from 'lucide-react';
 import { CaseFile } from '../../types';
 import { cleanHtml, copyGrid, fileGrid, fileKind, freeName } from '../../lib/deskData';
-import { downloadFile, readTextFile } from '../../lib/csv';
 import { DeskCtx, accent, btn as plainBtn } from './shared';
 
 // Command-bar buttons, flat until hovered
@@ -27,13 +26,13 @@ const OPENERS: { app: string; label: string; kinds: string[] }[] = [
 ];
 
 // File Explorer: the computer's files by where they came from, a preview of each (tables, documents, images, text), and
-// what can be done with them: open in another app, copy as a table, attach (from Mail or Chat), save to the candidate's
-// own computer, and for their own files rename and delete. Files from their own computer can be uploaded
+// what can be done with them: open in another app, copy as a table, attach (from Mail or Chat),
+// and for their own files rename and delete. Nothing goes to or comes from the candidate's own computer: the browser's file
+// windows take them out of the test (user, 2026-12-30)
 export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f: CaseFile) => Folder }> = ({ ctx, focus, origin }) => {
   const [folder, setFolder] = useState<Folder>('all');
   const [sel, setSel] = useState<string | null>(focus ?? ctx.files[0]?.name ?? null);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const upload = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (focus) (setSel(focus), setFolder('all'));
   }, [focus]);
@@ -75,9 +74,8 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
         </div>
       </div>
       {/* Command bar */}
+      {hasApp(ctx.cfg, 'docs') && (
       <div className="h-11 shrink-0 flex items-center gap-1 px-2 border-b border-[#e5e5e5] bg-[#f9f9f9]">
-        <span className="flex gap-1">
-          {hasApp(ctx.cfg, 'docs') && (
             <button
               className={btn}
               onClick={() => {
@@ -89,27 +87,8 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
               <FilePlus2 className="w-3.5 h-3.5" />
               New document
             </button>
-          )}
-          <button className={btn} onClick={() => upload.current?.click()} title="Add a file from your own computer">
-            <Upload className="w-3.5 h-3.5" />
-            Upload
-          </button>
-          <input
-            ref={upload}
-            type="file"
-            className="hidden"
-            accept=".csv,.tsv,.txt,.md,.json,.html,.htm"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              const name = freeName(f.name, ctx.files.map((x) => x.name));
-              ctx.saveFile({ name, content: await readTextFile(f) });
-              setSel(name);
-              e.target.value = '';
-            }}
-          />
-        </span>
       </div>
+      )}
       <div className="flex-1 min-h-0 flex">
         <nav className="w-48 shrink-0 border-r border-[#e5e5e5] py-2 bg-[#f9f9f9]">
           <div className="h-8 px-3 text-xs flex items-center gap-2"><Home className="w-4 h-4 text-[#5c5c5c]" />Home</div>
@@ -177,9 +156,6 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
                     Copy table
                   </button>
                 )}
-                <button className={btn} onClick={() => downloadFile(kind === 'doc' ? file.name.replace(/\.docx$/i, '.doc') : isPicture(file) ? file.name.replace(/\.[^.]+$/, '.svg') : file.name, kind === 'doc' ? `<html><body>${cleanHtml(file.content)}</body></html>` : file.content, kind === 'csv' ? 'text/csv' : isPicture(file) ? 'image/svg+xml' : 'text/plain')} title="Save to your own computer">
-                  <Download className="w-3.5 h-3.5" />
-                </button>
                 {mine(file) && (
                   <>
                     <button className={btn} onClick={() => setRenaming(file.name)} aria-label="Rename" title="Rename">

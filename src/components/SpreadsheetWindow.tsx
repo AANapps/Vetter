@@ -36,7 +36,7 @@ import {
   toText,
   usedSize,
 } from '../lib/spreadsheet';
-import { downloadFile, parseCsv, readTextFile, toCsv } from '../lib/csv';
+import { parseCsv, toCsv } from '../lib/csv';
 import { gridFromClipboard, parseTsv } from '../lib/deskData';
 
 interface Pos {
@@ -718,7 +718,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   const exportCsv = () => {
     const rows = Array.from({ length: used.rows }, (_, r) => Array.from({ length: used.cols }, (_, c) => toText(calc.value(sheet, r, c))));
     if (onSaveFile) onSaveFile({ name: `${current.name}.csv`, content: toCsv(rows) });
-    else downloadFile(`${current.name}.csv`, toCsv(rows));
+    else flash('In the test, this saves the sheet to Files.');
   };
 
   const importCsv = (name: string, text: string) => {
@@ -989,7 +989,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
           {tab === 'File' && (
             <RibbonGroup label="This workbook">
               <RibbonButton big icon={<FileUp className="text-[#217346]" />} label="Import CSV" onClick={() => setDialog('import')} />
-              <RibbonButton big icon={<Download className="text-[#217346]" />} label="Export CSV" title={onSaveFile ? 'Save this sheet to Files as a CSV' : 'Download this sheet as a CSV file'} onClick={exportCsv} />
+              <RibbonButton big icon={<Download className="text-[#217346]" />} label="Export CSV" title="Save this sheet to Files as a CSV" onClick={exportCsv} />
               {onEmail && (
                 <>
                   <RibbonButton big icon={<Save className="text-[#217346]" />} label="Save" title="Your work saves as you go" onClick={() => flash(`${fileName} is saved. Attach it from Mail, or press Email workbook.`)} />
@@ -1973,7 +1973,6 @@ export const ImportDialog: React.FC<{
   onImport: (name: string, text: string) => void;
   extra?: React.ReactNode;
 }> = ({ files, accept, onClose, onImport, extra }) => {
-  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <DialogShell
       title={`Import ${accept}`}
@@ -2000,22 +1999,7 @@ export const ImportDialog: React.FC<{
           ))}
         </div>
       )}
-      <div className="space-y-1.5">
-        <div className="text-slate-600">From your computer</div>
-        <button className={secondaryBtn} onClick={() => inputRef.current?.click()}>
-          Choose a .csv file…
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (file) onImport(file.name, await readTextFile(file));
-          }}
-        />
-      </div>
+      {!files.length && <p className="text-slate-500">No CSV files here yet. Save one from an email, a site or another app first.</p>}
     </DialogShell>
   );
 };

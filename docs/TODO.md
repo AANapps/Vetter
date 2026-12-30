@@ -7,9 +7,14 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 ## Candidates arriving from job forums (asked 2026-12-30, built)
 - [x] Links that open one job's tests (/tests/?role=data-analyst), one simulation or test (its own page), a category (?category=databases, ?category=job-simulations) or a search (?q=excel); made in Admin > Links to post
 - [x] Tests page signed out: one line, a big search across everything, categories beside it; picking a category clears the search
-- [x] The first skills test needs no account; job simulations, AI at Work and any second test do. The result and answers wait 24 hours, then the feedback shows after sign-up with the job's simulation as the next step
+- [x] The first test needs no account, a job simulation (without its AI) or a company's own link included; tests about live AI and any test after a finished one do. No sign-in buttons on How it works; a job page has Start instead. The result and answers wait 24 hours, then the feedback shows after sign-up with the job's simulation as the next step
 - [x] On a phone: copy the link, or email it to yourself from your own mail app
 - [ ] Once signed up, the feedback pop-up shows once; there's no page to read it again
+
+## Nothing leaves the test, places kept on refresh (asked 2026-12-30, built)
+- [x] No real downloads or uploads in a test: exports and app downloads go to the desktop's Files; Ctrl+S, P and O don't open the browser's windows
+- [x] Refreshing keeps candidates who are on a company's team on their candidate page (the side is kept per tab), and the Corprax team on the view they're in
+- [x] Profile: role banner, CV fill beside the pencil, strength under Details
 
 ## Loading, places kept, sign-ups (asked 2026-12-30, built)
 - [x] Loading screen going on and on, mostly on phones: Google's sign-in helper no longer holds it up, a dead connection is reopened, the feed isn't waited for, and the first screen offers Reload

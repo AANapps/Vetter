@@ -72,7 +72,7 @@ import { LeadChange } from './components/LeadsView';
 import { LeadRow, buildLeadRows, updatedLead } from './lib/leads';
 import { AuthDialog, AuthMode } from './components/AuthDialog';
 import { HireCheckIns, OutcomeSummary } from './components/HireCheckIns';
-import { GuestResult, guestTry, markGuestTry, peekGuestResult, saveGuestResult, takeGuestResult, whyAccount } from './lib/guestResult';
+import { GuestResult, guestTry, markGuestTry, forGuest, peekGuestResult, saveGuestResult, takeGuestResult, whyAccount } from './lib/guestResult';
 import { GuestFeedback } from './components/GuestFeedback';
 import { roleFromUrl, roleUrl, testPathOf } from './lib/testsUrl';
 import { ALL_ROLES } from './lib/testGeneration';
@@ -299,6 +299,26 @@ const tabFromUrl = (role: UserRole, current?: AppTab): AppTab => {
   if (businessCandidateIdFromPath()) return 'business-candidates';
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
   return (Object.entries(TAB_PATHS).find(([, p]) => p === path)?.[0] as AppTab | undefined) ?? 'home';
+};
+// The view a Corprax team member had in this tab, when the address is a page that view has
+const ADMIN_VIEW_KEY = 'corprax.adminView';
+const keepAdminView = (uid: string, role: UserRole) => {
+  try {
+    sessionStorage.setItem(ADMIN_VIEW_KEY, JSON.stringify({ uid, role }));
+  } catch {
+    // Private mode: the address decides
+  }
+};
+const adminViewHere = (uid: string): UserRole | null => {
+  if (isBusinessLandingUrl() || isSeekersLandingUrl()) return null;
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(ADMIN_VIEW_KEY) ?? 'null') as { uid?: string; role?: UserRole } | null;
+    if (kept?.uid !== uid || !kept.role) return null;
+    // The plain home address is the candidate's; a company view there goes to its own home as before
+    return SIDE_TABS[sideOf(kept.role)].includes(tabFromUrl(kept.role)) ? kept.role : null;
+  } catch {
+    return null;
+  }
 };
 const initialTab = (): AppTab => tabFromUrl('candidate');
 const isHiringHash = () => isBusinessLandingUrl();
@@ -1047,6 +1067,8 @@ export default function App() {
       : // On the candidate site the Corprax team are candidates too
       account.role === 'admin' && onHireHost
       ? 'candidate'
+      : account.role === 'admin' && adminViewHere(account.uid)
+      ? adminViewHere(account.uid)!
       : account.role === 'admin'
       ? // The Corprax team have a candidate profile too: a candidate-only page (Work mode opened in a new tab, their
         // profile) opens in the candidate view, not the business one
@@ -1061,6 +1083,10 @@ export default function App() {
     else syncPagesFromUrl();
     setRoleSettledFor(user?.uid ?? '');
   }, [accountLoading, account?.role, user?.uid, side.status]);
+  // The Corprax team's view (company or candidate) is kept per tab, so a refresh stays on it (user, 2026-12-30)
+  useEffect(() => {
+    if (firebaseEnabled && account?.role === 'admin' && !accountLoading && roleSettledFor === account.uid) keepAdminView(account.uid, activeRole);
+  }, [activeRole, account?.uid, account?.role, accountLoading, roleSettledFor]);
   const expectedRole: UserRole = accountRole === 'recruiter' ? 'recruiter' : account?.role === 'admin' ? (onHireHost ? 'candidate' : 'admin') : 'candidate';
   const navPending =
     firebaseEnabled &&
@@ -1134,6 +1160,9 @@ export default function App() {
     const waiting = peekGuestResult();
     const test = waiting && tests.find((t) => t.id === waiting.testId);
     if (!waiting || !test) return;
+    // From a company's link: the result is that company's too, once its company has loaded
+    if (waiting.ref && !businesses.length) return;
+    const referredBy = businesses.find((b) => b.id === waiting.ref)?.id;
     takeGuestResult();
     if (candidate.testResults.some((r) => r.testId === test.id) || nextAttemptAt(candidate, test.id)) return;
     setCandidate((prev) => ({
@@ -1143,9 +1172,11 @@ export default function App() {
         completedAt: waiting.completedTime.slice(0, 10),
         completedTime: waiting.completedTime,
         durationSeconds: waiting.durationSeconds,
+        ...(referredBy && { referredBy }),
         ...(waiting.integrity && { integrity: waiting.integrity }),
         ...(waiting.breakdown && { breakdown: waiting.breakdown }),
       }),
+      ...(referredBy && !prev.testReferrals?.some((r) => r.testId === test.id && r.businessId === referredBy) && { testReferrals: [...(prev.testReferrals ?? []), { testId: test.id, businessId: referredBy, at: today() }] }),
       testStarts: [...(prev.testStarts ?? []), { testId: test.id, startedAt: waiting.startedAt, sawAll: true, ...(waiting.privacy && { privacy: waiting.privacy }) }],
     }));
     // The answers behind it, as for any test taken on their own: only they can read them until they apply with it
@@ -1154,15 +1185,16 @@ export default function App() {
         id: `${test.id}__${candidate.id}__${Date.parse(waiting.completedTime)}`,
         candidateId: candidate.id,
         candidateName: candidate.name,
-        businessId: ownBusinessId(candidate.id),
+        businessId: referredBy ?? ownBusinessId(candidate.id),
         testId: test.id,
         testTitle: test.title,
         score: waiting.score,
+        ...(isJobSim(test) && { aiAssistant: false }),
         completedAt: waiting.completedTime,
         answers: waiting.answers,
       }).catch((err) => console.error("Couldn't keep the answers", err));
     setGuestDone(waiting);
-  }, [candidate.id, profileSync?.uid, activeRole, isVisitor, tests.length]);
+  }, [candidate.id, profileSync?.uid, activeRole, isVisitor, tests.length, businesses.length]);
   useEffect(() => {
     const picked = (e: Event) => {
       if (roleRef.current !== 'candidate') return;
@@ -1312,16 +1344,15 @@ export default function App() {
     setAdminRun(test);
   };
   // Why someone signed out needs an account before this test, or null when it's theirs to take now: on the candidate site
-  // the first skills test needs none, a job simulation always does (user, 2026-12-30). A company's link ties the result to
-  // the company, so that asks first too
+  // the first one needs none, a job simulation or a company's link included (user, 2026-12-30)
   const whyNoGuest = (test: AssessmentTest): string | null =>
-    !isPublic(test) || refFromHash() ? 'Create a free account to take this test. You come straight back here.' : whyAccount(test);
+    !isPublic(test) && !refFromHash() ? 'Create a free account to take this test. You come straight back here.' : whyAccount(test);
   const [guestDone, setGuestDone] = useState<GuestResult | null>(null);
   const startTest = (test: AssessmentTest) =>
     isVisitor && accountLoading
       ? showToast('One moment, still loading. Try again in a second.')
       : isVisitor && onHireHost && !whyNoGuest(test)
-      ? setActiveTest(test)
+      ? setActiveTest(forGuest(test))
       : isPraxaAdmin
       ? runAsAdmin(test)
       : activeRole !== 'candidate'
@@ -1906,6 +1937,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
         ...(breakdown && { breakdown }),
         ...(answers?.length && { answers }),
         ...(guestTry()?.testId === testId && { privacy: guestTry()?.privacy }),
+        ...(testPageId && refFromHash() && { ref: refFromHash()! }),
       });
     }
 
@@ -2333,13 +2365,16 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
       setTrialTest({ test, jobId });
       return;
     }
-    if (isVisitor) {
-      setAuthDialog({ mode: 'sign-up', reason: 'Create a free account to take this job’s tests and apply.' });
-      return;
-    }
     const job = jobs.find((j) => j.id === jobId);
+    if (job && isClosedJob(job)) return showToast(`${job.companyName} has closed this job, so its tests can't be started.`);
+    if (isVisitor) {
+      // The first test needs no account: the result goes on their profile when they sign up, and to the job as they apply
+      if (accountLoading) return showToast('One moment, still loading. Try again in a second.');
+      const why = onHireHost ? whyAccount(test) : 'Create a free account to take this job’s tests and apply.';
+      if (why) return setAuthDialog({ mode: 'sign-up', reason: why });
+      return setActiveTest(forGuest(test));
+    }
     if (!job) return;
-    if (isClosedJob(job)) return showToast(`${job.companyName} has closed this job, so its tests can't be started.`);
     const { used, limit, left } = attemptsAt(job, candidate, test.id);
     if (left === 0) {
       showToast(`You've used all ${limit} ${limit === 1 ? 'attempt' : 'attempts'} ${job.companyName} allows at "${test.title}".`);
@@ -2915,7 +2950,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
           {testPageTest && (
             <TestPage
               test={testPageTest}
-              {...(isVisitor && { visitor: { onJoin: () => setAuthDialog({ mode: 'sign-up' }), onSignIn: () => setAuthDialog({ mode: 'sign-in' }), free: onHireHost && !whyNoGuest(testPageTest) } })}
+              {...(isVisitor && { visitor: { free: onHireHost && !whyNoGuest(testPageTest) } })}
               submittedAt={
                 activeRole === 'candidate' && !isVisitor
                   ? candidate.testResults
@@ -3049,8 +3084,8 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
               visitor={
                 isVisitor
                   ? {
-                      onJoin: () => setAuthDialog({ mode: 'sign-up', reason: 'Create your free account to take this job’s tests. You’ll come straight back to the job.' }),
-                      onSignIn: () => setAuthDialog({ mode: 'sign-in', reason: 'Sign in to take this job’s tests. You’ll come straight back to the job.' }),
+                      onJoin: () => setAuthDialog({ mode: 'sign-up', reason: 'Create your free account to apply. You’ll come straight back to the job.' }),
+                      needsAccount: (test) => !onHireHost || !!whyAccount(test),
                     }
                   : undefined
               }

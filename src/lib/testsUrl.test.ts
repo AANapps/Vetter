@@ -46,18 +46,18 @@ describe('a test without an account', () => {
   afterEach(() => vi.unstubAllGlobals());
   const result = { testId: 'test-da-sql', testTitle: 'SQL', score: 70, durationSeconds: 60, startedAt: '', completedTime: new Date().toISOString() };
 
-  it('never covers a job simulation or the AI at Work tests', () => {
-    for (const t of STANDARD_ASSESSMENTS) if (isJobSim(t) || t.category === 'AI at Work') expect(guestCanTake(t), t.title).toBe(false);
+  it('covers skills tests, never the AI at Work tests', () => {
+    for (const t of STANDARD_ASSESSMENTS) if (t.category === 'AI at Work') expect(guestCanTake(t), t.title).toBe(false);
     for (const id of ['test-dafund-01', 'test-da-excel', 'test-da-sql', 'test-support-triage-01']) expect(guestCanTake(byId(id)), id).toBe(true);
   });
-  it('is one test: used once it is begun', () => {
+  it('is one finished test, a job simulation included: leaving one part way blocks nothing', () => {
     expect(whyAccount(byId('test-da-sql'))).toBeNull();
-    expect(whyAccount(STANDARD_ASSESSMENTS.find(isJobSim)!)).toMatch(/job simulation/);
+    expect(whyAccount(STANDARD_ASSESSMENTS.find(isJobSim)!)).toBeNull();
     markGuestTry('test-da-sql');
     expect(guestTry()?.testId).toBe('test-da-sql');
-    expect(whyAccount(byId('test-da-excel'))).toMatch(/used your free test/);
+    expect(whyAccount(byId('test-da-excel'))).toBeNull();
     saveGuestResult(result);
-    expect(whyAccount(byId('test-da-excel'))).toMatch(/is done/);
+    expect(whyAccount(byId('test-da-excel'))).toMatch(/done a test already/);
   });
   it('keeps the result even when the answers do not fit', () => {
     saveGuestResult({ ...result, answers: [{ answer: 'x'.repeat(6000) } as AnswerRecord] });

@@ -81,7 +81,7 @@ const SEEKER_FAQ = [
     q: 'What are the tests like?',
     a: 'Short, hands-on tests and job simulations, usually 10 to 40 minutes: real tasks in the tools of the job, written answers, code and spreadsheets, not just multiple choice.',
   },
-  { q: 'Do I need an account?', a: 'Not for your first skills test. Create a free account at the end to see your feedback and keep your result. Job simulations, more tests and applying for jobs need the account.' },
+  { q: 'Do I need an account?', a: 'Not for your first test or job simulation. Create a free account at the end to see your feedback and keep your result. More tests, tests that use live AI and applying for jobs need the account.' },
   { q: 'Do I need a CV?', a: "No. Your tests show what you can do. You can add your experience to your profile if you like, but skills on it come only from tests you've taken." },
   {
     q: 'Who sees my results?',

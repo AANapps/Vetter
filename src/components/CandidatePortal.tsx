@@ -13,7 +13,7 @@ import { rankJobsForCandidate, calculateCandidateJobMatch } from '../lib/matchin
 import { MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { DoneMark } from './icons';
 import { JobApplicationModal } from './JobApplicationModal';
-import { JobDetails, JobDetailsModal, JobHeader, JobPage, JobTests, fitKnown, getJobTests, postedAgo } from './JobDetails';
+import { JobDetails, JobDetailsModal, JobHeader, JobPage, JobTests, JobVisitor, fitKnown, getJobTests, postedAgo } from './JobDetails';
 import { jobTeaser } from './JobDescription';
 import { JobProfileEditor } from './JobProfileEditor';
 import { Studies, StudiesEditor } from './StudiesEditor';
@@ -66,7 +66,7 @@ interface CandidatePortalProps {
   // Checked before an application opens; false when the visitor has to sign in first (and has been asked to)
   canApply?: () => boolean;
   // Someone not signed in, opening a job from a company's link: the job page asks them to join first
-  visitor?: { onJoin: () => void; onSignIn: () => void };
+  visitor?: JobVisitor;
   // The tests page as companies see it (signed out on corprax.app)
   testsForBusiness?: boolean;
   // Signed out: why a test needs an account, or null when it can be started now

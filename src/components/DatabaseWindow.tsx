@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight, Columns3, Database as DatabaseIcon, Download
 import { CaseFile, DataTable } from '../types';
 import { BatchResult, describeDatabase, importStatements, openTaskDatabase, runBatch, sqlIdent } from '../lib/sqlEngine';
 import { parseDatabaseWork } from '../lib/databaseWork';
-import { downloadFile, parseCsv, toCsv } from '../lib/csv';
+import { parseCsv, toCsv } from '../lib/csv';
 import { parseTsv } from '../lib/deskData';
 import { SqlPiece, sqlPieces } from '../lib/sqlHighlight';
 import { DialogShell, ImportDialog, RibbonButton } from './SpreadsheetWindow';
@@ -160,8 +160,7 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
   const saveResults = () => {
     const set = result?.resultSets[result.resultSets.length - 1];
     if (!set) return;
-    if (onSaveFile) onSaveFile({ name: 'results.csv', content: toCsv([set.columns, ...set.rows]) });
-    else downloadFile('results.csv', toCsv([set.columns, ...set.rows]));
+    onSaveFile?.({ name: 'results.csv', content: toCsv([set.columns, ...set.rows]) });
   };
   useEffect(() => {
     if (!menu) return;
@@ -265,8 +264,8 @@ export const DatabaseWindow: React.FC<DatabaseWindowProps> = ({ value, onChange,
         <RibbonButton
           icon={<Download className="w-3.5 h-3.5" />}
           label="Save results as CSV"
-          title={onSaveFile ? 'Save the last result set to Files' : 'Download the last result set'}
-          disabled={!result?.resultSets.length}
+          title="Save the last result set to Files"
+          disabled={!onSaveFile || !result?.resultSets.length}
           onClick={saveResults}
         />
         <RibbonButton icon={<RotateCcw className="w-3.5 h-3.5" />} label="Reset database" title="Undo every change made to the database" onClick={reset} />

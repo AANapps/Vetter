@@ -25,7 +25,7 @@ interface Todo {
   key: string;
   icon: React.ComponentType<{ className?: string }>;
   tone: string;
-  kicker: string;
+  kicker: React.ReactNode;
   title: string;
   body: string;
   cta: string;
@@ -112,7 +112,11 @@ export const HomeNudges: React.FC<{
       key: 'next-test',
       icon: AiSpark,
       tone: 'bg-slate-900 text-white',
-      kicker: `Build your profile · ${progress.role} path ${progress.takenModules.length}/${progress.path.length}`,
+      kicker: (
+        <>
+          Build your profile · <strong className="font-bold text-slate-900">{progress.role}</strong> path {progress.takenModules.length}/{progress.path.length}
+        </>
+      ),
       title: m.sec.label,
       body: `About ${m.test.estimatedMinutes} min · your score goes on your profile for companies to see`,
       cta: 'Start',
@@ -246,7 +250,15 @@ export const HomeNudges: React.FC<{
       ) : null}
       {(todos.length > 0 || invited.length === 0) && (
       <div className="px-5 sm:px-6 py-4">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">What to do next</h2>
+        <h2 className="text-sm text-slate-500 mb-2" data-ref="next-heading">
+          What to do next
+          {progress.role && progress.rolePicked && (
+            <>
+              {' · '}
+              <strong className="font-bold text-slate-900">{progress.role}</strong>
+            </>
+          )}
+        </h2>
         {todos.length === 0 ? (
           <p className="py-3 text-sm text-slate-500 inline-flex items-center gap-2">
             <DoneMark className="w-4 h-4 text-emerald-600" />

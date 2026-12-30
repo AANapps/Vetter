@@ -26,18 +26,30 @@ export const companySideHeaders = (): Record<string, string> => (current ? { 'X-
 // progress any more; their job-seeker account, and what they did there, stay
 export const leaveTeam = (memberId: string) => deleteDoc(doc(db(), 'teamMembers', memberId));
 
+// Each tab keeps its own side (user, 2026-12-30: with Work open in another tab, refreshing their profile opened the
+// company's side). A new tab starts from the side picked last, unless its address is a page only a job seeker has
+const TAB_KEY = 'corprax.tabSide';
+type Kept = { uid?: string; member?: string | null } | null;
+export function sideToOpen(uid: string, tab: Kept, last: Kept, pathname: string): string | null {
+  if (tab?.uid === uid) return typeof tab.member === 'string' ? tab.member : null;
+  if (/^\/(profile|ranked|upskill|tests|jobs)\/?$/.test(pathname)) return null;
+  return last?.uid === uid && typeof last.member === 'string' ? last.member : null;
+}
+
 const companyOfMember = (memberId: string) => memberId.split('__')[0];
 
 function stored(uid: string): string | null {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { uid?: string; member?: string } | null;
-    return v?.uid === uid && typeof v.member === 'string' ? v.member : null;
+    const member = sideToOpen(uid, JSON.parse(sessionStorage.getItem(TAB_KEY) ?? 'null'), JSON.parse(localStorage.getItem(KEY) ?? 'null'), window.location.pathname);
+    sessionStorage.setItem(TAB_KEY, JSON.stringify({ uid, member }));
+    return member;
   } catch {
     return null;
   }
 }
 function store(uid: string, member: string | null) {
   try {
+    sessionStorage.setItem(TAB_KEY, JSON.stringify({ uid, member }));
     if (member) localStorage.setItem(KEY, JSON.stringify({ uid, member }));
     else localStorage.removeItem(KEY);
   } catch {

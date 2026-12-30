@@ -41,7 +41,8 @@ const csvCell = (v: unknown) => {
 
 export const toCsv = (rows: unknown[][]) => rows.map((r) => r.map(csvCell).join(',')).join('\n') + '\n';
 
-// Hands the candidate a file, as an export or a download of a case file
+// A real download, for companies and admins only. Nothing in a test may use it: the browser's download takes the candidate
+// out of the test, and their files belong in the desktop's Files
 export function downloadFile(name: string, text: string, type = 'text/csv') {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');

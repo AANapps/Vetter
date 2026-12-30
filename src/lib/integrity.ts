@@ -403,6 +403,8 @@ export function startIntegrityMonitor(currentQuestion: () => string | undefined,
     checkAnswer(false);
   }, 1000);
   const onTyping = (e: KeyboardEvent) => {
+    // Ctrl+S, Ctrl+P and Ctrl+O would open the browser's own Save, Print or Open window, over the test. The apps still hear them
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && ['s', 'p', 'o'].includes(e.key.toLowerCase())) e.preventDefault();
     onInput();
     if (!answerWatch) return;
     if (e.key === 'Backspace' || e.key === 'Delete') answerWatch.fixes++;

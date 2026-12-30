@@ -526,9 +526,12 @@ export const JobDetailsModal: React.FC<JobDetailsProps & { onClose: () => void; 
   );
 };
 
+// Signed out on a job: the sign-up window, and whether a test needs an account before it's started
+export type JobVisitor = { onJoin: () => void; needsAccount: (test: AssessmentTest) => boolean };
+
 // How to apply, in three steps, at the top of the job's page: an account, the job's tests, then the application. A
 // visitor from a company's link sees step 1 first; someone signed in sees where they're up to and the one thing to do
-const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; onSignIn: () => void } }> = ({ job, candidate, tests, isApplied, moved, onApply, onStartJobTest, visitor }) => {
+const ApplySteps: React.FC<JobDetailsProps & { visitor?: JobVisitor }> = ({ job, candidate, tests, isApplied, moved, onApply, onStartJobTest, visitor }) => {
   const jobTests = getJobTests(job, candidate, tests);
   // Closed: nothing to do here (the header says it's closed), unless they applied and finished every test
   if (!onApply || (isClosedJob(job) && (!isApplied || jobTests.some((t) => t.score === undefined)))) return null;
@@ -542,7 +545,7 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
   const sent = isApplied;
   const at = visitor ? 1 : jobTests.length && !allTaken ? 2 : sent ? 4 : 3;
   // From a link: signed out, the three steps; signed in and applied, just an Applied card (user, 2026-12-12)
-  if (visitor && jobTests.length) return <LinkSteps company={job.companyName} tests={jobTests.length} minutes={minutes} onJoin={visitor.onJoin} onSignIn={visitor.onSignIn} />;
+  if (visitor && next) return <LinkSteps company={job.companyName} tests={jobTests.length} minutes={minutes} free={!visitor.needsAccount(next.test)} onStart={() => onStartJobTest(next.test)} />;
   // Once the company has moved the application, its progress says it all (above this on the page)
   if (!visitor && sent && (allTaken || !jobTests.length) && moved?.stage && moved.stage !== 'invited') return null;
   if (!visitor && moved?.stage === 'archived') return null;
@@ -571,14 +574,9 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
         </div>
         {/* The one thing to do now */}
         {at === 1 && visitor && (
-          <div className="flex items-center gap-2 shrink-0">
-            <button onClick={visitor.onJoin} className="h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
-              Create account
-            </button>
-            <button onClick={visitor.onSignIn} className="h-11 px-5 rounded-full text-sm font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap">
-              Sign in
-            </button>
-          </div>
+          <button onClick={visitor.onJoin} className="shrink-0 h-11 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold whitespace-nowrap">
+            Apply
+          </button>
         )}
         {at === 2 && next && (
           <button onClick={() => onStartJobTest(next.test)} className="shrink-0 h-11 pl-5 pr-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-2.5 whitespace-nowrap">
@@ -620,7 +618,7 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
 };
 
 // The job's own page, linkable at /jobs/<slug>/
-export const JobPage: React.FC<JobDetailsProps & { onBack: () => void; visitor?: { onJoin: () => void; onSignIn: () => void } }> = ({ onBack, visitor, ...props }) => (
+export const JobPage: React.FC<JobDetailsProps & { onBack: () => void; visitor?: JobVisitor }> = ({ onBack, visitor, ...props }) => (
   <div className="space-y-6">
     <BackButton onClick={onBack}>Back</BackButton>
     {!visitor && props.moved && <ApplicationProgress job={props.job} moved={props.moved} applied={props.isApplied} />}

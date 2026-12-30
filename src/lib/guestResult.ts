@@ -1,12 +1,14 @@
 /**
- * Taking a library test before signing up: a visitor picks a skills test and starts straight away. The marked result is
- * kept in this browser (not shown) until they create an account, then saved to their new profile like any other result,
- * with their feedback. One test each; job simulations always need an account (user, 2026-12-30).
+ * Taking a test before signing up: a visitor opens a link and starts straight away, a job simulation or a company's own
+ * test too (user, 2026-12-30). The marked result is kept in this browser (not shown) until they create an account, then
+ * saved to their new profile like any other result, with their feedback, and to the company whose link it was. One
+ * finished test each: the next needs the account.
  */
-import { AssessmentTest, PrivacyAgreement, ResultBreakdown, isJobSim } from '../types';
+import { AssessmentTest, JobPosting, PrivacyAgreement, ResultBreakdown, isJobSim } from '../types';
 import type { AnswerRecord } from './submissions';
 import type { IntegrityReport } from './integrity';
 import { languageById } from './languages';
+import { withJobAi } from './jobTests';
 
 export interface GuestResult {
   testId: string;
@@ -20,6 +22,8 @@ export interface GuestResult {
   // Their answers, for their feedback and for a company they apply to with it; left out when the browser has no room
   answers?: AnswerRecord[];
   privacy?: PrivacyAgreement;
+  // The company whose link it was taken from: it gets the result once they sign up
+  ref?: string;
 }
 
 const KEY = 'praxa-guest-result';
@@ -28,14 +32,17 @@ const KEEP_MS = 24 * 60 * 60 * 1000;
 
 // Parts that need an account: anything answered by live AI, and the server code runner (Corprax pays for them)
 const AI_APPS = ['ai', 'aiworkspace', 'agents', 'automations', 'mcp'];
-export const guestCanTake = (test: AssessmentTest) =>
-  !isJobSim(test) &&
-  test.category !== 'AI at Work' &&
-  !test.questions.some(
+// A test as a visitor takes it: a job simulation runs without its AI assistant and agents, marked without them, as on
+// client links (src/lib/clientSims.ts)
+export const forGuest = (test: AssessmentTest): AssessmentTest => (isJobSim(test) ? withJobAi(test, { aiInSimulations: false } as JobPosting) : test);
+export const guestCanTake = (given: AssessmentTest) => {
+  const test = forGuest(given);
+  return test.category !== 'AI at Work' && !test.questions.some(
     (q) => q.aiAllowed || q.type === 'assistant' || q.desktop?.apps.some((a) => AI_APPS.includes(a)) || q.desktop?.more?.some((a) => AI_APPS.includes(a)) || (!!q.language && q.language !== 'any' && (languageById(q.language)?.runtime ?? 'browser') === 'server')
   );
+};
 
-// The one test this browser can take without an account: used from the moment it's begun
+// The last test begun without an account, with the privacy notice they agreed to
 const TRY_KEY = 'praxa-guest-try';
 export function markGuestTry(testId: string, privacy?: PrivacyAgreement) {
   try {
@@ -54,9 +61,7 @@ export function guestTry(): { testId: string; at: string; privacy?: PrivacyAgree
 
 // Why a visitor needs an account for this test, or null when they can start it now
 export function whyAccount(test: AssessmentTest): string | null {
-  if (isJobSim(test)) return 'Create a free account to take this job simulation. Your feedback is saved to your profile.';
-  if (peekGuestResult()) return 'Your free test is done. Create a free account to see your feedback and take more tests.';
-  if (guestTry()) return 'You’ve used your free test. Create a free account to take more.';
+  if (peekGuestResult()) return 'You’ve done a test already. Create a free account to see your feedback and take more.';
   if (!guestCanTake(test)) return 'This test uses live AI or runs code on our servers, so it needs a free account.';
   return null;
 }

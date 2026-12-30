@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bold, Copy, Mail, FileDown, FilePlus2, Heading1, Heading2, Italic, List, ListOrdered, Redo2, Save, Table2, Underline, Undo2 } from 'lucide-react';
+import { Bold, Copy, Mail, FilePlus2, Heading1, Heading2, Italic, List, ListOrdered, Redo2, Save, Table2, Underline, Undo2 } from 'lucide-react';
 import { CaseFile } from '../../types';
 import { cleanHtml, fileKind, freeName, gridFromClipboard, gridToHtml, htmlToText } from '../../lib/deskData';
-import { downloadFile } from '../../lib/csv';
 import { DeskCtx, accent, btn, input } from './shared';
 
 // Word/Google Docs: documents are files (".docx", kept as HTML) so they can be attached to emails, shared in chat and
@@ -145,9 +144,6 @@ const Editor: React.FC<{ ctx: DeskCtx; doc: CaseFile; onClose: () => void; onRen
           >
             <Copy className="w-3.5 h-3.5" />
             Copy text
-          </button>
-          <button className={btn} onClick={() => downloadFile(`${title || 'document'}.doc`, `<html><body>${html()}</body></html>`, 'application/msword')} title="Download to your own computer">
-            <FileDown className="w-3.5 h-3.5" />
           </button>
         </div>
         <div className="flex items-center gap-0.5 h-10 px-2 rounded-full bg-[#edf2fa]">
