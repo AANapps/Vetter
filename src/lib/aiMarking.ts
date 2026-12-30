@@ -1,3 +1,4 @@
+import { turnText } from './aiFiles';
 import { splitScore } from './capabilities';
 import { AssessmentTest, Question } from '../types';
 import { QuestionRunResult } from './grading';
@@ -85,7 +86,7 @@ const emailText = (answer: string) => {
 // The conversation with the assistant, then the work handed in
 export const assistantText = (answer: string) => {
   const r = assistantAnswer(answer);
-  const chat = r.chat.map((t) => `${t.role === 'user' ? 'CANDIDATE' : 'ASSISTANT'}: ${t.text}`).join('\n\n');
+  const chat = r.chat.map((t) => `${t.role === 'user' ? 'CANDIDATE' : 'ASSISTANT'}: ${turnText(t)}`).join('\n\n');
   return `THE CONVERSATION (${r.chat.filter((t) => t.role === 'user').length} messages from the candidate):\n${chat || '(they did not use the assistant)'}\n\nTHE WORK HANDED IN:\n${r.final}`;
 };
 

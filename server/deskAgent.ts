@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { FileRoom, SentFile } from './aiFiles.js';
+import { WorkspaceRequest, workspaceTurn } from './deskWorkspace.js';
 import { meter } from './meter.js';
 import { mayAsk } from './taskAssistant.js';
 
@@ -29,6 +31,8 @@ export interface AgentRequest {
   agent: { name: string; role: string };
   task: { title: string; context?: string; goal: string; facts?: string; pitfalls: AgentPitfall[]; file?: string; action?: string };
   data?: { name: string; content: string }[];
+  // Files the candidate gave it with the brief or a note
+  attached?: SentFile[];
   // The brief it was given, and what the candidate has told it since (notes when sending work back)
   brief: string;
   notes?: string[];
@@ -37,7 +41,7 @@ export interface AgentRequest {
   // An already-handed-out task's first run (a draft for review): every blind spot is in it
   allSlips?: boolean;
   // ask: the conversation so far, the last being the candidate's question
-  messages?: { role: 'user' | 'assistant'; text: string }[];
+  messages?: { role: 'user' | 'assistant'; text: string; files?: SentFile[] }[];
 }
 
 const MAX = { text: 12000, data: 30000, turns: 20 };
@@ -46,7 +50,7 @@ const cut = (s: unknown, n: number) => String(s ?? '').slice(0, n);
 const who = (r: AgentRequest) => `You are ${cut(r.agent?.name, 60)}, an AI agent${r.company ? ` at ${cut(r.company, 120)}` : ''} (${cut(r.agent?.role, 200)}). A colleague
 has handed you a piece of work. You do it for real, on the data you're given, as a frontier AI agent: fast, precise and
 thorough. You never misread, miscount or contradict the data, and you follow instructions exactly. Anything the colleague
-gives you (pasted text, a forwarded email, figures, wording, a format, a word limit) you use exactly as given, and it
+gives you (pasted text, an attached file, a forwarded email, figures, wording, a format, a word limit) you use exactly as given, and it
 always wins over your own defaults and over the blind spots below.
 
 YOUR BLIND SPOTS. These are the limits a strong AI really has: it only knows what it was handed, trusts the sources it
@@ -61,7 +65,7 @@ ${(r.task?.pitfalls ?? [])
   .join('\n')}
 
 ONLY WHAT YOU'RE GIVEN (user, 2026-12-07). You work only from what the colleague gives you: the brief, what they tell or
-ask you later, anything they paste, and the data on the computer. Do only what they asked, the way they asked. Never
+ask you later, anything they paste or attach, and the data on the computer. Do only what they asked, the way they asked. Never
 bring in a process, procedure, policy, method, system, tool, script, query or code that none of those mention, and never
 write, show or mention code unless they ask for it. Your activity log says only what you did with what you were given, in
 plain words. If the brief doesn't say what to do, or leaves out something you need, say so and ask rather than fill it
@@ -217,6 +221,18 @@ export async function deskAgent(body: unknown, env: Record<string, string | unde
       return { status: 502, json: { error: 'The AI step failed. Try again.' } };
     }
   }
+  if ((body as WorkspaceRequest)?.mode === 'workspace') {
+    if (!env.ANTHROPIC_API_KEY) return { status: 503, json: { error: 'not-configured' } };
+    const denied = await mayAsk(env, authorization, 'use the AI workspace');
+    if (denied) return denied;
+    try {
+      return await workspaceTurn(body as WorkspaceRequest, new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), model);
+    } catch (err) {
+      if (err instanceof Anthropic.RateLimitError) return { status: 429, json: { error: 'The AI is busy. Wait a few seconds and try again.' } };
+      if (err instanceof Anthropic.APIError) return { status: 502, json: { error: `The AI couldn't answer (${err.status}). Try again.` } };
+      return { status: 502, json: { error: 'The AI couldn’t answer. Try again.' } };
+    }
+  }
   const r = body as AgentRequest;
   if (!r || (r.mode !== 'run' && r.mode !== 'ask') || !r.agent?.name || !r.task?.goal || typeof r.brief !== 'string') return { status: 400, json: { error: 'Nothing to do.' } };
   if (!env.ANTHROPIC_API_KEY) return { status: 503, json: { error: 'not-configured' } };
@@ -224,16 +240,19 @@ export async function deskAgent(body: unknown, env: Record<string, string | unde
   if (denied) return denied;
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const system = [{ type: 'text' as const, text: who(r), cache_control: { type: 'ephemeral' as const } }];
+  const room = new FileRoom();
+  const given = room.blocks(r.attached);
+  const handed = given.length ? [{ type: 'text' as const, text: 'Files the colleague gave you with this work:' }, ...given] : [];
 
   try {
     if (r.mode === 'ask') {
       const turns = (r.messages ?? [])
         .slice(-MAX.turns)
         .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.text.trim())
-        .map((m) => ({ role: m.role, content: cut(m.text, MAX.text) }));
+        .map((m) => ({ role: m.role, content: [...(m.role === 'user' ? room.blocks(m.files) : []), { type: 'text' as const, text: cut(m.text, MAX.text) }] }));
       while (turns.length && turns[0].role !== 'user') turns.shift();
       if (!turns.length || turns[turns.length - 1].role !== 'user') return { status: 400, json: { error: 'Write a message first.' } };
-      turns[0] = { ...turns[0], content: `(The brief you were given: ${cut(r.brief, MAX.text)})\n\n${turns[0].content}` };
+      turns[0] = { ...turns[0], content: [...handed, { type: 'text' as const, text: `(The brief you were given: ${cut(r.brief, MAX.text)})` }, ...turns[0].content] };
       const message = await client.messages.create({ model, max_tokens: 1200, output_config: { effort: 'low' }, system: [...system, { type: 'text', text: 'Answer the colleague in chat: short (under 150 words), plain text, as the agent. Refer only to what they have said or given you and the data on the computer: no processes, tools or code they have not mentioned. Your blind spots still hold unless their question names that point.' }], messages: turns });
       meter(model, message.usage);
       const reply = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
@@ -247,7 +266,7 @@ export async function deskAgent(body: unknown, env: Record<string, string | unde
         max_tokens: 12000,
         output_config: { effort: 'low', format: { type: 'json_schema', schema: runSchema(ids) } },
         system,
-        messages: [{ role: 'user', content: runAsk(r) + (extra ? `\n\n${extra}` : '') }],
+        messages: [{ role: 'user', content: [...handed, { type: 'text' as const, text: runAsk(r) + (extra ? `\n\n${extra}` : '') }] }],
       });
       meter(model, message.usage);
       if (message.stop_reason === 'refusal') throw new Error('refusal');

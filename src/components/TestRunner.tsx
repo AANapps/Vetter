@@ -33,6 +33,7 @@ import { Sim3D } from './sim3d/Sim3D';
 import { CodeField } from './CodeField';
 import { ANY_LANGUAGE, LANGUAGES, answerLanguage, languageById, packAnswer, unpackAnswer } from '../lib/languages';
 import { CaseBrief } from './CaseBrief';
+import { aiFile, turnText, workbookText } from '../lib/aiFiles';
 import { AiPanel, AiTurn, FilesPanel, InboxItem, InboxPanel, WorkspaceTabs, WorkspaceView } from './Workspace';
 import { CheatingWarning, TestIntro } from './TestIntro';
 import { ConnectingDesktop } from './desk/Connectivity';
@@ -593,7 +594,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     answersRef.current = answerRecords(test, userCodesRef.current, perQuestion, feedback, graded.runs, marks).map((r) => {
       const chat = aiChatsRef.current[r.id];
       if (!chat?.length) return r;
-      const transcript = chat.map((t) => `${t.role === 'user' ? 'Candidate' : 'AI'}: ${t.text}`).join('\n\n');
+      const transcript = chat.map((t) => `${t.role === 'user' ? 'Candidate' : 'AI'}: ${turnText(t)}`).join('\n\n');
       // Kept apart from hands-on work, which has to open again as they left it
       if (HANDS_ON.includes(r.type)) return { ...r, aiChat: transcript.slice(0, 20000) };
       return { ...r, answer: `${r.answer}\n\n--- Used the AI assistant (${chat.filter((t) => t.role === 'user').length} messages) ---\n${transcript}`.slice(0, 20000) };
@@ -732,7 +733,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
         onChange={setTaskDesk}
         company={cfg.company}
         startApp={slot.id}
-        slot={{ ...slot, render, copy: taskCopy }}
+        slot={{ ...slot, render, copy: taskCopy, ...(currentQ.type === 'sheet' && { read: () => ({ name: cfg.workbookName ?? 'Book1.xlsx', text: workbookText(currentCode || currentQ.starterCode) }) }) }}
         frameless
         wallpaper={wallpaper}
         {...deskBar}
@@ -831,7 +832,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                         {isDone(q) && <DoneMark className="w-3.5 h-3.5 mt-1 shrink-0 text-emerald-600" />}
                       </div>
                       <RichText text={q.prompt} className="text-sm leading-relaxed text-slate-800" />
-                      <AnswerInput question={q} answer={userCodes[q.id] ?? ''} onChange={(val) => setAnswer(q.id, val)} company={test.scenario?.company ?? test.companyName} />
+                      <AnswerInput files={() => workFiles.map(aiFile)} question={q} answer={userCodes[q.id] ?? ''} onChange={(val) => setAnswer(q.id, val)} company={test.scenario?.company ?? test.companyName} />
                     </section>
                   );
                 })()
@@ -1111,7 +1112,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
             ) : (
               <AiPanel
                 key={aiKey}
-                task={`${currentGroup.questions.map((q) => `${q.title}\n${q.prompt}`).join('\n\n')}`.slice(0, 4000)}
+                files={() => workFiles.map(aiFile)}
                 company={test.scenario?.company ?? test.companyName}
                 chat={aiChats[aiKey] ?? []}
                 onChat={(chat) => setAiChats((prev) => ({ ...prev, [aiKey]: chat }))}
@@ -1216,7 +1217,7 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                 )}
               </div>
               <div className="pt-2">
-                <AnswerInput key={currentQ.id} question={currentQ} answer={currentCode} onChange={handleCodeChange} company={test.scenario?.company ?? test.companyName} />
+                <AnswerInput files={() => workFiles.map(aiFile)} key={currentQ.id} question={currentQ} answer={currentCode} onChange={handleCodeChange} company={test.scenario?.company ?? test.companyName} />
               </div>
             </div>
           </div>

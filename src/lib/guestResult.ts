@@ -30,7 +30,7 @@ export const guestCanTake = (test: AssessmentTest) =>
 // A visitor's copy of the test: a simulation's desktop has no AI assistant (it needs an account)
 export const guestVersion = (test: AssessmentTest): AssessmentTest => ({
   ...test,
-  questions: test.questions.map((q) => (q.type === 'desktop' && q.desktop ? { ...q, desktop: { ...q.desktop, apps: q.desktop.apps.filter((a) => a !== 'ai') } } : q)),
+  questions: test.questions.map((q) => (q.type === 'desktop' && q.desktop ? { ...q, desktop: { ...q.desktop, apps: q.desktop.apps.filter((a) => a !== 'ai' && a !== 'aiworkspace') } } : q)),
 });
 
 export function saveGuestResult(r: GuestResult) {

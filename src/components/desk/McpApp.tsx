@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BookOpen, Bot, Check, FileText, Loader2, Play, Plus, ScrollText, ShieldCheck, Trash2, User, Wrench, X } from 'lucide-react';
-import { McpConfig, McpRun, McpState, McpStep, McpTool, TOOL_NAME, builtInstructions, builtKnowledge, runTool, toolSchema } from '../../lib/mcp';
+import { McpConfig, McpRun, McpState, McpStep, McpTool, TOOL_NAME, builtInstructions, builtKnowledge, extraKnowledge, runTool, toolSchema } from '../../lib/mcp';
 import { signedInHeaders } from '../../lib/aiRequest';
+import { AttachButton, FileChips, useAttachments } from '../AttachFiles';
 import { DeskCtx, btn, input, primary } from './shared';
 
 /**
@@ -48,7 +49,7 @@ export const McpApp: React.FC<{ ctx: DeskCtx; cfg: McpConfig }> = ({ ctx, cfg })
             <div className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">The agent</div>
             <div className="px-2 space-y-0.5">
               {cfg.editInstructions && navBtn('instructions', 'Instructions', ScrollText)}
-              {!!cfg.knowledge?.length && navBtn('knowledge', `Knowledge (${builtKnowledge(cfg, state).length})`, BookOpen)}
+              {!!cfg.knowledge?.length && navBtn('knowledge', `Knowledge (${builtKnowledge(cfg, state).length + (state.extra?.length ?? 0)})`, BookOpen)}
             </div>
           </>
         )}
@@ -95,7 +96,7 @@ export const McpApp: React.FC<{ ctx: DeskCtx; cfg: McpConfig }> = ({ ctx, cfg })
         {view === 'instructions' && cfg.editInstructions ? (
           <InstructionsEditor ctx={ctx} cfg={cfg} state={state} onChange={(text) => save({ ...cur(), instructions: text })} />
         ) : view === 'knowledge' && cfg.knowledge?.length ? (
-          <KnowledgePicker ctx={ctx} cfg={cfg} state={state} onChange={(ids) => save({ ...cur(), knowledge: ids })} />
+          <KnowledgePicker ctx={ctx} cfg={cfg} state={state} onChange={(ids) => save({ ...cur(), knowledge: ids })} onExtra={(extra) => save({ ...cur(), extra })} />
         ) : tool ? (
           <ToolEditor key={tool.id} ctx={ctx} cfg={cfg} tool={tool} onChange={(t) => save({ ...cur(), tools: cur().tools.map((x) => (x.id === t.id ? t : x)) })} onDelete={() => (save({ ...cur(), tools: cur().tools.filter((x) => x.id !== tool.id) }), setView('try'))} />
         ) : (
@@ -190,7 +191,7 @@ const Tryouts: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; cur: ()
     if (!scenario || (!api && tools.length) || ctx.readOnly) return;
     setBusy(true);
     setError('');
-    const built = builder ? { instructions: builtInstructions(cfg, cur()), knowledge: builtKnowledge(cfg, cur()).map((d) => ({ name: d.name, content: d.content })), audience: cfg.audience } : {};
+    const built = builder ? { instructions: builtInstructions(cfg, cur()), knowledge: [...builtKnowledge(cfg, cur()), ...extraKnowledge(cur())].map((d) => ({ name: d.name, content: d.content })), audience: cfg.audience } : {};
     const schemas = tools.map((t) => toolSchema(t, cfg.operations.find((o) => o.id === t.op)!));
     const steps: McpStep[] = [{ kind: 'customer', text: scenario.message }];
     const msgs: Msg[] = [{ role: 'user', content: scenario.message }];
@@ -357,7 +358,21 @@ const InstructionsEditor: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpSta
   </div>
 );
 
-const KnowledgePicker: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; onChange: (ids: string[]) => void }> = ({ ctx, cfg, state, onChange }) => {
+const KnowledgePicker: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState; onChange: (ids: string[]) => void; onExtra: (files: { name: string; content: string }[]) => void }> = ({ ctx, cfg, state, onChange, onExtra }) => {
+  const extra = state.extra ?? [];
+  // Kept as words, so a picture or a PDF (which has none here) can't be knowledge
+  const attach = useAttachments(ctx.aiFiles);
+  useEffect(() => {
+    const added = attach.names.flatMap((n) => {
+      const f = attach.contentOf(n);
+      return f?.text && !extra.some((x) => x.name === n) ? [{ name: n, content: f.text }] : [];
+    });
+    if (!attach.names.length) return;
+    if (added.length) onExtra([...extra, ...added]);
+    if (attach.names.some((n) => attach.contentOf(n)?.data)) ctx.toast('Agents can only learn from files with text in them.');
+    attach.set([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attach.names]);
   const chosen = builtKnowledge(cfg, state).map((d) => d.id);
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -381,6 +396,9 @@ const KnowledgePicker: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState;
           </li>
         ))}
       </ul>
+      <FileChips names={extra.map((f) => f.name)} onRemove={ctx.readOnly ? undefined : (n) => onExtra(extra.filter((f) => f.name !== n))} />
+      {!ctx.readOnly && <AttachButton at={attach} />}
+      {attach.error && <p className="text-rose-700">{attach.error}</p>}
     </div>
   );
 };

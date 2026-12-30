@@ -73,6 +73,7 @@ export const emailAnswer = (answer: string): EmailReply => {
 export interface AssistantTurn {
   role: 'user' | 'assistant';
   text: string;
+  files?: string[];
 }
 export interface AssistantAnswer {
   chat: AssistantTurn[];

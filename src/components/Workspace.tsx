@@ -5,6 +5,8 @@ import { ChatMessages, Composer, useStickToBottom } from './AiChat';
 import { CaseFile, EmailMessage } from '../types';
 import { parseAddress } from '../lib/emailTasks';
 import { signedInHeaders } from '../lib/aiRequest';
+import { AiFile, MAX_REQUEST, withContents } from '../lib/aiFiles';
+import { useAttachments } from './AttachFiles';
 
 /**
  * The candidate's workspace around a job simulation, like a real desk: the task, an Inbox of the emails waiting for
@@ -18,7 +20,7 @@ export interface InboxItem {
   // Where the reply is written, for a thread that is itself a question
   replyIn?: string;
 }
-export type AiTurn = { role: 'user' | 'assistant'; text: string };
+export type AiTurn = { role: 'user' | 'assistant'; text: string; files?: string[] };
 
 const MAX_AI_MESSAGES = 15;
 
@@ -176,10 +178,13 @@ export const FilesPanel: React.FC<{ files: CaseFile[] }> = ({ files }) => {
 };
 
 // The AI tab: an ordinary assistant, on the questions the company allows it on, looking and working like the AI chat
-// apps people use at work (src/components/AiChat.tsx). The conversation goes to the company with the answers
-const STARTERS = ['Explain what this task is asking', 'Help me plan how to approach it', 'Check my work for mistakes', 'Draft a reply for me to edit'];
+// apps people use at work (src/components/AiChat.tsx). It knows only what the candidate types, pastes or attaches: never
+// the question, their screen or their files (user, 2026-12-30: "answer question 1" mustn't work). The conversation goes
+// to the company with the answers
+const STARTERS = ['Explain a formula to me', 'Check my work for mistakes', 'Help me plan my work', 'Draft a reply for me to edit'];
 
-export const AiPanel: React.FC<{ task: string; company?: string; chat: AiTurn[]; onChat: (chat: AiTurn[]) => void }> = ({ task, company, chat, onChat }) => {
+export const AiPanel: React.FC<{ files: () => AiFile[]; company?: string; chat: AiTurn[]; onChat: (chat: AiTurn[]) => void }> = ({ files, company, chat, onChat }) => {
+  const attach = useAttachments(files);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -194,16 +199,20 @@ export const AiPanel: React.FC<{ task: string; company?: string; chat: AiTurn[];
   const send = async () => {
     const prompt = text.trim();
     if (!prompt || busy || left <= 0) return;
-    const next: AiTurn[] = [...latest.current, { role: 'user', text: prompt }];
+    const next: AiTurn[] = [...latest.current, { role: 'user', text: prompt, ...(attach.names.length && { files: attach.names }) }];
+    const names = attach.names;
     onChat(next);
     setText('');
+    attach.set([]);
     setBusy(true);
     setError('');
     try {
+      const sent = JSON.stringify({ mode: 'helper', company, messages: withContents(next, attach.contentOf) });
+      if (sent.length > MAX_REQUEST) throw new Error('Those files are too big to send together. Attach fewer at a time.');
       const res = await fetch('/api/task-assistant', {
         method: 'POST',
         headers: await signedInHeaders(),
-        body: JSON.stringify({ mode: 'helper', company, task, brief: '', messages: next }),
+        body: sent,
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || typeof body.reply !== 'string') throw new Error(body.error === 'not-configured' ? "The AI assistant isn't available on this site." : body.error || "The assistant couldn't answer. Try again.");
@@ -212,6 +221,7 @@ export const AiPanel: React.FC<{ task: string; company?: string; chat: AiTurn[];
       setError(err instanceof Error ? err.message : "The assistant couldn't answer. Try again.");
       onChat(next.slice(0, -1));
       setText(prompt);
+      attach.set(names);
     } finally {
       setBusy(false);
     }
@@ -224,13 +234,14 @@ export const AiPanel: React.FC<{ task: string; company?: string; chat: AiTurn[];
       onSend={send}
       busy={busy}
       disabled={left <= 0}
+      attach={attach}
       autoFocus
       placeholder={left > 0 ? 'Ask anything' : 'You’ve used every message on this question'}
     />
   );
   const note = (
     <p className="mt-2 text-center text-[11px] text-slate-400">
-      The assistant can make mistakes, so check its work. Your conversation is shared with the company. {left} of {MAX_AI_MESSAGES} messages left.
+      It only sees what you type, paste or attach, and it can make mistakes. Your conversation is shared with the company. {left} of {MAX_AI_MESSAGES} messages left.
     </p>
   );
 
@@ -244,7 +255,7 @@ export const AiPanel: React.FC<{ task: string; company?: string; chat: AiTurn[];
       {chat.length === 0 && !busy ? (
         <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-6 pb-10">
           <div className="w-full max-w-2xl">
-            <h2 className="text-center text-2xl sm:text-3xl font-semibold tracking-tight text-slate-800 mb-6">How can I help with this task?</h2>
+            <h2 className="text-center text-2xl sm:text-3xl font-semibold tracking-tight text-slate-800 mb-6">How can I help?</h2>
             {composer}
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {STARTERS.map((s) => (

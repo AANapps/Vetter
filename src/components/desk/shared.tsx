@@ -5,6 +5,7 @@ import { DesktopConfig, DesktopState } from '../../lib/desktop';
 import { DeskAppsState } from '../../lib/deskApps';
 import { FileKind, Grid, copyGrid, fileKind, gridFromClipboard, toCsv } from '../../lib/deskData';
 import { readTextFile } from '../../lib/csv';
+import { AiFile } from '../../lib/aiFiles';
 
 // What every work app gets from the desktop: the day, the computer's files, and ways to save and hand things on
 export interface DeskCtx {
@@ -18,6 +19,8 @@ export interface DeskCtx {
   removeFile: (name: string) => void;
   // Opens a file in the app that reads it (Spreadsheet, Docs, BI…), or in Files
   openFile: (name: string, app?: string) => void;
+  // Every file on the computer as an AI reads it: Files, the workbook, the code and the work in the task's own window
+  aiFiles: () => AiFile[];
   // Attaches a file to the email being written, or to a reply to the one open in Mail, else to a new one
   emailFile: (name: string) => void;
   toast: (text: string) => void;

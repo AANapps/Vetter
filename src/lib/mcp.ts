@@ -90,11 +90,14 @@ export interface McpState {
   instructions?: string;
   // The knowledge documents the agent gets (ids)
   knowledge?: string[];
+  // Files of their own they gave it as well
+  extra?: { name: string; content: string }[];
 }
 
 // The agent as built now: its instructions and the documents it gets
 export const builtInstructions = (cfg: McpConfig, s: McpState) => s.instructions ?? cfg.instructions ?? '';
 export const builtKnowledge = (cfg: McpConfig, s: McpState) => (cfg.knowledge ?? []).filter((d) => (s.knowledge ?? cfg.startKnowledge ?? []).includes(d.id));
+export const extraKnowledge = (s: McpState): McpDoc[] => (s.extra ?? []).map((f) => ({ id: `file:${f.name}`, ...f }));
 
 export const TOOL_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
 

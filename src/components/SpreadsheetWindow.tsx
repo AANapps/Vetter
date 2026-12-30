@@ -12,6 +12,8 @@ import {
   Calc,
   CellFormat,
   CellStyle,
+  FUNCTION_GROUPS,
+  SHEET_FUNCTIONS,
   Workbook,
   cellAddr,
   colIndex,
@@ -19,6 +21,7 @@ import {
   displayValue,
   freeSheetName,
   isError,
+  renameSheetIn,
   parseAddr,
   parseNumber,
   parseWorkbook,
@@ -83,13 +86,16 @@ const ROW_HEIGHT = 22;
 // The ribbon's tabs, and the functions offered on Formulas
 const TABS = ['File', 'Home', 'Insert', 'Formulas', 'Data', 'View'] as const;
 type Tab = (typeof TABS)[number];
-const FUNCTIONS: [string, string[]][] = [
-  ['Logical', ['IF', 'IFS', 'IFERROR', 'AND', 'OR', 'NOT']],
-  ['Lookup & reference', ['XLOOKUP', 'VLOOKUP', 'INDEX', 'MATCH', 'FILTER', 'UNIQUE', 'SORT']],
-  ['Maths & statistics', ['SUM', 'SUMIF', 'SUMIFS', 'SUMPRODUCT', 'AVERAGE', 'AVERAGEIF', 'AVERAGEIFS', 'COUNT', 'COUNTA', 'COUNTIF', 'COUNTIFS', 'FORECAST.LINEAR', 'INTERCEPT', 'MAX', 'MEDIAN', 'MIN', 'ROUND', 'SLOPE']],
-  ['Text', ['TRIM', 'PROPER', 'UPPER', 'LOWER', 'LEFT', 'RIGHT', 'MID', 'LEN', 'FIND', 'SUBSTITUTE', 'TEXT', 'TEXTJOIN', 'VALUE']],
-  ['Date & time', ['DATE', 'DATEVALUE', 'YEAR', 'MONTH', 'DAY']],
-];
+// The ones people reach for most, first among the suggestions while typing =CO…
+const COMMON = 'SUM AVERAGE COUNT COUNTA COUNTIF COUNTIFS COUNTBLANK SUMIF SUMIFS SUMPRODUCT AVERAGEIF AVERAGEIFS IF IFS IFERROR XLOOKUP VLOOKUP INDEX MATCH MAX MIN MEDIAN ROUND TEXT TRIM LEFT RIGHT MID LEN DATE TODAY FILTER UNIQUE SORT STDEV.S'.split(' ');
+const suggestFor = (draft: string): string[] => {
+  const typed = draft.startsWith('=') && /(?:^=|[(,+\-*/^&<>=;{ ])([A-Za-z][A-Za-z0-9.]*)$/.exec(draft)?.[1].toUpperCase();
+  // Not inside quotes, and not once it's written in full
+  if (!typed || (draft.match(/"/g) ?? []).length % 2) return [];
+  const found = SHEET_FUNCTIONS.filter((f) => f.startsWith(typed));
+  const rank = (f: string) => (f === typed ? -1 : COMMON.includes(f) ? COMMON.indexOf(f) : COMMON.length);
+  return found.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).slice(0, 8);
+};
 const FILLS = ['', '#ffff00', '#ffe699', '#f8cbad', '#e2efda', '#c6e0b4', '#ddebf7', '#bdd7ee', '#d9d9d9', '#217346', '#1f4e78', '#c00000'];
 const INKS = ['', '#c00000', '#ff0000', '#ed7d31', '#7f6000', '#217346', '#0070c0', '#1f4e78', '#7030a0', '#7f7f7f', '#ffffff'];
 const POINT_AFTER = /[=(,+\-*/^&<>:]\s*$/;
@@ -748,7 +754,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     const clean = name.trim();
     if (!clean || clean === wb.sheets[i].name) return;
     if (wb.sheets.some((s, j) => j !== i && s.name.toLowerCase() === clean.toLowerCase())) return flash(`There's already a sheet called "${clean}".`);
-    commit({ ...wb, sheets: wb.sheets.map((s, j) => (j === i ? { ...s, name: clean } : s)) });
+    commit(renameSheetIn(wb, i, clean));
   };
 
   const deleteSheet = (i: number) => {
@@ -853,7 +859,28 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     }
   };
 
+  // Functions that fit what's being typed, picked with the arrows and Tab, or a click
+  const suggestions = edit && !edit.point ? suggestFor(edit.draft) : [];
+  const [suggestAt, setSuggestAt] = useState(0);
+  const [suggestOff, setSuggestOff] = useState('');
+  const suggesting = suggestions.length > 0 && suggestOff !== edit?.draft;
+  useEffect(() => setSuggestAt(0), [edit?.draft]);
+  const takeSuggestion = (name: string) => edit && setEdit({ ...edit, draft: `${edit.draft.replace(/[A-Za-z][A-Za-z0-9.]*$/, '')}${name}(`, point: undefined });
   const onEditKey = (e: React.KeyboardEvent) => {
+    if (suggesting) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        return setSuggestAt((i) => (i + (e.key === 'ArrowDown' ? 1 : suggestions.length - 1)) % suggestions.length);
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        return takeSuggestion(suggestions[suggestAt] ?? suggestions[0]);
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        return setSuggestOff(edit!.draft);
+      }
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       commitEdit(e.shiftKey ? 'up' : 'down');
@@ -1081,7 +1108,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                 </div>
               </RibbonGroup>
               <RibbonGroup label="Function library">
-                {FUNCTIONS.map(([group, names]) => (
+                {FUNCTION_GROUPS.map(([group, names]) => (
                   <label key={group} className="flex flex-col gap-1 px-1.5">
                     <span className="text-[#605e5c]">{group}</span>
                     <select value="" onChange={(e) => startEdit(`=${e.target.value}(`)} aria-label={`${group} functions`} className="h-6 w-28 px-1 border border-[#c8c6c4] rounded bg-white">
@@ -1135,7 +1162,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
       </div>
 
       {/* Formula bar */}
-      <div className="flex items-center gap-2 px-2 py-1 border-b border-slate-200 shrink-0">
+      <div className="relative flex items-center gap-2 px-2 py-1 border-b border-slate-200 shrink-0">
         <NameBox address={multi ? `${cellAddr(range.r1, range.c1)}:${cellAddr(range.r2, range.c2)}` : cellAddr(active.r, active.c)} onGo={(p) => {
             select(p);
             focusGrid();
@@ -1153,6 +1180,17 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
           onKeyDown={onEditKey}
           className="flex-1 min-w-0 h-6 px-2 text-xs font-mono border border-slate-200 rounded focus:outline-none focus:border-emerald-500 select-text"
         />
+        {suggesting && (
+          <ul role="listbox" aria-label="Functions" data-ref="sheet-suggest" className="absolute top-full left-28 z-40 w-56 max-h-56 overflow-y-auto rounded border border-slate-300 bg-white shadow-lg py-1 text-xs font-mono">
+            {suggestions.map((f, i) => (
+              <li key={f}>
+                <button type="button" role="option" aria-selected={i === suggestAt} onMouseDown={(e) => (e.preventDefault(), takeSuggestion(f))} className={`w-full px-2.5 h-6 text-left ${i === suggestAt ? 'bg-emerald-600 text-white' : 'hover:bg-emerald-50'}`}>
+                  {f}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Grid */}

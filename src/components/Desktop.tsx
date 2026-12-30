@@ -49,6 +49,8 @@ import { BiApp } from './desk/BiApp';
 import { FormsApp } from './desk/FormsApp';
 import { CalendarApp } from './desk/CalendarApp';
 import { KbApp } from './desk/KbApp';
+import { AiWorkspaceApp } from './desk/AiWorkspaceApp';
+import { AiFile, aiFile, workbookText } from '../lib/aiFiles';
 import { AgentsApp } from './desk/AgentsApp';
 import { AutomationsApp } from './desk/AutomationsApp';
 import { ApiConsoleApp } from './desk/ApiConsoleApp';
@@ -96,6 +98,7 @@ const APPS: Record<DeskApp, { label: string; Icon: React.ComponentType<{ classNa
   automations: { label: 'Automations', Icon: Zap, tint: 'bg-orange-600' },
   api: { label: 'API console', Icon: Send, tint: 'bg-[#ff6c37]' },
   mcp: { label: 'AI Tools', Icon: Wrench, tint: 'bg-teal-700' },
+  aiworkspace: { label: 'AI workspace', Icon: AiSpark, tint: 'bg-indigo-700' },
   people: { label: 'People', Icon: Contact, tint: 'bg-cyan-700' },
 };
 
@@ -114,6 +117,8 @@ export interface DeskSlot {
   look?: DeskApp;
   // Its work as a file, for the title bar's Save and Email; without one, a copy of what its window shows
   copy?: () => CaseFile;
+  // Its work as an AI reads it, when that isn't the copy (a workbook's sheets)
+  read?: () => AiFile;
   render: (ctx: DeskCtx) => React.ReactNode;
 }
 
@@ -457,10 +462,21 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     launch(app);
   };
   const reached = (phase?: string) => !phase || !phases.length || (latest.current.phase ?? 0) >= phases.findIndex((p) => p.id === phase);
+  const aiFiles = () => {
+    const own = slot?.read?.() ?? (slot?.copy && aiFile(slot.copy()));
+    const all: AiFile[] = [
+      ...(hasApp(cfg, 'sheet') && slot?.look !== 'sheet' ? [{ name: cfg.workbookName ?? 'Book1.xlsx', text: workbookText(state.workbook) }] : []),
+      ...(own ? [own] : []),
+      ...files.map(aiFile),
+      ...(cfg.project && hasApp(cfg, 'code') ? cfg.project.files.map((f) => ({ name: f.name, text: state.code?.[f.name] ?? f.content })) : []),
+    ];
+    return all.filter((f, i) => all.findIndex((x) => x.name === f.name) === i);
+  };
   const ctx: DeskCtx = {
     cfg,
     state,
     files,
+    aiFiles,
     saveFile,
     removeFile: (name) => {
       const gone = (latest.current.myFiles ?? []).find((x) => x.name === name);
@@ -481,7 +497,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
 
   // Save and Email on every window's title bar, so work in any app can go to Files, an email or a chat. Mail and Files
   // have no work of their own to send, and BI and Docs have their own buttons for it
-  const canCopy = (app: string) => !readOnly && !['mail', 'files', 'bi', 'docs', 'people', 'ai'].includes(app) && !(slot && app === slot.id && q.scene3d);
+  const canCopy = (app: string) => !readOnly && !['mail', 'files', 'bi', 'docs', 'people', 'ai', 'aiworkspace'].includes(app) && !(slot && app === slot.id && q.scene3d);
   const workbookFile = cfg.workbookName ?? 'Book1.xlsx';
   const copyApp = async (app: string, email: boolean, el: HTMLElement) => {
     // The workbook saves as it goes, and is always there to attach
@@ -615,6 +631,8 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         return work.api ? <ApiConsoleApp ctx={ctx} cfg={work.api} /> : null;
       case 'mcp':
         return work.mcp ? <McpApp ctx={ctx} cfg={work.mcp} /> : null;
+      case 'aiworkspace':
+        return <AiWorkspaceApp ctx={ctx} />;
       case 'code':
         return cfg.project ? <CodeApp project={cfg.project} files={state.code ?? {}} onFiles={(code) => save({ code: { ...(latest.current.code ?? {}), ...code } })} /> : null;
       case 'ai':
@@ -627,7 +645,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
               </div>
             </div>
           );
-        return <AiPanel task={`${cfg.user.role} at ${cfg.company}. ${q.prompt}`.slice(0, 4000)} company={company ?? cfg.company} chat={state.ai} onChat={(ai) => save({ ai })} />;
+        return <AiPanel files={aiFiles} company={company ?? cfg.company} chat={state.ai} onChat={(ai) => save({ ai })} />;
     }
   };
 

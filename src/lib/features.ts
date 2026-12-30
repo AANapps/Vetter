@@ -27,3 +27,7 @@ export const CANDIDATE_SCORES = false;
 // The affiliate programme (/affiliates) is hidden for now (user, 2026-12-07): no footer link, no account-menu portal,
 // and /affiliates opens the normal app. Referral links (?ref=) are still remembered; /admin#affiliates stays.
 export const AFFILIATES_OPEN = false;
+
+// The AI workspace on simulations' desktops: an AI that sees every file on the computer by itself (user, 2026-12-30: made,
+// not live). While closed no test's desktop shows it; the Corprax team can try it in Admin > Test lab
+export const AI_WORKSPACE_OPEN = false;

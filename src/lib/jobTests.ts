@@ -71,7 +71,7 @@ export function withJobAi(test: AssessmentTest, job: JobPosting): AssessmentTest
           desktop: {
             ...d,
             aiMode: mode,
-            apps: d.apps.filter((a) => a !== 'ai' && a !== 'agents'),
+            apps: d.apps.filter((a) => a !== 'ai' && a !== 'agents' && a !== 'aiworkspace'),
             ...(d.work && { work }),
             inbox: d.inbox.flatMap((m) => (m.withoutAi === null ? [] : [m.withoutAi ? { ...m, ...m.withoutAi } : m])),
             ...(d.phases && { phases: d.phases.map((p) => (p.briefWithoutAi ? { ...p, brief: p.briefWithoutAi } : p)) }),

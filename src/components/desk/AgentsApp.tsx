@@ -4,6 +4,8 @@ import { AiSpark } from '../icons';
 import { AgentRun, AgentTask, AgentTaskWork, AgentsConfig, agentLines, agentRunShowing, agentTasksNow } from '../../lib/deskApps';
 import { signedInHeaders } from '../../lib/aiRequest';
 import { DeskCtx, btn, primary } from './shared';
+import { AttachButton, Attachments, FileChips, useAttachments } from '../AttachFiles';
+import { AiFile, MAX_REQUEST, withContents } from '../../lib/aiFiles';
 
 /**
  * AI agents at work, the AI-at-work layer of a job simulation. Each agent is live AI (server/deskAgent.ts): the
@@ -16,7 +18,9 @@ import { DeskCtx, btn, primary } from './shared';
 type Work = { tasks: Record<string, AgentTaskWork>; opened?: string[] };
 
 async function callAgent(body: Record<string, unknown>): Promise<{ run?: Omit<AgentRun, 'id' | 'agent' | 'at'>; reply?: string }> {
-  const res = await fetch('/api/desk-agent', { method: 'POST', headers: await signedInHeaders(), body: JSON.stringify(body) });
+  const sent = JSON.stringify(body);
+  if (sent.length > MAX_REQUEST) throw new Error('Those files are too big to send together. Attach fewer at a time.');
+  const res = await fetch('/api/desk-agent', { method: 'POST', headers: await signedInHeaders(), body: sent });
   const out = await res.json().catch(() => ({}));
   if (!res.ok || out.error) throw new Error(out.error === 'not-configured' ? "The AI agents aren't available on this site." : out.error || "The agent couldn't answer. Try again.");
   return out;
@@ -117,15 +121,19 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
   const [note, setNote] = useState('');
   const decided = w?.decision === 'approved' || w?.decision === 'rejected';
   const locked = decided || !!ctx.readOnly;
+  // Files for the brief, and for a note sending work back
+  const attach = useAttachments(ctx.aiFiles);
+  const given = w?.files ?? [];
 
   // The work handed to the agent: the task, the files it works from (as on the computer now), the brief and notes
-  const request = (who: string, briefText: string, notes: string[], previous?: AgentRun) => {
+  const request = (who: string, briefText: string, notes: string[], names: string[], previous?: AgentRun) => {
     const a = cfg.agents.find((x) => x.id === who);
     return {
       company: ctx.cfg.company,
       agent: { name: a?.name ?? who, role: a?.role ?? '' },
       task: { title: t.title, context: t.context, goal: t.goal, facts: t.facts, pitfalls: t.pitfalls.map(({ id, mistake, avoidWhen }) => ({ id, mistake, avoidWhen })), file: t.file, action: t.action },
       data: (t.data ?? []).flatMap((name) => ctx.files.filter((f) => f.name.toLowerCase() === name.toLowerCase()).map((f) => ({ name: f.name, content: f.content }))),
+      attached: names.map((n): AiFile => attach.contentOf(n) ?? { name: n, text: '(This file is no longer on the computer.)' }),
       brief: briefText,
       notes,
       ...(previous && { previous: { steps: previous.steps, output: previous.output } }),
@@ -133,14 +141,17 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
   };
   const doRun = async (who: string, briefText: string, notes: string[], what: string, opts: { previous?: AgentRun; allSlips?: boolean } = {}) => {
     if (ctx.readOnly) return;
+    const names = [...new Set([...(opts.previous ? given : []), ...attach.names])];
+    if (attach.names.length) what += ` (with ${attach.names.join(', ')})`;
     setBusy(true);
     setError('');
     try {
-      const out = await callAgent({ mode: 'run', ...request(who, briefText, notes, opts.previous), ...(opts.allSlips && { allSlips: true }) });
+      const out = await callAgent({ mode: 'run', ...request(who, briefText, notes, names, opts.previous), ...(opts.allSlips && { allSlips: true }) });
       if (!out.run) throw new Error("The agent couldn't answer. Try again.");
       const r: AgentRun = { ...out.run, id: `r${Date.now().toString(36)}`, agent: who, at: Date.now() };
-      update((cur) => ({ ...cur, agent: who, brief: briefText, notes, runs: [...(cur.runs ?? []), r], decision: undefined }), what);
+      update((cur) => ({ ...cur, agent: who, brief: briefText, notes, files: names, runs: [...(cur.runs ?? []), r], decision: undefined }), what);
       setBriefing(false);
+      attach.set([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The agent couldn't answer. Try again.");
     } finally {
@@ -207,6 +218,7 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
                 {n}
               </p>
             ))}
+            <FileChips names={given} className="mt-2" />
           </div>
         )}
       </header>
@@ -232,7 +244,10 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
               data-ref="agent-brief"
             />
           </label>
+          <FileChips names={attach.names} onRemove={attach.remove} />
+          {attach.error && <p className="text-rose-700">{attach.error}</p>}
           <div className="flex items-center gap-2">
+            <AttachButton at={attach} down />
             <button className={primary} disabled={!pick || !brief.trim() || busy} onClick={() => doRun(pick, brief.trim(), [], `Gave it to ${cfg.agents.find((a) => a.id === pick)?.name ?? pick} with the brief: ${brief.trim()}`)} data-ref="agent-run">
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
               {busy ? 'Working…' : 'Run'}
@@ -319,6 +334,7 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
               setNote={setNote}
               onApprove={approve}
               onDecide={decide}
+              attach={attach}
               onBrief={() => (setBriefing(true), setPick(agentId), setBrief(w?.brief || t.brief || ''))}
             />
           )}
@@ -331,7 +347,7 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
         </>
       )}
 
-      {agent && (run || (w?.chat?.length ?? 0) > 0) && <Ask ctx={ctx} agentName={agent.name} w={w} request={() => request(agentId, w?.brief || t.brief || '', w?.notes ?? [])} update={update} />}
+      {agent && (run || (w?.chat?.length ?? 0) > 0) && <Ask ctx={ctx} agentName={agent.name} w={w} request={() => request(agentId, w?.brief || t.brief || '', w?.notes ?? [], given)} update={update} />}
     </div>
   );
 };
@@ -360,21 +376,25 @@ const Ask: React.FC<{ ctx: DeskCtx; agentName: string; w?: AgentTaskWork; reques
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const attach = useAttachments(ctx.aiFiles);
   const chat = w?.chat ?? [];
   const send = async () => {
     const q = text.trim();
     if (!q || busy) return;
-    const next = [...chat, { role: 'user' as const, text: q }];
-    update((cur) => ({ ...cur, chat: next }), `Asked ${agentName}: ${q}`);
+    const next = [...chat, { role: 'user' as const, text: q, ...(attach.names.length && { files: attach.names }) }];
+    const names = attach.names;
+    update((cur) => ({ ...cur, chat: next }), `Asked ${agentName}: ${q}${names.length ? ` (with ${names.join(', ')})` : ''}`);
     setText('');
+    attach.set([]);
     setBusy(true);
     setError('');
     try {
-      const out = await callAgent({ mode: 'ask', ...request(), messages: next });
+      const out = await callAgent({ mode: 'ask', ...request(), messages: withContents(next, attach.contentOf) });
       update((cur) => ({ ...cur, chat: [...(cur.chat ?? []), { role: 'assistant', text: out.reply ?? '' }] }), `${agentName} answered`);
     } catch (err) {
       update((cur) => ({ ...cur, chat: (cur.chat ?? []).slice(0, -1) }), 'Question not answered');
       setText(q);
+      attach.set(names);
       setError(err instanceof Error ? err.message : "The agent couldn't answer. Try again.");
     } finally {
       setBusy(false);
@@ -390,6 +410,7 @@ const Ask: React.FC<{ ctx: DeskCtx; agentName: string; w?: AgentTaskWork; reques
         <ul className="space-y-1.5">
           {chat.map((m, i) => (
             <li key={i} className={`rounded-lg px-3 py-1.5 whitespace-pre-wrap ${m.role === 'user' ? 'bg-violet-50 ml-10' : 'bg-slate-50 mr-10'}`}>
+              {!!m.files?.length && <FileChips names={m.files} className="mb-1.5" />}
               {m.text}
             </li>
           ))}
@@ -403,12 +424,17 @@ const Ask: React.FC<{ ctx: DeskCtx; agentName: string; w?: AgentTaskWork; reques
       )}
       {error && <p className="text-rose-700">{error}</p>}
       {!ctx.readOnly && (
+        <>
+        <FileChips names={attach.names} onRemove={attach.remove} />
+        {attach.error && <p className="text-rose-700">{attach.error}</p>}
         <div className="flex gap-2">
+          <AttachButton at={attach} />
           <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder={`Ask ${agentName} about this work`} className="flex-1 h-8 px-2.5 rounded-md border border-slate-300 focus:outline-none focus:border-violet-500" data-ref="agent-ask" />
           <button className={primary} disabled={!text.trim() || busy} onClick={send} aria-label="Send">
             <Send className="w-3.5 h-3.5" />
           </button>
         </div>
+        </>
       )}
     </section>
   );
@@ -463,8 +489,9 @@ const Decision: React.FC<{
   setNote: (v: string) => void;
   onApprove: () => void;
   onDecide: () => void;
+  attach: Attachments;
   onBrief: () => void;
-}> = ({ action, w, decided, busy, deciding, setDeciding, note, setNote, onApprove, onDecide, onBrief }) => {
+}> = ({ attach, action, w, decided, busy, deciding, setDeciding, note, setNote, onApprove, onDecide, onBrief }) => {
   if (decided)
     return (
       <div className={`rounded-lg border px-3 py-2.5 ${w?.decision === 'approved' ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50'}`}>
@@ -500,9 +527,14 @@ const Decision: React.FC<{
       {deciding && (
         <div className="space-y-2">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={deciding === 'returned' ? 'What it must change (it will do the work again)' : 'Why not'} className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-violet-500" data-ref="agent-note" />
-          <button className={primary} disabled={!note.trim()} onClick={onDecide} data-ref="agent-decide">
-            {deciding === 'returned' ? 'Send back' : 'Reject'}
-          </button>
+          {deciding === 'returned' && <FileChips names={attach.names} onRemove={attach.remove} />}
+          {deciding === 'returned' && attach.error && <p className="text-rose-700">{attach.error}</p>}
+          <div className="flex items-center gap-2">
+            {deciding === 'returned' && <AttachButton at={attach} />}
+            <button className={primary} disabled={!note.trim() || attach.reading} onClick={onDecide} data-ref="agent-decide">
+              {deciding === 'returned' ? 'Send back' : 'Reject'}
+            </button>
+          </div>
         </div>
       )}
     </section>

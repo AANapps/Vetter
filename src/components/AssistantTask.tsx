@@ -5,10 +5,13 @@ import { ChatMessages, Composer, plainText, useStickToBottom } from './AiChat';
 import { Question } from '../types';
 import { ASSISTANT_PROMPTS, AssistantTurn, assistantAnswer } from '../lib/questionTypes';
 import { signedInHeaders } from '../lib/aiRequest';
+import { AiFile, MAX_REQUEST, withContents } from '../lib/aiFiles';
+import { useAttachments } from './AttachFiles';
 
 // An AI-assisted task as the candidate meets it: what they're handed, a chat with an AI assistant to get the work done,
 // and the work they hand in. The whole conversation is kept with the answer, since how they used the AI is marked too
-export const AssistantTask: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string }> = ({ question: q, answer, onChange, company }) => {
+export const AssistantTask: React.FC<{ question: Question; answer: string; onChange: (answer: string) => void; company?: string; files?: () => AiFile[] }> = ({ question: q, answer, onChange, company, files }) => {
+  const attach = useAttachments(files ?? (() => []));
   const current = assistantAnswer(answer);
   // The latest answer, for a reply that arrives after the candidate has typed more of their final work
   const latest = useRef(current);
@@ -27,16 +30,20 @@ export const AssistantTask: React.FC<{ question: Question; answer: string; onCha
   const send = async () => {
     const prompt = text.trim();
     if (!prompt || busy || left === 0) return;
-    const chat: AssistantTurn[] = [...latest.current.chat, { role: 'user', text: prompt }];
+    const chat: AssistantTurn[] = [...latest.current.chat, { role: 'user', text: prompt, ...(attach.names.length && { files: attach.names }) }];
+    const names = attach.names;
     save({ chat });
     setText('');
+    attach.set([]);
     setBusy(true);
     setError('');
     try {
+      const sent = JSON.stringify({ company, task: q.prompt, material: q.assistant?.material ?? '', brief: q.assistant?.brief ?? '', messages: withContents(chat, attach.contentOf) });
+      if (sent.length > MAX_REQUEST) throw new Error('Those files are too big to send together. Attach fewer at a time.');
       const res = await fetch('/api/task-assistant', {
         method: 'POST',
         headers: await signedInHeaders(),
-        body: JSON.stringify({ company, task: q.prompt, material: q.assistant?.material ?? '', brief: q.assistant?.brief ?? '', messages: chat }),
+        body: sent,
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || typeof body.reply !== 'string') throw new Error(body.error === 'not-configured' ? "The AI assistant isn't available on this site." : body.error || "The assistant couldn't answer. Try again.");
@@ -46,6 +53,7 @@ export const AssistantTask: React.FC<{ question: Question; answer: string; onCha
       setError(err instanceof Error ? err.message : "The assistant couldn't answer. Try again.");
       save({ chat: latest.current.chat.slice(0, -1) });
       setText(prompt);
+      attach.set(names);
     } finally {
       setBusy(false);
     }
@@ -106,6 +114,7 @@ export const AssistantTask: React.FC<{ question: Question; answer: string; onCha
             onSend={send}
             busy={busy}
             disabled={left === 0}
+            attach={attach}
             placeholder={left === 0 ? "You've used every message for this task" : 'Ask anything (Shift+Enter for a new line)'}
           />
           <p className="mt-1.5 text-center text-[11px] text-slate-400">The assistant can make mistakes, so check its work.</p>

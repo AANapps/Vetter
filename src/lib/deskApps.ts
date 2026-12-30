@@ -28,7 +28,7 @@ import type { McpConfig, McpState } from './mcp';
  *   mcp        AI tools: the tools (MCP-style) a live AI agent gets on that API, tried on customer requests (src/lib/mcp.ts)
  */
 
-export type DeskWorkApp = 'chat' | 'helpdesk' | 'crm' | 'docs' | 'bi' | 'forms' | 'calendar' | 'kb' | 'board' | 'agents' | 'automations' | 'api' | 'mcp';
+export type DeskWorkApp = 'chat' | 'helpdesk' | 'crm' | 'docs' | 'bi' | 'forms' | 'calendar' | 'kb' | 'board' | 'agents' | 'automations' | 'api' | 'mcp' | 'aiworkspace';
 
 // ---------- Chat ----------
 export interface ChatMessage {
@@ -331,6 +331,8 @@ export interface AgentTaskWork {
   brief?: string;
   // What they told the agent since the brief (with work sent back)
   notes?: string[];
+  // Files they gave the agent with the brief, a note or a question
+  files?: string[];
   runs?: AgentRun[];
   decision?: 'approved' | 'rejected' | 'returned';
   // Whether the run they approved was clean, and the note with their last decision
@@ -338,9 +340,17 @@ export interface AgentTaskWork {
   note?: string;
   flags?: AgentFlag[];
   // Questions asked and the agent's answers
-  chat?: { role: 'user' | 'assistant'; text: string }[];
+  chat?: { role: 'user' | 'assistant'; text: string; files?: string[] }[];
   // Every step taken, in order, for the company's view of how they worked
   log?: { what: string; at: number }[];
+}
+
+// The AI workspace's conversation, with what it read and the files it drafted (saved: the name it was kept under)
+export interface AiWorkspaceTurn {
+  role: 'user' | 'assistant';
+  text: string;
+  steps?: string[];
+  files?: (CaseFile & { saved?: string })[];
 }
 
 export interface DeskAppsConfig {
@@ -372,6 +382,7 @@ export interface DeskAppsState {
   automations?: AutomationsState;
   api?: MockApiState;
   mcp?: McpState;
+  aiworkspace?: { chat: AiWorkspaceTurn[] };
 }
 
 const lower = (s: string) => s.trim().toLowerCase();

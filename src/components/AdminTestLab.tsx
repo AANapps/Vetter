@@ -36,6 +36,7 @@ const BUILT_IN: { id: string; label: string }[] = [
   { id: 'kb', label: 'Knowledge base' },
   { id: 'board', label: 'Projects (monday/Jira)' },
   { id: 'agents', label: 'AI agents' },
+  { id: 'aiworkspace', label: 'AI workspace (not live)' },
 ];
 
 // A job simulation's desktop, untimed: the whole day's email is there from the start

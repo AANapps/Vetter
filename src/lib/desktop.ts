@@ -4,6 +4,7 @@ import { checkSheet, parseWorkbook } from './spreadsheet';
 import { matchesExpected, parseAppState, readPath } from './appSimulation';
 import { roughWrittenMark } from './questionTypes';
 import { credit, foundOnOtherSheets } from './workElsewhere';
+import { AI_WORKSPACE_OPEN } from './features';
 import type { DeskProject } from './deskCode';
 import { DeskAppsConfig, DeskAppsState, DeskWorkApp, agentCatches, chatChannels, deskAppValue } from './deskApps';
 
@@ -106,7 +107,7 @@ export const BASIC_DESK_APPS: DeskApp[] = ['mail', 'files', 'ai'];
 export const hasApp = (cfg: { apps: (DeskApp | string)[]; more?: (DeskApp | string)[] }, app: string) => cfg.apps.includes(app) || !!cfg.more?.includes(app);
 
 export function desktopApps(apps: (DeskApp | string)[], ai: boolean, people = false): (DeskApp | string)[] {
-  const work = [...new Set(apps.filter((a) => !(BASIC_DESK_APPS as string[]).includes(a) && a !== 'people'))];
+  const work = [...new Set(apps.filter((a) => !(BASIC_DESK_APPS as string[]).includes(a) && a !== 'people' && (AI_WORKSPACE_OPEN || a !== 'aiworkspace')))];
   return ['mail', ...(people ? ['people'] : []), ...work, 'files', ...(ai ? ['ai'] : [])];
 }
 // The staff directory comes with any desktop that has colleagues to contact (two or more besides the candidate)
@@ -174,7 +175,7 @@ export interface DesktopState {
   downloads: CaseFile[];
   workbook: string;
   database: string;
-  ai: { role: 'user' | 'assistant'; text: string }[];
+  ai: { role: 'user' | 'assistant'; text: string; files?: string[] }[];
   // Each custom app's saved state (JSON), by app id
   appStates: Record<string, string>;
   // The Code app's files as the candidate left them, by name

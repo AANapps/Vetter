@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, Copy, Download } from 'lucide-react';
 import { AiSpark } from './icons';
+import { AttachButton, Attachments, FileChips } from './AttachFiles';
 
 /**
  * The pieces of the AI assistant candidates use in tests and job simulations, made to look and feel like the AI chat
@@ -11,7 +12,7 @@ import { AiSpark } from './icons';
  * Copying a reply is copying inside the test, so pasting it back into the work isn't flagged as from outside.
  */
 
-export type ChatTurn = { role: 'user' | 'assistant'; text: string };
+export type ChatTurn = { role: 'user' | 'assistant'; text: string; files?: string[] };
 
 // ---------- Formatted text (a small Markdown subset, built as React nodes: nothing is injected as HTML) ----------
 
@@ -291,6 +292,7 @@ export const ChatMessages: React.FC<{
         <div key={i} className="flex justify-end">
           <div className="max-w-[80%]">
             {readOnly && <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-right mb-1">Candidate</div>}
+            {!!t.files?.length && <FileChips names={t.files} className="justify-end mb-1.5" />}
             <div className="px-4 py-2.5 rounded-3xl bg-slate-100 text-[15px] leading-relaxed text-slate-900 whitespace-pre-wrap break-words">{t.text}</div>
           </div>
         </div>
@@ -312,7 +314,9 @@ export const Composer: React.FC<{
   disabled?: boolean;
   placeholder?: string;
   autoFocus?: boolean;
-}> = ({ value, onChange, onSend, busy, disabled, placeholder = 'Message the assistant', autoFocus }) => {
+  // Files that go with the message (AttachFiles.tsx); left out, there's no Attach button
+  attach?: Attachments;
+}> = ({ value, onChange, onSend, busy, disabled, placeholder = 'Message the assistant', autoFocus, attach }) => {
   const ref = useRef<HTMLTextAreaElement>(null);
   // Grows with what's typed, up to about eight lines
   useLayoutEffect(() => {
@@ -321,9 +325,19 @@ export const Composer: React.FC<{
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 208)}px`;
   }, [value]);
-  const can = !!value.trim() && !busy && !disabled;
+  const can = !!value.trim() && !busy && !disabled && !attach?.reading;
   return (
-    <div className={`rounded-3xl border bg-white shadow-sm transition-colors ${disabled ? 'border-slate-200 opacity-70' : 'border-slate-300 focus-within:border-slate-400 focus-within:shadow-md'}`}>
+    <div
+      onDragOver={(e) => attach && e.dataTransfer.types.includes('Files') && e.preventDefault()}
+      onDrop={(e) => {
+        if (!attach || disabled || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        void attach.upload([...e.dataTransfer.files]);
+      }}
+      className={`rounded-3xl border bg-white shadow-sm transition-colors ${disabled ? 'border-slate-200 opacity-70' : 'border-slate-300 focus-within:border-slate-400 focus-within:shadow-md'}`}
+    >
+      {attach && <FileChips names={attach.names} onRemove={attach.remove} className="px-4 pt-3" />}
+      {attach?.error && <p className="px-5 pt-2 text-xs text-rose-700">{attach.error}</p>}
       <textarea
         ref={ref}
         value={value}
@@ -341,7 +355,8 @@ export const Composer: React.FC<{
         placeholder={placeholder}
         className="block w-full resize-none bg-transparent px-5 pt-3.5 pb-1 text-[15px] leading-6 text-slate-900 placeholder:text-slate-400 outline-none disabled:cursor-not-allowed"
       />
-      <div className="flex items-center justify-end px-2.5 pb-2.5">
+      <div className="flex items-center justify-between px-2.5 pb-2.5">
+        {attach ? <AttachButton at={attach} disabled={disabled} /> : <span />}
         <button
           type="button"
           onClick={onSend}

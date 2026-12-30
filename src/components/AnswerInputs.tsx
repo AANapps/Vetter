@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react';
 import { Question } from '../types';
+import { AiFile } from '../lib/aiFiles';
 import { EmailInbox } from './EmailInbox';
 import { AssistantTask } from './AssistantTask';
 import { matchAnswer, multiAnswer, orderAnswer, shuffledIndexes } from '../lib/questionTypes';
@@ -11,6 +12,8 @@ interface AnswerInputProps {
   onChange: (answer: string) => void;
   // The company the test is set at, for the AI assistant in an AI-assisted task
   company?: string;
+  // The files there are to attach to a message to it
+  files?: () => AiFile[];
 }
 
 // The right-hand pane of the test runner for questions answered by picking, typing or arranging
