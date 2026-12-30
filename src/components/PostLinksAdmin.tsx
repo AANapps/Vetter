@@ -11,7 +11,7 @@ import { guestCanTake } from '../lib/guestResult';
 
 type Kind = 'role' | 'test' | 'category' | 'search' | 'all';
 const KINDS: { id: Kind; label: string }[] = [
-  { id: 'role', label: 'One job' },
+  { id: 'role', label: 'One role' },
   { id: 'test', label: 'One simulation or test' },
   { id: 'category', label: 'A category' },
   { id: 'search', label: 'A search' },
@@ -21,7 +21,7 @@ const field = 'w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text
 const TESTS = { pathname: '/tests/', search: '' };
 
 /**
- * Admin → Links to post: the address to put on a job forum, for one job's tests, one job simulation, a category or a
+ * Admin → Links to post: the address to put on a job forum, for one role's tests, one job simulation, a category or a
  * search (user, 2026-12-30)
  */
 export const PostLinksAdmin: React.FC = () => {
@@ -76,7 +76,7 @@ export const PostLinksAdmin: React.FC = () => {
         ))}
       </div>
       {kind === 'role' && (
-        <select aria-label="Job" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+        <select aria-label="Role" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
           {roles.map((r) => (
             <option key={r}>{r}</option>
           ))}
