@@ -12,7 +12,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AnswerRecord, answerRecords } from '../lib/submissions';
 import { HANDS_ON } from '../lib/finalWork';
 import { BackButton } from './BackButton';
-import { AssessmentTest, CaseFile, Question, ResultBreakdown, timerOf, isPublic, levelName } from '../types';
+import { AssessmentTest, CaseFile, Question, ResultBreakdown, timerOf, isJobSim, isPublic, levelName } from '../types';
 import { breakdownFor } from '../lib/modules';
 import { MOCK_DATABASE } from '../lib/sqlEngine';
 import { runQuestion, gradeTest, QuestionRunResult, weightedScore } from '../lib/grading';
@@ -882,8 +882,9 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
     );
   }
 
-  // Only the first time: the desktop isn't there yet, so no part of the day starts early
-  if (onDesktop && !connected) {
+  // A test's first desktop: it connects before it opens. A job simulation starts on its desktop, so it connects during
+  // the countdown instead (user, 2026-12-30)
+  if (onDesktop && !connected && !isJobSim(test)) {
     connectingRef.current ??= Date.now();
     return (
       <ConnectingDesktop

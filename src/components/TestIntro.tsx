@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BrandSparkle } from './Brand';
 import { Pic } from './Pic';
 import { BackButton } from './BackButton';
-import { AlertTriangle, ArrowRight, Check, Lock, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Loader2, Lock, X } from 'lucide-react';
 import { AssessmentTest, PrivacyAgreement, isJobSim, timerOf, levelName } from '../types';
 import { QUESTION_TYPE_LABELS, describeChecks } from '../lib/testRoles';
 import { groupQuestions, isAnswerType, isWorkspaceType } from '../lib/questionTypes';
@@ -519,6 +519,13 @@ export const TestIntro: React.FC<TestIntroProps> = ({ test, onBegin, onClose, on
       {/* The last seconds before the clock starts */}
       {countdown !== null && countdown > 0 && (
         <div className="absolute inset-0 z-10 bg-slate-900 text-white flex flex-col items-center justify-center gap-4" aria-live="assertive">
+          {/* A job simulation's desktop connects here; a test's, when it first opens one (user, 2026-12-30) */}
+          {isJobSim(test) && (
+            <p className="mb-6 flex items-center gap-3 text-xl font-semibold" data-ref="connecting-desktop">
+              <Loader2 className="w-5 h-5 animate-spin text-indigo-300" aria-hidden="true" />
+              Connecting to Corprax desktop…
+            </p>
+          )}
           <Label>
             <span className="text-slate-400">Your test begins in</span>
           </Label>

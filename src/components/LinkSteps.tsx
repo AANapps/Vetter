@@ -1,5 +1,5 @@
 import React from 'react';
-import { DoneMark } from './icons';
+import { DoneDot } from './DoneLabel';
 
 /**
  * A shared test or job link (user, 2026-12-12). Signed out: the three steps, sign in, take the test, submit, with
@@ -50,7 +50,7 @@ export const LinkSteps: React.FC<{
 
 export const SubmittedCard: React.FC<{ company?: string; when?: string; what?: string; applied?: boolean }> = ({ company, when, what = 'Your test', applied }) => (
   <section className="rounded-2xl border border-slate-200 bg-white p-5 flex items-center gap-4" data-ref="link-submitted">
-    <DoneMark className="w-8 h-8 text-indigo-600 shrink-0" />
+    <DoneDot className="w-9 h-9" />
     <span className="min-w-0">
       <span className="block text-base font-bold text-slate-900">{applied ? 'Applied' : 'Submitted'}</span>
       <span className="block text-sm text-slate-500">

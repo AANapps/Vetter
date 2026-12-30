@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Briefcase, ClipboardCheck, Monitor, Play, X } from 'lucide-react';
-import { DoneMark } from './icons';
+import { DoneLabel } from './DoneLabel';
 import { AssessmentTest, JobPosting, User, isClosedJob, isJobSim } from "../types";
 import { attemptsAt, jobTestProgress, jobTestsOf } from "../lib/jobTests";
 
@@ -115,11 +115,13 @@ export const YourJobs: React.FC<{
                         {job.title}
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${all ? "bg-emerald-50 text-emerald-700" : closed ? "bg-slate-100 text-slate-600" : "bg-indigo-50 text-indigo-700"}`}
-                    >
-                      {all ? "All done" : closed ? "Job closed" : `${doneCount} of ${list.length} done`}
-                    </span>
+                    {all ? (
+                      <DoneLabel>All done</DoneLabel>
+                    ) : (
+                      <span className="shrink-0 h-6 px-2.5 inline-flex items-center rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                        {closed ? "Job closed" : `${doneCount} of ${list.length} done`}
+                      </span>
+                    )}
                   </div>
                   <ul className="divide-y divide-slate-100 border-t border-slate-100">
                     {list.map((test) => {
@@ -141,13 +143,7 @@ export const YourJobs: React.FC<{
                             </span>
                           </span>
                           {done ? (
-                            <span
-                              className="shrink-0 inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold"
-                              data-ref="job-test-done"
-                            >
-                              <DoneMark className="w-3.5 h-3.5" />
-                              Done
-                            </span>
+                            <DoneLabel data-ref="job-test-done" />
                           ) : closed ? (
                             <span className="shrink-0 text-xs font-medium text-slate-500" data-ref="job-test-closed">
                               Not taken

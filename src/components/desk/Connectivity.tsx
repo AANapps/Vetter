@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CorpraxLoader } from '../Pulse';
 
 /**
- * Joining the Corprax desktop (user, 2026-12-30): a short connecting screen the first time a test opens a desktop, and a
+ * Joining the Corprax desktop (user, 2026-12-30): a short connecting screen the first time a test opens a desktop
+ * (a job simulation connects during its countdown instead, TestIntro.tsx), and a
  * card on its home screen with how strong the connection is, under every window.
  */
 export const CONNECT_MS = 2800;

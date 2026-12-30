@@ -6,6 +6,7 @@ import { Pic } from './Pic';
 import { BackButton } from './BackButton';
 import { ChevronLeft, ChevronRight, MapPin, Play, Send, X } from 'lucide-react';
 import { DoneMark } from './icons';
+import { DoneDot, DoneLabel } from './DoneLabel';
 import { AssessmentTest, Business, CandidateJobMatch, JobPosting, User, isClosedJob } from '../types';
 import { attemptsAt, jobTestProgress, jobTestsOf } from '../lib/jobTests';
 
@@ -269,9 +270,8 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
       {testRows}
       {allTaken && onApply &&
         (isApplied ? (
-          <div className="pt-3 border-t border-slate-100 font-semibold text-slate-900 flex items-center gap-2">
-            <DoneMark className="w-4 h-4 text-indigo-600" />
-            <span>Applied with these scores</span>
+          <div className="pt-3 border-t border-slate-100 flex">
+            <DoneLabel>Applied</DoneLabel>
           </div>
         ) : isClosedJob(job) ? null : (
           <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
@@ -359,14 +359,11 @@ export const JobDetails: React.FC<JobDetailsProps> = ({
 };
 
 // One test on the job, on one line: what it's for, then your score or a button to take it
-// Each of a job's tests: Start, or Completed once it's done (user, 2026-12-12)
+// Each of a job's tests: Start, or Done once it's done (user, 2026-12-12)
 // A closed job's tests can't be started, so they have no button
 const StartOrDone: React.FC<{ done: boolean; closed?: boolean; attemptsLeft?: number; onStart?: () => void }> = ({ done, closed, attemptsLeft, onStart }) =>
   done ? (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 whitespace-nowrap" data-ref="job-test-completed">
-      <DoneMark className="w-4 h-4 text-indigo-600" />
-      Completed
-    </span>
+    <DoneLabel data-ref="job-test-completed" />
   ) : closed ? (
     <span className="text-[11px] font-medium text-slate-500" data-ref="job-test-closed">Job closed</span>
   ) : attemptsLeft === 0 ? (
@@ -442,10 +439,7 @@ export const JobHeader: React.FC<{
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           {!onApply ? null : isApplied ? (
-            <span className="h-11 px-5 rounded-full bg-indigo-50 text-sm font-semibold text-indigo-700 inline-flex items-center gap-2">
-              <DoneMark className="w-4 h-4" />
-              <span>Applied</span>
-            </span>
+            <DoneLabel big>Applied</DoneLabel>
           ) : isClosedJob(job) ? (
             <span className="h-11 px-5 rounded-full bg-slate-100 text-sm font-semibold text-slate-600 inline-flex items-center">No longer taking applications</span>
           ) : (
@@ -589,10 +583,7 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
           </button>
         )}
         {at === 4 && (
-          <span className="shrink-0 text-sm font-semibold text-slate-900 inline-flex items-center gap-2">
-            <DoneMark className="w-5 h-5 text-indigo-600" />
-            Application sent
-          </span>
+          <DoneLabel big>Applied</DoneLabel>
         )}
       </div>
       <ol className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -602,7 +593,7 @@ const ApplySteps: React.FC<JobDetailsProps & { visitor?: { onJoin: () => void; o
           return (
             <li key={st.n} className={`pt-3 border-t-2 flex items-start gap-3 ${current ? 'border-indigo-600' : complete ? 'border-indigo-200' : 'border-slate-200'}`}>
               {complete ? (
-                <DoneMark className="w-6 h-6 text-indigo-600 shrink-0" />
+                <DoneDot />
               ) : (
                 <span className={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${current ? 'bg-indigo-600 text-white' : 'border border-slate-300 text-slate-400'}`}>{st.n}</span>
               )}

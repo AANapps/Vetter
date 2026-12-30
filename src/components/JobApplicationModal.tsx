@@ -3,8 +3,8 @@ import React, { useState } from 'react';
 import { User, JobPosting, AssessmentTest, JobProfile } from '../types';
 import { attemptsAt, jobTestProgress, jobTestsOf } from '../lib/jobTests';
 import { bestProfileFor } from '../lib/jobProfiles';
-import { X, Play, Award, ArrowRight, Check } from 'lucide-react';
-import { DoneMark } from './icons';
+import { X, Play, Award, ArrowRight } from 'lucide-react';
+import { DoneDot, DoneLabel } from './DoneLabel';
 
 interface JobApplicationModalProps {
   isOpen: boolean;
@@ -166,8 +166,8 @@ export const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
 
             {/* Where the candidate stands */}
             {finished ? (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-xs text-emerald-900">
-                <DoneMark className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-lg flex items-center gap-2 text-xs text-indigo-950">
+                <DoneDot className="w-5 h-5" />
                 <div>
                   {CANDIDATE_SCORES ? (
                     <>
@@ -197,10 +197,7 @@ export const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
         {/* Modal Action Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
           {isApplied ? (
-            <div className="flex items-center gap-1.5 px-4 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-semibold">
-              <Check className="w-4 h-4 text-emerald-600" />
-              <span>Application submitted</span>
-            </div>
+            <DoneLabel big>Applied</DoneLabel>
           ) : (
             <>
               {nextTest && (
