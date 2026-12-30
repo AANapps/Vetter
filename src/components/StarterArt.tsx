@@ -37,7 +37,7 @@ const Sim = () => (
       <div className="sa-a sa-pop sa-panel absolute" style={{ ...box(96, 16, 96, 70), ...at(1.6) }}>
         <div className="grid grid-cols-3 gap-1 p-1.5 pb-1">
           {Array.from({ length: 9 }, (_, i) => (
-            <div key={i} className="sa-a sa-fill h-2.5 rounded-sm" style={{ ...at(2 + i * 0.12), background: i % 3 === 2 ? '#10b981' : '#c7d2fe' }} />
+            <div key={i} className="sa-a sa-fill h-2.5 rounded-sm" style={{ ...at(2 + i * 0.12), background: i % 3 === 2 ? '#10b981' : '#d3dff2' }} />
           ))}
         </div>
         <div className="flex items-end gap-1 px-2 h-4">
@@ -95,8 +95,8 @@ const Find = () => (
       ))}
     </div>
     <svg className="sa-a sa-glass absolute" style={{ left: 150, top: 6, ...at(0) }} width="26" height="26" viewBox="0 0 26 26">
-      <circle cx="10" cy="10" r="7" fill="rgba(255,255,255,0.35)" stroke="#6366f1" strokeWidth="2.5" />
-      <path d="M15.5 15.5L22 22" stroke="#6366f1" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="10" cy="10" r="7" fill="rgba(255,255,255,0.35)" stroke="#1b3a73" strokeWidth="2.5" />
+      <path d="M15.5 15.5L22 22" stroke="#1b3a73" strokeWidth="3" strokeLinecap="round" />
     </svg>
   </>
 );
@@ -138,7 +138,7 @@ const Train = () => (
 const Live = () => (
   <>
     <div className="sa-panel absolute overflow-hidden" style={box(10, 10, 96, 92)}>
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg,#fecdd3,#e0e7ff)' }} />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg,#fecdd3,#e7eef8)' }} />
       <span className="absolute left-1/2 -translate-x-1/2 top-4 sa-dot w-8 h-8" style={{ background: '#fb7185' }} />
       <span className="absolute left-1/2 -translate-x-1/2 top-11 w-14 h-8 rounded-t-full" style={{ background: '#fb7185' }} />
       <div className="absolute left-2 bottom-2 flex items-end gap-0.5 h-3">
@@ -160,7 +160,7 @@ const Live = () => (
         )}
       </div>
       <div className="flex -space-x-1.5 mt-2.5">
-        {['#6366f1', '#10b981', '#f59e0b', '#8b5cf6'].map((c, i) => (
+        {['#1b3a73', '#10b981', '#f59e0b', '#1b3a73'].map((c, i) => (
           <span key={c} className="sa-a sa-pop sa-dot w-4 h-4 ring-2 ring-white" style={{ background: c, ...at(1.4 + i * 0.3) }} />
         ))}
       </div>
@@ -227,7 +227,7 @@ const Hire = () => (
         <div className="sa-line" style={{ width: '75%' }} />
         <div className="grid grid-cols-3 gap-0.5 pt-1">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="sa-a sa-fill h-2 rounded-sm" style={{ ...at(0.3 + i * 0.12), background: i % 3 === 2 ? '#10b981' : '#c7d2fe' }} />
+            <div key={i} className="sa-a sa-fill h-2 rounded-sm" style={{ ...at(0.3 + i * 0.12), background: i % 3 === 2 ? '#10b981' : '#d3dff2' }} />
           ))}
         </div>
       </div>

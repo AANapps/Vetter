@@ -9,9 +9,9 @@ export const CorpraxLoader: React.FC<{ label: string; width?: number }> = ({ lab
     <svg viewBox="0 0 220 64" width={width} height={(width * 64) / 220} style={{ overflow: 'visible' }} role="img" aria-label={label}>
       <defs>
         <linearGradient id={id} x1="1" y1="20" x2="23" y2="4" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#2563eb" />
-          <stop offset=".55" stopColor="#7c3aed" />
-          <stop offset="1" stopColor="#ec4899" />
+          <stop offset="0" stopColor="#2f5aa8" />
+          <stop offset=".55" stopColor="#2f5aa8" />
+          <stop offset="1" stopColor="#2f5aa8" />
         </linearGradient>
       </defs>
       <path className="cx-edge" d="M44 32H86" />

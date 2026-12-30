@@ -698,7 +698,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({
       )}
       {/* Header: the company, its people at a glance, and what you can do here */}
       <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div className="relative px-5 py-5 flex flex-wrap items-center gap-4 bg-gradient-to-r from-indigo-50 via-violet-50 to-sky-50">
+        <div className="relative px-5 py-5 flex flex-wrap items-center gap-4 bg-gradient-to-r from-indigo-50 via-indigo-50 to-indigo-50">
           <Pic
             src={business.logo}
             alt=""
@@ -2130,12 +2130,12 @@ const PERMISSIONS: [string, WorkRole[]][] = [
   ["Plan and billing", ["owner"]],
 ];
 const AVATAR_TONES = [
-  "from-indigo-500 to-violet-600",
-  "from-sky-500 to-indigo-600",
+  "from-indigo-600 to-indigo-600",
+  "from-indigo-400 to-indigo-400",
   "from-emerald-500 to-teal-600",
   "from-amber-500 to-orange-600",
   "from-rose-500 to-pink-600",
-  "from-fuchsia-500 to-purple-600",
+  "from-slate-500 to-slate-600",
 ];
 const hashOf = (s: string) =>
   [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -2305,7 +2305,7 @@ export const AssignDialog: React.FC<{
                             >
                               {on && <Check className="w-3 h-3" />}
                             </span>
-                            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-[10px] font-bold grid place-items-center shrink-0">
+                            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-600 to-indigo-600 text-white text-[10px] font-bold grid place-items-center shrink-0">
                               {initials(nameOf(m))}
                             </span>
                             <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 truncate">

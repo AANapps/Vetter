@@ -9,8 +9,8 @@ import React from 'react';
 const LINE = '#dadfe7';
 const FILL = '#f6f7f9';
 const INK = '#5c6777';
-const NAVY = '#2b3a6e';
-const ACCENT = '#5b50e5';
+const NAVY = '#1b3a73';
+const ACCENT = '#1b3a73';
 const GREEN = '#00a060';
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
 
@@ -33,7 +33,7 @@ const MultipleChoice = () => (
       const on = i === 1;
       return (
         <g key={i}>
-          <rect x={20} y={y} width={200} height={19} rx={6} fill={on ? '#eef0fb' : '#fff'} stroke={on ? ACCENT : LINE} />
+          <rect x={20} y={y} width={200} height={19} rx={6} fill={on ? '#eff3fa' : '#fff'} stroke={on ? ACCENT : LINE} />
           <circle cx={32} cy={y + 9.5} r={4.5} fill="#fff" stroke={on ? ACCENT : '#a9b2bf'} strokeWidth={1.5} />
           {on && <circle cx={32} cy={y + 9.5} r={2.2} fill={ACCENT} />}
           <Bar x={44} y={y + 7} w={[90, 120, 70, 104][i]} fill={on ? '#a3afd1' : LINE} />
@@ -143,7 +143,7 @@ const Spreadsheet = () => {
               {r > 0 && r < 5 && ci > 0 && ci < 4 && <Bar x={colX[ci] + 6} y={y + 6} w={ci === 3 ? 26 : 34} h={4} />}
               {selected && (
                 <>
-                  <rect x={colX[ci]} y={y} width={colW[ci]} height={16} fill="#eef0fb" stroke={ACCENT} strokeWidth={1.6} />
+                  <rect x={colX[ci]} y={y} width={colW[ci]} height={16} fill="#eff3fa" stroke={ACCENT} strokeWidth={1.6} />
                   <text x={colX[ci] + colW[ci] - 6} y={y + 11} textAnchor="end" fontFamily={MONO} fontSize={8.5} fontWeight={700} fill={NAVY}>
                     4,210
                   </text>
@@ -159,11 +159,11 @@ const Spreadsheet = () => {
 
 const Sql = () => (
   <Frame label="A SQL query and the table it returns">
-    <rect x={14} y={10} width={212} height={62} rx={8} fill="#1f2b57" />
+    <rect x={14} y={10} width={212} height={62} rx={8} fill="#1b3a73" />
     {[
-      [['SELECT', '#9fb0ff'], [' region, SUM(sales)', '#e4e8f3']],
-      [['FROM', '#9fb0ff'], [' orders', '#e4e8f3']],
-      [['GROUP BY', '#9fb0ff'], [' region', '#e4e8f3']],
+      [['SELECT', '#b5cae9'], [' region, SUM(sales)', '#e4e8f3']],
+      [['FROM', '#b5cae9'], [' orders', '#e4e8f3']],
+      [['GROUP BY', '#b5cae9'], [' region', '#e4e8f3']],
     ].map((parts, i) => (
       <text key={i} x={24} y={28 + i * 15} fontFamily={MONO} fontSize={9.5}>
         {parts.map(([t, c], j) => (

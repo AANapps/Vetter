@@ -112,7 +112,7 @@ const MiniDesktop: React.FC = () => {
     <div>
       {/* The screen */}
       <div className="rounded-xl bg-slate-800 p-1.5 shadow-lg">
-        <div className="relative h-[15rem] rounded-lg overflow-hidden bg-gradient-to-br from-sky-100 via-indigo-100 to-pink-100 select-none">
+        <div className="relative h-[15rem] rounded-lg overflow-hidden bg-gradient-to-br from-indigo-100 via-indigo-50 to-slate-100 select-none">
           {/* The simulation's own bar: role, time left, Submit */}
           <div className="absolute inset-x-0 top-0 h-[11%] bg-white/85 backdrop-blur border-b border-slate-900/[0.06] flex items-center justify-between pl-2.5 pr-[3%]">
             <span className="flex items-center gap-1.5 text-[9.5px] font-semibold text-slate-800">
@@ -404,7 +404,7 @@ const DataFlow: React.FC<{ loop: boolean }> = ({ loop }) => {
         const a = (start / cycle).toFixed(3);
         const b = ((start + STEP) / cycle).toFixed(3);
         return (
-          <circle key={d} r={4} fill="#7b4cf0" opacity={0} style={{ filter: 'drop-shadow(0 0 3px rgba(123,76,240,0.7))' }}>
+          <circle key={d} r={4} fill="#1b3a73" opacity={0} style={{ filter: 'drop-shadow(0 0 3px rgba(123,76,240,0.7))' }}>
             <animateMotion
               path={d}
               dur={`${cycle}s`}
@@ -453,9 +453,9 @@ export const AgentFlowDemo: React.FC = () => {
           <svg viewBox="0 0 496 262" className="w-full h-auto block" aria-hidden="true">
             <defs>
               <linearGradient id="af-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="496" y2="262">
-                <stop offset="0" stopColor="#2f6cf0" />
-                <stop offset="0.5" stopColor="#7b4cf0" />
-                <stop offset="1" stopColor="#e0458f" />
+                <stop offset="0" stopColor="#1b3a73" />
+                <stop offset="0.5" stopColor="#1b3a73" />
+                <stop offset="1" stopColor="#1b3a73" />
               </linearGradient>
             </defs>
             {stage >= 1 &&

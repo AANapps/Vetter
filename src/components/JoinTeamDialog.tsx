@@ -24,7 +24,7 @@ export const JoinTeamDialog: React.FC<{
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="join-team-title" className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="h-1" style={{ background: 'linear-gradient(90deg, #4f46e5 0%, #7c3aed 60%, #c026d3 100%)' }} />
+        <div className="h-1" style={{ background: '#1b3a73' }} />
         <div className="p-6 space-y-4">
           <div className="flex items-start gap-3">
             <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center shrink-0">

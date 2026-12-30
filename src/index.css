@@ -2,35 +2,71 @@
 
 @theme {
   /* Core palette: a deep navy, close to the slate-900 panels (600 is the main accent) */
-  --color-primary-50: #f3f5fa;
-  --color-primary-100: #e4e8f3;
-  --color-primary-200: #c9d1e6;
-  --color-primary-300: #a3afd1;
-  --color-primary-400: #6f7fb0;
-  --color-primary-500: #47578f;
-  --color-primary-600: #2b3a6e;
-  --color-primary-700: #1f2b57;
-  --color-primary-800: #172145;
-  --color-primary-900: #111833;
-  --color-primary-950: #0b1022;
+  --color-primary-50: #f1f5fb;
+  --color-primary-100: #e1e9f5;
+  --color-primary-200: #c3d2ea;
+  --color-primary-300: #98b0d8;
+  --color-primary-400: #5f7fb8;
+  --color-primary-500: #345694;
+  --color-primary-600: #1b3a73;
+  --color-primary-700: #142d5c;
+  --color-primary-800: #0f2247;
+  --color-primary-900: #0b1a37;
+  --color-primary-950: #071126;
 
   /* Tailwind's indigo is remapped to the same navy, so every indigo-* class follows the theme */
-  --color-indigo-50: #f3f5fa;
-  --color-indigo-100: #e4e8f3;
-  --color-indigo-200: #c9d1e6;
-  --color-indigo-300: #a3afd1;
-  --color-indigo-400: #6f7fb0;
-  --color-indigo-500: #47578f;
-  --color-indigo-600: #2b3a6e;
-  --color-indigo-700: #1f2b57;
-  --color-indigo-800: #172145;
-  --color-indigo-900: #111833;
-  --color-indigo-950: #0b1022;
+  --color-indigo-50: #f1f5fb;
+  --color-indigo-100: #e1e9f5;
+  --color-indigo-200: #c3d2ea;
+  --color-indigo-300: #98b0d8;
+  --color-indigo-400: #5f7fb8;
+  --color-indigo-500: #345694;
+  --color-indigo-600: #1b3a73;
+  --color-indigo-700: #142d5c;
+  --color-indigo-800: #0f2247;
+  --color-indigo-900: #0b1a37;
+  --color-indigo-950: #071126;
+
+  /* Violet, purple and fuchsia are the same navy too (user, 2026-12-30: no purple or blue gradients), so a gradient
+     written with them comes out as one flat navy */
+  --color-violet-50: #f1f5fb;
+  --color-violet-100: #e1e9f5;
+  --color-violet-200: #c3d2ea;
+  --color-violet-300: #98b0d8;
+  --color-violet-400: #5f7fb8;
+  --color-violet-500: #345694;
+  --color-violet-600: #1b3a73;
+  --color-violet-700: #142d5c;
+  --color-violet-800: #0f2247;
+  --color-violet-900: #0b1a37;
+  --color-violet-950: #071126;
+  --color-purple-50: #f1f5fb;
+  --color-purple-100: #e1e9f5;
+  --color-purple-200: #c3d2ea;
+  --color-purple-300: #98b0d8;
+  --color-purple-400: #5f7fb8;
+  --color-purple-500: #345694;
+  --color-purple-600: #1b3a73;
+  --color-purple-700: #142d5c;
+  --color-purple-800: #0f2247;
+  --color-purple-900: #0b1a37;
+  --color-purple-950: #071126;
+  --color-fuchsia-50: #f1f5fb;
+  --color-fuchsia-100: #e1e9f5;
+  --color-fuchsia-200: #c3d2ea;
+  --color-fuchsia-300: #98b0d8;
+  --color-fuchsia-400: #5f7fb8;
+  --color-fuchsia-500: #345694;
+  --color-fuchsia-600: #1b3a73;
+  --color-fuchsia-700: #142d5c;
+  --color-fuchsia-800: #0f2247;
+  --color-fuchsia-900: #0b1a37;
+  --color-fuchsia-950: #071126;
 
   /* Dedicated Blurple token alias */
-  --color-blurple: #2b3a6e;
-  --color-blurple-hover: #1f2b57;
-  --color-blurple-light: #f3f5fa;
+  --color-blurple: #1b3a73;
+  --color-blurple-hover: #142d5c;
+  --color-blurple-light: #f1f5fb;
 
   /* Greys a notch firmer than Tailwind's, and a little less blue, so borders, dividers and secondary text read
      clearly on white instead of fading into it */
@@ -94,16 +130,16 @@
    graphics run hot. The colour comes from --c */
 .ai-aurora span {
   position: absolute; width: 56vw; height: 56vw; max-width: 820px; max-height: 820px; border-radius: 9999px;
-  background: radial-gradient(closest-side, rgb(var(--c) / 0.16), rgb(var(--c) / 0.06) 55%, transparent);
+  background: radial-gradient(closest-side, rgb(var(--c) / 0.07), rgb(var(--c) / 0.03) 55%, transparent);
 }
-.ai-aurora span:nth-child(1) { --c: 91 141 239; top: -20%; left: 0; }
-.ai-aurora span:nth-child(2) { --c: 166 108 240; top: 5%; right: -10%; animation-delay: -7s; animation-duration: 26s; }
-.ai-aurora span:nth-child(3) { --c: 240 127 180; bottom: -30%; left: 20%; animation-delay: -14s; }
-.ai-aurora span:nth-child(4) { --c: 63 198 192; bottom: -15%; left: -20%; animation-delay: -4s; animation-duration: 30s; }
+.ai-aurora span:nth-child(1) { --c: 27 58 115; top: -20%; left: 0; }
+.ai-aurora span:nth-child(2) { --c: 27 58 115; top: 5%; right: -10%; animation-delay: -7s; animation-duration: 26s; }
+.ai-aurora span:nth-child(3) { --c: 27 58 115; bottom: -30%; left: 20%; animation-delay: -14s; }
+.ai-aurora span:nth-child(4) { --c: 27 58 115; bottom: -15%; left: -20%; animation-delay: -4s; animation-duration: 30s; }
 /* The glow holds still everywhere (ai-aurora-still is kept for the public pages that name it) */
 .ai-aurora-still span { animation: none; }
 .ai-ring {
-  --ai-colors: #4f8bf5, #9b6cf6, #ec6fae, #f5a35b, #3fc6c0, #4f8bf5;
+  --ai-colors: #1b3a73, #5f7fb8, #98b0d8, #5f7fb8, #1b3a73;
   position: relative; border-radius: 1.25rem; padding: 1.5px;
   background: conic-gradient(from var(--ai-angle), var(--ai-colors));
 }
@@ -119,9 +155,9 @@
    panel on every scroll */
 .ai-glass { background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.74)); }
 .ai-glass-solid { background: rgba(255, 255, 255, 0.97); }
-.ai-mark { background: conic-gradient(from var(--ai-angle), #4f8bf5, #9b6cf6, #ec6fae, #4f8bf5); animation: ai-spin 6s linear infinite; }
+.ai-mark { background: conic-gradient(from var(--ai-angle), #1b3a73, #5f7fb8, #1b3a73); animation: ai-spin 6s linear infinite; }
 .ai-shimmer {
-  background: linear-gradient(90deg, #64748b 0%, #9b6cf6 25%, #4f8bf5 50%, #64748b 75%); background-size: 200% 100%;
+  background: linear-gradient(90deg, #94a3b8 0%, #1b3a73 40%, #94a3b8 75%); background-size: 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: ai-shimmer 2.4s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -129,10 +165,10 @@
 }
 
 /* ---- AI-first public pages: the gradient accent, a faint grid, glass panels and a skills marquee ---- */
-.ai-gradient { background: linear-gradient(90deg, #4f8bf5, #9b6cf6 50%, #ec6fae); }
-.ai-gradient-v { background: linear-gradient(180deg, #4f8bf5, #9b6cf6 50%, #ec6fae); }
+.ai-gradient { background: #1b3a73; }
+.ai-gradient-v { background: #1b3a73; }
 .ai-text {
-  background: linear-gradient(90deg, #3b6fe0, #8b5cf6 55%, #db5a9e); -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: var(--brand-mark);
 }
 .ai-grid {
   position: absolute; inset: 0; pointer-events: none; z-index: -1;
@@ -149,7 +185,7 @@
 .ai-panel {
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 1.25rem;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(15, 23, 42, 0.04), 0 24px 60px -24px rgba(43, 58, 110, 0.28);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(15, 23, 42, 0.04), 0 24px 60px -24px rgba(27, 58, 115, 0.28);
 }
 .ai-chip {
   display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 9999px; padding: 0.3rem 0.75rem 0.3rem 0.4rem;
@@ -158,26 +194,26 @@
 }
 /* AI labels and light AI buttons: a pastel wash of the logo's blue → violet → pink (user, 2026-12-20) */
 .ai-pastel {
-  color: #6d28d9; background: linear-gradient(120deg, #eef3ff, #f3eeff 50%, #fdeef6);
-  box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.22);
+  color: #1b3a73; background: linear-gradient(120deg, #eef3ff, #f2f6fb 50%, #f0f4fb);
+  box-shadow: inset 0 0 0 1px rgba(27, 58, 115, 0.22);
 }
-button.ai-pastel:hover, a.ai-pastel:hover { background: linear-gradient(120deg, #e3ebff, #ebe3ff 50%, #fbe2f0); box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.4); }
-.ai-chip { background: linear-gradient(120deg, rgba(238, 243, 255, 0.9), rgba(243, 238, 255, 0.9) 50%, rgba(253, 238, 246, 0.9)); box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.2); color: #5b21b6; }
+button.ai-pastel:hover, a.ai-pastel:hover { background: linear-gradient(120deg, #e3ebff, #e9eff9 50%, #e5edf8); box-shadow: inset 0 0 0 1px rgba(27, 58, 115, 0.4); }
+.ai-chip { background: linear-gradient(120deg, rgba(238, 243, 255, 0.9), rgba(242, 246, 251, 0.9) 50%, rgba(240, 244, 251, 0.9)); box-shadow: inset 0 0 0 1px rgba(27, 58, 115, 0.2); color: #1b3a73; }
 .ai-chip > .ai-chip-dot {
   display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; border-radius: 9999px; color: #fff;
-  background: linear-gradient(135deg, #4f8bf5, #9b6cf6 55%, #ec6fae);
+  background: #1b3a73;
 }
 @keyframes ai-marquee { to { transform: translateX(-50%); } }
 .ai-marquee { display: flex; width: max-content; animation: ai-marquee 40s linear infinite; }
 .ai-marquee[data-paused='true'] { animation-play-state: paused; }
 /* The AI mark standing still: the same colours without the turning that repaints it every frame */
-.ai-mark-still { background: conic-gradient(from 200deg, #4f8bf5, #9b6cf6, #ec6fae, #4f8bf5); }
+.ai-mark-still { background: #1b3a73; }
 .ai-marquee-mask {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 @keyframes ai-caret { 50% { opacity: 0; } }
-.ai-caret { display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: #8b5cf6; animation: ai-caret 1s steps(1) infinite; }
+.ai-caret { display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: #1b3a73; animation: ai-caret 1s steps(1) infinite; }
 @media (prefers-reduced-motion: reduce) {
   .ai-marquee, .ai-caret { animation: none; }
 }
@@ -241,12 +277,12 @@ button.ai-pastel:hover, a.ai-pastel:hover { background: linear-gradient(120deg, 
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(91, 80, 229, 0.18);
+  background: rgba(27, 58, 115, 0.18);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(91, 80, 229, 0.35);
+  background: rgba(27, 58, 115, 0.35);
 }
 
 /* ------------------------------------------------------------------
@@ -256,8 +292,8 @@ button.ai-pastel:hover, a.ai-pastel:hover { background: linear-gradient(120deg, 
    ------------------------------------------------------------------ */
 
 :root {
-  --vivid-violet: 108, 71, 255;
-  --vivid-magenta: 192, 72, 255;
+  --vivid-violet: 27, 58, 115;
+  --vivid-magenta: 27, 58, 115;
   --vivid-emerald: 0, 196, 120;
   --vivid-amber: 255, 176, 0;
   --vivid-rose: 255, 56, 108;
@@ -272,8 +308,8 @@ button.ai-pastel:hover, a.ai-pastel:hover { background: linear-gradient(120deg, 
 }
 
 /* More saturated brand text */
-.text-indigo-600, .text-indigo-700, .text-violet-600 { color: rgb(88, 52, 255); }
-.text-indigo-800, .text-indigo-900, .text-indigo-950 { color: rgb(60, 30, 200); }
+.text-indigo-600, .text-indigo-700, .text-violet-600 { color: rgb(27, 58, 115); }
+.text-indigo-800, .text-indigo-900, .text-indigo-950 { color: #142d5c; }
 .text-emerald-600, .text-emerald-700 { color: rgb(0, 160, 96); }
 .text-amber-600, .text-amber-700 { color: rgb(232, 128, 0); }
 .text-rose-700, .text-rose-800 { color: rgb(228, 30, 84); }
@@ -301,7 +337,7 @@ button[class*="rounded-2xl"].bg-white:hover {
   outline-color: var(--card-edge-hover);
 }
 [class*="rounded-"].bg-white:focus-visible {
-  outline: 2px solid #5b50e5;
+  outline: 2px solid #1b3a73;
   outline-offset: 2px;
 }
 
@@ -349,7 +385,7 @@ button[class*="rounded-2xl"].bg-white:hover {
   backdrop-filter: none;
 }
 .tier-solid-gold { --tier-solid-from: #e5b94e; --tier-solid-to: #c98f2e; }
-.tier-solid-silver { --tier-solid-from: #8077d6; --tier-solid-to: #9a7cc9; }
+.tier-solid-silver { --tier-solid-from: #8fa1bd; --tier-solid-to: #64789a; }
 .tier-solid-bronze { --tier-solid-from: #cf9467; --tier-solid-to: #a8673f; }
 .tier-solid-metal { --tier-solid-from: #b3bdca; --tier-solid-to: #7f8ca0; }
 .tier-solid-developing { --tier-solid-from: #a3aebd; --tier-solid-to: #7b8799; }
@@ -363,14 +399,14 @@ button[class*="rounded-2xl"].bg-white:hover {
 /* ---- Buttons: flat and solid, like LinkedIn's ---- */
 button.bg-indigo-600,
 a.bg-indigo-600 {
-  background-color: #5b50e5;
+  background-color: #1b3a73;
   background-image: none;
   border: none;
   box-shadow: none !important;
 }
 button.bg-indigo-600:not(:disabled):hover,
 a.bg-indigo-600:hover {
-  background-color: #4b3ed0;
+  background-color: #142d5c;
 }
 .bg-indigo-600:not(button):not(a) {
   background-color: rgb(var(--vivid-violet));
@@ -410,7 +446,7 @@ button:is(
   .bg-indigo-50, .bg-indigo-50\/20, .bg-indigo-50\/40, .bg-indigo-50\/50,
   .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-100, .bg-indigo-100\/70
 ) {
-  background-color: #f1effd;
+  background-color: #f1f5fb;
   background-image: none;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -420,7 +456,7 @@ button:is(
   .bg-indigo-50, .bg-indigo-50\/20, .bg-indigo-50\/40, .bg-indigo-50\/50,
   .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-100, .bg-indigo-100\/70
 ):not(:disabled):hover {
-  background-color: #e4e0fb;
+  background-color: #e4ecf7;
 }
 
 /* A sideways swipe or trackpad scroll that runs past the edge of a spreadsheet, table or app mock-up would otherwise
@@ -488,8 +524,8 @@ select:not([multiple]):not(.rounded-full):not(:disabled):hover {
 select:not([multiple]):focus,
 select:not([multiple]):focus-visible {
   outline: none;
-  border-color: #5b50e5 !important;
-  box-shadow: 0 0 0 3px rgba(91, 80, 229, 0.15) !important;
+  border-color: #1b3a73 !important;
+  box-shadow: 0 0 0 3px rgba(27, 58, 115, 0.15) !important;
 }
 select:not([multiple]):disabled {
   background-color: #f6f7f9 !important;
@@ -554,10 +590,10 @@ select option {
   }
   select option:checked {
     font-weight: 600;
-    color: #1f2b57;
+    color: #1b3a73;
   }
   select option::checkmark {
-    color: #5b50e5;
+    color: #1b3a73;
   }
   select option:disabled {
     color: #8a94a3;
@@ -595,7 +631,7 @@ select option {
   position: relative;
   isolation: isolate;
   border: 1.5px solid transparent;
-  background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570, #f4b400, #4285f4) border-box;
+  background: linear-gradient(90deg, #1b3a73, #5f7fb8, #1b3a73, #5f7fb8, #1b3a73) border-box;
   background-size: 300% 100%;
 }
 /* The colours flow round only under the pointer or keyboard focus: a page of these flowing all the time, each with a
@@ -645,6 +681,16 @@ select option {
    ================================================================== */
 html.dark {
   color-scheme: dark;
+  /* Solid navy, lifted so it stands off the dark page */
+  --vivid-violet: 47, 90, 168;
+  --vivid-magenta: 47, 90, 168;
+  --color-violet-600: #2f5aa8;
+  --color-violet-700: #2a5096;
+  --color-purple-600: #2f5aa8;
+  --color-purple-700: #2a5096;
+  --color-fuchsia-600: #2f5aa8;
+  --color-fuchsia-700: #2a5096;
+  --color-indigo-600: #2f5aa8;
   --surface: #121a2b;
   --surface-hover: #1a2438;
   --color-slate-50: #0b1120;
@@ -682,14 +728,14 @@ html.dark {
   --color-amber-800: color-mix(in oklab, oklch(76.9% 0.188 70.08) 45%, #ffffff);
   --color-amber-900: color-mix(in oklab, oklch(76.9% 0.188 70.08) 32%, #ffffff);
   --color-amber-950: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, #ffffff);
-  --color-violet-50: color-mix(in oklab, oklch(60.6% 0.25 292.717) 14%, #0f1626);
-  --color-violet-100: color-mix(in oklab, oklch(60.6% 0.25 292.717) 20%, #0f1626);
-  --color-violet-200: color-mix(in oklab, oklch(60.6% 0.25 292.717) 32%, #0f1626);
-  --color-violet-300: color-mix(in oklab, oklch(60.6% 0.25 292.717) 48%, #0f1626);
-  --color-violet-700: color-mix(in oklab, oklch(60.6% 0.25 292.717) 62%, #ffffff);
-  --color-violet-800: color-mix(in oklab, oklch(60.6% 0.25 292.717) 45%, #ffffff);
-  --color-violet-900: color-mix(in oklab, oklch(60.6% 0.25 292.717) 32%, #ffffff);
-  --color-violet-950: color-mix(in oklab, oklch(60.6% 0.25 292.717) 20%, #ffffff);
+  --color-violet-50: color-mix(in oklab, #5f7fb8 14%, #0f1626);
+  --color-violet-100: color-mix(in oklab, #5f7fb8 20%, #0f1626);
+  --color-violet-200: color-mix(in oklab, #5f7fb8 32%, #0f1626);
+  --color-violet-300: color-mix(in oklab, #5f7fb8 48%, #0f1626);
+  --color-violet-700: color-mix(in oklab, #5f7fb8 62%, #ffffff);
+  --color-violet-800: color-mix(in oklab, #5f7fb8 45%, #ffffff);
+  --color-violet-900: color-mix(in oklab, #5f7fb8 32%, #ffffff);
+  --color-violet-950: color-mix(in oklab, #5f7fb8 20%, #ffffff);
   --color-sky-50: color-mix(in oklab, oklch(68.5% 0.169 237.323) 14%, #0f1626);
   --color-sky-100: color-mix(in oklab, oklch(68.5% 0.169 237.323) 20%, #0f1626);
   --color-sky-200: color-mix(in oklab, oklch(68.5% 0.169 237.323) 32%, #0f1626);
@@ -722,14 +768,14 @@ html.dark {
   --color-red-800: color-mix(in oklab, oklch(63.7% 0.237 25.331) 45%, #ffffff);
   --color-red-900: color-mix(in oklab, oklch(63.7% 0.237 25.331) 32%, #ffffff);
   --color-red-950: color-mix(in oklab, oklch(63.7% 0.237 25.331) 20%, #ffffff);
-  --color-indigo-50: color-mix(in oklab, #6f7fb0 14%, #0f1626);
-  --color-indigo-100: color-mix(in oklab, #6f7fb0 20%, #0f1626);
-  --color-indigo-200: color-mix(in oklab, #6f7fb0 32%, #0f1626);
-  --color-indigo-300: color-mix(in oklab, #6f7fb0 48%, #0f1626);
-  --color-indigo-700: color-mix(in oklab, #6f7fb0 62%, #ffffff);
-  --color-indigo-800: color-mix(in oklab, #6f7fb0 45%, #ffffff);
-  --color-indigo-900: color-mix(in oklab, #6f7fb0 32%, #ffffff);
-  --color-indigo-950: color-mix(in oklab, #6f7fb0 20%, #ffffff);
+  --color-indigo-50: color-mix(in oklab, #5f7fb8 14%, #0f1626);
+  --color-indigo-100: color-mix(in oklab, #5f7fb8 20%, #0f1626);
+  --color-indigo-200: color-mix(in oklab, #5f7fb8 32%, #0f1626);
+  --color-indigo-300: color-mix(in oklab, #5f7fb8 48%, #0f1626);
+  --color-indigo-700: color-mix(in oklab, #5f7fb8 62%, #ffffff);
+  --color-indigo-800: color-mix(in oklab, #5f7fb8 45%, #ffffff);
+  --color-indigo-900: color-mix(in oklab, #5f7fb8 32%, #ffffff);
+  --color-indigo-950: color-mix(in oklab, #5f7fb8 20%, #ffffff);
   --card-edge: #273246;
   --card-edge-hover: #45526b;
   /* Borders drawn without a colour */
@@ -750,17 +796,17 @@ html.dark [class~="bg-slate-800"], html.dark [class~="bg-slate-900"], html.dark 
   --color-slate-800: oklch(27.9% 0.041 260.031);
   --color-slate-900: oklch(20.8% 0.042 265.755);
   --color-slate-950: oklch(12.9% 0.042 264.695);
-  --color-indigo-50: #f3f5fa;
-  --color-indigo-100: #e4e8f3;
-  --color-indigo-200: #c9d1e6;
-  --color-indigo-300: #a3afd1;
-  --color-indigo-400: #6f7fb0;
-  --color-indigo-500: #47578f;
-  --color-indigo-600: #2b3a6e;
-  --color-indigo-700: #1f2b57;
-  --color-indigo-800: #172145;
-  --color-indigo-900: #111833;
-  --color-indigo-950: #0b1022;
+  --color-indigo-50: #f1f5fb;
+  --color-indigo-100: #e1e9f5;
+  --color-indigo-200: #c3d2ea;
+  --color-indigo-300: #98b0d8;
+  --color-indigo-400: #5f7fb8;
+  --color-indigo-500: #345694;
+  --color-indigo-600: #2f5aa8;
+  --color-indigo-700: #142d5c;
+  --color-indigo-800: #0f2247;
+  --color-indigo-900: #0b1a37;
+  --color-indigo-950: #071126;
 }
 /* ...and their colours too, so a dark panel's bright text (a code runner's green pass, amber warning) stays bright */
 html.dark [class~="bg-slate-800"], html.dark [class~="bg-slate-900"], html.dark [class~="bg-slate-950"], html.dark [class~="bg-indigo-700"], html.dark [class~="bg-indigo-800"], html.dark [class~="bg-indigo-900"], html.dark [class~="bg-indigo-950"],
@@ -789,14 +835,14 @@ html.dark .bg-slate-900\/95, html.dark .theme-light, html.dark .text-white {
   --color-amber-800: oklch(47.3% 0.137 46.201);
   --color-amber-900: oklch(41.4% 0.112 45.904);
   --color-amber-950: oklch(27.9% 0.077 45.635);
-  --color-violet-50: oklch(96.9% 0.016 293.756);
-  --color-violet-100: oklch(94.3% 0.029 294.588);
-  --color-violet-200: oklch(89.4% 0.057 293.283);
-  --color-violet-300: oklch(81.1% 0.111 293.571);
-  --color-violet-700: oklch(49.1% 0.27 292.581);
-  --color-violet-800: oklch(43.2% 0.232 292.759);
-  --color-violet-900: oklch(38% 0.189 293.745);
-  --color-violet-950: oklch(28.3% 0.141 291.089);
+  --color-violet-50: #f1f5fb;
+  --color-violet-100: #e1e9f5;
+  --color-violet-200: #c3d2ea;
+  --color-violet-300: #98b0d8;
+  --color-violet-700: #142d5c;
+  --color-violet-800: #0f2247;
+  --color-violet-900: #0b1a37;
+  --color-violet-950: #071126;
   --color-sky-50: oklch(97.7% 0.013 236.62);
   --color-sky-100: oklch(95.1% 0.026 236.824);
   --color-sky-200: oklch(90.1% 0.058 230.902);
@@ -851,30 +897,30 @@ html.dark :is(.hover\:bg-white:hover) { background-color: var(--surface-hover); 
 .work-chat-foot { background: linear-gradient(to top, #f7f8fa 60%, rgb(247 248 250 / 0)); }
 html.dark .work-home { background-color: #0b1120; }
 html.dark .work-chat-foot { background: linear-gradient(to top, #0b1120 60%, rgb(11 17 32 / 0)); }
-html.dark .work-chat-box button.bg-slate-900, html.dark .work-home button.bg-slate-900 { background-color: #5b4bf5; color: #fff; }
-html.dark .work-home button.bg-slate-900:not(:disabled):hover { background-color: #6d5efc; }
+html.dark .work-chat-box button.bg-slate-900, html.dark .work-home button.bg-slate-900 { background-color: #2f5aa8; color: #fff; }
+html.dark .work-home button.bg-slate-900:not(:disabled):hover { background-color: #3b6cc0; }
 /* An app simulation is its own page, light as it was built */
 html.dark iframe { background-color: #ffffff; color-scheme: light; }
 
 /* Brand and status text, brightened to read on dark */
-html.dark :is(.text-indigo-600, .text-indigo-700, .text-violet-600) { color: #a99bff; }
-html.dark :is(.text-indigo-800, .text-indigo-900, .text-indigo-950) { color: #c6bdff; }
+html.dark :is(.text-indigo-600, .text-indigo-700, .text-violet-600) { color: #b2c8e9; }
+html.dark :is(.text-indigo-800, .text-indigo-900, .text-indigo-950) { color: #ccdaf0; }
 html.dark :is(.text-emerald-600, .text-emerald-700) { color: #34d399; }
 html.dark :is(.text-amber-600, .text-amber-700) { color: #fbbf24; }
 html.dark :is(.text-rose-600, .text-rose-700, .text-rose-800) { color: #fb7185; }
-html.dark .theme-light :is(.text-indigo-600, .text-indigo-700) { color: rgb(88, 52, 255); }
+html.dark .theme-light :is(.text-indigo-600, .text-indigo-700) { color: #1b3a73; }
 /* The faintest grey text (a "–" for none, a "·" between details) stays visible on the dark page */
 html.dark .text-slate-300:not(.theme-light *, .text-white *, [class~="bg-slate-800"] *, [class~="bg-slate-900"] *, [class~="bg-slate-950"] *) { color: #6d788c; }
 /* Corprax's indigo is a navy: its middle shades, as text or on hover, are brightened like the rest of the brand text */
-html.dark :is(.text-indigo-400, .text-indigo-500, .text-violet-500) { color: #b4a8ff; }
-html.dark :is(.hover\:text-indigo-600:hover, .group:hover .group-hover\:text-indigo-600) { color: #a99bff; }
+html.dark :is(.text-indigo-400, .text-indigo-500, .text-violet-500) { color: #bccfeb; }
+html.dark :is(.hover\:text-indigo-600:hover, .group:hover .group-hover\:text-indigo-600) { color: #b2c8e9; }
 html.dark .theme-light :is(.text-indigo-400, .text-indigo-500) { color: var(--color-indigo-500); }
 
 /* Buttons and fields */
 html.dark :is(button.bg-white, button.bg-slate-50, button.bg-slate-100) { background-color: var(--surface); box-shadow: inset 0 0 0 1px #364259; }
 html.dark :is(button.bg-white, button.bg-slate-50, button.bg-slate-100):not(:disabled):hover { background-color: var(--surface-hover); box-shadow: inset 0 0 0 1px #6d788c; }
-html.dark button:is(.bg-indigo-50, .bg-indigo-50\/20, .bg-indigo-50\/40, .bg-indigo-50\/50, .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-100, .bg-indigo-100\/70) { background-color: #1d2142; }
-html.dark button:is(.bg-indigo-50, .bg-indigo-50\/20, .bg-indigo-50\/40, .bg-indigo-50\/50, .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-100, .bg-indigo-100\/70):not(:disabled):hover { background-color: #282d58; }
+html.dark button:is(.bg-indigo-50, .bg-indigo-50\/20, .bg-indigo-50\/40, .bg-indigo-50\/50, .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-100, .bg-indigo-100\/70) { background-color: #16264a; }
+html.dark button:is(.bg-indigo-50, .bg-indigo-50\/20, .bg-indigo-50\/40, .bg-indigo-50\/50, .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-100, .bg-indigo-100\/70):not(:disabled):hover { background-color: #1d3360; }
 html.dark button.bg-slate-900:not(:disabled):hover { background-color: #334155; }
 html.dark select:not([multiple]):not(.rounded-full) { background-color: var(--surface) !important; border-color: #364259 !important; color: #e6eaf0; }
 html.dark select:not([multiple]):not(.rounded-full):not(:disabled):hover { border-color: #6d788c !important; }
@@ -882,7 +928,7 @@ html.dark select:not([multiple]):disabled { background-color: #0f1626 !important
 html.dark select option { color: #e6eaf0; background: var(--surface); }
 html.dark ::picker(select) { background: var(--surface); border-color: #273246; }
 html.dark select option:hover, html.dark select option:focus-visible { background: var(--surface-hover); }
-html.dark select option:checked { color: #c6bdff; }
+html.dark select option:checked { color: #ccdaf0; }
 html.dark :is(input, textarea)::placeholder { color: #6d788c; }
 
 /* Panels drawn in the stylesheet */
@@ -909,8 +955,8 @@ html.dark .theme-light button.bg-slate-100 { background-color: var(--color-slate
 html.dark .theme-light :is(button.bg-white, button.bg-slate-50, button.bg-slate-100):not(:disabled):hover { background-color: var(--color-slate-100); box-shadow: none; }
 html.dark .theme-light button:is(.bg-indigo-50, .bg-indigo-100) { background-color: var(--color-indigo-50); }
 html.dark .theme-light button:is(.bg-indigo-50, .bg-indigo-100):not(:disabled):hover { background-color: var(--color-indigo-100); }
-html.dark .theme-light :is(.text-violet-600) { color: oklch(54.1% 0.281 293.009); }
-html.dark .theme-light :is(.text-violet-500) { color: oklch(60.6% 0.25 292.717); }
+html.dark .theme-light :is(.text-violet-600) { color: #1b3a73; }
+html.dark .theme-light :is(.text-violet-500) { color: #5f7fb8; }
 html.dark .theme-light :is(.text-indigo-800, .text-indigo-900, .text-indigo-950) { color: var(--color-indigo-800); }
 html.dark .theme-light .text-emerald-600 { color: oklch(59.6% 0.145 163.225); }
 html.dark .theme-light .text-emerald-700 { color: var(--color-emerald-700); }
@@ -927,10 +973,10 @@ html.dark .ai-glass { background: linear-gradient(180deg, rgba(18, 26, 43, 0.88)
 html.dark .ai-glass-solid { background: rgba(18, 26, 43, 0.97); }
 html.dark .ai-grid { background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
 html.dark .ai-panel { background: rgba(18, 26, 43, 0.9); border-color: rgba(255, 255, 255, 0.08); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6); }
-html.dark .ai-chip, html.dark .ai-pastel { color: #d8ccff; background: linear-gradient(120deg, rgba(59, 111, 224, 0.16), rgba(139, 92, 246, 0.18) 50%, rgba(219, 90, 158, 0.16)); box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.3); }
+html.dark .ai-chip, html.dark .ai-pastel { color: #d7e3f4; background: linear-gradient(120deg, rgba(79, 129, 204, 0.16), rgba(122, 160, 216, 0.18) 50%, rgba(99, 143, 210, 0.16)); box-shadow: inset 0 0 0 1px rgba(161, 188, 228, 0.3); }
 html.dark .create-border::after { background: var(--surface); }
 html.dark .medal-bar-developing { background: #364259; }
-html.dark ::-webkit-scrollbar-thumb { background: rgba(169, 155, 255, 0.22); }
+html.dark ::-webkit-scrollbar-thumb { background: rgba(178, 200, 233, 0.22); }
 
 /* Turning the theme on or off fades the colours over rather than snapping */
 html.theme-switching, html.theme-switching * { transition: background-color 0.2s, border-color 0.2s, color 0.2s !important; }
@@ -947,8 +993,8 @@ html.theme-switching, html.theme-switching * { transition: background-color 0.2s
 .kind-option-1 { animation: kind-option 6s infinite; }
 .kind-option-1 .kind-box { animation: kind-box 6s infinite; }
 .kind-option-1 .kind-check { animation: kind-check 6s infinite; }
-@keyframes kind-option { 0%, 30% { border-color: #e2e8f0; background: transparent; } 36%, 92% { border-color: #a5b4fc; background: #eef2ff; } 100% { border-color: #e2e8f0; background: transparent; } }
-@keyframes kind-box { 0%, 30% { background: transparent; border-color: #cbd5e1; } 36%, 92% { background: #6366f1; border-color: #6366f1; } 100% { background: transparent; border-color: #cbd5e1; } }
+@keyframes kind-option { 0%, 30% { border-color: #e2e8f0; background: transparent; } 36%, 92% { border-color: #b7cbea; background: #eef2ff; } 100% { border-color: #e2e8f0; background: transparent; } }
+@keyframes kind-box { 0%, 30% { background: transparent; border-color: #cbd5e1; } 36%, 92% { background: #1b3a73; border-color: #1b3a73; } 100% { background: transparent; border-color: #cbd5e1; } }
 @keyframes kind-check { 0%, 30% { opacity: 0; } 36%, 92% { opacity: 1; } 100% { opacity: 0; } }
 .kind-drag { animation: kind-drag 6s ease-in-out infinite; }
 @keyframes kind-drag { 0%, 15% { transform: translate(0, 0); } 45%, 92% { transform: translate(-44px, 8px); } 100% { transform: translate(0, 0); } }
@@ -971,13 +1017,13 @@ html.theme-switching, html.theme-switching * { transition: background-color 0.2s
 @media (prefers-reduced-motion: reduce) {
   .kind-sketch * { animation: none !important; }
   .kind-progress { width: 60%; }
-  .kind-option-1 { border-color: #a5b4fc; background: #eef2ff; }
-  .kind-option-1 .kind-box, .kind-task-0 .kind-box, .kind-task-1 .kind-box { background: #6366f1; border-color: #6366f1; }
+  .kind-option-1 { border-color: #b7cbea; background: #eef2ff; }
+  .kind-option-1 .kind-box, .kind-task-0 .kind-box, .kind-task-1 .kind-box { background: #1b3a73; border-color: #1b3a73; }
   .kind-option-1 .kind-check, .kind-task-0 .kind-check, .kind-task-1 .kind-check { opacity: 1; }
   .kind-walk-0 { opacity: 1; transform: translateX(52px); }
 }
 html.dark .kind-option-1 { animation-name: kind-option-dark; }
-@keyframes kind-option-dark { 0%, 30% { border-color: transparent; background: transparent; } 36%, 92% { border-color: #6366f1; background: rgb(99 102 241 / 0.15); } 100% { border-color: transparent; background: transparent; } }
+@keyframes kind-option-dark { 0%, 30% { border-color: transparent; background: transparent; } 36%, 92% { border-color: #5f7fb8; background: rgb(95 127 184 / 0.15); } 100% { border-color: transparent; background: transparent; } }
 
 /* The building card in the creator's preview (src/components/BuildingCard.tsx): a cog, a hammer, then tabs settling,
    each for a third of the loop */
@@ -1014,13 +1060,15 @@ html.dark .build-veil { background: rgb(11 17 30 / 0.6); }
 }
 
 /* ---- Corprax's wordmark: a rounded geometric sans in the AI gradient, and the sparkle turning while the AI works ---- */
+/* The logo's navy, lighter on the dark page. --icon-navy: filled icons with a white mark on them */
+:root { --brand-mark: #1b3a73; --icon-navy: #1b3a73; }
+html.dark { --brand-mark: #a9c1e8; --icon-navy: #3b6cc0; }
+html.dark .theme-light { --brand-mark: #1b3a73; --icon-navy: #1b3a73; }
 .brand-word {
   font-family: var(--font-brand); font-weight: 600; letter-spacing: -0.025em; line-height: 1;
-  background: linear-gradient(90deg, #1f5eff, #7c3aed 55%, #ec2f8f); -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: var(--brand-mark);
   padding-bottom: 0.08em;
 }
-/* The name's gradient, lighter so it reads on the dark page */
-html.dark .brand-word:not(.theme-light *) { background-image: linear-gradient(90deg, #7ea2ff, #b69cff 55%, #f08bc0); }
 /* The AI chat's + (AiMark in Brand.tsx): at rest it spins at a moderate speed, slows smoothly to a stop, rests and goes
    again; a steady spin while the AI works */
 .ai-plus-turn, .ai-plus-spin { transform-box: fill-box; transform-origin: center; }
@@ -1039,15 +1087,15 @@ html.dark .brand-word:not(.theme-light *) { background-image: linear-gradient(90
 /* ---------- Starter card scenes on the company chat (src/components/StarterArt.tsx) ----------
    Small looping sketches of what each card does. Every element's resting style is its finished look, so with reduced
    motion the scene simply stands still. Delays are set per element with --d; all loops share --t */
-.sa-stage { position: relative; height: 112px; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #f8fafc, #eef2ff); border: 1px solid rgba(226, 232, 240, 0.9); --t: 6s; --sa-card: #fff; --sa-edge: #e2e8f0; --sa-line: #e2e8f0; --sa-soft: #e0e7ff; }
-html.dark .sa-stage { background: linear-gradient(160deg, #0f172a, #1e1b4b); border-color: rgba(51, 65, 85, 0.8); --sa-card: #111827; --sa-edge: #334155; --sa-line: #334155; --sa-soft: #312e81; }
+.sa-stage { position: relative; height: 112px; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #f8fafc, #eef2ff); border: 1px solid rgba(226, 232, 240, 0.9); --t: 6s; --sa-card: #fff; --sa-edge: #e2e8f0; --sa-line: #e2e8f0; --sa-soft: #e7eef8; }
+html.dark .sa-stage { background: linear-gradient(160deg, #0f172a, #13213d); border-color: rgba(51, 65, 85, 0.8); --sa-card: #111827; --sa-edge: #334155; --sa-line: #334155; --sa-soft: #38619e; }
 /* Look only: placed with Tailwind's absolute where needed */
 .sa-panel { background: var(--sa-card); border: 1px solid var(--sa-edge); border-radius: 8px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
 .sa-line { height: 5px; border-radius: 999px; background: var(--sa-line); }
 .sa-dot { border-radius: 999px; }
 .sa-soft { background: var(--sa-soft); }
-.sa-ink { background: #6366f1; }
-.sa-ink-2 { background: #8b5cf6; }
+.sa-ink { background: #1b3a73; }
+.sa-ink-2 { background: #1b3a73; }
 .sa-ok { background: #059669; }
 .sa-warm { background: #f59e0b; }
 .sa-rose { background: #f43f5e; }
@@ -1079,8 +1127,8 @@ html.dark .sa-stage { background: linear-gradient(160deg, #0f172a, #1e1b4b); bor
 @keyframes sa-blink { 50% { opacity: 0; } }
 @keyframes sa-move { 0%, 15% { transform: translate(15px, 59px); } 35%, 50% { transform: translate(83px, 59px); } 70%, 90% { transform: translate(151px, 41px); } 100% { transform: translate(15px, 59px); } }
 @keyframes sa-flow { 0% { opacity: 0; transform: translate(106px, 14px); } 8% { opacity: 1; } 25% { transform: translate(46px, 52px); } 40% { transform: translate(28px, 82px); } 55% { transform: translate(80px, 82px); } 70%, 80% { opacity: 1; transform: translate(150px, 82px); } 90%, 100% { opacity: 0; transform: translate(150px, 82px); } }
-@keyframes sa-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.45); } 50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0); } }
-@keyframes sa-lift { 0%, 30% { box-shadow: none; transform: none; } 42%, 85% { box-shadow: 0 0 0 2px #6366f1, 0 6px 14px rgba(99, 102, 241, 0.25); transform: translateX(4px); } 95%, 100% { box-shadow: none; transform: none; } }
+@keyframes sa-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(27, 58, 115, 0.45); } 50% { box-shadow: 0 0 0 6px rgba(27, 58, 115, 0); } }
+@keyframes sa-lift { 0%, 30% { box-shadow: none; transform: none; } 42%, 85% { box-shadow: 0 0 0 2px #1b3a73, 0 6px 14px rgba(27, 58, 115, 0.25); transform: translateX(4px); } 95%, 100% { box-shadow: none; transform: none; } }
 /* The magnifier passes down the candidates and stops on the third */
 @keyframes sa-glass { 0% { transform: translate(0, 0); } 15% { transform: translate(6px, 22px); } 30%, 85% { transform: translate(2px, 46px); } 100% { transform: translate(0, 0); } }
 /* The guide ring hops between three targets */
@@ -1100,21 +1148,21 @@ html.dark .sa-stage { background: linear-gradient(160deg, #0f172a, #1e1b4b); bor
 .tl-aurora::before {
   content: ''; position: absolute; inset: -2rem -1rem auto; height: 36rem; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(40rem 22rem at 12% 0%, rgba(99, 132, 255, 0.20), transparent 70%),
-    radial-gradient(36rem 20rem at 88% 8%, rgba(168, 112, 255, 0.18), transparent 70%),
-    radial-gradient(30rem 18rem at 50% 40%, rgba(56, 189, 248, 0.10), transparent 70%);
+    radial-gradient(40rem 22rem at 12% 0%, rgba(27, 58, 115, 0.07), transparent 70%),
+    radial-gradient(36rem 20rem at 88% 8%, rgba(27, 58, 115, 0.06), transparent 70%),
+    radial-gradient(30rem 18rem at 50% 40%, rgba(27, 58, 115, 0.04), transparent 70%);
   filter: blur(8px);
 }
 .tl-glass {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.62));
   -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
   border: 1px solid rgba(255, 255, 255, 0.75); border-radius: 1.25rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 10px 30px -14px rgba(43, 58, 110, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 10px 30px -14px rgba(27, 58, 115, 0.22);
 }
 .tl-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .tl-card:hover {
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(99, 102, 241, 0.22), 0 18px 40px -16px rgba(79, 70, 229, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(27, 58, 115, 0.22), 0 18px 40px -16px rgba(27, 58, 115, 0.32);
 }
 .tl-pill {
   background: rgba(255, 255, 255, 0.7); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
@@ -1126,31 +1174,31 @@ html.dark .sa-stage { background: linear-gradient(160deg, #0f172a, #1e1b4b); bor
 }
 .tl-tile {
   display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.85rem; flex-shrink: 0; color: #fff;
-  background: linear-gradient(135deg, #6d7cff, #9b6cf6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(99, 102, 241, 0.6);
+  background: #1b3a73; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(27, 58, 115, 0.6);
 }
-.tl-tile-sim { background: linear-gradient(135deg, #38bdf8, #6366f1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(14, 165, 233, 0.6); }
+.tl-tile-sim { background: #1b3a73; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(27, 58, 115, 0.6); }
 .tl-tile-done { background: linear-gradient(135deg, #34d399, #10b981); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(16, 185, 129, 0.6); }
 .tl-primary {
-  color: #fff; background: linear-gradient(135deg, #3f33c4, #6a2fbf);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px -8px rgba(74, 48, 190, 0.6);
+  color: #fff; background: #1b3a73;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px -8px rgba(27, 58, 115, 0.6);
 }
-.tl-primary:hover { filter: brightness(1.06); }
+.tl-primary:hover { background: #142d5c; }
 .tl-ghost { color: #334155; background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1); }
 .tl-ghost:hover { background: #fff; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.2); }
 .tl-seg-on { color: #fff; background: #0f172a; box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.4); }
 .tl-bar { height: 4px; border-radius: 9999px; background: rgba(15, 23, 42, 0.07); overflow: hidden; }
-.tl-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5b6cff, #8b5cf6); }
+.tl-bar > span { display: block; height: 100%; border-radius: inherit; background: #1b3a73; }
 
 html.dark .tl-aurora::before {
   background:
-    radial-gradient(40rem 22rem at 12% 0%, rgba(99, 132, 255, 0.22), transparent 70%),
-    radial-gradient(36rem 20rem at 88% 8%, rgba(168, 112, 255, 0.18), transparent 70%);
+    radial-gradient(40rem 22rem at 12% 0%, rgba(134, 168, 220, 0.22), transparent 70%),
+    radial-gradient(36rem 20rem at 88% 8%, rgba(144, 176, 223, 0.18), transparent 70%);
 }
 html.dark .tl-glass {
   background: linear-gradient(180deg, rgba(22, 31, 50, 0.78), rgba(18, 26, 43, 0.66)); border-color: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
 }
-html.dark .tl-card:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(129, 140, 248, 0.35), 0 18px 40px -16px rgba(0, 0, 0, 0.7); }
+html.dark .tl-card:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(152, 181, 225, 0.35), 0 18px 40px -16px rgba(0, 0, 0, 0.7); }
 html.dark .tl-pill, html.dark .tl-ghost { background: rgba(22, 31, 50, 0.7); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); color: #cbd5e1; }
 html.dark .tl-chip { background: rgba(30, 41, 59, 0.8); color: #94a3b8; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 html.dark .tl-seg-on { background: #e2e8f0; color: #0f172a; }
@@ -1232,10 +1280,10 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
   overflow: hidden;
   isolation: isolate;
   /* Saturated, not pastel (user, 2026-12-08): a richer blue, violet and pink */
-  background: linear-gradient(90deg, #2f6cf0, #7b4cf0 50%, #e0458f);
+  background: #1b3a73;
   transition: filter 0.15s;
 }
-.btn-shine:hover { filter: brightness(1.08); }
+.btn-shine:hover { background-color: #142d5c; }
 .btn-shine::after {
   content: '';
   position: absolute;
@@ -1265,12 +1313,12 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
   right: 0;
   bottom: 0;
   height: 2px;
-  background: linear-gradient(90deg, #4f8bf5, #9b6cf6 50%, #ec6fae);
+  background: #1b3a73;
 }
 .cx-bubble-on {
-  background: linear-gradient(135deg, #2f6cf0, #7b4cf0 60%, #e0458f);
+  background: #1b3a73;
   color: #fff;
-  box-shadow: 0 1px 4px rgb(123 76 240 / 0.35);
+  box-shadow: 0 1px 4px rgb(27 58 115 / 0.35);
 }
 
 /* Guides: clean glass panels with a holographic edge. A soft iridescent wash behind the page, frosted panels, and on the
@@ -1279,44 +1327,44 @@ html.dark .dot-grid { background-image: radial-gradient(rgb(148 163 184 / 0.14) 
 .holo-page::before {
   content: ''; position: absolute; inset: 0 0 auto; height: 42rem; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(38rem 20rem at 15% 0%, rgba(79, 139, 245, 0.16), transparent 70%),
-    radial-gradient(34rem 20rem at 85% 6%, rgba(155, 108, 246, 0.16), transparent 70%),
-    radial-gradient(30rem 16rem at 55% 30%, rgba(236, 111, 174, 0.10), transparent 70%),
-    radial-gradient(26rem 14rem at 30% 45%, rgba(56, 214, 220, 0.08), transparent 70%);
+    radial-gradient(38rem 20rem at 15% 0%, rgba(27, 58, 115, 0.06), transparent 70%),
+    radial-gradient(34rem 20rem at 85% 6%, rgba(27, 58, 115, 0.06), transparent 70%),
+    radial-gradient(30rem 16rem at 55% 30%, rgba(27, 58, 115, 0.04), transparent 70%),
+    radial-gradient(26rem 14rem at 30% 45%, rgba(27, 58, 115, 0.03), transparent 70%);
 }
 .holo-panel, .holo-card {
   position: relative;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.66));
   -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
   border-radius: 1.25rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 12px 32px -18px rgba(43, 58, 110, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 12px 32px -18px rgba(27, 58, 115, 0.28);
 }
 /* The holographic rim: an iridescent gradient showing only as a 1px border */
 .holo-panel::before, .holo-card::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: linear-gradient(120deg, rgba(79, 139, 245, 0.55), rgba(56, 214, 220, 0.45), rgba(155, 108, 246, 0.55), rgba(236, 111, 174, 0.5), rgba(79, 139, 245, 0.55));
+  background: linear-gradient(120deg, rgba(27, 58, 115, 0.55), rgba(95, 127, 184, 0.45), rgba(27, 58, 115, 0.55), rgba(27, 58, 115, 0.5), rgba(27, 58, 115, 0.55));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   opacity: 0.55;
 }
 .holo-card { overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease; }
-.holo-card:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 18px 40px -18px rgba(91, 80, 200, 0.35); }
+.holo-card:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 18px 40px -18px rgba(27, 58, 115, 0.35); }
 .holo-card:hover::before { opacity: 1; }
 /* The sheen: a thin band of iridescent light across the card on hover */
 .holo-card::after {
   content: ''; position: absolute; inset: -40% auto -40% -60%; width: 45%; pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), rgba(186, 160, 255, 0.25), rgba(140, 220, 255, 0.25), transparent);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), rgba(181, 202, 234, 0.25), rgba(27, 58, 115, 0.25), transparent);
   transform: skewX(-18deg); opacity: 0; transition: left 0.7s ease, opacity 0.3s ease;
 }
 .holo-card:hover::after { left: 120%; opacity: 1; }
 .holo-chip {
   display: inline-flex; align-items: center; gap: 0.375rem; height: 1.75rem; padding: 0 0.75rem; border-radius: 9999px;
-  font-size: 0.75rem; font-weight: 600; color: #4c3fb8;
-  background: linear-gradient(90deg, rgba(79, 139, 245, 0.12), rgba(155, 108, 246, 0.14), rgba(236, 111, 174, 0.12));
-  box-shadow: inset 0 0 0 1px rgba(155, 108, 246, 0.25);
+  font-size: 0.75rem; font-weight: 600; color: #1b3a73;
+  background: linear-gradient(90deg, rgba(27, 58, 115, 0.12), rgba(27, 58, 115, 0.14), rgba(27, 58, 115, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(27, 58, 115, 0.25);
 }
 .holo-step {
   width: 2.25rem; height: 2.25rem; border-radius: 9999px; display: grid; place-items: center; font-size: 0.875rem; font-weight: 700; color: #fff;
-  background: linear-gradient(135deg, #4f8bf5, #9b6cf6 60%, #ec6fae); box-shadow: 0 4px 12px -4px rgba(155, 108, 246, 0.6);
+  background: #1b3a73; box-shadow: 0 4px 12px -4px rgba(27, 58, 115, 0.6);
 }
 @media (prefers-reduced-motion: reduce) { .holo-card, .holo-card::after { transition: none; } }
 
@@ -1340,7 +1388,7 @@ html.dark .tool-name { color: var(--tool-dark); }
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(110deg, #2f6cf0, #7b4cf0, #e0458f, #7b4cf0, #2f6cf0);
+  background: #1b3a73;
   background-size: 300% 100%;
   animation: brief-drift 6s ease-in-out infinite alternate;
   transition: filter 0.15s;
@@ -1439,7 +1487,7 @@ html:not(.dark) :is([class~="bg-slate-700"], [class~="bg-slate-800"], [class~="b
 /* ---- A candidate's Home and Profile, no other page (user, 2026-12-30: designed like LinkedIn, in Corprax's colours): a soft grey page, flat white
    cards with small corners and a hairline edge, dark grey text in regular or semibold only, 8px between cards,
    and pill buttons. .cand is set round the page in App.tsx; everything else is outside it */
-:root { --cand-page: #f3f2f6; }
+:root { --cand-page: #f2f4f7; }
 .cand {
   --font-weight-medium: 400;
   --font-weight-bold: 600;
@@ -1452,11 +1500,11 @@ html:not(.dark) :is([class~="bg-slate-700"], [class~="bg-slate-800"], [class~="b
   --radius-xl: 0.5rem;
   --radius-2xl: 0.5rem;
   --radius-3xl: 0.5rem;
-  --card-edge: #e1dfe6;
+  --card-edge: #dfe2e6;
   background-color: var(--cand-page);
 }
 html:not(.dark) .cand {
-  --color-slate-200: #e4e2e9;
+  --color-slate-200: #e2e5e9;
 }
 html.dark { --cand-page: #0b1120; }
 html.dark .cand { --card-edge: #273246; }
@@ -1472,5 +1520,13 @@ html.dark .cand { --card-edge: #273246; }
 .cand .font-mono:not(code, pre) { font-family: inherit; }
 /* Buttons with a word or two in them are pills; cards that can be clicked keep their corners */
 .cand :is(button, a):is(.rounded-lg, .rounded-md, .rounded-xl):is(.bg-indigo-600, .bg-slate-900, .bg-white, .border):is(.font-semibold, .font-bold):not(.w-full, .text-left, .p-4, .p-5) { border-radius: 9999px; }
-.cand button.bg-slate-900.rounded-lg { background-color: #5b50e5; border-radius: 9999px; }
-.cand button.bg-slate-900.rounded-lg:not(:disabled):hover { background-color: #4b3ed0; }
+.cand button.bg-slate-900.rounded-lg { background-color: #1b3a73; border-radius: 9999px; }
+.cand button.bg-slate-900.rounded-lg:not(:disabled):hover { background-color: #142d5c; }
+
+/* Dark mode: the flat navy buttons and accents, lifted the same way */
+html.dark :is(button.bg-indigo-600, a.bg-indigo-600, .tl-primary, .btn-shine, .brief-btn, .cx-bubble-on, .holo-step, .tl-tile, .cand button.bg-slate-900.rounded-lg) { background: #2f5aa8; }
+html.dark :is(button.bg-indigo-600, a.bg-indigo-600, .tl-primary, .btn-shine):not(:disabled):hover { background: #3b6cc0; }
+html.dark .tl-tile-done { background: linear-gradient(135deg, #34d399, #10b981); }
+html.dark :is(.cx-topbar::after, .tl-bar > span, .ai-gradient, .ai-gradient-v, .ai-caret) { background: #5f7fb8; }
+html.dark :is(.sa-ink, .sa-ink-2) { background: #5f7fb8; }
+html.dark .holo-chip { color: #b2c8e9; }

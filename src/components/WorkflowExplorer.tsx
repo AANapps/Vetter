@@ -108,7 +108,7 @@ const WHO: Record<Who, { label: string; short: string; colour: string; icon: Rea
   trigger: { label: 'Starts the workflow', short: 'TRIGGER', colour: '#0ea5e9', icon: Zap },
   person: { label: 'A person does it', short: 'PERSON', colour: '#10b981', icon: User },
   approve: { label: 'AI agent, a person approves', short: 'AGENT + APPROVAL', colour: '#f59e0b', icon: UserCheck },
-  agent: { label: 'AI agent does it', short: 'AI AGENT', colour: '#8b5cf6', icon: Bot },
+  agent: { label: 'AI agent does it', short: 'AI AGENT', colour: '#1b3a73', icon: Bot },
 };
 // How long a step takes in the animation (seconds): people are the slow part
 const RUN: Record<Who, number> = { trigger: 0.4, person: 1.8, approve: 1.0, agent: 0.45 };

@@ -536,19 +536,19 @@ const niceDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStrin
 
 const TOOL: Record<string, string> = { sheet: 'spreadsheet', database: 'SQL workbench', sql: 'SQL', code: 'code editor', app: 'app simulation', desktop: 'full work desktop' };
 
-const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><linearGradient id="g" x1="1" y1="20" x2="23" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b6fe0"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#db5a9e"/></linearGradient></defs><path fill="url(#g)" d="M9 1.5H23.2C22 5 19.6 8.3 16 8.3H9C4.9 8.3 1.6 11.1 0.6 14.6C0.4 13.9 0.3 12.9 0.3 12C0.3 6.2 4.2 1.5 9 1.5Z"/><path fill="url(#g)" opacity=".92" d="M0.6 15.2H16C19.2 15.2 22 18.6 23.6 22.5H9C4.9 22.5 1.6 19.4 0.6 15.2Z"/></svg>`;
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><linearGradient id="g" x1="1" y1="20" x2="23" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2f5aa8"/><stop offset=".55" stop-color="#2f5aa8"/><stop offset="1" stop-color="#2f5aa8"/></linearGradient></defs><path fill="url(#g)" d="M9 1.5H23.2C22 5 19.6 8.3 16 8.3H9C4.9 8.3 1.6 11.1 0.6 14.6C0.4 13.9 0.3 12.9 0.3 12C0.3 6.2 4.2 1.5 9 1.5Z"/><path fill="url(#g)" opacity=".92" d="M0.6 15.2H16C19.2 15.2 22 18.6 23.6 22.5H9C4.9 22.5 1.6 19.4 0.6 15.2Z"/></svg>`;
 
 // The static pages' look: readable on any screen, light and quick
 const SITE_STYLE = `<style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#0f172a;background:#fff}
-a{color:#4338ca}.wrap{max-width:780px;margin:0 auto;padding:0 20px}
+a{color:#1b3a73}.wrap{max-width:780px;margin:0 auto;padding:0 20px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid #e2e8f0}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:#0f172a;text-decoration:none}
-.top nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:15px}.top nav a{color:#334155;text-decoration:none}.top nav a:hover{color:#4338ca}
-.top .cta,.button{display:inline-block;padding:8px 16px;border-radius:10px;background:#4338ca;color:#fff!important;text-decoration:none;font-weight:600}
+.top nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:15px}.top nav a{color:#334155;text-decoration:none}.top nav a:hover{color:#1b3a73}
+.top .cta,.button{display:inline-block;padding:8px 16px;border-radius:10px;background:#1b3a73;color:#fff!important;text-decoration:none;font-weight:600}
 main.wrap{padding-top:28px;padding-bottom:48px}h1{font-size:34px;line-height:1.2;margin:8px 0 8px;letter-spacing:-.02em}h2{font-size:22px;margin:32px 0 10px}
 .crumbs{font-size:14px;color:#64748b}.meta{color:#64748b;font-size:14px;margin:0 0 16px}
-.answer{font-size:19px;color:#1e293b;background:#f8fafc;border-left:4px solid #4338ca;padding:14px 18px;border-radius:0 10px 10px 0}
+.answer{font-size:19px;color:#1e293b;background:#f8fafc;border-left:4px solid #1b3a73;padding:14px 18px;border-radius:0 10px 10px 0}
 .table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;vertical-align:top}thead th{background:#f1f5f9}tbody th{background:#fafafa;font-weight:600}
 .faq dt{font-weight:700;margin-top:14px}.faq dd{margin:4px 0 0}
 .cards{list-style:none;padding:0}.cards li{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin:10px 0}.cards li span{display:block;color:#475569;font-size:15px;margin-top:4px}.cards a{text-decoration:none}
@@ -561,12 +561,12 @@ main.wrap{padding-top:28px;padding-bottom:48px}h1{font-size:34px;line-height:1.2
 const STATIC_STYLE = `<style>
 .seo-page{max-width:760px;margin:0 auto;padding:24px 16px;font-family:'Source Sans 3',system-ui,sans-serif;line-height:1.55;color:#0f172a}
 .seo-page nav{font-size:14px;color:#64748b;margin-bottom:16px}
-.seo-page a{color:#4338ca}
+.seo-page a{color:#1b3a73}
 .seo-page h1{font-size:28px;font-weight:700;margin:0 0 4px}
 .seo-page h2{font-size:18px;font-weight:700;margin:24px 0 8px}
 .seo-page ul{padding-left:20px;list-style:disc}
 .seo-page p{margin:8px 0}
 .seo-company{font-weight:600;color:#334155}
-.seo-apply{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#4338ca;color:#fff!important;text-decoration:none;font-weight:600}
+.seo-apply{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#1b3a73;color:#fff!important;text-decoration:none;font-weight:600}
 </style>
 `;

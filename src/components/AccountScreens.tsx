@@ -423,7 +423,7 @@ export const TeamRequests: React.FC<{
   };
   return (
     <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-      <div className="h-1" style={{ background: 'linear-gradient(90deg, #4f46e5 0%, #7c3aed 60%, #c026d3 100%)' }} />
+      <div className="h-1" style={{ background: '#1b3a73' }} />
       <div className="px-5 pt-4 pb-3 flex items-center gap-3">
         <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center shrink-0">
           <UserPlus className="w-4 h-4" />
@@ -441,7 +441,7 @@ export const TeamRequests: React.FC<{
       <ul className="divide-y divide-slate-100 border-t border-slate-100">
         {pending.map((r) => (
           <li key={r.key} className="px-5 py-3 flex flex-wrap items-center gap-3">
-            <span className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-xs font-bold grid place-items-center shrink-0">{initials(r.name)}</span>
+            <span className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-600 to-indigo-600 text-white text-xs font-bold grid place-items-center shrink-0">{initials(r.name)}</span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 min-w-0">
                 <span className="text-sm font-semibold text-slate-900 truncate">{r.name}</span>

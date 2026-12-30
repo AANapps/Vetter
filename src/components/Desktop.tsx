@@ -1170,7 +1170,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
-        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className={`shrink-0 h-7 px-3 flex items-center gap-1.5 rounded-md text-[11px] font-bold shadow-sm ring-1 bg-gradient-to-r from-violet-600 to-blue-600 text-white ring-violet-700 hover:from-violet-500 hover:to-blue-500 ${shown ? 'ring-2 ring-offset-1 ring-violet-400' : ''}`} data-ref="brief-toggle">
+        <button onClick={() => (shown ? setShown(false) : look(at))} aria-expanded={shown} aria-label={shown ? 'Hide the brief' : 'Show the brief'} className={`shrink-0 h-7 px-3 flex items-center gap-1.5 rounded-md text-[11px] font-bold shadow-sm ring-1 bg-gradient-to-r from-indigo-600 to-indigo-600 text-white ring-violet-700 hover:from-violet-500 hover:to-blue-500 ${shown ? 'ring-2 ring-offset-1 ring-violet-400' : ''}`} data-ref="brief-toggle">
           <FileText className="w-3.5 h-3.5" />
           Brief
           {shown ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}

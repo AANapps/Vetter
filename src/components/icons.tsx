@@ -2,8 +2,8 @@ import React, { useId } from 'react';
 
 // Corprax's own small icons, in place of the stock AI sparkles, crowns and tick-circles (user, 2026-12-20). One family:
 // a soft diamond (the AI mark's + turned into a gem shape) on the 24 grid, taking the same className as lucide icons.
-// They come in colour so they stand out (user, 2026-12-20): AI in the logo's blue → violet → pink, done in green, the
-// owner's key in amber, the top pick in violet → pink. A thin white edge keeps them clear on coloured buttons.
+// They come in colour so they stand out (user, 2026-12-20): AI in the logo's navy, done in green, the
+// owner's key in amber, the top pick in navy. A thin white edge keeps them clear on coloured buttons.
 // plain: one colour (currentColor), for the rare place colour would clash.
 type IconProps = React.SVGProps<SVGSVGElement> & { className?: string; plain?: boolean };
 
@@ -26,10 +26,10 @@ const Svg: React.FC<Omit<IconProps, 'plain'> & { children: React.ReactNode }> = 
 // The soft diamond every icon here is built on
 const DIAMOND = 'M10.6 2.9a2 2 0 0 1 2.8 0l7.7 7.7a2 2 0 0 1 0 2.8l-7.7 7.7a2 2 0 0 1-2.8 0l-7.7-7.7a2 2 0 0 1 0-2.8z';
 
-const AI_STOPS: [number, string][] = [[0, '#3b6fe0'], [0.55, '#8b5cf6'], [1, '#db5a9e']];
+const AI_STOPS: [number, string][] = [[0, 'var(--icon-navy)'], [1, 'var(--icon-navy)']];
 const DONE_STOPS: [number, string][] = [[0, '#10b981'], [1, '#0d9488']];
 const OWNER_STOPS: [number, string][] = [[0, '#f59e0b'], [1, '#ea580c']];
-const TOP_STOPS: [number, string][] = [[0, '#8b5cf6'], [1, '#db5a9e']];
+const TOP_STOPS: [number, string][] = [[0, 'var(--icon-navy)'], [1, 'var(--icon-navy)']];
 
 // A diagonal gradient, bottom-left to top-right, with an id of its own
 const useGradient = (stops: [number, string][]) => {
@@ -101,7 +101,7 @@ export const TopMark: React.FC<IconProps> = ({ plain, ...p }) => {
 // One-colour done mark, for tab lists beside grey icons
 export const DoneMarkPlain: React.FC<IconProps> = (p) => <DoneMark {...p} plain />;
 
-// Leaderboards and rankings: a trophy cup in the logo's colours with the family's soft diamond on it
+// Leaderboards and rankings: a trophy cup in the logo's navy with the family's soft diamond on it
 export const TrophyMark: React.FC<IconProps> = ({ plain, ...p }) => {
   const g = useGradient(AI_STOPS);
   const cup = 'M7 3h10v6.5a5 5 0 0 1-10 0z';

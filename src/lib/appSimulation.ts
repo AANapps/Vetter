@@ -279,12 +279,12 @@ window.addEventListener('error', function (e) { parent.postMessage({ source: 've
 // another view, and the window's Tips button (a 'vetter-tips' message) brings closed ones back
 const callouts = (tips: { ref: string; text: string }[]) => `<style>
 #vetter-tips { position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; font: 12px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-#vetter-tips .vt-ring { position: fixed; border: 2px solid #6366f1; border-radius: 8px; box-shadow: 0 0 0 3px rgba(99,102,241,.25), 0 0 16px 2px rgba(99,102,241,.55); animation: vt-glow 1.8s ease-in-out infinite; }
-#vetter-tips .vt-pop { position: fixed; max-width: 240px; pointer-events: auto; display: flex; gap: 8px; align-items: flex-start; padding: 8px 8px 8px 10px; background: #fff; color: #0f172a; border: 2px solid #6366f1; border-radius: 10px; box-shadow: 0 0 0 3px rgba(99,102,241,.2), 0 0 18px rgba(99,102,241,.5), 0 6px 20px rgba(15,23,42,.18); animation: vt-glow 1.8s ease-in-out infinite; }
-#vetter-tips .vt-n { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #6366f1; color: #fff; font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+#vetter-tips .vt-ring { position: fixed; border: 2px solid #1b3a73; border-radius: 8px; box-shadow: 0 0 0 3px rgba(27,58,115,.25), 0 0 16px 2px rgba(27,58,115,.55); animation: vt-glow 1.8s ease-in-out infinite; }
+#vetter-tips .vt-pop { position: fixed; max-width: 240px; pointer-events: auto; display: flex; gap: 8px; align-items: flex-start; padding: 8px 8px 8px 10px; background: #fff; color: #0f172a; border: 2px solid #1b3a73; border-radius: 10px; box-shadow: 0 0 0 3px rgba(27,58,115,.2), 0 0 18px rgba(27,58,115,.5), 0 6px 20px rgba(15,23,42,.18); animation: vt-glow 1.8s ease-in-out infinite; }
+#vetter-tips .vt-n { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #1b3a73; color: #fff; font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; }
 #vetter-tips .vt-x { flex: none; border: 0; background: none; color: #64748b; font-size: 16px; line-height: 1; padding: 0 2px; cursor: pointer; }
 #vetter-tips .vt-x:hover { color: #0f172a; }
-@keyframes vt-glow { 50% { box-shadow: 0 0 0 4px rgba(99,102,241,.15), 0 0 24px 4px rgba(99,102,241,.7); } }
+@keyframes vt-glow { 50% { box-shadow: 0 0 0 4px rgba(27,58,115,.15), 0 0 24px 4px rgba(27,58,115,.7); } }
 </style>
 <script>
 (function () {
@@ -330,7 +330,7 @@ const callouts = (tips: { ref: string; text: string }[]) => `<style>
       var n = document.createElement('span'); n.className = 'vt-n'; n.textContent = String(i + 1);
       var text = document.createElement('span'); text.textContent = t.text; text.style.flex = '1';
       var left = tips.filter(function (u) { return !closed[u.ref]; }).length - 1;
-      if (left > 0) { var more = document.createElement('span'); more.style.cssText = 'display:block;margin-top:2px;color:#6366f1;font-size:11px;font-weight:600'; more.textContent = 'Close for the next tip (' + left + ' more)'; text.appendChild(more); }
+      if (left > 0) { var more = document.createElement('span'); more.style.cssText = 'display:block;margin-top:2px;color:#1b3a73;font-size:11px;font-weight:600'; more.textContent = 'Close for the next tip (' + left + ' more)'; text.appendChild(more); }
       var x = document.createElement('button'); x.className = 'vt-x'; x.type = 'button'; x.setAttribute('aria-label', 'Close tip'); x.textContent = '\u00d7';
       x.addEventListener('click', function (e) { e.stopPropagation(); closed[t.ref] = true; lastKey = ''; draw(); });
       pop.appendChild(n); pop.appendChild(text); pop.appendChild(x);

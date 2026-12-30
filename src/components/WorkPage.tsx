@@ -480,7 +480,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ invitations, memberships, as
         {/* Side menu: a strip of pills on phones, and above the boards (which need the width) */}
         <aside className={`space-y-3 ${wide ? '' : 'lg:hidden'}`}>
           <Card className={`overflow-hidden hidden ${wide ? '' : 'lg:block'}`}>
-            <div className="h-12" style={{ background: 'linear-gradient(120deg, #312e81 0%, #4f46e5 45%, #7c3aed 100%)' }} />
+            <div className="h-12" style={{ background: '#1b3a73' }} />
             <div className="px-4 pb-4 -mt-5 space-y-1">
               <span className="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-indigo-600">
                 <SquareKanban className="w-5 h-5" />

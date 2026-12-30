@@ -59,8 +59,8 @@ const QUIPS = [
 // The animated cards at the top: the rest of Work, one click away
 const STARTERS: { art: StarterArtKind; icon: React.ComponentType<{ className?: string }>; tone: string; title: string; body: string; go: AppTab }[] = [
   { art: 'board', icon: FolderKanban, tone: 'from-amber-500 to-orange-500', title: 'Project manager', body: 'Boards, owners and deadlines, with your sales pipeline beside them.', go: 'business-projects' },
-  { art: 'agent', icon: Bot, tone: 'from-violet-500 to-fuchsia-500', title: 'Create an AI agent', body: 'Give it a job, tools and limits, then test it in a sandbox.', go: 'business-agents' },
-  { art: 'map', icon: Network, tone: 'from-indigo-500 to-sky-500', title: 'Map your workflows', body: 'See how work flows between people, agents and systems.', go: 'business-map' },
+  { art: 'agent', icon: Bot, tone: 'from-indigo-600 to-indigo-600', title: 'Create an AI agent', body: 'Give it a job, tools and limits, then test it in a sandbox.', go: 'business-agents' },
+  { art: 'map', icon: Network, tone: 'from-indigo-600 to-indigo-600', title: 'Map your workflows', body: 'See how work flows between people, agents and systems.', go: 'business-map' },
 ];
 
 // The AI's reply laid out: paragraphs, bullet and numbered lists, and "Heading:" lines in bold. Stray markdown

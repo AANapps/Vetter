@@ -3,7 +3,7 @@ import { Briefcase, Check, PartyPopper, X } from 'lucide-react';
 import { PLANS, PlanId } from '../lib/plan';
 import { PASS_DAYS, creditsText } from '../../server/plans';
 
-const COLOURS = ['#6366f1', '#1DE2A8', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7'];
+const COLOURS = ['#1b3a73', '#1DE2A8', '#f59e0b', '#5f7fb8', '#e11d48', '#98b0d8'];
 const many = (n: number) => (n === Infinity ? 'Unlimited' : String(n));
 
 // Shown when a company comes back from paying in Stripe: congratulations, confetti, and what the plan now gives them
