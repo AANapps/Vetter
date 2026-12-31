@@ -1,5 +1,4 @@
 import { isMainVersion } from '../lib/testLevels';
-import { Mascot } from './Mascot';
 import { Pic } from './Pic';
 import React, { useEffect, useRef, useState } from 'react';
 import { AssessmentTest, Business, User } from '../types';
@@ -15,8 +14,6 @@ interface GlobalSearchProps {
   // Phones show the search as a full-width bar under the header
   onClose?: () => void;
   autoFocus?: boolean;
-  // Rax, the mascot, in the bar: the candidates' side only
-  mascot?: boolean;
 }
 
 type SearchResult =
@@ -62,7 +59,6 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   onOpenCompany,
   onClose,
   autoFocus,
-  mascot,
 }) => {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -132,12 +128,8 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
         role="combobox"
         aria-expanded={showPanel}
         aria-controls="global-search-results"
-        className={`w-full h-9 pl-9 ${mascot ? 'pr-[4.5rem]' : 'pr-9'} bg-slate-100 border border-transparent rounded-md text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:bg-white focus:border-indigo-500 [&::-webkit-search-cancel-button]:hidden`}
+        className="w-full h-9 pl-9 pr-9 bg-slate-100 border border-transparent rounded-md text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:bg-white focus:border-indigo-500 [&::-webkit-search-cancel-button]:hidden"
       />
-      {/* Rax strolls about in the empty end of the bar, and moves over to read along as they type */}
-      {mascot && (
-        <Mascot size={34} mood={query.trim() ? 'typing' : 'rest'} corner onPoke={() => inputRef.current?.focus()} className={`absolute left-[60%] bottom-px ${query || onClose ? 'right-8' : 'right-1.5'}`} />
-      )}
       {(query || onClose) && (
         <button
           onClick={() => {

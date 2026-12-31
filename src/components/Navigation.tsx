@@ -1,5 +1,4 @@
 import { imageFromFile } from '../lib/imageUpload';
-import { Mascot } from './Mascot';
 import React, { useEffect, useRef, useState } from 'react';
 import { AiMark, BrandSparkle, BrandWordmark } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
@@ -555,16 +554,13 @@ export const Navigation: React.FC<NavigationProps> = ({
 
           {/* Search: inline from tablet up, an icon on phones */}
           <div className="hidden md:block w-72 lg:w-80">{renderSearch(null)}</div>
-          <div className="md:hidden relative flex-1">
-            <button
-              onClick={() => setIsMobileSearchOpen(true)}
-              className="w-full h-9 flex items-center gap-2 px-3 bg-slate-100 rounded-md text-sm text-slate-500 text-left"
-            >
-              <Search className="w-4 h-4" />
-              <span>Search</span>
-            </button>
-            {activeRole === 'candidate' && <Mascot size={34} mood="rest" corner onPoke={() => setIsMobileSearchOpen(true)} className="absolute left-[50%] right-1.5 bottom-px" />}
-          </div>
+          <button
+            onClick={() => setIsMobileSearchOpen(true)}
+            className="md:hidden flex-1 h-9 flex items-center gap-2 px-3 bg-slate-100 rounded-md text-sm text-slate-500 text-left"
+          >
+            <Search className="w-4 h-4" />
+            <span>Search</span>
+          </button>
 
           <nav className="hidden md:flex items-center ml-auto">
             {inWork ? (
