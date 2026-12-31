@@ -33,8 +33,8 @@ const KEEP_MS = 24 * 60 * 60 * 1000;
 // Parts that need an account: anything answered by live AI, and the server code runner (Corprax pays for them)
 const AI_APPS = ['ai', 'aiworkspace', 'agents', 'automations', 'mcp'];
 // A test as a visitor takes it: a job simulation runs without its AI assistant and agents, marked without them, as on
-// client links (src/lib/clientSims.ts)
-export const forGuest = (test: AssessmentTest): AssessmentTest => (isJobSim(test) ? withJobAi(test, { aiInSimulations: false } as JobPosting) : test);
+// client links (src/lib/clientSims.ts), and a library test's tasks without the AI assistant
+export const forGuest = (test: AssessmentTest): AssessmentTest => (isJobSim(test) ? withJobAi(test, { aiInSimulations: false } as JobPosting) : test.type === 'standard' && !test.businessId && test.questions.some((q) => q.aiAllowed) ? { ...test, questions: test.questions.map(({ aiAllowed: _ai, ...q }) => q) } : test);
 export const guestCanTake = (given: AssessmentTest) => {
   const test = forGuest(given);
   return test.category !== 'AI at Work' && !test.questions.some(

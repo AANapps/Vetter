@@ -398,7 +398,6 @@ const KnowledgePicker: React.FC<{ ctx: DeskCtx; cfg: McpConfig; state: McpState;
       </ul>
       <FileChips names={extra.map((f) => f.name)} onRemove={ctx.readOnly ? undefined : (n) => onExtra(extra.filter((f) => f.name !== n))} />
       {!ctx.readOnly && <AttachButton at={attach} />}
-      {attach.error && <p className="text-rose-700">{attach.error}</p>}
     </div>
   );
 };

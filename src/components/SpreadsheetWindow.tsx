@@ -1614,7 +1614,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
             if (!here) {
               const hit = nextHit(hits, { sheet, ...active }, o.by)!;
               goTo(hit);
-              return `${whereIs(hit)} matches. Press Replace to change it.`;
+              return `${whereIs(hit)} matches. Press Replace next to change it.`;
             }
             const done = replaceHits(wb, [here], o, replacement);
             commit(done.wb);

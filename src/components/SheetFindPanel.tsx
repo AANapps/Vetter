@@ -130,7 +130,7 @@ export const FindPanel: React.FC<{
           {mode === 'replace' ? (
             <>
               <button type="button" className={btn} disabled={!o.find} onClick={() => say(onReplaceAll(opts, replacement))}>Replace all</button>
-              <button type="button" className={btn} disabled={!o.find} onClick={() => say(onReplace(opts, replacement))} title="Replace this match and go to the next">Replace</button>
+              <button type="button" className={btn} disabled={!o.find} onClick={() => say(onReplace(opts, replacement))} title="Replace this match and go to the next">Replace next</button>
             </>
           ) : (
             <button type="button" className={btn} disabled={!o.find} onClick={() => {

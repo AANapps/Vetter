@@ -325,19 +325,17 @@ export const Composer: React.FC<{
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 208)}px`;
   }, [value]);
-  const can = !!value.trim() && !busy && !disabled && !attach?.reading;
+  const can = !!value.trim() && !busy && !disabled;
   return (
     <div
-      onDragOver={(e) => attach && e.dataTransfer.types.includes('Files') && e.preventDefault()}
+      onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
       onDrop={(e) => {
-        if (!attach || disabled || !e.dataTransfer.files.length) return;
-        e.preventDefault();
-        void attach.upload([...e.dataTransfer.files]);
+        // A file dropped from their own computer isn't taken, and mustn't open over the test
+        if (e.dataTransfer.files.length) e.preventDefault();
       }}
       className={`rounded-3xl border bg-white shadow-sm transition-colors ${disabled ? 'border-slate-200 opacity-70' : 'border-slate-300 focus-within:border-slate-400 focus-within:shadow-md'}`}
     >
       {attach && <FileChips names={attach.names} onRemove={attach.remove} className="px-4 pt-3" />}
-      {attach?.error && <p className="px-5 pt-2 text-xs text-rose-700">{attach.error}</p>}
       <textarea
         ref={ref}
         value={value}

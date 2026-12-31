@@ -17,6 +17,11 @@ export const QUICK_FORMATS: { label: string; format: CellFormat }[] = [
   { label: 'Accounting', format: FORMATS.accounting },
   { label: 'Short Date', format: FORMATS.shortDate },
   { label: 'Long Date', format: FORMATS.longDate },
+  { label: '4 Feb', format: 'd mmm' },
+  { label: 'Feb 4', format: 'mmm d' },
+  { label: '4 Feb 2026', format: 'd mmm yyyy' },
+  { label: '04/02 (day/month)', format: 'dd/mm' },
+  { label: '02/04 (month/day)', format: 'mm/dd' },
   { label: 'Time', format: FORMATS.time },
   { label: 'Percentage', format: 'percent' },
   { label: 'Fraction', format: FORMATS.fraction },
@@ -26,7 +31,7 @@ export const QUICK_FORMATS: { label: string; format: CellFormat }[] = [
 const KIND_LABEL: Record<FormatKind, string> = { general: 'General', number: 'Number', currency: 'Currency', accounting: 'Accounting', date: 'Date', time: 'Time', percent: 'Percentage', fraction: 'Fraction', scientific: 'Scientific', text: 'Text' };
 export const formatLabel = (f: CellFormat) => QUICK_FORMATS.find((q) => q.format === f)?.label ?? KIND_LABEL[formatKind(f)];
 
-const DATES = ['dd/mm/yyyy', 'dd mmmm yyyy', 'dddd, d mmmm yyyy', 'd mmm yyyy', 'dd-mmm-yy', 'dd/mm/yy', 'd/m/yyyy', 'd/m/yy', 'dd.mm.yyyy', 'yyyy-mm-dd', 'mm/dd/yyyy', 'mmmm d, yyyy', 'mmm-yy', 'mmmm yyyy', 'd mmmm', 'dddd', 'yyyy', 'dd/mm/yyyy hh:mm'];
+const DATES = ['dd/mm/yyyy', 'dd mmmm yyyy', 'dddd, d mmmm yyyy', 'd mmm yyyy', 'dd-mmm-yy', 'dd/mm/yy', 'd/m/yyyy', 'd/m/yy', 'dd.mm.yyyy', 'yyyy-mm-dd', 'mm/dd/yyyy', 'mmmm d, yyyy', 'mmm-yy', 'mmmm yyyy', 'd mmmm', 'mmmm d', 'd mmm', 'mmm d', 'mmm d, yyyy', 'dd/mm', 'mm/dd', 'd/m', 'm/d', 'm/d/yyyy', 'dddd', 'yyyy', 'dd/mm/yyyy hh:mm'];
 const TIMES = ['hh:mm:ss', 'hh:mm', 'h:mm AM/PM', 'h:mm:ss AM/PM', '[h]:mm:ss', 'mm:ss', 'dd/mm/yyyy hh:mm'];
 const FRACTIONS: [string, string][] = [['# ?/?', 'Up to one digit (1/4)'], ['# ??/??', 'Up to two digits (21/25)'], ['# ???/???', 'Up to three digits (312/943)']];
 const CUSTOM = ['General', '0', '0.00', '#,##0', '#,##0.00', '#,##0;[Red]-#,##0', '£#,##0', '£#,##0.00', '£#,##0.00;[Red]-£#,##0.00', '0%', '0.00%', '0.00E+00', 'dd/mm/yyyy', 'dd-mmm-yy', 'mmm-yy', 'yyyy-mm-dd', 'hh:mm', '[h]:mm:ss', '#,##0,"k"', '0.0,,"m"', '00000', '@'];

@@ -6,6 +6,8 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 ## Spreadsheet basics, password checks, agents in AI tests (asked 2026-12-31)
 - [x] Every number and date format, decimals left and right, Format cells (Ctrl+1), find and replace one at a time, by selection or whole workbook; fills and pastes carry formats; dates sort as dates
+- [x] Short date orders in the ribbon's list (4 Feb, Feb 4, 04/02, 02/04); Replace next
+- [x] The AI assistant is on every AI test's desktop as well as every job simulation's (src/data/modules/aiAgentTasks.ts withAssistant, aiAtWork.ts, daDashboards.ts); it takes any file on the desktop, never one from the candidate's own computer
 - [ ] Still missing from Excel's Home tab: borders, font and size, wrap text, merge cells, format painter, paste special, hiding rows and columns; dragging a date fills copies, not the next days
 - [x] Sign-up, affiliates and Settings tick off each password requirement as it's met
 - [ ] Reset-password page is Firebase's own: set the same password rules in the Firebase console

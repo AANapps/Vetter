@@ -49,7 +49,7 @@ function aiTask(o: { id: string; title: string; prompt: string; minutes: number;
     user: { name: 'You', email: ME, role: 'Operations Coordinator' },
     company: COMPANY,
     time: 'Tue 09:00',
-    apps: ['mail', ...(agents ? ['agents'] : []), ...(o.apps ?? []), 'files'],
+    apps: ['mail', ...(agents ? ['agents'] : []), ...(o.apps ?? []).filter((a) => a !== 'ai'), 'files', 'ai'],
     contacts: CONTACTS,
     inbox: o.inbox,
     ...(o.files && { files: o.files }),

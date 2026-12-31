@@ -46,6 +46,7 @@ export function aiFile(f: CaseFile): AiFile {
     const words = [...f.content.matchAll(/<(?:text|title|tspan)[^>]*>([^<]*)</g)].map((m) => m[1].trim()).filter(Boolean);
     return { name: f.name, text: `A picture. The words and figures on it: ${words.join(' | ') || '(none)'}` };
   }
+  if (/\.xls[xm]?$/i.test(f.name) && /^\s*\{\s*"sheets"/.test(f.content)) return { name: f.name, text: workbookText(f.content) };
   return { name: f.name, text: fileKind(f.name) === 'image' ? f.content : fileText(f) };
 }
 

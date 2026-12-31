@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { STANDARD_ASSESSMENTS } from '../data/mockData';
+import { AGENT_QUESTIONS } from '../data/modules/aiAgentTasks';
+import { isJobSim } from '../types';
+import { aiFile, withContents } from './aiFiles';
+import { displayValue } from './sheetFormat';
+
+describe('files given to the AI assistant', () => {
+  it('reads a workbook, CSV, text and a document as words', () => {
+    const wb = JSON.stringify({ sheets: [{ name: 'Sales', cells: { A1: 'Store', B1: 'Total', A2: 'Leeds', B2: '=2+3' } }] });
+    const text = aiFile({ name: 'sales.xlsx', content: wb }).text!;
+    expect(text).toContain('Leeds,5');
+    expect(text).toContain('B2 =2+3');
+    expect(aiFile({ name: 'a.csv', content: 'x,y\n1,2' }).text).toBe('x,y\n1,2');
+    expect(aiFile({ name: 'notes.txt', content: 'Call Priya' }).text).toBe('Call Priya');
+    expect(aiFile({ name: 'memo.docx', content: '<p>Hello there</p>' }).text).toContain('Hello there');
+  });
+  it('sends an attached file with its message', () => {
+    const [m] = withContents([{ role: 'user', text: 'Check this', files: ['notes.txt'] }], (name) => ({ name, text: 'Call Priya' }));
+    expect(m.files).toEqual([{ name: 'notes.txt', text: 'Call Priya' }]);
+  });
+});
+
+describe('the AI assistant app', () => {
+  it('is on the desktop of every job simulation and every AI test task', () => {
+    for (const t of STANDARD_ASSESSMENTS) {
+      const ai = isJobSim(t) || t.category === 'AI at Work' || t.id === 'test-da-ai' || ['AI Engineering', 'AI Strategy'].includes(t.category);
+      if (!ai) continue;
+      for (const q of t.questions) {
+        if (q.type === 'desktop') expect([t.id, q.id, q.desktop!.apps.includes('ai')]).toEqual([t.id, q.id, true]);
+        else if (['app', 'code', 'sheet', 'database', 'sql'].includes(q.type)) expect([t.id, q.id, !!q.aiAllowed]).toEqual([t.id, q.id, true]);
+      }
+    }
+    for (const [id, q] of Object.entries(AGENT_QUESTIONS)) expect([id, q.desktop!.apps.includes('ai')]).toEqual([id, true]);
+  });
+});
+
+it('shows a date in either order, with or without the year', () => {
+  const d = '2026-02-04';
+  expect(['mmm d', 'd mmm', 'mm/dd', 'dd/mm', 'd mmm yyyy'].map((f) => displayValue(d, f))).toEqual(['Feb 4', '4 Feb', '02/04', '04/02', '4 Feb 2026']);
+});

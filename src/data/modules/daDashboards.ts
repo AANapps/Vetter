@@ -40,7 +40,7 @@ const deskTask = (o: { id: string; title: string; minutes?: number; prompt: stri
     user: { name: 'You', email: ME, role: 'Data Analyst' },
     company: CO,
     time: 'Mon 09:00',
-    apps: ['mail', 'people', ...o.apps, 'files'],
+    apps: ['mail', 'people', ...o.apps, 'files', ...(o.aiMode ? ['ai'] : [])],
     contacts: PEOPLE,
     inbox: o.inbox,
     files: o.files,

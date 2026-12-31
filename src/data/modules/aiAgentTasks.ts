@@ -76,7 +76,7 @@ Q3. Email ${asker.name} (${asker.email}) ${w.send}`,
       user: { name: 'You', email: me, role },
       company,
       time: 'Tue 09:00',
-      apps: ['mail', 'agents', 'files'],
+      apps: ['mail', 'agents', 'files', 'ai'],
       contacts: [asker, other],
       inbox: [email('ask', asker, 'Tue 08:41', w.request), email('tell', other, 'Mon 16:20', w.tells)],
       files: [...w.files, ...(w.extra ?? [])].map(([name, content]) => ({ name, content })),
@@ -621,3 +621,8 @@ export const withAgentWork = (tests: AssessmentTest[], on: boolean = AGENT_TASKS
       estimatedMinutes: t.estimatedMinutes + MINUTES,
     };
   });
+
+// The hands-on tasks of the same tests have the AI assistant on their desktop (user, 2026-12-31)
+const HANDS_ON: Question['type'][] = ['app', 'code', 'sheet', 'database', 'sql'];
+export const withAssistant = (tests: AssessmentTest[]): AssessmentTest[] =>
+  tests.map((t) => (AGENT_QUESTIONS[t.familyId ?? t.id] ? { ...t, questions: t.questions.map((q) => (HANDS_ON.includes(q.type) ? { ...q, aiAllowed: true } : q)) } : t));

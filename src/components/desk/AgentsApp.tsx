@@ -245,7 +245,6 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
             />
           </label>
           <FileChips names={attach.names} onRemove={attach.remove} />
-          {attach.error && <p className="text-rose-700">{attach.error}</p>}
           <div className="flex items-center gap-2">
             <AttachButton at={attach} down />
             <button className={primary} disabled={!pick || !brief.trim() || busy} onClick={() => doRun(pick, brief.trim(), [], `Gave it to ${cfg.agents.find((a) => a.id === pick)?.name ?? pick} with the brief: ${brief.trim()}`)} data-ref="agent-run">
@@ -426,7 +425,6 @@ const Ask: React.FC<{ ctx: DeskCtx; agentName: string; w?: AgentTaskWork; reques
       {!ctx.readOnly && (
         <>
         <FileChips names={attach.names} onRemove={attach.remove} />
-        {attach.error && <p className="text-rose-700">{attach.error}</p>}
         <div className="flex gap-2">
           <AttachButton at={attach} />
           <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder={`Ask ${agentName} about this work`} className="flex-1 h-8 px-2.5 rounded-md border border-slate-300 focus:outline-none focus:border-violet-500" data-ref="agent-ask" />
@@ -528,10 +526,9 @@ const Decision: React.FC<{
         <div className="space-y-2">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={deciding === 'returned' ? 'What it must change (it will do the work again)' : 'Why not'} className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-violet-500" data-ref="agent-note" />
           {deciding === 'returned' && <FileChips names={attach.names} onRemove={attach.remove} />}
-          {deciding === 'returned' && attach.error && <p className="text-rose-700">{attach.error}</p>}
           <div className="flex items-center gap-2">
             {deciding === 'returned' && <AttachButton at={attach} />}
-            <button className={primary} disabled={!note.trim() || attach.reading} onClick={onDecide} data-ref="agent-decide">
+            <button className={primary} disabled={!note.trim()} onClick={onDecide} data-ref="agent-decide">
               {deciding === 'returned' ? 'Send back' : 'Reject'}
             </button>
           </div>
