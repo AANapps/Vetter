@@ -50,6 +50,7 @@ export const CASTS: Record<string, Cast> = {
   'test-sim-support-01': { manager: 'Jo Bennett', role: 'Team Lead, Customer Care', hosts: ['bloomvale'] },
   'test-sim-fe-01': { manager: 'Maya Ito', role: 'Product Manager', hosts: ['fernway.dev', 'fernway'] },
   'test-da-sim': { manager: 'Hannah Okafor', role: 'Operations Director', short: ['Ridgeway'], hosts: ['ridgewaycoffee'] },
+  'test-da-sim-ai': { manager: 'Hannah Okafor', role: 'Operations Director', short: ['Ridgeway'], hosts: ['ridgewaycoffee'] },
   'test-sim-qa-01': { manager: 'Maya Lindgren', role: 'QA Lead', hosts: ['kestrelbooks'] },
   'test-sim-its-01': { manager: 'Priya Shah', role: 'IT Manager', hosts: ['harbourandpine', 'harbourpine'] },
   'test-sim-net-01': { manager: 'Olu Adeyemi', role: 'Network Manager', hosts: ['calder.ac.uk', 'calder'] },

@@ -28,7 +28,7 @@ describe('files given to the AI assistant', () => {
 describe('the AI assistant app', () => {
   it('is on every AI test and AI job simulation, and on no ordinary job simulation', () => {
     for (const t of STANDARD_ASSESSMENTS) {
-      const ai = t.id === AI_SIM || t.category === 'AI at Work' || t.id === 'test-da-ai' || ['AI Engineering', 'AI Strategy'].includes(t.category);
+      const ai = t.id === AI_SIM || t.category === 'AI at Work' || t.id === 'test-da-ai' || t.id === 'test-da-sim-ai' || ['AI Engineering', 'AI Strategy'].includes(t.category);
       if (!ai && isJobSim(t)) {
         const q = t.questions[0];
         expect([t.id, q.desktop?.apps.filter((a) => a === 'ai' || a === 'agents')]).toEqual([t.id, []]);

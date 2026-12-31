@@ -1,3 +1,4 @@
+import { BriefText } from './BriefText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MailBody } from './MailBody';
 import {
@@ -131,6 +132,10 @@ export interface DeskPhaseState {
   // Seconds left in the part it's at (null with no clock, as in the last part)
   left: number | null;
   advance: () => void;
+  // Opens one of the desktop's apps, from the brief's “Where”, and how each app looks there
+  open: (app: string) => void;
+  apps: string[];
+  info: (app: string) => { label: string; Icon: React.ComponentType<{ className?: string }>; tint: string };
 }
 
 // Where a results review points the desktop: an app, and in it a cell or the email sent to someone
@@ -220,9 +225,10 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   const briefing = !readOnly && phases.length > 0 && phaseAt === 0 && !phases[0].scored;
   const advanceRef = useRef(advance);
   advanceRef.current = advance;
+  const openRef = useRef<(app: string) => void>(() => undefined);
   useEffect(() => {
     if (!onPhases) return;
-    onPhases(phases.length && !readOnly ? { phases, at: phaseAt, left: phaseLeft, advance: () => advanceRef.current(latest.current.phase ?? 0) } : null);
+    onPhases(phases.length && !readOnly ? { phases, at: phaseAt, left: phaseLeft, advance: () => advanceRef.current(latest.current.phase ?? 0), open: (app) => openRef.current(app), apps: cfg.apps, info: (app) => appInfo(cfg, app) } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phases, phaseAt, phaseLeft, readOnly]);
   useEffect(() => () => onPhases?.(null), []);
@@ -431,6 +437,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     else if (at) setAtApp((a) => ({ app, value: at, n: (a?.n ?? 0) + 1 }));
     launch(app);
   };
+  openRef.current = openApp;
   // Sending: the email is kept, and whoever it earns a reply from writes back a moment later
   const sendEmail = (m: Omit<SentEmail, 'at'>) => {
     const sent: SentEmail = { ...m, at: latest.current.sent.length + 1 };
@@ -680,7 +687,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
   return (
     <ComputerProvider value={computer}>
     <div className={`h-full flex flex-col overflow-hidden select-none ${frameless ? '' : 'rounded-lg border border-slate-300 shadow-sm'}`} data-ref="desktop">
-      {phases.length > 0 && !briefing && !onPhases && !readOnly && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
+      {phases.length > 0 && !briefing && !onPhases && !readOnly && <PhaseBar cfg={cfg} phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} onOpen={openApp} />}
       {/* In a test, its controls are a plain white row of their own across the top (user, 2026-12-12) */}
       {testPane && <div className="h-12 shrink-0 bg-white border-b border-slate-200 flex items-center px-2 relative z-[100]">{testPane}</div>}
       {/* The screen: a wallpaper with the computer's shortcuts, and the open windows over it */}
@@ -1082,7 +1089,7 @@ const Briefing: React.FC<{ cfg: DesktopConfig; phases: DeskPhase[]; left: number
       <h2 className="text-lg font-bold text-slate-900">
         {cfg.user.role} at {cfg.company}
       </h2>
-      <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">{phases[0].brief}</p>
+      <BriefText brief={phases[0].brief} apps={cfg.apps} info={(app) => baseAppInfo(cfg, app)} intro />
       <ol className="grid gap-1.5 text-xs">
         {phases.slice(1).map((p, i) => (
           <li key={p.id} className="flex items-center gap-2 rounded-md bg-slate-50 px-3 py-2">
@@ -1102,7 +1109,7 @@ const Briefing: React.FC<{ cfg: DesktopConfig; phases: DeskPhase[]; left: number
 );
 
 // Along the top of the desktop: the day's parts, the one running with its clock, and what it asks for
-const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null; onNext: () => void }> = ({ phases, at, left, onNext }) => {
+const PhaseBar: React.FC<{ cfg: DesktopConfig; phases: DeskPhase[]; at: number; left: number | null; onNext: () => void; onOpen: (app: string) => void }> = ({ cfg, phases, at, left, onNext, onOpen }) => {
   const [shown, setShown] = useState(true);
   // The part being looked at: any part reached so far, back and forth (user, 2026-12-07). The clock stays with the part
   // the day is at, and every part's work stays open in the apps
@@ -1192,7 +1199,7 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
       </div>
       {shown && (
         <div
-          className="fixed left-1/2 top-1/2 z-[95] w-[min(580px,calc(100vw-1rem))] flex flex-col max-h-[50vh] rounded-xl bg-white shadow-2xl ring-2 ring-violet-400 border-l-4 border-violet-500 overflow-hidden"
+          className="fixed left-1/2 top-1/2 z-[95] w-[min(640px,calc(100vw-1rem))] flex flex-col max-h-[66vh] rounded-xl bg-white shadow-2xl ring-2 ring-violet-400 border-l-4 border-violet-500 overflow-hidden"
           style={{ transform: `translate(calc(-50% + ${off.x}px), calc(-50% + ${off.y}px))` }}
           data-ref="phase-brief"
         >
@@ -1216,9 +1223,9 @@ const PhaseBar: React.FC<{ phases: DeskPhase[]; at: number; left: number | null;
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="overflow-y-auto px-4 py-3 text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-line select-text">
-            {cur.brief}
-          </p>
+          <div className="overflow-y-auto px-5 py-4 select-text">
+            <BriefText brief={cur.brief} apps={cfg.apps} info={(app) => baseAppInfo(cfg, app)} intro={!cur.scored} onOpen={onOpen} />
+          </div>
         </div>
       )}
     </div>

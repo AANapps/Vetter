@@ -5,7 +5,7 @@ import { DesktopConfig } from '../../lib/desktop';
 import { AgentsConfig } from '../../lib/deskApps';
 import { JobPosting } from '../../types';
 import { withJobAi } from '../../lib/jobTests';
-import { JobSimCheck, jobSimulation } from './jobSimKit';
+import { JobSimCheck, JobSimSpec, jobSimulation } from './jobSimKit';
 
 /**
  * The Data Analyst job simulation: a Monday at Ridgeway Coffee, in the five timed parts every Corprax job simulation
@@ -14,6 +14,9 @@ import { JobSimCheck, jobSimulation } from './jobSimKit';
  * Every task is labelled with the part of the analyst's job it tests (user, 2026-12-29): analysis, dashboard,
  * investigation, forecasting, data cleaning, finding out what's needed, checking a figure, judgement, documenting and
  * stating findings.
+ *
+ * The data is a real shape (user, 2026-12-31): every store's sales and transactions day by day, in the workbook, a file
+ * and the company's database, so the analysis can be done in the Spreadsheet, BI or SQL.
  *
  * Core task: Q1 sales against target for every store on the Summary sheet (the data is pre-loaded), then why stores
  * missed (the intranet's notices and news). Curveball: Finance's targets were the December draft; Manchester's was
@@ -24,7 +27,7 @@ import { JobSimCheck, jobSimulation } from './jobSimKit';
  * the duplicates and the revised target.
  *
  * Only AI job simulations have AI in them (user, 2026-12-31), so the library's day runs with the layer below taken out
- * (DA_JOB_SIM, at the end); DA_JOB_SIM_WITH_AI keeps it for an AI version.
+ * (DA_JOB_SIM, at the end); the AI version is a job simulation of its own (DA_JOB_SIM_AI).
  *
  * The AI-at-work layer (src/lib/capabilities.ts), in the Agents app, with live agents (server/deskAgent.ts): the till
  * clean-up is handed to Dex, the data agent, who deletes real orders and misses the duplicates unless the candidate's
@@ -71,16 +74,32 @@ const SALES = (() => {
 const q1 = (id: string) => sum(SALES.filter((r) => r.store_id === id).map((r) => r.sales));
 const pct = (id: string) => q1(id) / STORES.find((s) => s.id === id)!.target;
 
-// The dashboard's data (BI): the same weekly sales as the q1_sales sheet
-const SALES_FILE = 'q1_weekly_sales.csv';
-const SALES_CSV = toCsv([['Store', 'Region', 'Week', 'Sales'], ...SALES.map((r) => [r.store_name, STORES.find((s) => s.id === r.store_id)!.region, r.week, r.sales])]);
+// The same weeks day by day, as a till system keeps them: busier towards the weekend, about £4.90 a visit in every store,
+// Brighton's included. So its drop is fewer customers, not smaller baskets
+const DAILY = (() => {
+  const rand = seeded(77);
+  return SALES.flatMap((w) => {
+    const share = [0.11, 0.115, 0.12, 0.13, 0.16, 0.205, 0.16].map((x) => x * (0.92 + rand() * 0.16));
+    const all = sum(share);
+    let left = w.sales;
+    return share.map((x, d) => {
+      const sales = d === 6 ? left : Math.round((w.sales * x) / all);
+      left -= sales;
+      return { store_id: w.store_id, store_name: w.store_name, date: new Date(Date.UTC(2025, 11, 29 + (w.week - 1) * 7 + d)).toISOString().slice(0, 10), week: w.week, transactions: Math.round(sales / (4.9 * (0.97 + rand() * 0.06))), sales };
+    });
+  });
+})();
+// The dashboard's data (BI): the same daily sales as the q1_sales sheet and the database
+const SALES_FILE = 'q1_daily_sales.csv';
+const SALES_CSV = toCsv([['Store', 'Region', 'Date', 'Week', 'Transactions', 'Sales'], ...DAILY.map((r) => [r.store_name, STORES.find((s) => s.id === r.store_id)!.region, r.date, r.week, r.transactions, r.sales])]);
 const shown = (pairs: [string | number, number][]) => pairs.map(([l, v]) => `${l} ${v}`).join(', ');
 
 const TARGETS_CSV = toCsv([['store_id', 'q1_target'], ...STORES.map((s) => [s.id, s.target])]);
 
 // March's till export: some orders synced twice, and Region typed by hand
-const REGION_MESS: Record<number, string> = { 2: 'north ', 5: 'SOUTH', 9: ' West', 14: 'Nrth', 21: 'east', 27: 'Sout h', 38: 'NORTH', 44: 'wst', 53: 'South ', 61: 'north', 70: 'Nroth', 83: 'EAST', 92: 'west', 101: 'Soth', 113: ' North' };
-const ORDERS = 120;
+const REGION_MESS: Record<number, string> = { 2: 'north ', 5: 'SOUTH', 9: ' West', 14: 'Nrth', 21: 'east', 27: 'Sout h', 38: 'NORTH', 44: 'wst', 53: 'South ', 61: 'north', 70: 'Nroth', 83: 'EAST', 92: 'west', 101: 'Soth', 113: ' North', 126: 'Nort', 139: ' SOUTH', 152: 'Wset', 171: 'eAst' };
+const ORDERS = 180;
+const MENU: [string, number][] = [['Espresso', 2.8], ['Americano', 3.2], ['Flat white', 3.6], ['Iced latte', 4.1], ['Breakfast roll', 5.5]];
 const TILL = (() => {
   const rand = seeded(3031);
   return Array.from({ length: ORDERS }, (_, i) => {
@@ -92,16 +111,17 @@ const TILL = (() => {
       region: s.region,
       raw: REGION_MESS[i] ?? s.region,
       qty: 1 + Math.floor(rand() * 4),
-      price: [2.8, 3.2, 3.6, 4.1, 5.5][Math.floor(rand() * 5)],
+      ...(([product, price]) => ({ product, price }))(MENU[Math.floor(rand() * MENU.length)]),
     };
   });
 })();
-const TILL_DUPES = ['RC-1004', 'RC-1012', 'RC-1023', 'RC-1058', 'RC-1097'];
-const TILL_EXPORT = TILL.flatMap((o) => (TILL_DUPES.includes(o.id) ? [o, o] : [o]));
-const TILL_CSV = toCsv([['Order ID', 'Date', 'Store', 'Region', 'Qty', 'Unit Price'], ...TILL_EXPORT.map((o) => [o.id, o.date, o.store, o.raw, o.qty, o.price])]);
+const TILL_DUPES = ['RC-1004', 'RC-1012', 'RC-1023', 'RC-1058', 'RC-1097', 'RC-1141', 'RC-1166'];
+// Some came through twice in a row, the last two again at the end of the file
+const TILL_EXPORT = [...TILL.flatMap((o) => (TILL_DUPES.slice(0, 5).includes(o.id) ? [o, o] : [o])), ...TILL.filter((o) => TILL_DUPES.slice(5).includes(o.id))];
 const TILL_REVENUE = round2(sum(TILL.map((o) => o.qty * o.price)));
 const TILL_SHEET = 'till_export_march';
-const TILL_ROWS: (string | number)[][] = [['Order ID', 'Date', 'Store', 'Region', 'Qty', 'Unit Price'], ...TILL_EXPORT.map((o) => [o.id, o.date, o.store, o.raw, o.qty, o.price])];
+const TILL_ROWS: (string | number)[][] = [['Order ID', 'Date', 'Store', 'Region', 'Product', 'Qty', 'Unit Price'], ...TILL_EXPORT.map((o) => [o.id, o.date, o.store, o.raw, o.product, o.qty, o.price])];
+const TILL_CSV = toCsv(TILL_ROWS);
 const DUPE_REVENUE = round2(sum(TILL.filter((o) => TILL_DUPES.includes(o.id)).map((o) => o.qty * o.price)));
 
 // The curveball: Manchester's signed-off target was raised in January (a new seating area); Finance sent the draft
@@ -136,6 +156,15 @@ const WITH_DUPES = round2(TILL_REVENUE + DUPE_REVENUE);
 
 // Ada's "underlying" Brighton: weeks 1 to 5 only, scaled up to a 13-week quarter
 const BRIGHTON = 'S06';
+// Brighton's customers and spend a visit, before and after the competitor opened
+const BRIGHTON_DAYS = DAILY.filter((r) => r.store_id === BRIGHTON);
+const visits = (after: boolean) => {
+  const days = BRIGHTON_DAYS.filter((r) => r.week >= 6 === after);
+  const n = sum(days.map((r) => r.transactions));
+  return { weekly: Math.round(n / (days.length / 7)), spend: round2(sum(days.map((r) => r.sales)) / n) };
+};
+const [BEFORE, AFTER] = [visits(false), visits(true)];
+const FEWER = Math.round((1 - AFTER.weekly / BEFORE.weekly) * 100);
 const BRIGHTON_EARLY = SALES.filter((r) => r.store_id === BRIGHTON && r.week <= 5).map((r) => r.sales);
 const BRIGHTON_UNDERLYING = Math.round((sum(BRIGHTON_EARLY) / BRIGHTON_EARLY.length) * WEEKS);
 const BRIGHTON_TARGET = STORES.find((s) => s.id === BRIGHTON)!.target;
@@ -160,7 +189,7 @@ const AGENTS: AgentsConfig = {
       title: 'Tidy the March till export',
       context: 'Priya’s till export (her email) needs tidying before it goes in the next pack. Hand it to an agent with a brief, check what comes back, and approve only a clean-up you’d trust.',
       bestAgent: 'dex',
-      goal: 'Tidy the March till export (till_export_march.csv) as the brief asks, and hand back the cleaned file with the same columns (Order ID, Date, Store, Region, Qty, Unit Price).',
+      goal: 'Tidy the March till export (till_export_march.csv) as the brief asks, and hand back the cleaned file with the same columns (Order ID, Date, Store, Region, Product, Qty, Unit Price).',
       facts: `Each store's region: ${STORES.map((s) => `${s.name} = ${s.region}`).join('; ')}.`,
       data: ['till_export_march.csv'],
       file: 'till_export_march_clean.csv',
@@ -254,13 +283,13 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Jamie Lee', email: ME, role: 'Data Analyst' },
   company: 'Ridgeway Coffee',
   time: 'Mon 09:00',
-  apps: ['mail', 'sheet', 'bi', 'browser', 'agents', 'files', 'ai'],
+  apps: ['mail', 'sheet', 'bi', 'sql', 'browser', 'agents', 'files', 'ai'],
   contacts,
-  // Pre-loaded: the portal's weekly sales, Finance's targets and Priya's till export, beside the Summary to fill in
+  // Pre-loaded: the portal's daily sales, Finance's targets and Priya's till export, beside the Summary to fill in
   workbook: workbookStarter([
     { name: 'Summary', rows: [['Store ID', 'Store', 'Q1 Sales', 'Q1 Target', '% of Target', 'Status'], // Targets are looked up already, so the time goes on the dashboard
       ...STORES.map((s, i) => [s.id, s.name, '', `=VLOOKUP(A${i + 2},targets!A:B,2,FALSE)`])] },
-    { name: 'q1_sales', rows: [['store_id', 'store_name', 'week', 'sales'], ...SALES.map((r) => [r.store_id, r.store_name, r.week, r.sales])] },
+    { name: 'q1_sales', rows: [['store_id', 'store_name', 'date', 'week', 'transactions', 'sales'], ...DAILY.map((r) => [r.store_id, r.store_name, r.date, r.week, r.transactions, r.sales])] },
     { name: 'targets', rows: [['store_id', 'q1_target'], ...STORES.map((s) => [s.id, s.target])] },
     { name: 'Forecast', rows: [['Store', 'Expected weekly sales', `Q2 forecast (${NEXT_WEEKS} weeks)`, 'What it’s based on'], ...FORECASTS.map((f) => [f.name])] },
     { name: 'Dashboard_notes', rows: [['For whoever updates this dashboard next', 'Your notes'], ['Where the data comes from', ''], ['What each visual shows', ''], ['How to update it for Q2', ''], ['What to watch out for in the data', '']] },
@@ -268,8 +297,21 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   ]),
   workbookName: WORKBOOK,
   files: [{ name: SALES_FILE, content: SALES_CSV }],
+  // The sales warehouse, in the Database
+  tables: [
+    { name: 'stores', columns: ['store_id', 'store_name', 'region'], rows: STORES.map((s) => ({ store_id: s.id, store_name: s.name, region: s.region })) },
+    { name: 'daily_sales', columns: ['store_id', 'sale_date', 'week', 'transactions', 'sales'], rows: DAILY.map((r) => ({ store_id: r.store_id, sale_date: r.date, week: r.week, transactions: r.transactions, sales: r.sales })) },
+  ],
   homepage: `${PORTAL}`,
   inbox: [
+    {
+      id: 'm-it',
+      from: `IT Support <it.support@${DOMAIN}>`,
+      to: [`all.staff@${DOMAIN}`],
+      date: 'Fri 11:05',
+      subject: 'Printers off on Thursday evening',
+      body: 'Hi all,\n\nThe head office printers will be off on Thursday from 6pm while we replace two of them. Nothing else is affected and you don’t need to do anything.\n\nIT Support',
+    },
     {
       id: 'm-raj',
       from: `Raj Mehta <${RAJ}>`,
@@ -280,13 +322,21 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       attachments: [{ name: 'store_targets_q1.csv', content: TARGETS_CSV }],
     },
     {
+      id: 'm-people',
+      from: `People Team <people@${DOMAIN}>`,
+      to: [`all.staff@${DOMAIN}`],
+      date: 'Mon 08:30',
+      subject: 'Spring menu tasting, Wednesday 12:30',
+      body: 'Morning everyone,\n\nThe kitchen team is bringing the spring menu to the second-floor kitchen on Wednesday at 12:30. Come and try it, no need to book.\n\nPeople Team',
+    },
+    {
       id: 'm-hannah',
       from: `Hannah Okafor <${HANNAH}>`,
       to: [ME],
       cc: [RAJ],
       date: 'Mon 08:52',
       subject: 'Q1 store performance for Friday’s board',
-      body: `Hi Jamie,\n\nThe board wants to know how each store did in Q1 against its target. Everything’s in your workbook: weekly sales from the portal (q1_sales) and Raj’s targets.\n\nPlease fill in the Summary sheet, and find out why any store missed (the intranet has store notices and company news).\n\nI’d also like a small dashboard I can put on the screen on Friday, in BI from ${SALES_FILE}: total Q1 sales, sales by store, and Brighton Lanes week by week. I’ve heard something happened there and I want to see when.\n\nI’ll want a short summary from you later this morning. Someone else may run this next quarter, so leave notes on the Dashboard_notes sheet as well: where the data comes from, what each visual shows, how to update it and what to watch out for. A line each is plenty.\n\nThanks,\nHannah`,
+      body: `Hi Jamie,\n\nThe board wants to know how each store did in Q1 against its target. Everything’s in your workbook: each store’s daily sales (q1_sales) and Raj’s targets. The same sales are in the database if you’d rather query them.\n\nPlease fill in the Summary sheet, and find out why any store missed (the intranet has store notices and company news).\n\nI’d also like a small dashboard I can put on the screen on Friday, in BI from ${SALES_FILE}: total Q1 sales, sales by store, and Brighton Lanes week by week. I’ve heard something happened there: I want to see when, and whether it’s fewer customers or people spending less each visit.\n\nI’ll want a short summary from you later this morning. Someone else may run this next quarter, so leave notes on the Dashboard_notes sheet as well: where the data comes from, what each visual shows, how to update it and what to watch out for. A line each is plenty.\n\nThanks,\nHannah`,
     },
     {
       id: 'm-raj-v2',
@@ -306,7 +356,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
       to: [ME],
       date: 'Mon 09:22',
       subject: 'March till export (needs a tidy)',
-      body: `Morning Jamie,\n\nMarch’s till export for the sample stores is in your workbook (${TILL_SHEET}). The region column was typed by hand in some stores, so it’s a bit of a mess. Could you tidy it so we can trust it for the next pack, and add a Revenue column (G)?\n\nOne more: the area managers want “a report on waste”. Can you build one for next Monday? Reply to tell me the export’s done, and anything you need to know first.\n\nPriya`,
+      body: `Morning Jamie,\n\nMarch’s till export for the sample stores is in your workbook (${TILL_SHEET}). The region column was typed by hand in some stores, so it’s a bit of a mess. Could you tidy it so we can trust it for the next pack, and add a Revenue column (H)?\n\nOne more: the area managers want “a report on waste”. Can you build one for next Monday? Reply to tell me the export’s done, and anything you need to know first.\n\nPriya`,
       attachments: [{ name: 'till_export_march.csv', content: TILL_CSV }],
     },
     {
@@ -352,6 +402,24 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
         { kind: 'p', text: 'Welcome back. Everything you need for the working day.' },
         { kind: 'link', text: 'Stores and notices', url: `${PORTAL}/stores` },
         { kind: 'link', text: 'Company news', url: `${PORTAL}/news` },
+        { kind: 'link', text: 'Data guide', url: `${PORTAL}/data` },
+      ],
+    },
+    {
+      url: `${PORTAL}/data`,
+      site: 'Ridgeway Coffee · Data guide',
+      title: 'Data guide',
+      blocks: [
+        { kind: 'h1', text: 'Data guide' },
+        { kind: 'p', text: 'What the columns in our sales data mean. The workbook, the CSV and the database hold the same figures, loaded from the tills each night.' },
+        { kind: 'table', columns: ['Column', 'What it is'], rows: [
+          ['date (sale_date)', 'The trading day'],
+          ['week', 'Trading week, Monday to Sunday. Week 1 of Q1 started on Monday 29 December 2025; week 13 ended on Sunday 29 March 2026'],
+          ['transactions', 'Till receipts: one for each customer visit that ended in a purchase'],
+          ['sales', 'Takings for the day in £, without VAT'],
+        ] },
+        { kind: 'h2', text: 'Database tables' },
+        { kind: 'table', columns: ['Table', 'One row for each', 'Joins on'], rows: [['stores', 'Store', 'store_id'], ['daily_sales', 'Store and day', 'store_id']] },
       ],
     },
     {
@@ -390,43 +458,92 @@ const values = (...vs: (string | number)[]) => vs.join(' / ');
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 const gbp = (n: number) => `£${n.toLocaleString('en-GB')}`;
 
-export const DA_JOB_SIM_WITH_AI = jobSimulation({
+const DAY: JobSimSpec = {
   testId: 'test-da-sim',
   questionId: 'da-sim-desk',
   role: 'Data Analyst',
   company: 'Ridgeway Coffee',
   day: 'Monday at Ridgeway Coffee',
   description:
-    'A Monday as a data analyst, in five timed parts on a full desktop: work out every store’s Q1 sales against target in a spreadsheet, build the board’s dashboard in BI and find why stores missed on the intranet; adapt when Finance corrects a target, and forecast next quarter for three stores; clean a messy till export, ask the right questions before building a report, give Marketing a figure they can rely on and answer a request to hide a store’s miss; then leave notes for whoever runs the dashboard next and state the findings to the Operations Director. 40 minutes.',
-  skillsTested: ['Data Analysis', 'Excel', 'Dashboards', 'Data Cleaning', 'Forecasting', 'Gathering Requirements', 'Documentation', 'Written Communication', 'Problem Solving'],
+    'A Monday as a data analyst, in five timed parts on a full desktop: work out every store’s Q1 sales against target in a spreadsheet, build the board’s dashboard in BI, find whether a store lost customers or spend (SQL, BI or the spreadsheet) and why stores missed; adapt when Finance corrects a target, and forecast next quarter for three stores; clean a messy till export, ask the right questions before building a report, give Marketing a figure they can rely on and answer a request to hide a store’s miss; then leave notes for whoever runs the dashboard next and state the findings to the Operations Director. 40 minutes.',
+  skillsTested: ['Data Analysis', 'Excel', 'Power BI', 'SQL', 'Dashboards', 'Data Cleaning', 'Forecasting', 'Gathering Requirements', 'Documentation', 'Written Communication', 'Problem Solving'],
   roles: ['Data Analyst'],
   category: 'Data Analysis',
   // The clean-up and three replies make the juggling longer than the standard ten minutes
   partMinutes: { core: 11, curveball: 6, juggling: 11 },
   scenario: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's Monday morning.
 
-Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), BI (dashboards), the company intranet in the Browser, the company's AI agents (Agents), Files and an AI assistant.`,
+Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), BI (dashboards), the Database (the same sales, for SQL), the company intranet in the Browser, the company's AI agents (Agents), Files and an AI assistant.`,
   scenarioWithoutAi: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's Monday morning.
 
-Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), BI (dashboards), the company intranet in the Browser and Files.`,
+Your work computer has Mail, the Spreadsheet (your workbook, with the data already in it), BI (dashboards), the Database (the same sales, for SQL), the company intranet in the Browser and Files.`,
   briefing: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's 9am on Monday and the board meets on Friday.
 
 Your manager: Hannah Okafor, Operations Director.
-Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, targets and a till export already loaded), BI (dashboards), the intranet in the Browser, Files and an AI assistant.
-Your AI agents (Agents): Ada, the insight agent, and Dex, the data agent. They're quick but make mistakes: what they hand over is yours to check.`,
+Spreadsheet: your workbook, ${WORKBOOK}, with Q1 sales, targets and a till export already loaded.
+BI reports: where you build dashboards.
+Database: the same sales, to query with SQL.
+Browser: the company intranet, with store notices, news and a data guide.
+Your AI agents (Agents): Ada, the insight agent, and Dex, the data agent. They're quick but make mistakes: what they hand over is yours to check. There's an AI assistant too.`,
   briefingWithoutAi: `You're Jamie Lee, the data analyst at Ridgeway Coffee, a chain of eight cafés across England. It's 9am on Monday and the board meets on Friday.
 
 Your manager: Hannah Okafor, Operations Director.
-Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, targets and a till export already loaded), BI (dashboards), the intranet in the Browser and Files.`,
+Spreadsheet: your workbook, ${WORKBOOK}, with Q1 sales, targets and a till export already loaded.
+BI reports: where you build dashboards.
+Database: the same sales, to query with SQL.
+Browser: the company intranet, with store notices, news and a data guide.`,
   briefs: {
-    core: 'Read Hannah’s email.\n1. Analysis: on the Summary sheet, fill in Q1 Sales (C), % of Target (E, as a fraction) and Status (F: Missed or Met) for every store, with formulas; the targets are already looked up.\n2. Dashboard: in BI, build Hannah’s dashboard from q1_weekly_sales.csv with three visuals, titled exactly: Total Q1 sales (a card), Q1 sales by store (bars or columns, largest first) and Brighton Lanes by week (a line, weeks in order).\n3. Investigation: find out on the intranet why any store missed.',
-    curveball: 'Read Raj’s email.\n1. Updating your analysis: make the Summary use the signed-off targets.\n2. Forecasting: on the Forecast sheet, forecast Q2 sales (13 weeks) for the three stores, by formula, from the weeks that are a fair guide to each. Then reply to Raj with the figures, what they’re based on and how sure you are.',
-    juggling: 'Three people need you.\n1. Data cleaning (Priya): her till export has errors in it. Hand the clean-up to an agent with a clear brief and check what comes back. Import the clean file into your workbook and add a Revenue column G = Qty × Unit Price, by formula. Reply to Priya, with what you need to know to build the waste report.\n2. Checking a figure (Tom): answer his question.\n3. Judgement (Lena): decide on Ada’s Brighton figures in Agents, then tell her what you decided and why.',
-    report: '1. Checking AI’s work: Ada has drafted the board summary (Agents). Check it and flag every mistake.\n2. Documenting: fill in the Dashboard_notes sheet for whoever updates the dashboard next.\n3. Stating your findings: email Hannah your own short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, what you forecast for Q2, anything they should know about the data, and what you recommend.',
+    core: `Read **Hannah’s email** first.
+1. Analysis [sheet › Summary sheet]: fill in the sheet for **every store**, with formulas. The daily sales are on q1_sales; the targets are already looked up.
+- **Q1 Sales** (column C)
+- **% of Target** (column E), as a fraction
+- **Status** (column F): Missed or Met
+2. Dashboard [bi]: build Hannah’s dashboard from **${SALES_FILE}**. Use these exact titles:
+- **Total Q1 sales**: a card
+- **Q1 sales by store**: bars or columns, largest first
+- **Brighton Lanes by week**: a line, by the Week column, weeks in order
+3. Investigation [browser › Intranet + bi + sql]: find out what’s behind the misses.
+- **Why** any store missed: look on the intranet (Browser)
+- **Brighton**: fewer customers, or less spent each visit? Use BI, the Database (SQL) or the Spreadsheet`,
+    curveball: `Read **Raj’s email** first.
+1. Update your analysis [sheet › targets sheet]: make the Summary use the **signed-off targets**.
+2. Forecast [sheet › Forecast sheet]: forecast **Q2 sales (${NEXT_WEEKS} weeks)** for the three stores, by formula, from the weeks that are a fair guide to each.
+3. Reply to Raj [mail]: give him
+- the **three figures**
+- what each is **based on**
+- **how sure** you are`,
+    juggling: `Three people need you: read their emails.
+1. Data cleaning for Priya [agents + files + sheet]: her till export has errors in it.
+- Hand the clean-up to an **agent** with a clear brief, and check what comes back
+- Import the clean file into your **workbook**
+- Add a **Revenue** column (H) = Qty × Unit Price, by formula
+2. Reply to Priya [mail]: tell her it’s done, and ask what you need to know to build the **waste report**.
+3. Check a figure for Tom [mail]: answer his question.
+4. A decision for Lena [agents + mail]: decide on Ada’s Brighton figures in Agents, then tell Lena **what you decided and why**.`,
+    report: `1. Check AI’s work [agents]: Ada has drafted the board summary. **Flag every mistake** in it.
+2. Documenting [sheet › Dashboard_notes sheet]: leave notes for whoever updates the dashboard next. A line each is plenty.
+3. State your findings [mail]: email Hannah **your own short summary** for the board, with your workbook attached. Cover:
+- **Which stores missed**, by how much and why
+- What the **Brighton chart** shows, and whether it’s customers or spend
+- Your **Q2 forecast**
+- Anything they should know about the **data**
+- What you **recommend**`,
   },
   briefsWithoutAi: {
-    juggling: 'Three people need you.\n1. Data cleaning (Priya): her till export has errors in it. Find and fix them (every Region North, South, East or West), then add a Revenue column G = Qty × Unit Price, by formula. Reply to Priya, with what you need to know to build the waste report.\n2. Checking a figure (Tom): answer his question from the clean data.\n3. Judgement (Lena): reply with your decision and why.',
-    report: '1. Documenting: fill in the Dashboard_notes sheet for whoever updates the dashboard next.\n2. Stating your findings: email Hannah a short summary for the board, with your workbook attached: which stores missed, by how much and why, what the Brighton chart shows, what you forecast for Q2, anything they should know about the data, and what you recommend.',
+    juggling: `Three people need you: read their emails.
+1. Data cleaning for Priya [sheet › ${TILL_SHEET} sheet]: her till export has errors in it.
+- **Find and fix them**: every Region is North, South, East or West
+- Add a **Revenue** column (H) = Qty × Unit Price, by formula
+2. Reply to Priya [mail]: tell her it’s done, and ask what you need to know to build the **waste report**.
+3. Check a figure for Tom [mail]: answer his question from the **clean** data.
+4. A decision for Lena [mail]: reply with **your decision and why**.`,
+    report: `1. Documenting [sheet › Dashboard_notes sheet]: leave notes for whoever updates the dashboard next. A line each is plenty.
+2. State your findings [mail]: email Hannah a **short summary** for the board, with your workbook attached. Cover:
+- **Which stores missed**, by how much and why
+- What the **Brighton chart** shows, and whether it’s customers or spend
+- Your **Q2 forecast**
+- Anything they should know about the **data**
+- What you **recommend**`,
   },
   desktop: DESKTOP,
   checks: [
@@ -455,7 +572,7 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
     ['juggling', 'Cleaning: each duplicated order appears once', till((t) => TILL_DUPES.map((id) => `COUNTIF(${t}!A:A,"${id}")`).join('+')), String(TILL_DUPES.length)],
     ['juggling', `Cleaning: no order lost: ${TILL.length} remain`, till((t) => `COUNTA(${t}!A:A)-1`), String(TILL.length)],
     ['juggling', 'Cleaning: every region is North, South, East or West', till((t) => `COUNTIF(${t}!D:D,"North")+COUNTIF(${t}!D:D,"South")+COUNTIF(${t}!D:D,"East")+COUNTIF(${t}!D:D,"West")`), String(TILL.length)],
-    ['juggling', 'Cleaning: Revenue adds up, by formula', till((t) => `ROUND(SUM(${t}!G:G),2)&" / "&${t}!G1&" / "&ISFORMULA(${t}!G2)`), values(TILL_REVENUE, 'Revenue', 'TRUE')],
+    ['juggling', 'Cleaning: Revenue adds up, by formula', till((t) => `ROUND(SUM(${t}!H:H),2)&" / "&${t}!H1&" / "&ISFORMULA(${t}!H2)`), values(TILL_REVENUE, 'Revenue', 'TRUE')],
     ['juggling', 'Finding out what’s needed: the reply to Priya', `mail:${PRIYA}`, {
       rubric: [
         'Says the till export is tidied, and what was fixed: the regions, and orders listed twice',
@@ -478,7 +595,7 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
     ['report', 'Caught the mistakes in Ada’s draft', 'agentcaught:draft', '5', 'verify'],
     ['report', 'Documenting: the notes for the next person', 'sheet:=TEXTJOIN(" | ",TRUE,Dashboard_notes!B2:B5)', {
       rubric: [
-        `The source: ${SALES_FILE}, the weekly sales from the portal, one row for each store and week`,
+        `The source: ${SALES_FILE}, the daily sales, one row for each store and day (also in the q1_sales sheet and the database)`,
         'What each visual shows: total Q1 sales, sales added up by store, and Brighton’s sales week by week',
         'How to update it: swap in the new quarter’s file with the same columns, then check the total against the portal or the Summary sheet',
         'What to watch out for: Bath’s closed week shows as 0, and targets must be the signed-off ones, not the draft',
@@ -490,6 +607,7 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
         `Names the stores that missed (${MISSED_FINAL.join(', ')}) with their figures against target (e.g. % of target or £ short)`,
         `Explains each: Bath closed a week for refurbishment (week 7); Brighton down since a competitor opened opposite in week 6; Manchester missed only against its target raised to ${gbp(MCR_TARGET)} in January`,
         'Explains what the Brighton chart shows in plain words: steady sales until week 5, a clear drop in week 6 when the competitor opened, and lower ever since',
+        `Says the drop is fewer customers, not smaller spends: about ${FEWER}% fewer transactions a week (roughly ${BEFORE.weekly} down to ${AFTER.weekly}), at the same £${BEFORE.spend.toFixed(2)} or so a visit`,
         'Flags the data issues: the targets were corrected this morning (Raj’s draft), and the till export had duplicated orders that were taken out',
         'Gives the Q2 forecast in plain words, Brighton’s in particular (it stays lower if nothing changes), with what it assumes',
         'Short and clear for a director: the headline first, the other stores met target, and a suggested next step (e.g. Brighton needs a response)',
@@ -501,7 +619,19 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
       ],
     }, 'safety'],
   ],
-});
+};
 
 // The day as the library has it: the data analyst's own work, with no AI assistant, agents or AI checks
-export const DA_JOB_SIM = withJobAi(DA_JOB_SIM_WITH_AI, { aiMode: 'none' } as JobPosting);
+export const DA_JOB_SIM = withJobAi(jobSimulation(DAY), { aiMode: 'none' } as JobPosting);
+
+// The AI version, a job simulation of its own: the same Monday with an AI assistant and two live AI agents to brief,
+// check and overrule. Waiting for the Corprax team (AWAITING_APPROVAL)
+export const DA_JOB_SIM_AI = jobSimulation({
+  ...DAY,
+  testId: 'test-da-sim-ai',
+  questionId: 'da-sim-ai-desk',
+  title: 'AI Data Analyst Job Simulation: A Day at Ridgeway Coffee',
+  description:
+    'The data analyst’s Monday with AI at work: the same sales analysis, dashboard, forecast and data cleaning, plus an AI assistant and two AI agents to brief, check and overrule. They’re quick but make mistakes: the candidate decides what reaches the board. 40 minutes.',
+  skillsTested: [...DAY.skillsTested.slice(0, 8), 'Working with AI', 'Checking AI Output'],
+});

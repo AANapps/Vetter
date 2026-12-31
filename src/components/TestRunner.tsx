@@ -2,6 +2,7 @@ import { useBackCloses } from '../lib/back';
 import { isPhone } from '../lib/device';
 import { exitFullscreen, fullscreenElement, fullscreenEnabled, onFullscreenChange, requestFullscreen } from '../lib/fullscreen';
 import { RichText, TaskPrompt, splitParts } from './RichText';
+import { BriefText } from './BriefText';
 import { Desktop, DeskPhaseState, DeskWallpaper } from './Desktop';
 import { SimItem, TestPane } from './SimControls';
 import { firstWorkApp, taskDesktop, taskSlot, taskWorkbook } from '../lib/taskDesktop';
@@ -1185,13 +1186,13 @@ const TestRunnerInner: React.FC<TestRunnerProps> = ({ test, onClose: closeRunner
                           const p = deskPhases.phases[Math.min(phaseView, deskPhases.at)] ?? deskPhases.phases[deskPhases.at];
                           const i = deskPhases.phases.indexOf(p);
                           return (
-                            <section className="rounded-lg border-l-4 border-violet-500 bg-violet-50/60 px-4 py-3 select-text" data-ref="phase-brief">
+                            <section className="select-text" data-ref="phase-brief">
                               <div className="text-[10px] font-bold uppercase tracking-wider text-violet-700">
                                 Part {i + 1} of {deskPhases.phases.length}
                                 {i < deskPhases.at && <span className="ml-2 normal-case tracking-normal font-medium text-emerald-700">Earlier part · its work is still open</span>}
                               </div>
                               <h3 className="text-sm font-bold text-slate-900 mt-0.5">{p.title}</h3>
-                              <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-line">{p.brief}</p>
+                              <div className="mt-2"><BriefText brief={p.brief} apps={deskPhases.apps} info={deskPhases.info} intro={!p.scored} onOpen={deskPhases.open} /></div>
                             </section>
                           );
                         })()}

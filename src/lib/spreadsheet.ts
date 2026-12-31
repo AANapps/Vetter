@@ -49,9 +49,44 @@ export interface CondFormat {
 // A chart over a range: its first column the categories, the other columns the series, headers in its first row
 export interface SheetChart {
   id: string;
-  kind: 'column' | 'bar' | 'line' | 'pie';
+  kind: SheetChartKind;
   ref: string;
   title: string;
+  xTitle?: string;
+  yTitle?: string;
+  // The numbers written on the chart, and a straight trend line through each series
+  labels?: boolean;
+  trend?: boolean;
+  // Where it was dragged to on the sheet, and its width, in pixels; beside the data until it's moved
+  at?: { x: number; y: number };
+  w?: number;
+}
+export type SheetChartKind = 'column' | 'stacked' | 'bar' | 'line' | 'area' | 'combo' | 'scatter' | 'pie' | 'doughnut';
+// The plain chart each kind is a version of, which is what a check asks for
+const CHART_FAMILY: Partial<Record<SheetChartKind, string>> = { stacked: 'column', combo: 'column', area: 'line', doughnut: 'pie' };
+
+// A PivotTable, on a sheet of its own from A1: where its data is and the fields in each area (src/lib/pivot.ts)
+export type PivotHow = 'Sum' | 'Count' | 'Average' | 'Max' | 'Min' | 'Distinct count';
+export interface SheetPivot {
+  source: string;
+  ref: string;
+  rows: string[];
+  cols: string[];
+  values: { field: string; how: PivotHow; show?: 'total' | 'column' | 'row' }[];
+  filters?: { field: string; values: string[] }[];
+  // By the first value; by label when unset
+  sort?: 'desc' | 'asc';
+  // The cells it last wrote
+  size?: { rows: number; cols: number };
+}
+
+// What a cell may hold (Data validation): one of a list, or a number or date between two
+export interface SheetValidation {
+  ref: string;
+  kind: 'list' | 'number' | 'date';
+  list?: string[];
+  min?: string;
+  max?: string;
 }
 
 // A slicer: buttons for one column of a table; the values picked filter the table (none picked shows all)
@@ -70,6 +105,13 @@ export interface CellStyle {
   fill?: string;
   color?: string;
   align?: 'left' | 'center' | 'right';
+  s?: boolean;
+  size?: number;
+  // Borders: top, bottom, left, right
+  bt?: boolean;
+  bb?: boolean;
+  bl?: boolean;
+  br?: boolean;
 }
 
 export interface Sheet {
@@ -83,6 +125,13 @@ export interface Sheet {
   conditional?: CondFormat[];
   charts?: SheetChart[];
   slicers?: SheetSlicer[];
+  pivot?: SheetPivot;
+  validation?: SheetValidation[];
+  // Notes on cells, by address
+  notes?: Record<string, string>;
+  // Rows and columns hidden by hand (counted from 0)
+  hiddenRows?: number[];
+  hiddenCols?: number[];
 }
 
 // A Power Query query: where its data comes from (files on the desktop, appended), the steps applied in order, and
@@ -111,6 +160,8 @@ export interface Query {
 export interface Workbook {
   sheets: Sheet[];
   queries?: Query[];
+  // Named ranges: a name and what it refers to, e.g. Targets → targets!$A$2:$B$9
+  names?: Record<string, string>;
 }
 
 // ---------- Addresses ----------
@@ -985,7 +1036,7 @@ export class Calc {
     const cat = toText(this.value(sheet, r.r1, r.c1));
     const series: string[] = [];
     for (let j = r.c1 + 1; j <= r.c2; j++) series.push(toText(this.value(sheet, r.r1, j)));
-    return `${ch.kind} ${cat} by ${series.join(', ')}${ch.title ? ` "${ch.title}"` : ''}`.toLowerCase();
+    return `${CHART_FAMILY[ch.kind] ?? ch.kind} ${cat} by ${series.join(', ')}${ch.title ? ` "${ch.title}"` : ''}`.toLowerCase();
   }
 
   // A table by name, on any sheet, or the table the cell being worked out sits in
@@ -1058,6 +1109,15 @@ export class Calc {
         if (found !== undefined) return found;
         const table = this.table(node.v);
         if (table) return this.tableRange({ table: node.v, part: 'data' });
+        const named = Object.entries(this.wb.names ?? {}).find(([n]) => n.toLowerCase() === node.v.toLowerCase());
+        if (named) {
+          try {
+            const to = parseFormula(named[1]);
+            return to.k === 'ref' ? this.eval(to, sheet) : err('#REF!');
+          } catch {
+            return err('#REF!');
+          }
+        }
         return isFunction(node.v) ? new Lambda((args) => this.call(node.v, args.map((v) => ({ k: 'val' as const, v })), sheet)) : err('#NAME?');
       }
       case 'apply': {
@@ -2268,10 +2328,13 @@ export function shiftCells(wb: Workbook, sheet: number, axis: 'row' | 'col', at:
   });
   return {
     ...wb,
+    ...(wb.names && { names: Object.fromEntries(Object.entries(wb.names).map(([n, ref]) => [n, fixFormula(`=${ref}`, -1).slice(1)])) }),
     sheets: wb.sheets.map((s, i) => {
       if (i === sheet) {
         const filterRef = s.filter ? fixRange(s.filter.ref) : null;
-        s = { ...s, tables: keep(s.tables), conditional: keep(s.conditional), charts: keep(s.charts), filter: s.filter && filterRef ? { ...s.filter, ref: filterRef } : undefined };
+        s = { ...s, tables: keep(s.tables), conditional: keep(s.conditional), charts: keep(s.charts), filter: s.filter && filterRef ? { ...s.filter, ref: filterRef } : undefined, validation: keep(s.validation) };
+        const hidden = axis === 'row' ? 'hiddenRows' : 'hiddenCols';
+        if (s[hidden]?.length) s = { ...s, [hidden]: s[hidden]!.flatMap((x) => movePoint(x) ?? []) };
       }
       const cells: Record<string, string> = {};
       for (const [a, raw] of Object.entries(s.cells)) {
@@ -2295,7 +2358,9 @@ export function shiftCells(wb: Workbook, sheet: number, axis: 'row' | 'col', at:
             })
           )
         : undefined;
-      return { ...s, cells, formats: moveLooks(s.formats), ...(s.styles && { styles: moveLooks(s.styles) }) };
+      // A PivotTable's source range follows its sheet
+      const from = s.pivot && s.pivot.source.toLowerCase() === target ? fixRange(s.pivot.ref) : null;
+      return { ...s, cells, formats: moveLooks(s.formats), ...(s.styles && { styles: moveLooks(s.styles) }), ...(s.notes && { notes: moveLooks(s.notes) }), ...(from && { pivot: { ...s.pivot!, ref: from } }) };
     }),
   };
 }
@@ -2322,7 +2387,7 @@ export function reorderRows(wb: Workbook, sheet: number, from: number, order: nu
     }
     return out;
   };
-  return { ...wb, sheets: wb.sheets.map((x, i) => (i === sheet ? { ...x, cells, formats: moveLooks(s.formats ?? {}), ...(s.styles && { styles: moveLooks(s.styles) }) } : x)) };
+  return { ...wb, sheets: wb.sheets.map((x, i) => (i === sheet ? { ...x, cells, formats: moveLooks(s.formats ?? {}), ...(s.styles && { styles: moveLooks(s.styles) }), ...(s.notes && { notes: moveLooks(s.notes) }) } : x)) };
 }
 
 // A sheet renamed, with every formula that points at it following
@@ -2330,7 +2395,7 @@ export function renameSheetIn(wb: Workbook, i: number, name: string): Workbook {
   const old = wb.sheets[i].name.toLowerCase();
   const to = (n?: string) => (n?.toLowerCase() === old ? name : n);
   const fix = (raw: string) => rewriteRefs(raw, (ref) => (ref.sheet?.toLowerCase() === old || ref.sheetTo?.toLowerCase() === old ? { ...ref, sheet: to(ref.sheet), ...(ref.sheetTo !== undefined && { sheetTo: to(ref.sheetTo) }) } : ref));
-  return { ...wb, sheets: wb.sheets.map((s, j) => ({ ...s, ...(j === i && { name }), cells: Object.fromEntries(Object.entries(s.cells).map(([a, raw]) => [a, raw.startsWith('=') ? fix(raw) : raw])) })) };
+  return { ...wb, ...(wb.names && { names: Object.fromEntries(Object.entries(wb.names).map(([n, ref]) => [n, fix(`=${ref}`).slice(1)])) }), sheets: wb.sheets.map((s, j) => ({ ...s, ...(j === i && { name }), ...(s.pivot && { pivot: { ...s.pivot, source: to(s.pivot.source)! } }), cells: Object.fromEntries(Object.entries(s.cells).map(([a, raw]) => [a, raw.startsWith('=') ? fix(raw) : raw])) })) };
 }
 
 // A sheet name that isn't taken yet: "Pivot", "Pivot (2)"...

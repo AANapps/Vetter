@@ -46,8 +46,8 @@ export const ROLE_SECTIONS: Partial<Record<TestRole, TestSection[]>> = {
     { id: 'preparing', label: 'Importing & Cleaning', blurb: 'Getting messy files in without losing a row, and fixing bad data before it reaches a decision.', testIds: ['test-da-prep'] },
     { id: 'reporting', label: 'Dashboards & Reporting', blurb: 'Building a dashboard, and explaining it to the people who act on it.', testIds: ['test-da-reporting'] },
     { id: 'metrics', label: 'Metrics & Statistics', blurb: 'Business metrics, A/B tests and the statistics behind them.', testIds: ['test-da-metrics'] },
-    { id: 'ai', label: 'AI for Analysts', blurb: 'Checking the queries, figures and summaries AI writes, and knowing where it helps.', testIds: ['test-da-ai'] },
-    { id: 'project', label: 'Job Simulation', blurb: 'A day as a coffee chain’s analyst on a full desktop: emails, the intranet, files and a spreadsheet.', testIds: ['test-da-sim'] },
+    { id: 'ai', label: 'AI for Analysts', blurb: 'Checking the queries, figures and summaries AI writes, and knowing where it helps; and a day working with AI agents.', testIds: ['test-da-ai', 'test-da-sim-ai'] },
+    { id: 'project', label: 'Job Simulation', blurb: 'A day as a coffee chain’s analyst on a full desktop: emails, a spreadsheet, dashboards, a database and the intranet.', testIds: ['test-da-sim'] },
   ],
   'Software Developer': [
     { id: 'javascript', label: 'JavaScript', blurb: 'Arrays, objects, strings and async code in working programs.', testIds: ['test-sd-js'] },

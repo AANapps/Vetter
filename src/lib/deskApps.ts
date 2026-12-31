@@ -1,3 +1,4 @@
+import { BiMeasure, BiRelation, DateBy, biNumber, compileMeasure, periodOf, relate } from './biModel';
 import { CaseFile } from '../types';
 import { fileGrid, fileText } from './deskData';
 import { Calc, parseWorkbook, toText, usedSize } from './spreadsheet';
@@ -150,7 +151,9 @@ export interface DocsConfig {
 }
 
 // ---------- BI ----------
-export type ChartKind = 'bar' | 'column' | 'line' | 'pie' | 'table' | 'card';
+export type ChartKind = 'bar' | 'column' | 'stacked' | 'line' | 'area' | 'combo' | 'scatter' | 'pie' | 'donut' | 'table' | 'matrix' | 'card' | 'kpi' | 'slicer' | 'text';
+// The plain visual each kind is a version of, which is what a check asks for
+export const chartFamily = (k: ChartKind): string => ({ stacked: 'column', combo: 'column', area: 'line', donut: 'pie', matrix: 'table', kpi: 'card' } as Partial<Record<ChartKind, string>>)[k] ?? k;
 export type Agg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'distinct';
 export interface BiChart {
   id: string;
@@ -165,6 +168,32 @@ export interface BiChart {
   top?: number;
   // The report page it's on; none is the first
   page?: string;
+  // A second field that splits the values into series (matrix: its columns), and a combo's line or a scatter's Y
+  legend?: string;
+  y2?: string;
+  agg2?: Agg;
+  // A date category by year, quarter, month or week
+  xBy?: DateBy;
+  // Where it is on the page, in the page's own 1280 x 720
+  at?: { x: number; y: number; w: number; h: number };
+  // How it's shown
+  format?: 'number' | 'decimal' | 'currency' | 'percent';
+  labels?: boolean;
+  color?: string;
+  target?: number;
+  average?: boolean;
+  xTitle?: string;
+  yTitle?: string;
+  // The axis may start above zero
+  zoomAxis?: boolean;
+  // A text box's words
+  text?: string;
+}
+// The report's own model and filters, saved with it
+export interface BiModel {
+  relations?: BiRelation[];
+  measures?: BiMeasure[];
+  filters?: { field: string; values: string[] }[];
 }
 export interface BiConfig {
   name?: string;
@@ -394,7 +423,7 @@ export interface DeskAppsState {
   mail?: MailWork;
   helpdesk?: { tickets: Record<string, TicketWork>; created?: Ticket[] };
   crm?: CrmWork;
-  bi?: { charts: BiChart[]; pages?: string[] };
+  bi?: { charts: BiChart[]; pages?: string[] } & BiModel;
   forms?: { entries: FormEntry[] };
   calendar?: CalendarWork;
   kb?: { viewed: string[] };
@@ -527,39 +556,68 @@ export function datasetsOf(files: CaseFile[], tables: { name: string; columns: s
   ];
 }
 
-export function chartData(ch: BiChart, ds: Dataset | undefined): { labels: string[]; values: number[]; rows: number } {
-  if (!ds) return { labels: [], values: [], rows: 0 };
-  const [head, ...rows] = ds.grid;
+// What a visual shows: its categories in order, and each series' value for each
+export function chartSeries(ch: BiChart, ds: Dataset | undefined, model: BiModel = {}): { labels: string[]; series: { name: string; values: number[] }[]; totals: number[]; rows: number } {
+  if (!ds) return { labels: [], series: [], totals: [], rows: 0 };
+  const [head, ...all] = ds.grid;
   const col = (name?: string) => (name ? head.findIndex((h) => lower(h) === lower(name)) : -1);
   // A card is one number, whatever category was picked before it became one
-  const xi = ch.kind === 'card' ? -1 : col(ch.x);
-  const yi = col(ch.y);
-  const kept = rows.filter((r) => (ch.filters ?? []).every((f) => !f.values.length || f.values.includes(r[col(f.field)] ?? '')));
-  const num = (v: string | undefined) => {
-    const n = Number(String(v ?? '').replace(/[£$€,%\s]/g, ''));
-    return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null;
+  const xi = ch.kind === 'card' || ch.kind === 'kpi' ? -1 : col(ch.x);
+  const li = ['column', 'stacked', 'bar', 'line', 'area', 'matrix'].includes(ch.kind) ? col(ch.legend) : -1;
+  const filters = [...(ch.filters ?? []), ...(model.filters ?? []).filter((f) => col(f.field) >= 0)].filter((f) => f.values.length);
+  const kept = all.filter((r) => filters.every((f) => f.values.includes(r[col(f.field)] ?? '')));
+  const measured = (field: string | undefined, agg: Agg): ((rows: string[][]) => number) => {
+    const m = (model.measures ?? []).find((x) => x.table === ch.source && lower(x.name) === lower(field ?? ''));
+    if (m) {
+      try {
+        const run = compileMeasure(m.formula, ds, model.measures);
+        return (rows) => Math.round(run(rows, kept) * 1e6) / 1e6;
+      } catch {
+        return () => 0;
+      }
+    }
+    const yi = col(field);
+    return (rows) => {
+      if (agg === 'count') return rows.length;
+      if (agg === 'distinct') return new Set(rows.map((r) => (yi >= 0 ? r[yi] ?? '' : ''))).size;
+      const ns = yi < 0 ? [] : rows.map((r) => biNumber(r[yi])).filter((n): n is number => n !== null);
+      if (!ns.length) return 0;
+      const sum = ns.reduce((a, b) => a + b, 0);
+      const v = agg === 'sum' ? sum : agg === 'avg' ? sum / ns.length : ns.reduce((a, b) => (agg === 'min' ? Math.min(a, b) : Math.max(a, b)));
+      return Math.round(v * 100) / 100;
+    };
   };
-  const groups = new Map<string, string[]>();
+  const reduce = measured(ch.y, ch.agg);
+  const groups = new Map<string, { label: string; rows: string[][] }>();
   for (const r of kept) {
-    const k = xi >= 0 ? r[xi] ?? '' : 'Total';
-    groups.set(k, [...(groups.get(k) ?? []), yi >= 0 ? r[yi] ?? '' : '']);
+    const raw = xi >= 0 ? r[xi] ?? '' : 'Total';
+    const k = xi >= 0 && ch.xBy ? periodOf(raw, ch.xBy) : { key: raw, label: raw };
+    const g = groups.get(k.key);
+    if (g) g.rows.push(r);
+    else groups.set(k.key, { label: k.label, rows: [r] });
   }
-  const reduce = (vals: string[]) => {
-    if (ch.agg === 'count') return vals.length;
-    if (ch.agg === 'distinct') return new Set(vals).size;
-    const ns = vals.map(num).filter((n): n is number => n !== null);
-    if (!ns.length) return 0;
-    if (ch.agg === 'sum') return ns.reduce((a, b) => a + b, 0);
-    if (ch.agg === 'avg') return ns.reduce((a, b) => a + b, 0) / ns.length;
-    if (ch.agg === 'min') return Math.min(...ns);
-    return Math.max(...ns);
-  };
-  let pairs = [...groups.entries()].map(([k, v]) => [k, Math.round(reduce(v) * 100) / 100] as [string, number]);
-  if (ch.sort === 'value-desc') pairs.sort((a, b) => b[1] - a[1]);
-  else if (ch.sort === 'value-asc') pairs.sort((a, b) => a[1] - b[1]);
-  else if (ch.sort === 'label') pairs.sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+  let pairs = [...groups.entries()].map(([key, g]) => ({ key, ...g, v: reduce(g.rows) }));
+  if (ch.sort === 'value-desc') pairs.sort((a, b) => b.v - a.v);
+  else if (ch.sort === 'value-asc') pairs.sort((a, b) => a.v - b.v);
+  else if (ch.sort === 'label' || ch.xBy) pairs.sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
   if (ch.top) pairs = pairs.slice(0, ch.top);
-  return { labels: pairs.map((p) => p[0]), values: pairs.map((p) => p[1]), rows: kept.length };
+  const totals = pairs.map((p) => p.v);
+  const name = ch.y ?? 'rows';
+  let series = [{ name, values: totals }];
+  if (li >= 0) {
+    const names = [...new Set(pairs.flatMap((p) => p.rows.map((r) => r[li] ?? '')))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    series = names.map((n) => ({ name: n || '(Blank)', values: pairs.map((p) => reduce(p.rows.filter((r) => (r[li] ?? '') === n))) }));
+  } else if ((ch.kind === 'combo' || ch.kind === 'scatter') && ch.y2) {
+    const second = measured(ch.y2, ch.agg2 ?? 'sum');
+    series.push({ name: ch.y2, values: pairs.map((p) => second(p.rows)) });
+  }
+  return { labels: pairs.map((p) => p.label), series, totals, rows: kept.length };
+}
+
+// A visual's one number for each category, which is what checks read
+export function chartData(ch: BiChart, ds: Dataset | undefined, model: BiModel = {}): { labels: string[]; values: number[]; rows: number } {
+  const d = chartSeries(ch, ds, model);
+  return { labels: d.labels, values: d.totals, rows: d.rows };
 }
 
 // ---------- Checks ----------
@@ -743,9 +801,9 @@ export function deskAppValue(
       const charts = work.bi?.charts ?? apps.bi?.charts ?? [];
       const ch = charts.find((c) => lower(c.title) === lower(rest)) ?? charts.find((c) => lower(c.title).includes(lower(rest)));
       if (!ch) return { known: true, value: '' };
-      if (kind === 'chartkind') return { known: true, value: ch.kind };
-      const d = chartData(ch, datasetsOf(ctx.files, ctx.tables ?? [], ctx.workbook).find((x) => x.name === ch.source));
-      return { known: true, value: ch.kind === 'card' ? d.values[0] ?? '' : d.labels.map((l, i) => `${l} ${d.values[i]}`).join(', ') };
+      if (kind === 'chartkind') return { known: true, value: chartFamily(ch.kind) };
+      const d = chartData(ch, relate(datasetsOf(ctx.files, ctx.tables ?? [], ctx.workbook), work.bi?.relations).find((x) => x.name === ch.source), work.bi);
+      return { known: true, value: chartFamily(ch.kind) === 'card' ? d.values[0] ?? '' : d.labels.map((l, i) => `${l} ${d.values[i]}`).join(', ') };
     }
     case 'agent':
     case 'agentflag':
@@ -856,4 +914,4 @@ export function deskAppValue(
 }
 
 export const describeChart = (c: BiChart) =>
-  `${c.kind} ${c.x ?? ''} by ${c.agg} ${c.y ?? ''}${(c.filters ?? []).filter((f) => f.values.length).map((f) => ` where ${f.field} in ${f.values.join('|')}`).join('')}`.replace(/\s+/g, ' ').trim();
+  `${chartFamily(c.kind)} ${c.x ?? ''} by ${c.agg} ${c.y ?? ''}${(c.filters ?? []).filter((f) => f.values.length).map((f) => ` where ${f.field} in ${f.values.join('|')}`).join('')}`.replace(/\s+/g, ' ').trim();

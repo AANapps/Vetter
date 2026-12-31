@@ -217,7 +217,13 @@ TO FIT 40 MINUTES
 - As many work environments (apps) as the job's real process uses, besides Mail and Files, which every
   desktop has (never mention an AI assistant unless the AI-at-work layer is on): no fewer than two, and no limit. Corprax builds new apps one at a time, so four or more is fine when the
   work really moves through them; never drop a tool the process needs.
-- Short briefs: reading time counts. Each brief is 1 to 3 sentences, pointing to the emails for detail.
+- Short briefs: reading time counts. Each brief says which email to read first, then one short numbered step for each
+  task, pointing to the emails for detail. Write each step on its own line as
+  1. Skill or task [app › place]: what to do, in one sentence
+  and put its details, if it has two or more, on lines under it starting "- ". The title is 2 to 5 words. In the square
+  brackets goes where it's done: the app's id exactly as in apps (mail, sheet, bi, sql, docs, browser, a library app's
+  id …) and, after ›, the sheet, page or board in it; two apps are joined with " + ". Every step says where. Put
+  **double stars** round the few words that matter most (a sheet, a title to use, a deadline). Never a long paragraph.
 
 MADE FOR THIS COMPANY AND THIS JOB
 - Set the day AT the hiring company (company = its name; domain = its email domain, from its website if given, else a
@@ -290,7 +296,7 @@ ${WORK_APP_FORMATS}
   Records, tickets and items: 5 to 25 each, realistic, consistent with the emails and files.
 
 ${TASK_CLARITY_RULES}
-In a job simulation, a clear brief numbers its tasks and starts each with its skill, one a line.
+In a job simulation, a clear brief numbers its tasks, starts each with its skill and says in brackets where it's done, one a line.
 
 THE CHECKS (how the day is marked; each has part, description, input, expected, rubric)
 Every marked part (core, curveball, juggling, report) has 2 to 5 checks; 10 to 16 in all. description is what it looks

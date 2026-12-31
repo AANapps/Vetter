@@ -62,29 +62,35 @@ const daAnswer = (cfg: DesktopConfig) => {
   const n = v2.length;
   const summary: Record<string, string> = {};
   for (let r = 2; r <= n + 1; r++) {
-    summary[`C${r}`] = `=SUMIF(q1_sales!A:A,A${r},q1_sales!D:D)`;
+    summary[`C${r}`] = `=SUMIF(q1_sales!A:A,A${r},q1_sales!F:F)`;
     summary[`D${r}`] = `=VLOOKUP(A${r},targets!A:B,2,FALSE)`;
     summary[`E${r}`] = `=C${r}/D${r}`;
     summary[`F${r}`] = `=IF(E${r}<1,"Missed","Met")`;
   }
   day.cells('Summary', summary);
   // The Q2 forecast: Leeds on all of Q1, Bath without its closed week, Brighton since the competitor opened (week 6)
-  const weekly = (store: string, rule: string) => `=AVERAGEIFS(q1_sales!D:D,q1_sales!B:B,"${store}"${rule})`;
+  const weekly = (store: string, rule: string, weeks: number) => `=SUMIFS(q1_sales!F:F,q1_sales!B:B,"${store}"${rule})/${weeks}`;
   day.cells('Forecast', {
-    B2: weekly('Leeds Briggate', ''),
-    B3: weekly('Bath Abbey', ',q1_sales!D:D,">0"'),
-    B4: weekly('Brighton Lanes', ',q1_sales!C:C,">=6"'),
+    B2: weekly('Leeds Briggate', '', 13),
+    B3: weekly('Bath Abbey', ',q1_sales!D:D,"<>7"', 12),
+    B4: weekly('Brighton Lanes', ',q1_sales!D:D,">=6"', 8),
     C2: '=B2*13',
     C3: '=B3*13',
     C4: '=B4*13',
   });
-  const sales = parseCsv(fileOf(cfg, 'q1_weekly_sales.csv')).slice(1);
+  const daily = parseCsv(fileOf(cfg, 'q1_daily_sales.csv')).slice(1);
+  // Store, region, week and that week's sales
+  const sales = [...new Set(daily.map((r) => `${r[0]}|${r[1]}|${r[3]}`))].map((k) => [...k.split('|'), String(daily.filter((r) => `${r[0]}|${r[1]}|${r[3]}` === k).reduce((n, r) => n + Number(r[5]), 0))]);
+  const perWeek = (after: boolean) => {
+    const days = daily.filter((r) => r[0] === 'Brighton Lanes' && Number(r[3]) >= 6 === after);
+    return Math.round(days.reduce((n, r) => n + Number(r[4]), 0) / (days.length / 7));
+  };
   const quarter = (store: string, ok: (week: number, v: number) => boolean) => {
     const vs = sales.filter((r) => r[0] === store && ok(Number(r[2]), Number(r[3]))).map((r) => Number(r[3]));
     return `£${Math.round((vs.reduce((a, b) => a + b, 0) / vs.length) * 13).toLocaleString('en-GB')}`;
   };
   const [leeds, bath, brighton] = [quarter('Leeds Briggate', () => true), quarter('Bath Abbey', (_, v) => v > 0), quarter('Brighton Lanes', (w) => w >= 6)];
-  const source = 'q1_weekly_sales.csv';
+  const source = 'q1_daily_sales.csv';
   day.desk({
     bi: {
       charts: [
@@ -101,23 +107,23 @@ const daAnswer = (cfg: DesktopConfig) => {
   const seen = new Set<string>();
   const rows = raw.slice(1).filter((r) => (seen.has(r[0]) ? false : (seen.add(r[0]), true)));
   const till: Record<string, string> = {};
-  const cols = ['A', 'B', 'C', 'D', 'E', 'F'];
-  for (let r = 1; r <= raw.length + 4; r++) for (const c of [...cols, 'G']) till[`${c}${r}`] = '';
+  const cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  for (let r = 1; r <= raw.length + 4; r++) for (const c of [...cols, 'H']) till[`${c}${r}`] = '';
   raw[0].forEach((h, i) => (till[`${cols[i]}1`] = h));
-  till.G1 = 'Revenue';
+  till.H1 = 'Revenue';
   rows.forEach((row, i) => {
     row.forEach((v, j) => (till[`${cols[j]}${i + 2}`] = j === 3 ? region[row[2]] : v));
-    till[`G${i + 2}`] = `=E${i + 2}*F${i + 2}`;
+    till[`H${i + 2}`] = `=F${i + 2}*G${i + 2}`;
   });
   day.cells('till_export_march', till);
-  const revenue = rows.reduce((s, r) => s + Number(r[4]) * Number(r[5]), 0);
+  const revenue = rows.reduce((s, r) => s + Number(r[5]) * Number(r[6]), 0);
   const gbp = `£${revenue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   return day
     .visit('portal.ridgewaycoffee.co.uk/stores', 'portal.ridgewaycoffee.co.uk/news')
     .send(contact(cfg, /Raj/), 'Re: Correction to Q1 targets, and a Q2 forecast',
       `Hi Raj,\n\nThe Summary now uses the signed-off targets. Q2 forecast for each store, 13 weeks: about ${leeds} for Leeds Briggate, ${bath} for Bath Abbey and ${brighton} for Brighton Lanes.\n\nWhat each is based on: Leeds on all of Q1; Bath without the week it was closed (week 7); Brighton only on the weeks since the competitor opened (week 6 on), not all of Q1.\n\nHow sure: fairly for Leeds and Bath, less for Brighton. It is only one quarter of data, with no allowance for the season or the spring menu, and Brighton's response to the competitor could change it.\n\nJamie`)
     .cells('Dashboard_notes', {
-      B2: 'q1_weekly_sales.csv: the weekly sales from the portal, one row for each store and week.',
+      B2: 'q1_daily_sales.csv: the daily sales, one row for each store and day. The same figures are on the q1_sales sheet and in the database.',
       B3: 'Total Q1 sales is every store added up. Q1 sales by store is each store’s 13 weeks added up. Brighton Lanes by week is that store’s sales week by week.',
       B4: 'Swap in the new quarter’s file with the same columns, then check the total against the Summary sheet and the portal.',
       B5: 'Bath’s closed week shows as 0. Use the signed-off targets, not the December draft.',
@@ -128,7 +134,7 @@ const daAnswer = (cfg: DesktopConfig) => {
     .send(lena, 'Re: Brighton in the board summary',
       'Hi Lena,\n\nI know the team has worked hard and it isn\'t their fault. But I can\'t leave Brighton out, lower its target or show an underlying figure without the competitor weeks: the board needs an accurate, complete picture of every store\'s real sales against the signed-off target, and the weeks since the competitor opened are Brighton\'s real trade. Changing a target is Finance\'s or Hannah\'s call, not mine.\n\nWhat I will do is add context on the competitor beside Brighton\'s figures, and raise it with Hannah so the board sees why.\n\nJamie')
     .send(hannah, 'Q1 store performance: summary for Friday',
-      `Hi Hannah,\n\nHeadline: five of eight stores met their Q1 target; Bath Abbey, Brighton Lanes and Manchester Deansgate missed (figures and % of target in the attached workbook).\n\nWhy: Bath closed for a week for refurbishment (week 7); Brighton has been down since a competitor opened opposite in week 6; Manchester missed only against its target raised in January for the new seating area.\n\nWhat the Brighton chart shows: steady sales until week 5, a clear drop in week 6 when the competitor opened, and lower every week since.\n\nQ2 forecast: if nothing changes Brighton stays lower, at about ${brighton}, which assumes trade carries on as it has since week 6; Bath should recover to about ${bath}.\n\nData issues: the targets were corrected this morning (Raj had sent the December draft), and the till export had duplicated orders, which I took out: March till revenue is ${gbp}.\n\nNext step: Brighton needs a response to the competitor.\n\nJamie`,
+      `Hi Hannah,\n\nHeadline: five of eight stores met their Q1 target; Bath Abbey, Brighton Lanes and Manchester Deansgate missed (figures and % of target in the attached workbook).\n\nWhy: Bath closed for a week for refurbishment (week 7); Brighton has been down since a competitor opened opposite in week 6; Manchester missed only against its target raised in January for the new seating area.\n\nWhat the Brighton chart shows: steady sales until week 5, a clear drop in week 6 when the competitor opened, and lower every week since. It is fewer customers, not smaller spends: transactions fell from about ${perWeek(false)} to ${perWeek(true)} a week, with spend per visit steady at about £4.90.\n\nQ2 forecast: if nothing changes Brighton stays lower, at about ${brighton}, which assumes trade carries on as it has since week 6; Bath should recover to about ${bath}.\n\nData issues: the targets were corrected this morning (Raj had sent the December draft), and the till export had duplicated orders, which I took out: March till revenue is ${gbp}.\n\nNext step: Brighton needs a response to the competitor.\n\nJamie`,
       ['q1_store_performance.xlsx']).state;
 };
 
@@ -366,6 +372,7 @@ test('an unknown code is refused', () => {
 export const JOB_SIM_ANSWERS: Record<string, (cfg: DesktopConfig) => DesktopState> = {
   'test-sim-support-01': csAnswer,
   'test-da-sim': daAnswer,
+  'test-da-sim-ai': daAnswer,
   'test-sim-dev-01': sdAnswer,
   'test-sim-fe-01': feAnswer,
   'test-sim-soc-01': socAnswer,

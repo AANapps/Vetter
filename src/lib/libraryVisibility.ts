@@ -47,7 +47,7 @@ export const RETIRED_TESTS = new Set([
  * Approved, it's in the library like any other test, and can be hidden and shown the same way.
  */
 export const AWAITING_APPROVAL = new Set([
-  'test-sim-el-01', 'test-da-ai',
+  'test-sim-el-01', 'test-da-ai', 'test-da-sim-ai',
   // One skills test for each role that had a job simulation alone (2026-12-27)
   'test-its-accounts', 'test-net-switching', 'test-sa-mapping', 'test-cloud-ops', 'test-ux-interface',
   'test-ba-process', 'test-pm-planning', 'test-fa-forecasting', 'test-acc-bookkeeping', 'test-dm-ads',

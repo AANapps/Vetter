@@ -2,6 +2,7 @@
 // rough draft of its map (the role, its department, the apps it uses and its day's work as a process, one step per
 // task), and the way into Work: "Agent implementation" asks the map's AI which of those steps an AI agent could take.
 // Drafted without AI from the sim itself, so it costs nothing, and marked "to check" until someone confirms it.
+import { plainBrief } from './brief';
 import type { AssessmentTest } from '../types';
 import { isJobSim } from '../types';
 import { nodeById, type CompanyModel, type CompanyNode } from './companyModel';
@@ -37,7 +38,7 @@ export const roleOf = (t: AssessmentTest) => t.scenario?.role?.trim() || t.title
 export function jobSimWork(t: AssessmentTest) {
   const d = desk(t);
   const apps = [...new Set([...(d?.apps ?? []), ...(d?.more ?? [])].map(String).filter((a) => !SKIP.has(a)).map((a) => APP_NAMES[a] ?? a))];
-  const steps = (d?.phases ?? []).filter((p) => p.scored).map((p) => ({ name: clip(firstSentence(p.brief) || p.title, 70), description: p.brief.trim(), phase: p.title }));
+  const steps = (d?.phases ?? []).filter((p) => p.scored).map((p) => ({ name: clip(firstSentence(plainBrief(p.brief).replace(/^\d+\.\s+/, '')) || p.title, 70), description: plainBrief(p.brief).trim(), phase: p.title }));
   return { role: roleOf(t), apps, steps };
 }
 

@@ -4,15 +4,24 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Data analyst simulations hyper realistic (asked 2026-12-31, built)
+- [x] Briefs are numbered steps: bold titles, bullets, and "Where:" chips that open the app (src/lib/brief.ts, src/components/BriefText.tsx); every simulation's brief is shown this way, and AI-built ones are written this way
+- [x] Spreadsheet: format list holds types only, Date format is its own tool; live PivotTables, nine chart kinds, multi-level sort, text to columns, data validation, Goal Seek, paste special, notes, named ranges, hide rows and columns, freeze first column, duplicate and move sheets; only the rows in view are drawn
+- [x] BI: report canvas with Filters, Visualizations and Data panes, 15 visuals, legends, measures (small DAX), relationships, date grouping, slicers, cross-filtering, target and average lines
+- [x] The Data Analyst day has daily sales (728 rows), a database, a bigger till export with products, a data guide and everyday emails; Hannah now asks whether Brighton lost customers or spend
+- [ ] Approve test-da-sim-ai (AI Data Analyst job simulation) in Admin > Approvals: its live agents haven't been tried, and approving it makes 11 Data Analysis tests against the cap of 10
+- [ ] Give the other simulations' briefs titles of their own (they're split into steps, with no titles yet)
+- [ ] Time the new Data Analyst day with a real person (40 minutes)
+
 ## AI only in AI simulations, a real Open window (asked 2026-12-31, built)
-- [x] The AI assistant and agents are only on AI tests and AI job simulations (the AI Engineer's); the 17 ordinary library simulations have none, whatever a job's AI setting. The Data Analyst day's AI version is kept in code (DA_JOB_SIM_WITH_AI)
+- [x] The AI assistant and agents are only on AI tests and AI job simulations (the AI Engineer's); the 17 ordinary library simulations have none, whatever a job's AI setting. The Data Analyst day's AI version is its own simulation (DA_JOB_SIM_AI), waiting for approval
 - [x] New AI-built simulations have no AI unless the job is about AI or the company turns on "Test working with AI"
 - [x] Attaching and importing (Mail, Chat, AI, agents, Spreadsheet, Database, BI, Board, CRM, and any built app's own file input) opens one Open window (src/components/desk/explorer.tsx); Files has Home, folders, dates, file icons, copy and paste, right-click and Properties
 - [ ] Companies' own simulations built before this keep the AI they were built with
 
 ## Spreadsheet basics, password checks, agents in AI tests (asked 2026-12-31)
 - [x] Every number and date format, decimals left and right, Format cells (Ctrl+1), find and replace one at a time, by selection or whole workbook; fills and pastes carry formats; dates sort as dates
-- [x] Short date orders in the ribbon's list (4 Feb, Feb 4, 04/02, 02/04); Replace next
+- [x] Replace next. (Date orders were in the ribbon's list for a day; since 2026-12-31 the list is format types only and Date format is its own tool)
 - [x] The AI assistant is on every AI test's desktop (on ordinary job simulations too until later that day) (src/data/modules/aiAgentTasks.ts withAssistant, aiAtWork.ts, daDashboards.ts); it takes any file on the desktop, never one from the candidate's own computer
 - [ ] Still missing from Excel's Home tab: borders, font and size, wrap text, merge cells, format painter, paste special, hiding rows and columns; dragging a date fills copies, not the next days
 - [x] Sign-up, affiliates and Settings tick off each password requirement as it's met

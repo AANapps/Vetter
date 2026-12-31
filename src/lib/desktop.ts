@@ -6,7 +6,7 @@ import { roughWrittenMark } from './questionTypes';
 import { credit, foundOnOtherSheets } from './workElsewhere';
 import { AI_WORKSPACE_OPEN } from './features';
 import type { DeskProject } from './deskCode';
-import { DeskAppsConfig, DeskAppsState, DeskWorkApp, agentCatches, chatChannels, deskAppValue } from './deskApps';
+import { DeskAppsConfig, DeskAppsState, DeskWorkApp, agentCatches, chartFamily, chatChannels, deskAppValue } from './deskApps';
 
 /**
  * A desktop for job simulations: a computer like the candidate's own at work, with a taskbar of apps (Mail, Browser,
@@ -403,7 +403,7 @@ export function checkDesktop(q: Question, answer: string, testsPassed: Record<st
       const words = tc.input.slice(10);
       if (!tc.input.startsWith('chartdata:') || titled(words)) continue;
       const read = (c: (typeof charts)[number], kind: string) => {
-        const alone: DesktopState = { ...state, desk: { ...state.desk, bi: { charts: [{ ...c, title: words }] } } };
+        const alone: DesktopState = { ...state, desk: { ...state.desk, bi: { ...state.desk?.bi, charts: [{ ...c, title: words }] } } };
         return desktopValue(cfg, alone, `${kind}:${words}`);
       };
       const c = charts.find((x) => !taken.has(x.id) && matchesExpected(read(x, 'chartdata'), tc.expectedOutput));
@@ -411,7 +411,7 @@ export function checkDesktop(q: Question, answer: string, testsPassed: Record<st
       taken.add(c.id);
       const note = `(in the visual “${c.title || 'untitled'}”)`;
       out[tc.id] = `${String(read(c, 'chartdata'))} ${note}`;
-      for (const k of q.testCases) if (k.input === `chartkind:${words}` && matchesExpected(c.kind, k.expectedOutput)) out[k.id] = `${c.kind} ${note}`;
+      for (const k of q.testCases) if (k.input === `chartkind:${words}` && matchesExpected(chartFamily(c.kind), k.expectedOutput)) out[k.id] = `${chartFamily(c.kind)} ${note}`;
     }
     return out;
   }

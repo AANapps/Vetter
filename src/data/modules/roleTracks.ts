@@ -16,7 +16,7 @@ import { FE_JOB_SIM } from './feJobSim';
 import { SUPPORT_MODULE_TESTS } from './supportModules';
 import { COMBINED_TESTS } from './combined';
 import { DA_MODULE_TESTS } from './daModules';
-import { DA_JOB_SIM } from './daJobSim';
+import { DA_JOB_SIM, DA_JOB_SIM_AI } from './daJobSim';
 import { SOC_JOB_SIM } from './socJobSim';
 import { DS_JOB_SIM } from './dsJobSim';
 import { AIE_JOB_SIM } from './aieJobSim';
@@ -59,6 +59,7 @@ export const ROLE_TRACK_TESTS: AssessmentTest[] = [
   DATA_FUNDAMENTALS_TEST,
   ...DA_MODULE_TESTS,
   DA_JOB_SIM,
+  DA_JOB_SIM_AI,
   QA_JOB_SIM,
   IT_JOB_SIM,
   NETWORK_JOB_SIM,
@@ -107,7 +108,7 @@ const ROLE_ADDITIONS: Record<string, TestRole[]> = {
 const ROLE_ONLY: Partial<Record<TestRole, string[]>> = {
   'Software Developer': [...SOFTWARE_DEV_MODULE_TESTS.map((t) => t.id), 'test-sim-dev-01'],
   'Frontend Engineer': ['test-sd-js', 'test-sd-debug', ...FRONTEND_MODULE_TESTS.map((t) => t.id), FE_JOB_SIM.id],
-  'Data Analyst': ['test-dafund-01', ...DA_MODULE_TESTS.map((t) => t.id), DA_JOB_SIM.id, ...COMBINED_TESTS.filter((c) => c.roles.includes('Data Analyst')).map((c) => c.id)],
+  'Data Analyst': ['test-dafund-01', ...DA_MODULE_TESTS.map((t) => t.id), DA_JOB_SIM.id, DA_JOB_SIM_AI.id, ...COMBINED_TESTS.filter((c) => c.roles.includes('Data Analyst')).map((c) => c.id)],
 };
 
 // Every level of a test takes its main version's added roles, and loses a role whose track it isn't in
