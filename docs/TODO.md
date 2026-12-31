@@ -4,6 +4,14 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Spreadsheet basics, password checks, agents in AI tests (asked 2026-12-31)
+- [x] Every number and date format, decimals left and right, Format cells (Ctrl+1), find and replace one at a time, by selection or whole workbook; fills and pastes carry formats; dates sort as dates
+- [ ] Still missing from Excel's Home tab: borders, font and size, wrap text, merge cells, format painter, paste special, hiding rows and columns; dragging a date fills copies, not the next days
+- [x] Sign-up, affiliates and Settings tick off each password requirement as it's met
+- [ ] Reset-password page is Firebase's own: set the same password rules in the Firebase console
+- [ ] A live AI agent task written for 15 AI tests (AI Engineer, AI Consultant, AI code review; src/data/modules/aiAgentTasks.ts), switched off (AGENT_TASKS_OPEN) because the Anthropic account is out of credit: top up, try all 15 live, then switch on
+- [ ] The AI Engineer job simulation has no agent yet (its 40 minutes would need re-timing)
+
 ## Candidates arriving from job forums (asked 2026-12-30, built)
 - [x] Links that open one job's tests (/tests/?role=data-analyst), one simulation or test (its own page), a category (?category=databases, ?category=job-simulations) or a search (?q=excel); made in Admin > Links to post
 - [x] Tests page signed out: one line, a big search across everything, categories beside it; picking a category clears the search

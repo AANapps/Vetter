@@ -31,3 +31,8 @@ export const AFFILIATES_OPEN = false;
 // The AI workspace on simulations' desktops: an AI that sees every file on the computer by itself (user, 2026-12-30: made,
 // not live). While closed no test's desktop shows it; the Corprax team can try it in Admin > Test lab
 export const AI_WORKSPACE_OPEN = false;
+
+// The live AI agent task at the end of the AI Engineer, AI Consultant and AI code review tests (data/modules/
+// aiAgentTasks.ts). Off until the Anthropic account has credit and the 15 agents have been tried live: with no credit the
+// agent can't work, and a quarter of each test's marks would be lost
+export const AGENT_TASKS_OPEN = false;
