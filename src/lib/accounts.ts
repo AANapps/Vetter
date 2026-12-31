@@ -12,6 +12,7 @@ import {
 import { collection, deleteField, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { answered, auth, db, googlePopup } from './firebase';
 import { domainOf, isFreeEmail } from './emailDomains';
+import { PASSWORD_HELP, passwordOk } from './password';
 import { validRef } from './affiliates';
 import { AFFILIATES_OPEN } from './features';
 import type { SectorId } from './sectors';
@@ -99,7 +100,8 @@ export function accountError(err: unknown): string {
   const messages: Record<string, string> = {
     'auth/email-already-in-use': 'There is already an account with this email. Sign in instead.',
     'auth/invalid-email': "That doesn't look like an email address.",
-    'auth/weak-password': 'Use a password of at least 8 characters.',
+    'auth/weak-password': PASSWORD_HELP,
+    'auth/password-does-not-meet-requirements': PASSWORD_HELP,
     'auth/invalid-credential': "That email and password don't match an account.",
     'auth/wrong-password': "That email and password don't match an account.",
     'auth/user-not-found': "That email and password don't match an account.",
@@ -122,7 +124,7 @@ export async function signUp(input: {
   password: string;
   company?: CompanySetup;
 }) {
-  if (input.password.length < 8) throw Object.assign(new Error(), { code: 'auth/weak-password' });
+  if (!passwordOk(input.password)) throw Object.assign(new Error(), { code: 'auth/weak-password' });
   const { user } = await createUserWithEmailAndPassword(auth(), input.email.trim(), input.password);
   await updateProfile(user, { displayName: input.name.trim() });
   await createAccount(user, input);

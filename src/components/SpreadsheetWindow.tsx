@@ -1,8 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, BetweenHorizontalStart, BetweenVerticalStart, Bold, Copy, Grid2x2, Italic, PaintBucket, PanelTopClose, Percent, PoundSterling, Scissors, Sigma, Trash2, Underline, ArrowDownAZ, ArrowDownToLine, ArrowUpZA, ClipboardPaste, Download, FileUp, Plus, Redo2, Replace, Rows3, Table2, Undo2, X, BarChart3, Filter, Paintbrush, SlidersHorizontal, Grid3x3, Database, RefreshCw, Save, Mail } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, BetweenHorizontalStart, BetweenVerticalStart, Bold, Copy, Grid2x2, Italic, PaintBucket, PanelTopClose, Percent, PoundSterling, Scissors, Sigma, Trash2, Underline, ArrowDownAZ, ArrowDownToLine, ArrowUpZA, ClipboardPaste, Download, FileUp, Plus, Redo2, Replace, Rows3, Table2, Undo2, X, BarChart3, Filter, Paintbrush, SlidersHorizontal, Grid3x3, Database, RefreshCw, Save, Mail, CalendarDays } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { AiSpark } from './icons';
 import { ChartBox, CondFormatDialog, FilterMenu, PickDialog, STYLE_CLASS, SlicerBox, TABLE_STYLE, TableDialog, columnValues } from './SheetExtras';
+import { FindPanel } from './SheetFindPanel';
+import { FormatCellsDialog, QUICK_FORMATS, formatLabel } from './SheetNumberFormat';
+import { FindOptions, Hit, findCells, nextHit, replaceHits } from '../lib/sheetFind';
+import { FORMATS, alignsRight, formatColour, stamp, stepDecimals, typedEntry } from '../lib/sheetFormat';
+import { dateNumber } from '../lib/sheetDates';
 import { ContextMenu } from './desk/DeskChrome';
 import { Confirm, accent } from './desk/shared';
 import { flashFill } from '../lib/flashFill';
@@ -62,9 +67,15 @@ interface Clip {
   values: string[][];
   tsv: string;
   cut: boolean;
+  // Each cell's number format and look, which a paste brings along
+  looks: Look[][];
+}
+interface Look {
+  format?: CellFormat;
+  style?: CellStyle;
 }
 
-type Dialog = 'find' | 'dupes' | 'pivot' | 'import' | 'table' | 'cf' | 'slicer' | 'query' | null;
+type Dialog = 'find' | 'dupes' | 'pivot' | 'import' | 'table' | 'cf' | 'slicer' | 'query' | 'format' | null;
 
 const DEFAULT_WIDTH = 96;
 const MAX_FIT = 280;
@@ -84,6 +95,8 @@ const fitWidths = (wb: Workbook): Record<string, number> => {
   return out;
 };
 const ROW_HEIGHT = 22;
+// Ctrl+Shift with a number, as in Excel
+const FORMAT_KEYS: Record<string, CellFormat> = { Backquote: 'general', Digit1: 'number', Digit2: 'hh:mm', Digit3: 'dd-mmm-yy', Digit4: 'currency', Digit5: '0%', Digit6: FORMATS.scientific };
 // The ribbon's tabs, and the functions offered on Formulas
 const TABS = ['File', 'Home', 'Insert', 'Formulas', 'Data', 'View'] as const;
 type Tab = (typeof TABS)[number];
@@ -100,6 +113,9 @@ const suggestFor = (draft: string): string[] => {
 const FILLS = ['', '#ffff00', '#ffe699', '#f8cbad', '#e2efda', '#c6e0b4', '#ddebf7', '#bdd7ee', '#d9d9d9', '#217346', '#1f4e78', '#c00000'];
 const INKS = ['', '#c00000', '#ff0000', '#ed7d31', '#7f6000', '#217346', '#0070c0', '#1f4e78', '#7030a0', '#7f7f7f', '#ffffff'];
 const POINT_AFTER = /[=(,+\-*/^&<>:]\s*$/;
+
+// What a value sorts by: numbers, and dates by their day however they're written
+const sortNumber = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' ? dateNumber(v) : null);
 
 const quoteSheet = (name: string) => (/^[A-Za-z_][\w.]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`);
 
@@ -142,6 +158,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   const [redo, setRedo] = useState<Workbook[]>([]);
   const [clip, setClip] = useState<Clip | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [findMode, setFindMode] = useState<'find' | 'replace'>('replace');
   const [toast, setToast] = useState<string | null>(null);
   const [widths, setWidths] = useState<Record<string, number>>(() => fitWidths(wb));
   const [renaming, setRenaming] = useState<number | null>(null);
@@ -251,8 +268,8 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
       const y = calc.value(sheet, area.r1 + 1 + b, col);
       const blank = (v: unknown) => v === null || v === '';
       if (blank(x) !== blank(y)) return blank(x) ? 1 : -1;
-      const nx = typeof x === 'number' ? x : null;
-      const ny = typeof y === 'number' ? y : null;
+      const nx = sortNumber(x);
+      const ny = sortNumber(y);
       let d = nx !== null && ny !== null ? nx - ny : nx !== null ? -1 : ny !== null ? 1 : toText(x).toLowerCase().localeCompare(toText(y).toLowerCase());
       if (descending) d = -d;
       return d || a - b;
@@ -354,7 +371,8 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     onChange(JSON.stringify(next));
   };
 
-  const focusGrid = () => window.setTimeout(() => gridRef.current?.focus({ preventScroll: true }), 0);
+  // Not when Find and replace is being typed in
+  const focusGrid = () => window.setTimeout(() => document.activeElement?.closest('[data-ref="find-panel"]') || gridRef.current?.focus({ preventScroll: true }), 0);
 
   const select = (p: Pos, extend = false) => {
     const clamped = { r: Math.max(0, p.r), c: Math.max(0, p.c) };
@@ -433,9 +451,13 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
 
   const commitEdit = (move: 'down' | 'right' | 'up' | 'left' | 'none' = 'down') => {
     if (!edit) return;
-    const raw = closeBrackets(edit.draft);
-    if (raw !== rawAt(edit.r, edit.c, edit.sheet)) {
-      let next = setCells(wb, edit.sheet, { [cellAddr(edit.r, edit.c)]: raw });
+    const typed = closeBrackets(edit.draft);
+    if (typed !== rawAt(edit.r, edit.c, edit.sheet)) {
+      const here = cellAddr(edit.r, edit.c);
+      // 14 Mar 2026 goes in as a date, £5 as currency and 12% as a percentage, as Excel takes them
+      const { raw, format } = typed.startsWith('=') ? { raw: typed, format: undefined } : typedEntry(typed, wb.sheets[edit.sheet].formats?.[here]);
+      let next = setCells(wb, edit.sheet, { [here]: raw });
+      if (format) next = { ...next, sheets: next.sheets.map((x, i) => (i === edit.sheet ? { ...x, formats: { ...x.formats, [here]: format } } : x)) };
       const sh = next.sheets[edit.sheet];
       // A table grows to take in a row typed just below it or a column typed just right of it
       const grow = (sh.tables ?? []).map((t) => {
@@ -507,20 +529,39 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     if (Object.keys(updates).length) commit(setCells(wb, sheet, updates));
   };
 
+  // Number formats and looks put on cells of this sheet; a cell given neither is left plain
+  const putLooks = (base: Workbook, looks: [string, Look][], on = sheet): Workbook => ({
+    ...base,
+    sheets: base.sheets.map((s, i) => {
+      if (i !== on) return s;
+      const formats = { ...s.formats };
+      const styles = { ...s.styles };
+      for (const [a, look] of looks) {
+        if (look.format) formats[a] = look.format;
+        else delete formats[a];
+        if (look.style) styles[a] = look.style;
+        else delete styles[a];
+      }
+      return { ...s, formats, styles };
+    }),
+  });
+  const lookAt = (r: number, c: number): Look => ({ format: current.formats?.[cellAddr(r, c)], style: current.styles?.[cellAddr(r, c)] });
+
   const fill = (direction: 'down' | 'right', target = range) => {
     const updates: Record<string, string> = {};
+    const looks: [string, Look][] = [];
     if (direction === 'down') {
       const from = target.r1 === target.r2 ? target.r1 - 1 : target.r1;
       if (from < 0) return;
       for (let c = target.c1; c <= target.c2; c++)
-        for (let r = from + 1; r <= target.r2; r++) updates[cellAddr(r, c)] = shiftFormula(rawAt(from, c), r - from, 0);
+        for (let r = from + 1; r <= target.r2; r++) (updates[cellAddr(r, c)] = shiftFormula(rawAt(from, c), r - from, 0)), looks.push([cellAddr(r, c), lookAt(from, c)]);
     } else {
       const from = target.c1 === target.c2 ? target.c1 - 1 : target.c1;
       if (from < 0) return;
       for (let r = target.r1; r <= target.r2; r++)
-        for (let c = from + 1; c <= target.c2; c++) updates[cellAddr(r, c)] = shiftFormula(rawAt(r, from), 0, c - from);
+        for (let c = from + 1; c <= target.c2; c++) (updates[cellAddr(r, c)] = shiftFormula(rawAt(r, from), 0, c - from)), looks.push([cellAddr(r, c), lookAt(r, from)]);
     }
-    commit(setCells(wb, sheet, updates));
+    commit(putLooks(setCells(wb, sheet, updates), looks));
   };
 
   // Dragging the fill handle copies the selection down or across to where it's let go
@@ -551,23 +592,26 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   const grab = (cut: boolean): Clip => {
     const raw: string[][] = [];
     const values: string[][] = [];
+    const looks: Look[][] = [];
     for (let r = range.r1; r <= range.r2; r++) {
       raw.push([]);
       values.push([]);
+      looks.push([]);
       for (let c = range.c1; c <= range.c2; c++) {
         raw[raw.length - 1].push(rawAt(r, c));
+        looks[looks.length - 1].push(lookAt(r, c));
         values[values.length - 1].push(toText(calc.value(sheet, r, c)));
       }
     }
-    return { sheet, r: range.r1, c: range.c1, raw, values, tsv: values.map((row) => row.join('\t')).join('\n'), cut };
+    return { sheet, r: range.r1, c: range.c1, raw, values, tsv: values.map((row) => row.join('\t')).join('\n'), cut, looks };
   };
 
-  const pasteGrid = (grid: string[][], shiftFrom?: Pos, cutFrom?: Clip) => {
+  const pasteGrid = (grid: string[][], shiftFrom?: Pos, cutFrom?: Clip, looks?: Look[][]) => {
     let next = wb;
     if (cutFrom) {
       const cleared: Record<string, string> = {};
       cutFrom.raw.forEach((row, i) => row.forEach((_, j) => (cleared[cellAddr(cutFrom.r + i, cutFrom.c + j)] = '')));
-      next = setCells(next, cutFrom.sheet, cleared);
+      next = putLooks(setCells(next, cutFrom.sheet, cleared), Object.keys(cleared).map((a) => [a, {}]), cutFrom.sheet);
     }
     const updates: Record<string, string> = {};
     grid.forEach((row, i) =>
@@ -577,7 +621,9 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
         updates[cellAddr(active.r + i, active.c + j)] = shiftFrom && !cutFrom ? shiftFormula(raw, dr, dc) : raw;
       })
     );
-    commit(setCells(next, sheet, updates));
+    next = setCells(next, sheet, updates);
+    if (looks) next = putLooks(next, looks.flatMap((row, i) => row.map((look, j): [string, Look] => [cellAddr(active.r + i, active.c + j), look])));
+    commit(next);
     setEnd({ r: active.r + grid.length - 1, c: active.c + Math.max(...grid.map((r) => r.length)) - 1 });
   };
 
@@ -595,7 +641,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     e.preventDefault();
     const text = e.clipboardData.getData('text/plain');
     if (clip && text.replace(/\r/g, '') === clip.tsv) {
-      pasteGrid(clip.raw, { r: clip.r, c: clip.c }, clip.cut ? clip : undefined);
+      pasteGrid(clip.raw, { r: clip.r, c: clip.c }, clip.cut ? clip : undefined, clip.looks);
       if (clip.cut) setClip(null);
       return;
     }
@@ -639,15 +685,47 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
     pasteGrid(clip.values);
   };
 
-  const setFormat = (format: CellFormat) => {
+  const activeFormat: CellFormat = current.formats?.[cellAddr(active.r, active.c)] ?? 'general';
+  // Every selected cell given a format (or its own next one); a column widens when the new look needs the room
+  const setFormat = (format: CellFormat | ((was: CellFormat, r: number, c: number) => CellFormat)) => {
     const formats = { ...(current.formats ?? {}) };
+    const wider: Record<string, number> = {};
     for (let r = range.r1; r <= range.r2; r++)
       for (let c = range.c1; c <= range.c2; c++) {
-        if (format === 'general') delete formats[cellAddr(r, c)];
-        else formats[cellAddr(r, c)] = format;
+        const a = cellAddr(r, c);
+        const to = typeof format === 'function' ? format(formats[a] ?? 'general', r, c) : format;
+        if (to === (formats[a] ?? 'general')) continue;
+        if (to === 'general') delete formats[a];
+        else formats[a] = to;
+        const v = r < used.rows ? calc.value(sheet, r, c) : null;
+        if (!alignsRight(v, to)) continue;
+        const w = Math.min(MAX_FIT, Math.ceil(displayValue(v, to).length * 6.9 + 16));
+        if (w > (wider[`${sheet}:${c}`] ?? widthOf(c))) wider[`${sheet}:${c}`] = w;
       }
+    setWidths((w) => ({ ...w, ...wider }));
     commit({ ...wb, sheets: wb.sheets.map((s, i) => (i === sheet ? { ...s, formats } : s)) });
   };
+  const moveDecimals = (by: 1 | -1) => {
+    // Blank cells in the selection stay as they are, unless a blank cell is all that's picked
+    setFormat((was, r, c) => (multi && rawAt(r, c) === '' && calc.value(sheet, r, c) === null ? was : stepDecimals(was, by, calc.value(sheet, r, c))));
+    focusGrid();
+  };
+
+  // ---------- Find and replace ----------
+
+  const openFind = (mode: 'find' | 'replace') => {
+    setFindMode(mode);
+    setDialog('find');
+  };
+  // The block it was told to look in: finding moves the selection, so it's kept from when it was picked
+  const findArea = useRef<FindOptions['area']>(null);
+  if (multi) findArea.current = { sheet, ...range };
+  const findIn = (o: Omit<FindOptions, 'area'>, book = wb) => findCells(book, book === wb ? calc : new Calc(book), sheet, { ...o, area: findArea.current });
+  const goTo = (h: Hit) => {
+    setSheet(h.sheet);
+    select(h);
+  };
+  const whereIs = (h: Hit) => (h.sheet === sheet ? '' : `${quoteSheet(wb.sheets[h.sheet].name)}!`) + cellAddr(h.r, h.c);
 
   const activeStyle: CellStyle = current.styles?.[cellAddr(active.r, active.c)] ?? {};
   // Bold, fills and so on, on every selected cell (a whole row or column only as far as the grid shows)
@@ -706,8 +784,8 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
       const y = calc.value(sheet, b + 1, col);
       const blank = (v: unknown) => v === null || v === '';
       if (blank(x) !== blank(y)) return blank(x) ? 1 : -1;
-      const nx = typeof x === 'number' ? x : null;
-      const ny = typeof y === 'number' ? y : null;
+      const nx = sortNumber(x);
+      const ny = sortNumber(y);
       let d = nx !== null && ny !== null ? nx - ny : nx !== null ? -1 : ny !== null ? 1 : toText(x).toLowerCase().localeCompare(toText(y).toLowerCase());
       if (descending) d = -d;
       return d || a - b;
@@ -786,7 +864,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   };
 
   const onGridKey = (e: React.KeyboardEvent) => {
-    if (edit || dialog || renaming !== null) return;
+    if (edit || (dialog && dialog !== 'find') || renaming !== null) return;
     const ctrl = e.ctrlKey || e.metaKey;
     const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     if (moves[e.key]) {
@@ -817,7 +895,16 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
         setEnd({ r: Math.max(used.rows - 1, 0), c: Math.max(used.cols - 1, 0) });
       } else if (k === 'f' || k === 'h') {
         e.preventDefault();
-        setDialog('find');
+        openFind(k === 'f' ? 'find' : 'replace');
+      } else if (e.code === 'Semicolon') {
+        e.preventDefault();
+        startEdit(stamp(e.shiftKey ? 'time' : 'date'));
+      } else if (e.code === 'Digit1' && !e.shiftKey) {
+        e.preventDefault();
+        setDialog('format');
+      } else if (e.shiftKey && FORMAT_KEYS[e.code]) {
+        e.preventDefault();
+        setFormat(FORMAT_KEYS[e.code]);
       } else if (k === 'b' || k === 'i' || k === 'u') {
         e.preventDefault();
         setStyle({ [k]: !activeStyle[k] });
@@ -1041,18 +1128,31 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
               </RibbonGroup>
               <RibbonGroup label="Number">
                 <div className="flex flex-col gap-1">
-                  <select value={current.formats?.[cellAddr(active.r, active.c)] ?? 'general'} onChange={(e) => (setFormat(e.target.value as CellFormat), focusGrid())} aria-label="Number format" className="h-6 w-28 px-1 border border-[#c8c6c4] rounded bg-white">
-                    <option value="general">General</option>
-                    <option value="number">Number</option>
-                    <option value="currency">Currency</option>
-                    <option value="percent">Percentage</option>
+                  <select
+                    value={QUICK_FORMATS.some((q) => q.format === activeFormat) ? activeFormat : 'own'}
+                    onChange={(e) => {
+                      if (e.target.value === 'more') return setDialog('format');
+                      setFormat(e.target.value);
+                      focusGrid();
+                    }}
+                    aria-label="Number format"
+                    className="h-6 w-[136px] px-1 border border-[#c8c6c4] rounded bg-white"
+                  >
+                    {!QUICK_FORMATS.some((q) => q.format === activeFormat) && <option value="own" hidden>{formatLabel(activeFormat)}</option>}
+                    {QUICK_FORMATS.map((q) => (
+                      <option key={q.label} value={q.format}>{q.label}</option>
+                    ))}
+                    <option value="more">More number formats…</option>
                   </select>
                   <div className="flex items-center gap-0.5">
-                    <Toggle on={false} title="Currency, £" onClick={() => setFormat('currency')}><PoundSterling className="w-3.5 h-3.5" /></Toggle>
-                    <Toggle on={false} title="Percentage" onClick={() => setFormat('percent')}><Percent className="w-3.5 h-3.5" /></Toggle>
-                    <Toggle on={false} title="Two decimal places" onClick={() => setFormat('number')}><span className="text-[11px]">0.00</span></Toggle>
+                    <Toggle on={false} title="Currency, £" onClick={() => (setFormat('currency'), focusGrid())}><PoundSterling className="w-3.5 h-3.5" /></Toggle>
+                    <Toggle on={false} title="Percentage" onClick={() => (setFormat('0%'), focusGrid())}><Percent className="w-3.5 h-3.5" /></Toggle>
+                    <Toggle on={false} title="Comma style: 1,234.00" onClick={() => (setFormat('number'), focusGrid())}><span className="text-[15px] font-bold leading-none -mt-1.5">,</span></Toggle>
+                    <Toggle on={false} title="Increase decimal: show more decimal places" onClick={() => moveDecimals(1)}><DecimalIcon more /></Toggle>
+                    <Toggle on={false} title="Decrease decimal: show fewer decimal places" onClick={() => moveDecimals(-1)}><DecimalIcon /></Toggle>
                   </div>
                 </div>
+                <RibbonButton icon={<CalendarDays className="w-4 h-4 text-[#2b579a]" />} label="" title="Date and other formats: Format cells (Ctrl+1)" onClick={() => setDialog('format')} />
               </RibbonGroup>
               <RibbonGroup label="Styles">
                 <RibbonButton big icon={<Paintbrush className="text-[#c55a11]" />} label="Conditional formatting" title="Colour cells by a rule" onClick={() => setDialog('cf')} />
@@ -1075,7 +1175,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                   <RibbonButton icon={<ArrowDownAZ className="w-3.5 h-3.5 text-[#2b579a]" />} label="Sort A–Z" title="Sort the rows under the header by this column" onClick={() => sortBy(false)} />
                   <RibbonButton icon={<Filter className="w-3.5 h-3.5 text-[#2b579a]" />} label={current.filter ? 'Clear filter' : 'Filter'} title="Filter buttons on the headers (Ctrl+Shift+L)" onClick={toggleFilter} />
                 </div>
-                <RibbonButton big icon={<Replace className="text-[#2b579a]" />} label="Find & replace" title="Find and replace (Ctrl+H)" onClick={() => setDialog('find')} />
+                <RibbonButton big icon={<Replace className="text-[#2b579a]" />} label="Find & replace" title="Find (Ctrl+F) and replace (Ctrl+H)" onClick={() => openFind('replace')} />
               </RibbonGroup>
             </>
           )}
@@ -1282,7 +1382,11 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                   const inClip = clip && clip.sheet === sheet && r >= clip.r && r < clip.r + clip.raw.length && c >= clip.c && c < clip.c + clip.raw[0].length;
                   const v = editingHere ? null : calc.value(sheet, r, c);
                   const text = editingHere ? '' : displayValue(v, current.formats?.[cellAddr(r, c)]);
-                  const numeric = typeof v === 'number';
+                  const format = current.formats?.[cellAddr(r, c)];
+                  const numeric = alignsRight(v, format);
+                  const ink = formatColour(v, format);
+                  // Accounting: the currency sign on the left, the amount on the right
+                  const account = format?.includes('* ') && typeof v === 'number' ? /^\s*(-?[£$€¥])\s*(.*)$/.exec(text) : null;
                   const isErrorValue = isError(v);
                   const cond = editingHere ? null : calc.condStyle(sheet, r, c);
                   const st = current.styles?.[cellAddr(r, c)];
@@ -1302,7 +1406,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                       className={`${pinned ? 'sticky z-[11] !border-b-slate-500 bg-white' : 'relative'} border-r border-b ${gridlines ? 'border-[#e1e1e1]' : 'border-transparent'} px-1 overflow-hidden whitespace-nowrap ${numeric ? 'text-right' : 'text-left'} ${look} ${
                         cond && cond.scale === undefined ? STYLE_CLASS[cond.style] : ''
                       } ${inRange && !isActive ? 'bg-emerald-50 text-slate-900' : ''} ${inFill ? 'bg-emerald-50/70' : ''} ${isErrorValue ? 'text-rose-700' : ''} ${filterCol !== null ? 'pr-5' : ''}`}
-                      style={{ maxWidth: widthOf(c), ...(pinned && { top: ROW_HEIGHT }), ...(st && cellLook(st, !(inRange && !isActive) && !(cond && cond.scale === undefined))), ...(cond?.scale !== undefined && !inRange && { background: `rgba(16,185,129,${0.1 + 0.55 * cond.scale})` }) }}
+                      style={{ maxWidth: widthOf(c), ...(ink && { color: ink }), ...(pinned && { top: ROW_HEIGHT }), ...(st && cellLook(st, !(inRange && !isActive) && !(cond && cond.scale === undefined))), ...(cond?.scale !== undefined && !inRange && { background: `rgba(16,185,129,${0.1 + 0.55 * cond.scale})` }) }}
                     >
                       {editingHere ? (
                         <input
@@ -1313,6 +1417,8 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
                           onKeyDown={onEditKey}
                           className="absolute inset-0 w-full h-full px-1 text-xs font-mono bg-white border-2 border-emerald-600 focus:outline-none z-10 select-text"
                         />
+                      ) : account ? (
+                        <span className="flex justify-between"><span>{account[1]}</span><span>{account[2]}</span></span>
                       ) : (
                         text
                       )}
@@ -1469,6 +1575,7 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
             { label: 'Delete row', onPick: () => insertOrDelete('row', false) },
             { label: 'Delete column', onPick: () => insertOrDelete('col', false) },
             { label: 'Clear contents', onPick: clearRange },
+            { label: 'Format cells…', onPick: () => setDialog('format') },
             { label: 'Sort A–Z', onPick: () => sortBy(false), line: true },
             { label: 'Sort Z–A', onPick: () => sortBy(true) },
           ]}
@@ -1481,29 +1588,63 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
         </div>
       )}
       {dialog === 'find' && (
-        <FindReplaceDialog
+        <FindPanel
+          mode={findMode}
+          onMode={setFindMode}
+          selection={multi ? rangeText(range) : null}
+          onPress={() => edit && commitEdit('none')}
           onClose={() => {
             setDialog(null);
             focusGrid();
           }}
-          onFindNext={(find, matchCase, whole) => {
-            const cells = Object.keys(current.cells)
-              .map((a) => ({ a, p: parseAddr(a)! }))
-              .sort((x, y) => x.p.r - y.p.r || x.p.c - y.p.c);
-            const hits = cells.filter(({ a }) => matches(current.cells[a], find, matchCase, whole));
-            if (!hits.length) return flash(`Couldn't find "${find}".`);
-            const next = hits.find(({ p }) => p.r > active.r || (p.r === active.r && p.c > active.c)) ?? hits[0];
-            select(next.p);
+          onFind={(o, back) => {
+            const hits = findIn(o);
+            const hit = nextHit(hits, { sheet, ...active }, o.by, back);
+            if (!hit) return `Couldn't find "${o.find}".`;
+            goTo(hit);
+            return `Match ${hits.indexOf(hit) + 1} of ${hits.length}: ${whereIs(hit)}`;
           }}
-          onReplaceAll={(find, replacement, matchCase, whole) => {
-            const updates: Record<string, string> = {};
-            for (const [a, raw] of Object.entries(current.cells)) {
-              if (!matches(raw, find, matchCase, whole)) continue;
-              updates[a] = whole ? replacement : raw.replace(new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'g' : 'gi'), () => replacement);
+          onFindAll={(o) => findIn(o).map((hit) => ({ hit, where: whereIs(hit), text: o.lookIn === 'values' ? shown(hit.r, hit.c, hit.sheet) : rawAt(hit.r, hit.c, hit.sheet) }))}
+          onGo={goTo}
+          onReplace={(o, replacement) => {
+            const hits = findIn(o);
+            if (!hits.length) return `Couldn't find "${o.find}".`;
+            // Not on a match yet: the first press goes to one, so it's seen before it's changed
+            const here = hits.find((h) => h.sheet === sheet && h.r === active.r && h.c === active.c);
+            if (!here) {
+              const hit = nextHit(hits, { sheet, ...active }, o.by)!;
+              goTo(hit);
+              return `${whereIs(hit)} matches. Press Replace to change it.`;
             }
-            const n = Object.keys(updates).length;
-            if (n) commit(setCells(wb, sheet, updates));
-            flash(n ? `All done. We made ${n} replacement${n === 1 ? '' : 's'}.` : `Couldn't find "${find}".`);
+            const done = replaceHits(wb, [here], o, replacement);
+            commit(done.wb);
+            const left = findIn(o, done.wb);
+            const hit = nextHit(left, here, o.by);
+            if (!hit) return `Replaced ${whereIs(here)}. No more matches.`;
+            goTo(hit);
+            return `Replaced ${whereIs(here)}. ${left.length} left; next is ${whereIs(hit)}.`;
+          }}
+          onReplaceAll={(o, replacement) => {
+            const done = replaceHits(wb, findIn(o), o, replacement);
+            if (!done.count) return `Couldn't find "${o.find}".`;
+            commit(done.wb);
+            return `All done. We made ${done.count} replacement${done.count === 1 ? '' : 's'}.`;
+          }}
+        />
+      )}
+      {dialog === 'format' && (
+        <FormatCellsDialog
+          value={calc.value(sheet, active.r, active.c)}
+          format={activeFormat}
+          range={multi ? rangeText(range) : cellAddr(active.r, active.c)}
+          onApply={(f) => {
+            setFormat(f);
+            setDialog(null);
+            focusGrid();
+          }}
+          onClose={() => {
+            setDialog(null);
+            focusGrid();
           }}
         />
       )}
@@ -1686,13 +1827,6 @@ export const SpreadsheetWindow: React.FC<SpreadsheetWindowProps> = ({ value, onC
   );
 };
 
-function matches(raw: string, find: string, matchCase: boolean, whole: boolean) {
-  if (!find) return false;
-  const a = matchCase ? raw : raw.toLowerCase();
-  const b = matchCase ? find : find.toLowerCase();
-  return whole ? a === b : a.includes(b);
-}
-
 // A cell's own look; its fill gives way to the selection and to conditional formatting
 const cellLook = (st: CellStyle, fill: boolean): React.CSSProperties => ({
   ...(st.b && { fontWeight: 700 }),
@@ -1708,6 +1842,14 @@ const RibbonGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ l
     <div className="flex-1 flex items-center gap-1">{children}</div>
     <div className="text-[10.5px] text-[#605e5c] text-center">{label}</div>
   </div>
+);
+
+// ←.0 .00 and →.00 .0, as on Excel's buttons
+const DecimalIcon: React.FC<{ more?: boolean }> = ({ more }) => (
+  <span className="block text-[8.5px] leading-[9px] font-semibold tabular-nums text-left w-5">
+    <span className="block"><span className="text-[#2b579a]">{more ? '←' : '→'}</span>{more ? '.0' : ''}</span>
+    <span className="block text-right">{more ? '.00' : '.0'}</span>
+  </span>
 );
 
 const Toggle: React.FC<{ on: boolean; title: string; onClick: () => void; children: React.ReactNode }> = ({ on, title, onClick, children }) => (
@@ -1791,9 +1933,9 @@ const NameBox: React.FC<{ address: string; onGo: (p: Pos) => void }> = ({ addres
   );
 };
 
-export const DialogShell: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }> = ({ title, onClose, children, footer }) => (
+export const DialogShell: React.FC<{ title: string; wide?: boolean; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }> = ({ title, wide, onClose, children, footer }) => (
   <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/20" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-    <div role="dialog" aria-label={title} className="bg-white border border-slate-300 rounded-lg shadow-xl w-[380px] max-w-[92%] text-xs select-text">
+    <div role="dialog" aria-label={title} className={`bg-white border border-slate-300 rounded-lg shadow-xl ${wide ? 'w-[460px]' : 'w-[380px]'} max-w-[92%] text-xs select-text`}>
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200">
         <span className="font-semibold text-slate-900">{title}</span>
         <button onClick={onClose} className="text-slate-400 hover:text-slate-700" aria-label="Close">
@@ -1809,53 +1951,6 @@ export const DialogShell: React.FC<{ title: string; onClose: () => void; childre
 const primaryBtn = 'px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-semibold disabled:opacity-50';
 const secondaryBtn = 'px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold';
 const fieldClass = 'w-full h-7 px-2 border border-slate-300 rounded focus:outline-none focus:border-emerald-500';
-
-const FindReplaceDialog: React.FC<{
-  onClose: () => void;
-  onFindNext: (find: string, matchCase: boolean, whole: boolean) => void;
-  onReplaceAll: (find: string, replacement: string, matchCase: boolean, whole: boolean) => void;
-}> = ({ onClose, onFindNext, onReplaceAll }) => {
-  const [find, setFind] = useState('');
-  const [replacement, setReplacement] = useState('');
-  const [matchCase, setMatchCase] = useState(false);
-  const [whole, setWhole] = useState(false);
-  return (
-    <DialogShell
-      title="Find and replace"
-      onClose={onClose}
-      footer={
-        <>
-          <button className={secondaryBtn} disabled={!find} onClick={() => onFindNext(find, matchCase, whole)}>
-            Find next
-          </button>
-          <button className={primaryBtn} disabled={!find} onClick={() => onReplaceAll(find, replacement, matchCase, whole)}>
-            Replace all
-          </button>
-        </>
-      }
-    >
-      <label className="block space-y-1">
-        <span className="text-slate-600">Find what</span>
-        <input autoFocus value={find} onChange={(e) => setFind(e.target.value)} className={fieldClass} />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-slate-600">Replace with</span>
-        <input value={replacement} onChange={(e) => setReplacement(e.target.value)} className={fieldClass} />
-      </label>
-      <div className="flex gap-4 text-slate-700">
-        <label className="flex items-center gap-1.5">
-          <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} className="accent-emerald-700" />
-          Match case
-        </label>
-        <label className="flex items-center gap-1.5">
-          <input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} className="accent-emerald-700" />
-          Match entire cell contents
-        </label>
-      </div>
-      <p className="text-[11px] text-slate-500">Searches this sheet, including inside formulas. Spaces count: search for a space to find stray ones.</p>
-    </DialogShell>
-  );
-};
 
 const DuplicatesDialog: React.FC<{ headers: { c: number; label: string }[]; onClose: () => void; onRemove: (cols: number[]) => void }> = ({ headers, onClose, onRemove }) => {
   const [cols, setCols] = useState<number[]>(headers.map((h) => h.c));

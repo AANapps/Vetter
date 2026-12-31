@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Briefcase, Building2, Camera, Check, ChevronRight, Coins, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import { AlertTriangle, Briefcase, Building2, Camera, ChevronRight, Coins, Eye, EyeOff, FileUp, GraduationCap, MapPin, MailCheck, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
 import { DoneMark } from './icons';
 import { FOCUS_SECTOR, industryInSector } from '../lib/sectors';
 import { ROLE_GROUPS, ROLE_SECTIONS } from '../lib/testRoles';
@@ -14,6 +14,8 @@ import { SaveButton, useSave } from './SaveButton';
 import { CreditsPanel, usedThisMonth } from './CreditsDialog';
 import { NotCharged } from './CreditMeter';
 import { Credit, UsageEntry, loadCredit, loadUsage } from '../lib/aiRequest';
+import { passwordRules } from '../lib/password';
+import { PasswordChecks } from './PasswordChecks';
 import { creditsText } from '../../server/plans';
 
 /**
@@ -250,12 +252,11 @@ export const AccountSettings: React.FC<{
   const [busy, setBusy] = useState<'' | 'reset'>('');
   const emailSave = useSave();
   const passSave = useSave();
-  const rules = [
-    { ok: next.length >= 8, text: 'At least 8 characters' },
-    { ok: /[a-z]/i.test(next) && /\d/.test(next), text: 'Letters and numbers' },
-    { ok: !!next && next !== current, text: 'Different from your current password' },
-  ];
-  const strength = !next ? 0 : Math.min(4, rules.filter((r) => r.ok).length + (next.length >= 12 && /[^a-z0-9]/i.test(next) ? 1 : 0));
+  const different = { ok: !!next && next !== current, text: 'Different from your current one' };
+  const rules = [...passwordRules(next), different];
+  // Weak until every requirement is met; longer than it has to be is strong
+  const met = rules.filter((r) => r.ok).length;
+  const strength = !next ? 0 : met < 4 ? 1 : met < rules.length ? 2 : next.length < 12 ? 3 : 4;
   const strengthText = ['', 'Weak', 'Fair', 'Good', 'Strong'][strength];
   const strengthTone = ['bg-slate-200', 'bg-rose-500', 'bg-amber-500', 'bg-lime-500', 'bg-emerald-500'][strength];
 
@@ -560,14 +561,7 @@ export const AccountSettings: React.FC<{
                             </div>
                             <span className="text-[11px] font-semibold text-slate-600 w-12 text-right">{strengthText}</span>
                           </div>
-                          <ul className="space-y-1">
-                            {rules.map((r) => (
-                              <li key={r.text} className={`flex items-center gap-1.5 text-[12px] ${r.ok ? 'text-emerald-700' : 'text-slate-500'}`}>
-                                {r.ok ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <span className="w-3.5 h-3.5 grid place-items-center"><span className="w-1 h-1 rounded-full bg-slate-400" /></span>}
-                                {r.text}
-                              </li>
-                            ))}
-                          </ul>
+                          <PasswordChecks password={next} extra={[different]} />
                         </div>
                       )}
                     </div>

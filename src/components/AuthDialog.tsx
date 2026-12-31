@@ -9,6 +9,8 @@ import { CompanyJoinPicker, CompanyModeSwitch, JoinChoice, SameNameNotice, useIn
 import { AlertCircle, Briefcase, Search, X } from 'lucide-react';
 import { DoneMark } from './icons';
 import { CHECK_JUNK, accountError, continueWithGoogle, createAccount, resetPassword, signIn, signUp } from '../lib/accounts';
+import { PASSWORD_HELP, passwordOk } from '../lib/password';
+import { PasswordChecks } from './PasswordChecks';
 import { domainOf, domainsMatch, isFreeEmail } from '../lib/emailDomains';
 
 export type AuthMode = 'sign-in' | 'sign-up' | 'reset';
@@ -86,6 +88,11 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
     }
     if (mode === 'sign-up' && role === 'recruiter' && !joining && freeEmail && !noWorkEmail) {
       setError('Use your work email so we can match you to your company, or tick the box below if you don’t have one.');
+      return;
+    }
+    if (mode === 'sign-up' && !passwordOk(password)) {
+      setError(PASSWORD_HELP);
+      document.getElementById('auth-password')?.focus();
       return;
     }
     setBusy(true);
@@ -345,13 +352,13 @@ export const AuthDialog: React.FC<AuthDialogProps> = ({ initialMode, reason, ini
                 id="auth-password"
                 type="password"
                 required
-                minLength={mode === 'sign-up' ? 8 : undefined}
+                aria-describedby={mode === 'sign-up' ? 'auth-password-checks' : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
                 className={inputClass}
               />
-              {mode === 'sign-up' && <p className="text-[11px] text-slate-500 mt-1">At least 8 characters.</p>}
+              {mode === 'sign-up' && <PasswordChecks id="auth-password-checks" password={password} className="mt-2" />}
             </div>
           )}
 

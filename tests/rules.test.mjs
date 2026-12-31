@@ -22,7 +22,7 @@ const account = async (uid) => ({ uid, ...(await getDoc(doc(F.db(), 'users', uid
 const db = F.db();
 
 console.log('Candidate');
-await check('signs up with any email', () => A.signUp({ role: 'candidate', name: 'Cara', email: 'cara@gmail.com', password: 'password123' }), true);
+await check('signs up with any email', () => A.signUp({ role: 'candidate', name: 'Cara', email: 'cara@gmail.com', password: 'Password123!' }), true);
 const cara = F.auth().currentUser.uid;
 await check('cannot make themselves an admin', () => updateDoc(doc(db, 'users', cara), { role: 'admin' }), false);
 await check('can change their name', () => updateDoc(doc(db, 'users', cara), { name: 'Cara B' }), true);
@@ -38,7 +38,7 @@ await check('cannot put her test starts on her public profile', () => setDoc(doc
 await A.signOut();
 
 console.log('Company owner (alice@acme.io)');
-await A.signUp({ role: 'recruiter', name: 'Alice', email: 'alice@acme.io', password: 'password123', company: { name: 'Acme', website: 'acme.io', noWorkEmail: false } });
+await A.signUp({ role: 'recruiter', name: 'Alice', email: 'alice@acme.io', password: 'Password123!', company: { name: 'Acme', website: 'acme.io', noWorkEmail: false } });
 const alice = F.auth().currentUser.uid;
 await check('cannot claim the company before verifying', async () => A.finishCompanySetup({ ...(await account(alice)) }), false);
 await verify('alice@acme.io');
@@ -47,7 +47,7 @@ console.log('    status:', (await account(alice)).status, '| company:', (await g
 await A.signOut();
 
 console.log('Colleague (bob@acme.io)');
-await A.signUp({ role: 'recruiter', name: 'Bob', email: 'bob@acme.io', password: 'password123', company: { name: 'Acme Ltd', website: 'acme.io', noWorkEmail: false } });
+await A.signUp({ role: 'recruiter', name: 'Bob', email: 'bob@acme.io', password: 'Password123!', company: { name: 'Acme Ltd', website: 'acme.io', noWorkEmail: false } });
 const bob = F.auth().currentUser.uid;
 await verify('bob@acme.io');
 await check('asks to join Acme', async () => A.finishCompanySetup(await account(bob)), true);
@@ -56,14 +56,14 @@ await check('cannot approve himself', () => updateDoc(doc(db, 'users', bob), { s
 await check('cannot take over the company', () => updateDoc(doc(db, 'companies', 'acme.io'), { ownerUid: bob }), false);
 await check('a colleague cannot change the company\'s sector', () => updateDoc(doc(db, 'companies', 'acme.io'), { sector: 'retail' }), false);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await check('owner approves Bob', () => A.decideMember('acme.io', bob, true), true);
 await check('owner changes the company\'s sector', () => A.updateCompanySector('acme.io', 'trades'), true);
 console.log('    Bob now:', (await account(bob)).status);
 await A.signOut();
 
 console.log('Outsider (eve@evil.com)');
-await A.signUp({ role: 'recruiter', name: 'Eve', email: 'eve@evil.com', password: 'password123', company: { name: 'Evil', website: 'evil.com', noWorkEmail: false } });
+await A.signUp({ role: 'recruiter', name: 'Eve', email: 'eve@evil.com', password: 'Password123!', company: { name: 'Evil', website: 'evil.com', noWorkEmail: false } });
 const eve = F.auth().currentUser.uid;
 await verify('eve@evil.com');
 await check('cannot claim someone else\'s domain', () => setDoc(doc(db, 'companies', 'rival.io'), { name: 'Rival', website: 'rival.io', domain: 'rival.io', ownerUid: eve, ownerName: 'Eve', ownerEmail: 'eve@evil.com', status: 'active' }), false);
@@ -77,15 +77,15 @@ await A.signOut();
 
 console.log('A job seeker asking to join a company team');
 const caraReq = { id: `acme.io__${cara}`, businessId: 'acme.io', companyName: 'Acme', uid: cara, name: 'Cara B', status: 'requested', invitedAt: '2026-12-17T10:00:00Z' };
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 await check('Cara asks to join Acme\'s team', () => setDoc(doc(db, 'teamMembers', caraReq.id), caraReq), true);
 await check('cannot approve her own request', () => updateDoc(doc(db, 'teamMembers', caraReq.id), { status: 'active', joinedAt: '2026-12-17T11:00:00Z' }), false);
 await check('cannot ask in someone else\'s name', () => setDoc(doc(db, 'teamMembers', 'acme.io__someone'), { ...caraReq, id: 'acme.io__someone', uid: 'someone' }), false);
 await A.signOut();
-await A.signIn('eve@evil.com', 'password123');
+await A.signIn('eve@evil.com', 'Password123!');
 await check('a business account cannot ask to join as a team member', () => setDoc(doc(db, 'teamMembers', `acme.io__${eve}`), { ...caraReq, id: `acme.io__${eve}`, uid: eve }), false);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await check('Acme approves Cara onto its team', () => updateDoc(doc(db, 'teamMembers', caraReq.id), { status: 'active', joinedAt: '2026-12-17T11:00:00Z' }), true);
 await deleteDoc(doc(db, 'teamMembers', caraReq.id));
 await A.signOut();
@@ -93,48 +93,48 @@ await A.signOut();
 console.log('Work roles: everyone starts as a Member');
 const board = { id: 'board-roles', businessId: 'acme.io', name: 'Roles board' };
 const bobInvite = { id: 'acme.io__dan@acme.io', businessId: 'acme.io', companyName: 'Acme', email: 'dan@acme.io', name: 'Dan', status: 'invited', invitedAt: '2026-12-17T10:00:00Z' };
-await A.signIn('bob@acme.io', 'password123');
+await A.signIn('bob@acme.io', 'Password123!');
 await check('Bob (Member) makes a board', () => setDoc(doc(db, 'projects', board.id), board), true);
 await check('Bob (Member) cannot delete it', () => deleteDoc(doc(db, 'projects', board.id)), false);
 await check('Bob (Member) cannot invite people', () => setDoc(doc(db, 'teamMembers', bobInvite.id), bobInvite), false);
 await check('Bob cannot make himself an admin', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob), { role: 'admin', name: 'Bob' }), false);
 await check('Bob sees his own role', () => getDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob)), true);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await check('Alice (Owner) makes Bob an admin', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob), { role: 'admin', name: 'Bob', setBy: alice, at: '2026-12-17' }), true);
 await A.signOut();
-await A.signIn('bob@acme.io', 'password123');
+await A.signIn('bob@acme.io', 'Password123!');
 await check('Bob (Admin) invites people', () => setDoc(doc(db, 'teamMembers', bobInvite.id), bobInvite), true);
 await check('Bob (Admin) deletes the board', () => deleteDoc(doc(db, 'projects', board.id)), true);
 await deleteDoc(doc(db, 'teamMembers', bobInvite.id));
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await deleteDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob));
 await A.signOut();
 console.log('Hire access: granted on the Team page');
 const hireJob = { id: 'job-hire-1', title: 'Analyst', businessId: 'acme.io', status: 'active', testIds: [] };
-await A.signIn('bob@acme.io', 'password123');
+await A.signIn('bob@acme.io', 'Password123!');
 await check('Bob without Hire access cannot post a job', () => setDoc(doc(db, 'jobs', hireJob.id), hireJob), false);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await check('Alice gives Bob Hire access', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob), { role: 'employee', hire: true, name: 'Bob' }), true);
 await A.signOut();
-await A.signIn('bob@acme.io', 'password123');
+await A.signIn('bob@acme.io', 'Password123!');
 await check('Bob with Hire access posts a job', () => setDoc(doc(db, 'jobs', hireJob.id), hireJob), true);
 await check('and deletes it', () => deleteDoc(doc(db, 'jobs', hireJob.id)), true);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await deleteDoc(doc(db, 'companies', 'acme.io', 'mapRoles', bob));
 await A.signOut();
 
 console.log('A job seeker on the company\'s side (Work | Hire)');
 const caraMember = { id: `acme.io__${cara}`, businessId: 'acme.io', companyName: 'Acme', uid: cara, name: 'Cara B', status: 'requested', invitedAt: '2026-12-17T10:00:00Z' };
 const sideJob = { id: 'job-side-1', title: 'Analyst', businessId: 'acme.io', status: 'active', testIds: [] };
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 await setDoc(doc(db, 'teamMembers', caraMember.id), caraMember);
 await check('before she\'s approved, Cara cannot see Acme\'s team', () => getDocs(query(collection(db, 'teamMembers'), where('businessId', '==', 'acme.io'))), false);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await updateDoc(doc(db, 'teamMembers', caraMember.id), { status: 'active', joinedAt: '2026-12-17T11:00:00Z' });
 const hb = { id: 'doc-hb', businessId: 'acme.io', title: 'Handbook', kind: 'handbook', body: 'Be kind', needsSignature: true, forNewStarters: true, createdBy: 'alice', createdByName: 'Alice', createdAt: '2026-12-17' };
 const hbSign = { id: `doc-hb__${caraMember.id}`, businessId: 'acme.io', companyName: 'Acme', docId: 'doc-hb', title: 'Handbook', memberId: caraMember.id, uid: cara, sentAt: '2026-12-17' };
@@ -145,7 +145,7 @@ await check('and sends it to Cara to sign', () => setDoc(doc(db, 'docSigns', hbS
 await check('but cannot sign it for her', () => updateDoc(doc(db, 'docSigns', hbSign.id), { signedAt: '2026-12-17', signedName: 'Cara B' }), false);
 await check('Alice sends Cara a course (with the test it ends in)', () => setDoc(doc(db, 'assignments', 'asg-course-1'), { id: 'asg-course-1', businessId: 'acme.io', companyName: 'Acme', memberId: caraMember.id, uid: cara, testId: 'test-sql-01', courseId: 'sql-course', assignedAt: '2026-12-17T12:00:00Z' }), true);
 await A.signOut();
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 await check('Cara (on the team) sees Acme\'s team', () => getDocs(query(collection(db, 'teamMembers'), where('businessId', '==', 'acme.io'))), true);
 await check('and its work and training sent out', () => getDocs(query(collection(db, 'assignments'), where('businessId', '==', 'acme.io'))), true);
 await check('reads the document sent to her', () => getDoc(doc(db, 'companyDocs', hb.id)), true);
@@ -173,10 +173,10 @@ await check('without Hire, not its applicants', () => getDocs(query(collection(d
 await check('without Hire, cannot post a job', () => setDoc(doc(db, 'jobs', sideJob.id), sideJob), false);
 await check('as a Member, cannot invite people', () => setDoc(doc(db, 'teamMembers', 'acme.io__fay@x.com'), { id: 'acme.io__fay@x.com', businessId: 'acme.io', companyName: 'Acme', email: 'fay@x.com', name: 'Fay', status: 'invited', invitedAt: '2026-12-17' }), false);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await check('Alice makes Cara an admin with Hire', () => setDoc(doc(db, 'companies', 'acme.io', 'mapRoles', cara), { role: 'admin', hire: true, name: 'Cara B' }), true);
 await A.signOut();
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 await check('Cara with Hire sees its applicants', () => getDocs(query(collection(db, 'leads'), where('businessId', '==', 'acme.io'))), true);
 await check('and posts a job', () => setDoc(doc(db, 'jobs', sideJob.id), sideJob), true);
 await check('and deletes it', () => deleteDoc(doc(db, 'jobs', sideJob.id)), true);
@@ -187,14 +187,14 @@ await check('leaves the team', () => deleteDoc(doc(db, 'teamMembers', caraMember
 await check('and then cannot post a job any more', () => setDoc(doc(db, 'jobs', sideJob.id), sideJob), false);
 await check('or see Acme\'s team', () => getDocs(query(collection(db, 'teamMembers'), where('businessId', '==', 'acme.io'))), false);
 await A.signOut();
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await deleteDoc(doc(db, 'companies', 'acme.io', 'mapRoles', cara));
 await A.signOut();
 
 console.log('Jobs, tests and applications');
 const job = { id: 'job-1', title: 'Analyst', companyName: 'Acme', companyLogo: '', businessId: 'acme.io', location: 'Leeds', workType: 'Remote', salaryRange: '', description: '', department: '', postedDate: '2026-10-28', requirements: [], testIds: [], testPassingScore: 70, testsRequired: false, invitations: [], applicantCount: 0, status: 'active' };
 const noop = (e) => { throw e; };
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await check('Alice posts a job for Acme', () => C.syncJobs([], [job], noop), true);
 await check('Alice writes a test for Acme', () => C.syncTests([], [{ id: 'test-custom-1', title: 'Acme SQL', type: 'custom', businessId: 'acme.io', questions: [] }], noop), true);
 const acmeTest = { id: 'test-custom-1', title: 'Acme SQL', type: 'custom', businessId: 'acme.io', questions: [] };
@@ -216,7 +216,7 @@ await check('anyone can see jobs, tests and profiles', async () => { await getDo
 await check('anyone can see approved companies', () => getDocs(query(collection(db, 'companies'), where('status', '==', 'active'))), true);
 await check('visitors cannot see who a job was sent to', () => getDocs(query(collectionGroup(db, 'invitations'), where('businessId', '==', 'acme.io'))), false);
 
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 console.log('    Cara:');
 await check('sees her invitation and notification', async () => {
   const inv = await getDocs(query(collectionGroup(db, 'invitations'), where('candidateId', '==', cara)));
@@ -247,7 +247,7 @@ await check('cannot write a test', () => setDoc(doc(db, 'tests', 'test-custom-2'
 await check('posts on the feed', () => C.syncSocial({ posts: [], comments: {}, kudosGiven: [], following: [] }, { posts: [{ id: 'post-1', authorId: cara, text: 'Hi', createdAt: new Date().toISOString() }], comments: { 'post-1': [{ id: 'cmt-1', authorId: cara, text: 'me', createdAt: new Date().toISOString() }] }, kudosGiven: ['post-1'], following: ['acme.io'] }, cara, noop), true);
 await A.signOut();
 
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 console.log('    Alice:');
 await check('sees who she sent the job to', () => getDocs(query(collectionGroup(db, 'invitations'), where('businessId', '==', 'acme.io'))), true);
 await check('sees Cara\'s application', () => getDocs(query(collection(db, 'applications'), where('businessId', '==', 'acme.io'))), true);
@@ -270,7 +270,7 @@ await check('cannot read Cara\'s notifications', () => getDocs(query(collection(
 await check('cannot see who Cara follows', () => getDoc(doc(db, 'follows', cara)), false);
 await A.signOut();
 
-await A.signIn('eve@evil.com', 'password123');
+await A.signIn('eve@evil.com', 'Password123!');
 console.log('    Eve (not at Acme):');
 await check('cannot see who Acme sent its job to', () => getDocs(query(collectionGroup(db, 'invitations'), where('businessId', '==', 'acme.io'))), false);
 await check('cannot see Acme\'s applications', () => getDocs(query(collection(db, 'applications'), where('businessId', '==', 'acme.io'))), false);
@@ -284,14 +284,14 @@ await check('cannot edit Acme\'s job', () => updateDoc(doc(db, 'jobs', 'job-1'),
 await check('cannot edit Acme\'s test', () => updateDoc(doc(db, 'tests', 'test-custom-1'), { title: 'Hacked' }), false);
 await A.signOut();
 
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 console.log('    Cara:');
 await check('cannot see her own stage or notes', () => getDoc(doc(db, 'leads', caraLead.id)), false);
 await check('cannot see Acme\'s test drafts', () => getDoc(doc(db, 'testDrafts', 'draft-1')), false);
 await A.signOut();
 
 console.log('    Dan, emailed before he had an account:');
-await A.signUp({ role: 'candidate', name: 'Dan', email: 'dan@example.com', password: 'password123' });
+await A.signUp({ role: 'candidate', name: 'Dan', email: 'dan@example.com', password: 'Password123!' });
 const dan = F.auth().currentUser.uid;
 await verify('dan@example.com');
 await check('sees the job emailed to him', async () => { const s = await getDocs(query(collectionGroup(db, 'emailInvites'), where('email', '==', 'dan@example.com'))); if (s.size !== 1) throw new Error(`${s.size}`); }, true);
@@ -300,7 +300,7 @@ await check('cannot claim he was picked by the company', () => setDoc(doc(db, 'j
 await A.signOut();
 
 console.log('No work email (mo@gmail.com)');
-await A.signUp({ role: 'recruiter', name: 'Mo', email: 'mo@gmail.com', password: 'password123', company: { name: "Mo's Bakery", website: '', noWorkEmail: true } });
+await A.signUp({ role: 'recruiter', name: 'Mo', email: 'mo@gmail.com', password: 'Password123!', company: { name: "Mo's Bakery", website: '', noWorkEmail: true } });
 const mo = F.auth().currentUser.uid;
 await verify('mo@gmail.com');
 await check('cannot claim gmail.com as a company', () => setDoc(doc(db, 'companies', 'gmail.com'), { name: 'G', website: '', domain: 'gmail.com', ownerUid: mo, ownerName: 'Mo', ownerEmail: 'mo@gmail.com', status: 'active' }), false);
@@ -309,7 +309,7 @@ await check('cannot give his company a plan', () => updateDoc(doc(db, 'companies
 await A.signOut();
 
 console.log('No work email, still waiting from before the check was removed (nia@outlook.com)');
-await A.signUp({ role: 'recruiter', name: 'Nia', email: 'nia@outlook.com', password: 'password123', company: { name: 'Nia Studio', website: 'nia.studio', noWorkEmail: true } });
+await A.signUp({ role: 'recruiter', name: 'Nia', email: 'nia@outlook.com', password: 'Password123!', company: { name: 'Nia Studio', website: 'nia.studio', noWorkEmail: true } });
 const nia = F.auth().currentUser.uid;
 await verify('nia@outlook.com');
 await A.finishCompanySetup(await account(nia));
@@ -339,7 +339,7 @@ console.log('Corprax team');
 await fetch(`http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents/users/${cara}?updateMask.fieldPaths=role`, {
   method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { role: { stringValue: 'admin' } } }),
 });
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 const all = await A.allCompanies();
 console.log('    companies:', all.map((c) => c.name).join(', '));
 await check('admin sees every company with its owner', () => { const m = all.find((c) => c.ownerUid === mo); if (!m || m.ownerEmail !== 'mo@gmail.com') throw new Error(JSON.stringify(m)); }, true);
@@ -361,7 +361,7 @@ await check('but cannot list the others', () => CS.listClientSims(), false);
 await check('or change it', () => CS.saveClientSim({ ...client, company: 'Mine' }), false);
 await check('or delete it', () => CS.deleteClientSim(client.id), false);
 
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 console.log('    Alice, with her test public:');
 await check('a company cannot list client links', () => CS.listClientSims(), false);
 await check('or make one', () => CS.saveClientSim(CS.newClientSim('test-da-sim', client)), false);
@@ -379,7 +379,7 @@ const submit = (id, uid, data = envSub(uid)) => {
   return b.commit();
 };
 const libApp = { app: 'Meta Ads Manager', name: 'Meta Ads', product: 'ads manager', summary: 'Campaigns', features: ['Campaigns'], version: 1, builtFor: 'Launch', createdAt: '2026-11-15T00:00:00Z', updatedAt: '2026-11-15T00:00:00Z', uses: 0 };
-await A.signIn('alice@acme.io', 'password123');
+await A.signIn('alice@acme.io', 'Password123!');
 await check('a company sends a simulation it built for review', () => submit('sub-1', alice), true);
 await check('cannot send one as someone else', () => submit('sub-2', bob, envSub(bob)), false);
 await check('cannot send one already approved', () => submit('sub-3', alice, envSub(alice, { status: 'approved' })), false);
@@ -388,11 +388,11 @@ await check('cannot approve its own', () => updateDoc(doc(db, 'environmentSubmis
 await check('cannot put an app straight into the library', () => setDoc(doc(db, 'environments', 'env-x'), libApp), false);
 await check('cannot change a library page', () => setDoc(doc(db, 'environmentPages', 'env-x'), { html: 'x' }), false);
 await A.signOut();
-await A.signIn('bob@acme.io', 'password123');
+await A.signIn('bob@acme.io', 'Password123!');
 await check('a colleague cannot read someone else\'s submission', () => getDoc(doc(db, 'environmentSubmissions', 'sub-1')), false);
 await check('nor its page', () => getDoc(doc(db, 'submissionPages', 'sub-1')), false);
 await A.signOut();
-await A.signIn('cara@gmail.com', 'password123');
+await A.signIn('cara@gmail.com', 'Password123!');
 await check('the Corprax team reads every submission', () => getDocs(collection(db, 'environmentSubmissions')), true);
 await check('and its page', () => getDoc(doc(db, 'submissionPages', 'sub-1')), true);
 await check('approves it into the library', async () => {
@@ -403,14 +403,14 @@ await check('approves it into the library', async () => {
   await b.commit();
 }, true);
 await A.signOut();
-await A.signIn('bob@acme.io', 'password123');
+await A.signIn('bob@acme.io', 'Password123!');
 await check('another company account reads the library', () => getDocs(collection(db, 'environments')), true);
 await check('and the app\'s page, to build on', () => getDoc(doc(db, 'environmentPages', 'env-1')), true);
 await check('counts one use when building on it', () => updateDoc(doc(db, 'environments', 'env-1'), { uses: increment(1) }), true);
 await check('cannot change the app\'s features', () => updateDoc(doc(db, 'environments', 'env-1'), { features: [] }), false);
 await check('cannot delete it', () => deleteDoc(doc(db, 'environments', 'env-1')), false);
 await A.signOut();
-await A.signIn('eve@evil.com', 'password123');
+await A.signIn('eve@evil.com', 'Password123!');
 await check('an account not approved at a company cannot read the library', () => getDoc(doc(db, 'environmentPages', 'env-1')), false);
 await check('nor send to it', () => submit('sub-4', eve, envSub(eve)), false);
 await A.signOut();
@@ -433,7 +433,7 @@ console.log('Company map');
   const crm = MC.createNode({ kind: 'application', name: 'CRM', description: 'Sales CRM' }, A1, undefined, 's-crm');
   const person = MC.createNode({ kind: 'employee', name: 'Pat', description: 'Ops lead' }, A1, undefined, 'e-pat');
 
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await check('owner saves the first version of the map, with its audit entry', () => commitAs(alice, 'Alice', [co, dept, crm, person].map(MC.addNodeOp), 'seed'), true);
   await check('owner saves 40 items in one change', () => commitAs(alice, 'Alice', Array.from({ length: 40 }, (_, i) => MC.addNodeOp(MC.createNode({ kind: 'task', name: `Step ${i}`, description: 's' }, A1, undefined, `tk-${i}`))), 'bulk'), true);
   await check('owner reads the audit log', () => getDocs(mapCol('mapAudit')), true);
@@ -450,7 +450,7 @@ console.log('Company map');
   await check('nobody can be made owner', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'owner', name: 'Bob' }), false);
   await A.signOut();
 
-  await A.signIn('bob@acme.io', 'password123');
+  await A.signIn('bob@acme.io', 'Password123!');
   await check('a developer lists the items developers may see', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'developer'))), true);
   await check('but not every item', () => getDocs(mapCol('mapNodes')), false);
   await check('nor a person record (people are for owners, admins and managers)', () => getDoc(mapDoc('mapNodes', 'e-pat')), false);
@@ -465,17 +465,17 @@ console.log('Company map');
   await check('nor change his own role', () => storeAs(bob, 'Bob').setRole({ uid: bob, role: 'admin', name: 'Bob' }), false);
   await A.signOut();
 
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await check('owner sets Bob back to employee', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'employee', name: 'Bob' }), true);
   await A.signOut();
-  await A.signIn('bob@acme.io', 'password123');
+  await A.signIn('bob@acme.io', 'Password123!');
   await check('an employee views the organisation', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'employee'))), true);
   await check('but cannot edit anything', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 's-crm', { description: 'nope' })]), false);
   await check('nor move things on the shared layout', () => storeAs(bob, 'Bob').saveLayout('all:none', { 's-crm': { x: 1, y: 1 } }), false);
   await A.signOut();
 
   // Work on the map, and agent approval
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await check('owner makes Bob a developer again', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'developer', name: 'Bob' }), true);
   await check('owner saves a scenario', () => storeAs(alice, 'Alice').putDoc('mapScenarios', { id: 'scn-1', name: 'Standard', workflowId: 'wf' }), true);
   await check('and a simulation run', () => storeAs(alice, 'Alice').putDoc('mapRuns', { id: 'run-1', kind: 'workflow', mode: 'simulated' }), true);
@@ -485,33 +485,33 @@ console.log('Company map');
   const agentNode = MC.createNode({ kind: 'agent', name: 'Bot', description: 'b', agent: { origin: 'in-house', adapter: 'model-provider', provider: 'Anthropic', version: 'v1', purpose: 'p', triggers: [], scopes: [], connection: 'not-configured', evaluations: [], approval: { state: 'pending' } } }, A1, undefined, 'a-bot');
   await check('owner adds an agent pending approval', () => commitAs(alice, 'Alice', [MC.addNodeOp(agentNode)]), true);
   await A.signOut();
-  await A.signIn('bob@acme.io', 'password123');
+  await A.signIn('bob@acme.io', 'Password123!');
   await check('a developer reads the team’s scenarios', () => getDocs(mapCol('mapScenarios')), true);
   await check('a developer cannot save work in someone else’s name', () => setDoc(mapDoc('mapScenarios', 'scn-2'), { id: 'scn-2', createdBy: alice }), false);
   await check('a developer edits the agent', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 'a-bot', { description: 'Refund bot' })]), true);
   await check('but cannot approve it for deployment', () => commitAs(bob, 'Bob', [MC.updateNodeOp(model, 'a-bot', { agent: { ...model.nodes.find((n) => n.id === 'a-bot').agent, approval: { state: 'approved', by: 'Bob' } } })]), false);
   await A.signOut();
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await check('the owner approves it', () => commitAs(alice, 'Alice', [MC.updateNodeOp(model, 'a-bot', { agent: { ...model.nodes.find((n) => n.id === 'a-bot').agent, approval: { state: 'approved', by: 'Alice' } } })]), true);
   await check('owner sets Bob back to employee for the next checks', () => storeAs(alice, 'Alice').setRole({ uid: bob, role: 'employee', name: 'Bob' }), true);
   await A.signOut();
-  await A.signIn('bob@acme.io', 'password123');
+  await A.signIn('bob@acme.io', 'Password123!');
   await check('an employee cannot read simulation work', () => getDocs(mapCol('mapRuns')), false);
   await A.signOut();
 
-  await A.signIn('eve@evil.com', 'password123');
+  await A.signIn('eve@evil.com', 'Password123!');
   await check('another company cannot read its simulations', () => getDocs(mapCol('mapScenarios')), false);
   await check('another company cannot open the map', () => getDoc(mapDoc('mapMeta', 'model')), false);
   await check('or list its items', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'owner'))), false);
   await check('or write to it', () => commitAs(eve, 'Eve', [MC.updateNodeOp(model, 's-crm', { description: 'hacked' })]), false);
   await A.signOut();
 
-  await A.signIn('dan@example.com', 'password123');
+  await A.signIn('dan@example.com', 'Password123!');
   await check('a candidate cannot open a company map', () => getDoc(mapDoc('mapMeta', 'model')), false);
   await check('or any item on it', () => getDocs(query(mapCol('mapNodes'), where('permissions.view', 'array-contains', 'employee'))), false);
   await A.signOut();
 
-  await A.signIn('cara@gmail.com', 'password123');
+  await A.signIn('cara@gmail.com', 'Password123!');
   await check('the Corprax team can read a company map (support)', () => getDocs(mapCol('mapNodes')), true);
   await A.signOut();
 }
@@ -522,7 +522,7 @@ console.log('Job assessments from the map');
   const open = 'tokOpen_' + 'a'.repeat(28);
   const old = 'tokExpired_' + 'b'.repeat(26);
   const sub = { answers: { t1: 'My answer' }, candidateName: 'Sam', startedAt: new Date().toISOString(), submittedAt: new Date().toISOString() };
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await check('owner creates a candidate link', () => AS.saveSession({ ...base, id: open, createdBy: alice, expiresAtMs: Date.now() + 86400000 }), true);
   await check('and an expired one', () => AS.saveSession({ ...base, id: old, createdBy: alice, expiresAtMs: Date.now() - 1000 }), true);
   await check('a short, guessable link is refused', () => AS.saveSession({ ...base, id: 'short', createdBy: alice, expiresAtMs: Date.now() + 1000 }), false);
@@ -535,11 +535,11 @@ console.log('Job assessments from the map');
   await check('cannot read answers back', () => getDoc(doc(db, 'assessmentSessions', open, 'submission', 'main')), false);
   await check('cannot hand in after the link expires', () => AS.submit(old, sub), false);
   await check('cannot change the assessment', () => updateDoc(doc(db, 'assessmentSessions', open), { status: 'open', title: 'x' }), false);
-  await A.signIn('eve@evil.com', 'password123');
+  await A.signIn('eve@evil.com', 'Password123!');
   await check('another company cannot list them', () => getDocs(query(collection(db, 'assessmentSessions'), where('companyId', '==', 'acme.io'))), false);
   await check('or review them', () => AS.reviewSession(open, { score: 0, notes: 'x', by: 'Eve', at: '' }), false);
   await A.signOut();
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await check('the company lists its assessments', () => getDocs(query(collection(db, 'assessmentSessions'), where('companyId', '==', 'acme.io'))), true);
   await check('reads the answers', async () => { if ((await AS.loadSubmission(open))?.answers.t1 !== 'My answer') throw new Error('no'); }, true);
   await check('reviews and closes it', () => AS.reviewSession(open, { score: 80, notes: 'Good', by: 'Alice', at: new Date().toISOString() }, 'closed'), true);
@@ -549,7 +549,7 @@ console.log('Job assessments from the map');
 
 console.log('Leaving a company');
 {
-  await A.signUp({ role: 'recruiter', name: 'Lea', email: 'lea@acme.io', password: 'password123', company: { name: 'Acme', website: 'acme.io', noWorkEmail: false } });
+  await A.signUp({ role: 'recruiter', name: 'Lea', email: 'lea@acme.io', password: 'Password123!', company: { name: 'Acme', website: 'acme.io', noWorkEmail: false } });
   const lea = F.auth().currentUser.uid;
   await verify('lea@acme.io');
   await A.finishCompanySetup(await account(lea));
@@ -561,11 +561,11 @@ console.log('Leaving a company');
   }, true);
   await check('asks to join Acme again', async () => A.chooseCompany(await account(lea), { name: 'Acme', website: '', noWorkEmail: false, joinCompanyId: 'acme.io' }), true);
   await A.signOut();
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await A.decideMember('acme.io', lea, true);
   await check('the owner cannot leave her own company', async () => A.leaveCompany(await account(alice)), false);
   await A.signOut();
-  await A.signIn('lea@acme.io', 'password123');
+  await A.signIn('lea@acme.io', 'Password123!');
   await check('an approved colleague leaves', async () => A.leaveCompany(await account(lea)), true);
   await check('then cannot see who works at Acme', () => getDocs(collection(db, 'companies', 'acme.io', 'members')), false);
   await check('sets up her own company (open at once, no Corprax check)', async () => {
@@ -577,31 +577,31 @@ console.log('Leaving a company');
 
 console.log('Deleting accounts');
 {
-  const exists = async (path) => { await A.signIn('cara@gmail.com', 'password123'); const there = (await getDoc(doc(db, path))).exists(); await A.signOut(); return there; };
-  await A.signUp({ role: 'candidate', name: 'Dee', email: 'dee@gmail.com', password: 'password123' });
+  const exists = async (path) => { await A.signIn('cara@gmail.com', 'Password123!'); const there = (await getDoc(doc(db, path))).exists(); await A.signOut(); return there; };
+  await A.signUp({ role: 'candidate', name: 'Dee', email: 'dee@gmail.com', password: 'Password123!' });
   const dee = F.auth().currentUser.uid;
   await verify('dee@gmail.com');
   await P.saveProfile({ ...caraProfile, id: dee, name: 'Dee' });
   await setDoc(doc(db, 'submissions', 'sub-dee'), { id: 'sub-dee', candidateId: dee, businessId: 'acme.io', answers: [] });
   await setDoc(doc(db, 'follows', dee), { following: [] });
   await A.signOut();
-  await A.signIn('eve@evil.com', 'password123');
+  await A.signIn('eve@evil.com', 'Password123!');
   await check('someone else cannot delete her answers', () => deleteDoc(doc(db, 'submissions', 'sub-dee')), false);
   await check('or her account', () => deleteDoc(doc(db, 'users', dee)), false);
   await check('or mark it deleted', () => setDoc(doc(db, 'deletedAccounts', dee), { deletedAt: serverTimestamp() }), false);
   await A.signOut();
-  await A.signIn('dee@gmail.com', 'password123');
-  await check('a candidate deletes her own account', async () => { await D.confirmItsYou('password123'); await D.deleteMyAccount(await account(dee)); }, true);
-  await check('and can no longer sign in', () => A.signIn('dee@gmail.com', 'password123'), false);
+  await A.signIn('dee@gmail.com', 'Password123!');
+  await check('a candidate deletes her own account', async () => { await D.confirmItsYou('Password123!'); await D.deleteMyAccount(await account(dee)); }, true);
+  await check('and can no longer sign in', () => A.signIn('dee@gmail.com', 'Password123!'), false);
   await check('her profile, answers and account are gone', async () => {
     for (const p of [`profiles/${dee}`, `profileDetails/${dee}`, 'submissions/sub-dee', `users/${dee}`]) if (await exists(p)) throw new Error(p);
   }, true);
 
-  await A.signIn('alice@acme.io', 'password123');
+  await A.signIn('alice@acme.io', 'Password123!');
   await check('a company owner cannot delete her account outright', () => deleteDoc(doc(db, 'users', alice)), false);
   await check('but asks to close her company', async () => D.requestCompanyClosure(await account(alice), 'Acme', 'Closing down'), true);
   await A.signOut();
-  await A.signIn('cara@gmail.com', 'password123');
+  await A.signIn('cara@gmail.com', 'Password123!');
   await check('the Corprax team sees the request', async () => { if (!(await D.listDeletionRequests()).some((r) => r.uid === alice)) throw new Error('missing'); }, true);
   await check('and closes Acme', () => D.adminCloseCompany('acme.io', (s) => console.log('    step:', s)), true);
   await check('Acme, its jobs and Alice\'s account are gone; Bob is back at setup', async () => {
@@ -614,10 +614,10 @@ console.log('Deleting accounts');
   }, true);
   await A.signOut();
   await check('Alice\'s sign-in deletes itself when she next uses it', async () => {
-    await A.signIn('alice@acme.io', 'password123');
+    await A.signIn('alice@acme.io', 'Password123!');
     if (!(await D.removeDeletedSignIn(F.auth().currentUser))) throw new Error('not marked');
   }, true);
-  await check('then she cannot sign in', () => A.signIn('alice@acme.io', 'password123'), false);
+  await check('then she cannot sign in', () => A.signIn('alice@acme.io', 'Password123!'), false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

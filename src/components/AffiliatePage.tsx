@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Clock, Copy, FileText, Handshake, Landmark, LayoutDashboard, LogOut, PoundSterling, Receipt, RefreshCw, Repeat, Users, Wallet } from 'lucide-react';
 import { DoneMark, DoneMarkPlain } from './icons';
+import { PasswordChecks } from './PasswordChecks';
 import { firebaseEnabled } from '../lib/firebase';
 import { useAccount } from '../lib/useAccount';
 import { Account, CHECK_JUNK, accountError, continueWithGoogle, createAffiliateAccount, finishCompanySetup, refreshVerification, resendVerification, resetPassword, signIn, signOut, signUpAffiliate } from '../lib/accounts';
@@ -231,13 +232,12 @@ const AccountForm: React.FC = () => {
         <input
           required
           type="password"
-          minLength={mode === 'sign-up' ? 8 : undefined}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder={mode === 'sign-up' ? 'At least 8 characters' : undefined}
           autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
           className={input}
         />
+        {mode === 'sign-up' && <PasswordChecks password={password} className="mt-2 font-normal" />}
         </label>
       )}
       {mode === 'sign-up' && (

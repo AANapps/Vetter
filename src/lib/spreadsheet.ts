@@ -1,4 +1,6 @@
 import { CellValue, SheetError, compareValues, criterion, dateText, err, formatGeneral, isErr, matrixText, parseNumber, toBool, toNumber, toText } from './sheetValues';
+import { formatKind } from './sheetFormat';
+import type { CellFormat } from './sheetFormat';
 import { Arg, MORE_FUNCTIONS, isMoreFunction, moreFunction, pullNumbers, xmatch } from './sheetFunctions';
 import { dateNumber, dateSerial, dateSum, holdsDate, serialText, textFormat } from './sheetDates';
 
@@ -11,7 +13,8 @@ export type { CellValue } from './sheetValues';
  * relative references that move when copied). The functions that only need values are in sheetFunctions.ts. Tasks are marked by formulas run against the finished workbook.
  */
 
-export type CellFormat = 'general' | 'number' | 'currency' | 'percent';
+export { displayValue } from './sheetFormat';
+export type { CellFormat } from './sheetFormat';
 
 // An Excel Table (Format as Table): a named range whose first row is the headers. Formulas can use structured
 // references (Orders[Qty], Orders[@Qty], [@Qty]) that follow the table as it grows
@@ -1751,7 +1754,7 @@ export class Calc {
         if (node?.k !== 'ref') return err('#VALUE!');
         const r = this.range(node.v, sheet);
         if (isErr(r)) return r;
-        return this.wb.sheets[r.sheet].formats?.[cellAddr(r.r1, r.c1)] ?? 'general';
+        return formatKind(this.wb.sheets[r.sheet].formats?.[cellAddr(r.r1, r.c1)]);
       }
     }
     // A name from LET or LAMBDA called as a function
@@ -2188,21 +2191,6 @@ const EACH: Record<string, (n: number) => number[]> = {
 
 // Functions of single values, applied cell by cell when given a range
 const LIFTED = new Set(['LEN', 'TRIM', 'CLEAN', 'UPPER', 'LOWER', 'PROPER', 'LEFT', 'RIGHT', 'MID', 'FIND', 'SEARCH', 'SUBSTITUTE', 'VALUE', 'TEXT', 'EXACT', 'ISNUMBER', 'ISTEXT', 'ISBLANK', 'ISERROR', 'ISNA', 'ROUND', 'ROUNDUP', 'ROUNDDOWN', 'ABS', 'INT', 'SQRT', 'MOD', 'IFERROR', 'IFNA', 'NOT']);
-
-export function displayValue(v: CellValue, format: CellFormat = 'general'): string {
-  if (isErr(v)) return v.code;
-  if (typeof v !== 'number') return toText(v);
-  switch (format) {
-    case 'number':
-      return v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    case 'currency':
-      return `${v < 0 ? '-' : ''}£${Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    case 'percent':
-      return `${(v * 100).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
-    default:
-      return formatGeneral(v);
-  }
-}
 
 export const isError = isErr;
 
