@@ -79,7 +79,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Robin Hale', email: ME, role: 'Data Scientist' },
   company: 'Lumen',
   time: 'Thu 09:30',
-  apps: ['mail', 'sheet', 'browser', 'files', 'ai'],
+  apps: ['mail', 'sheet', 'browser', 'files'],
   contacts: [
     { name: 'Dan Okoro', role: 'Head of Product', email: DAN },
     { name: 'Priya Raman', role: 'Product Manager, Onboarding', email: PRIYA },
@@ -229,11 +229,11 @@ export const DS_JOB_SIM = jobSimulation({
   category: 'Data Science',
   scenario: `You're Robin Hale, a data scientist at Lumen, a fitness app with a free trial. It's Thursday morning.
 
-Your work computer has Mail, the Spreadsheet (the onboarding experiment's daily results), the Browser (the company wiki), Files and an AI assistant.`,
+Your work computer has Mail, the Spreadsheet (the onboarding experiment's daily results), the Browser (the company wiki) and Files.`,
   briefing: `You're Robin Hale, a data scientist at Lumen, a fitness app. New users can start a free trial; the onboarding experiment ONB-07 has just finished its 14 days. It's 9:30 on Thursday, and the product review is at 12.
 
 Your manager: Dan Okoro, Head of Product.
-Your tools: Mail, the Spreadsheet (onb07_experiment.xlsx: daily_results, and Results and Models sheets to fill in), the Browser (the wiki: the experiment's brief and the incident log), Files and an AI assistant.`,
+Your tools: Mail, the Spreadsheet (onb07_experiment.xlsx: daily_results, and Results and Models sheets to fill in), the Browser (the wiki: the experiment's brief and the incident log) and Files.`,
   briefs: {
     core: 'Read Dan’s email and the experiment brief on the wiki. On the Results sheet, fill in the “As logged” column (B2 to B6) by formula: each arm’s trial conversion, the uplift, the z-test and Yes or No.',
     curveball: 'Engineering has found a tracking fault. Read Kai’s email and fill in the “Corrected” column (C2 to C6) as he advises.',

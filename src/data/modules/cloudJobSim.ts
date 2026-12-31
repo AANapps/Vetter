@@ -188,7 +188,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Robin Hale', email: ME, role: 'Cloud Engineer' },
   company: 'Marquee',
   time: 'Fri 09:21',
-  apps: ['mail', 'cirrus', 'code', 'chat', 'browser', 'files', 'ai'],
+  apps: ['mail', 'cirrus', 'code', 'chat', 'browser', 'files'],
   project: {
     name: 'platform',
     files: [
@@ -309,11 +309,11 @@ export const CLOUD_JOB_SIM = jobSimulation({
   category: 'System Architecture',
   scenario: `You're Robin Hale, a cloud engineer at Marquee, which sells event tickets online. It's Friday morning, checkout is failing, and a big sale opens at 18:00.
 
-Your work computer has Mail, the Cirrus Console (the cloud account, with a terminal onto the servers), the Code app (the platform as code), Chat, the Browser (the platform runbook), Files and an AI assistant.`,
+Your work computer has Mail, the Cirrus Console (the cloud account, with a terminal onto the servers), the Code app (the platform as code), Chat, the Browser (the platform runbook) and Files.`,
   briefing: `You're Robin Hale, a cloud engineer at Marquee, which sells event tickets online. It's 9:21 on Friday.
 
 Your manager: Ines Duarte, Head of Platform.
-Your tools: Mail, the Cirrus Console (deployments, servers, monitoring, storage, firewalls, access, costs and a terminal), the Code app (platform: stack.js and its tests), Chat (#incidents), the Browser (the platform runbook), Files and an AI assistant.`,
+Your tools: Mail, the Cirrus Console (deployments, servers, monitoring, storage, firewalls, access, costs and a terminal), the Code app (platform: stack.js and its tests), Chat (#incidents), the Browser (the platform runbook) and Files.`,
   briefs: {
     core: 'Read Ines’s email. Find out why checkout is failing and fix it, bring web-2 back, and size the web group for tonight’s sale. Post one update in #incidents.',
     curveball: 'A security finding has arrived. Close the hole in Cirrus and tell the people who need to know.',

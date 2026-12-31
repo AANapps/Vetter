@@ -3,6 +3,7 @@ import { AtSign, Bold, ChevronDown, ChevronRight, Code, FileText, Hash, Italic, 
 import { ChatConfig, ChatPost, chatChannels, chatRepliesFor } from '../../lib/deskApps';
 import { gridFromClipboard, gridToText } from '../../lib/deskData';
 import { Avatar, DeskCtx, Menu, personName } from './shared';
+import { OpenFileDialog } from './explorer';
 
 const REPLY_DELAY_MS = 2500;
 const EMOJI = ['👍', '👎', '🙂', '😀', '😂', '😅', '😉', '😍', '🤔', '😬', '😢', '😮', '🙏', '👏', '🙌', '💪', '👀', '👋', '🎉', '🔥', '❤️', '✅', '❌', '⚠️', '❓', '❗', '💡', '📎', '📅', '📈', '📉', '⏰', '🚀', '☕', '💯'];
@@ -447,14 +448,16 @@ const Composer: React.FC<{ ctx: DeskCtx; placeholder: string; people: string[]; 
         />
         <div className="flex items-center gap-1 px-2 pb-2">
           <div className="relative">
-            <button onClick={() => setPicking((v) => !v)} aria-label="Share a file" title="Share a file from Files" className={act}><Paperclip className="w-4 h-4" /></button>
+            <button onClick={() => setPicking(true)} aria-label="Share a file" title="Share a file from Files" className={act}><Paperclip className="w-4 h-4" /></button>
             {picking && (
-              <div className="absolute bottom-8 left-0 z-10 w-64 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-md shadow-lg">
-                {ctx.files.length === 0 && <p className="p-3 text-xs text-slate-400">No files yet.</p>}
-                {ctx.files.map((f) => (
-                  <button key={f.name} onClick={() => (setAttach((a) => (a.includes(f.name) ? a : [...a, f.name])), setPicking(false))} className="w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 truncate">{f.name}</button>
-                ))}
-              </div>
+              <OpenFileDialog
+                title="Share files"
+                action="Attach"
+                multiple
+                files={ctx.files.map((f) => ({ name: f.name, size: f.content.length }))}
+                onClose={() => setPicking(false)}
+                onPick={(names) => (setAttach((a) => [...new Set([...a, ...names])]), setPicking(false))}
+              />
             )}
           </div>
           <button onMouseDown={(e) => e.preventDefault()} onClick={() => insert(text && !/\s$/.test(text.slice(0, sel()[0])) ? ' @' : '@')} aria-label="Mention someone" title="Mention someone" className={act}><AtSign className="w-4 h-4" /></button>

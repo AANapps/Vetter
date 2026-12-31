@@ -214,8 +214,8 @@ TO FIT 40 MINUTES
 - Every task counts twice: plant one or two issues in the day (duplicate rows, a wrong figure, a missing detail, a
   failing edge case) that nobody mentions. The juggling or core work is marked on handling them, and the report back
   is marked on whether it names them.
-- As many work environments (apps) as the job's real process uses, besides Mail, Files and the AI assistant, which every
-  desktop has: no fewer than two, and no limit. Corprax builds new apps one at a time, so four or more is fine when the
+- As many work environments (apps) as the job's real process uses, besides Mail and Files, which every
+  desktop has (never mention an AI assistant unless the AI-at-work layer is on): no fewer than two, and no limit. Corprax builds new apps one at a time, so four or more is fine when the
   work really moves through them; never drop a tool the process needs.
 - Short briefs: reading time counts. Each brief is 1 to 3 sentences, pointing to the emails for detail.
 

@@ -49,7 +49,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Morgan Blake', email: ME, role: 'Financial Analyst' },
   company: 'Otter & Oak',
   time: 'Mon 09:15',
-  apps: ['mail', 'sheet', 'bi', 'browser', 'files', 'ai'],
+  apps: ['mail', 'sheet', 'bi', 'browser', 'files'],
   files: [{ name: SALES_FILE, content: SALES_CSV }],
   work: { bi: { name: 'Otter & Oak sales 2026' } },
   contacts: [
@@ -207,11 +207,11 @@ export const FA_JOB_SIM = jobSimulation({
   category: 'Finance',
   scenario: `You're Morgan Blake, a financial analyst at Otter & Oak, which makes tables and sells them to shops. It's Monday morning and November's results are due.
 
-Your work computer has Mail, the Spreadsheet (november_results.xlsx), BI (dashboards), the Browser (the reporting guide), Files and an AI assistant.`,
+Your work computer has Mail, the Spreadsheet (november_results.xlsx), BI (dashboards), the Browser (the reporting guide) and Files.`,
   briefing: `You're Morgan Blake, a financial analyst at Otter & Oak, which makes tables and sells them to shops. It's 9:15 on Monday 7 December and November's results are due.
 
 Your manager: Ruth Adler, Chief Financial Officer.
-Your tools: Mail, the Spreadsheet (november_results.xlsx: BvA, Sales_split, Machines, Outlook and Open_orders), BI (dashboards, with sales_2026.csv), the Browser (the reporting guide), Files and an AI assistant.`,
+Your tools: Mail, the Spreadsheet (november_results.xlsx: BvA, Sales_split, Machines, Outlook and Open_orders), BI (dashboards, with sales_2026.csv), the Browser (the reporting guide) and Files.`,
   briefs: {
     core: 'Read Ruth’s email. Finish the BvA sheet (variances, which to explain, actual profit) and the Sales_split sheet. Then build the two discount visuals in BI, titled as Ruth asks.',
     curveball: 'December’s freight was posted in November. Correct the BvA sheet, and email Yusuf the new figures and anything else that’s in the wrong month.',

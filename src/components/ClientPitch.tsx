@@ -16,7 +16,7 @@ const CUSTOM = [
   { title: 'The tools', text: 'Email, spreadsheets, CRM, help desk, code and more, or an app modelled on one you use.' },
   { title: 'The people and data', text: 'The colleagues, customers, files and figures candidates work with.' },
   { title: 'Length and difficulty', text: 'A full working day or one focused task, from junior to senior.' },
-  { title: 'Use of AI', text: 'Choose whether candidates can use an AI assistant, and see how well they use it.' },
+  { title: 'Use of AI', text: 'Add an AI assistant and agents when the job is about working with AI, and see how well they use them.' },
   { title: 'The marking', text: 'What counts as good work, and what each part is worth.' },
   { title: 'Your branding', text: 'Your name and logo on the tests candidates take, on the Scale plan.' },
 ];

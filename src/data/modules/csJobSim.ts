@@ -48,7 +48,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Alex Morgan', email: ME, role: 'Customer Support Advisor' },
   company: 'Bloomvale',
   time: 'Mon 09:00',
-  apps: ['mail', 'deskly', 'browser', 'files', 'ai'],
+  apps: ['mail', 'deskly', 'browser', 'files'],
   customApps: [{ id: 'deskly', label: 'Deskly', html: DESKLY }],
   contacts: [
     { name: 'Jo Bennett', role: 'Team Lead, Customer Care', email: JO, helpsWith: 'approvals: refunds above your limit, escalations' },
@@ -202,11 +202,11 @@ export const CS_JOB_SIM = jobSimulation({
   category: 'Customer Support',
   scenario: `You're Alex Morgan, a customer support advisor at Bloomvale, an online plant shop with a monthly plant subscription (Bloom Club). It's Monday at 9am.
 
-Your work computer has Mail, Deskly (the help desk), the Browser (the help centre and the courier's site), Files and an AI assistant.`,
+Your work computer has Mail, Deskly (the help desk), the Browser (the help centre and the courier's site) and Files.`,
   briefing: `You're Alex Morgan, a customer support advisor at Bloomvale, an online plant shop with a monthly plant subscription (Bloom Club). It's 9am on Monday.
 
 Your manager: Jo Bennett, Team Lead, Customer Care.
-Your tools: Mail, Deskly (the help desk, with this morning's queue), the Browser (the staff help centre with the policies, and the courier's tracking site), Files and an AI assistant.`,
+Your tools: Mail, Deskly (the help desk, with this morning's queue), the Browser (the staff help centre with the policies, and the courier's tracking site) and Files.`,
   briefs: {
     core: 'Read Jo’s email. Triage Deskly’s queue (a priority and the right team on every ticket), put Priya Shah’s smashed pot right, and reply to Mark Owens about his late box once you’ve checked the courier’s tracking.',
     curveball: 'SPRING20 is failing at checkout. Read Jo’s email: get Kit what he needs, tag the tickets, and pass on his workaround to all three customers.',

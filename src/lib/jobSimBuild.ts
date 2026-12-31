@@ -128,7 +128,7 @@ function block(b: RawJobSim['pages'][number]['blocks'][number]): DeskBlock | nul
 }
 
 // The desktop as the AI described it
-function desktopOf(raw: RawJobSim): Omit<DesktopConfig, 'phases'> {
+function desktopOf(raw: RawJobSim, ai: boolean): Omit<DesktopConfig, 'phases'> {
   const domain = lower(raw.domain).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '') || 'company.co.uk';
   const me = `${slug(raw.user?.name)}@${domain}`;
   const custom = (raw.customApps ?? []).filter((a) => a.id && a.html);
@@ -143,7 +143,8 @@ function desktopOf(raw: RawJobSim): Omit<DesktopConfig, 'phases'> {
     user: { name: raw.user?.name || 'You', email: me, role: raw.user?.role || raw.role },
     company: raw.company,
     time: raw.time || 'Mon 09:00',
-    apps: desktopApps(work, true),
+    // The AI assistant only on a day that tests working with AI (user, 2026-12-31)
+    apps: desktopApps(work, ai),
     ...(custom.length && { customApps: custom.map((a) => ({ id: a.id, label: a.label || a.id, html: withData(a.html!, a.data), ...(a.envId && a.version > 0 && { libraryApp: { id: a.envId, version: a.version } }) })) }),
     contacts: (raw.contacts ?? []).filter((c) => c.email?.trim()).map((c) => ({ name: c.name, role: c.role, email: lower(c.email) })),
     inbox: (raw.inbox ?? []).map((m, i) => ({
@@ -300,7 +301,7 @@ export interface AssembledJobSim {
 export function assembleJobSim(raw: RawJobSim, business?: Business, lenient = false, initial: Record<string, Record<string, unknown>> = {}, aiLayer = true): AssembledJobSim {
   const problems: string[] = [];
   if (!raw || typeof raw !== 'object') return { problems: ['Nothing came back.'] };
-  const desktop = desktopOf(raw);
+  const desktop = desktopOf(raw, aiLayer);
   const work = desktop.apps.filter((a) => !['mail', 'files', 'ai', 'agents'].includes(a));
   if (aiLayer && !desktop.apps.includes('agents')) problems.push('The AI-at-work layer is on, but apps has no "agents" (and work no agents data).');
   if (!aiLayer && desktop.apps.includes('agents')) problems.push('The AI-at-work layer is off: take "agents" out of apps and work.');

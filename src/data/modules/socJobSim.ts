@@ -116,7 +116,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Sam Patel', email: ME, role: 'SOC Analyst' },
   company: 'Northgate Logistics',
   time: 'Tue 09:45',
-  apps: ['mail', 'helpdesk', 'sheet', 'browser', 'files', 'ai'],
+  apps: ['mail', 'helpdesk', 'sheet', 'browser', 'files'],
   contacts: [
     { name: 'Rhea Collins', role: 'SOC Lead', email: RHEA },
     { name: 'Identity team', role: 'Accounts, sign-in and MFA', email: IAM, helpsWith: 'disabling accounts, revoking sessions, password resets' },
@@ -304,11 +304,11 @@ export const SOC_JOB_SIM = jobSimulation({
   category: 'Cyber Security',
   scenario: `You're Sam Patel, a SOC analyst at Northgate Logistics, a UK freight company. It's Tuesday morning and you're on the alert queue.
 
-Your work computer has Mail, the Help desk (the Sentinel alert queue), the Spreadsheet (this morning's proxy and sign-in logs), the Browser (the SOC runbook and ThreatScope), Files and an AI assistant.`,
+Your work computer has Mail, the Help desk (the Sentinel alert queue), the Spreadsheet (this morning's proxy and sign-in logs), the Browser (the SOC runbook and ThreatScope) and Files.`,
   briefing: `You're Sam Patel, a SOC analyst at Northgate Logistics, a UK freight company with 900 staff. It's 9:45 on Tuesday and you're on the alert queue.
 
 Your manager: Rhea Collins, SOC Lead.
-Your tools: Mail, the Help desk (Sentinel alerts), the Spreadsheet (soc_logs_tue.xlsx: proxy_log and signin_log, with a Findings sheet), the Browser (the SOC runbook and ThreatScope, the threat intelligence site), Files and an AI assistant.`,
+Your tools: Mail, the Help desk (Sentinel alerts), the Spreadsheet (soc_logs_tue.xlsx: proxy_log and signin_log, with a Findings sheet), the Browser (the SOC runbook and ThreatScope, the threat intelligence site) and Files.`,
   briefs: {
     core: 'Read Rhea’s email. Triage every alert with the runbook: verdict tag, priority, and close the false positives. Scope the phishing campaign (SEC-101) from the proxy log, fill in the Findings sheet, and take the runbook’s next steps on the site.',
     curveball: 'SEC-107 has fired. Read Rhea’s email: decide what it is, set it up, and get the account contained.',

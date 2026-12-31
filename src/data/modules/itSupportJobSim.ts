@@ -127,7 +127,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Casey Morgan', email: ME, role: 'IT Support Specialist' },
   company: 'Harbour & Pine',
   time: 'Mon 09:10',
-  apps: ['mail', 'helpdesk', 'keystone', 'browser', 'files', 'ai'],
+  apps: ['mail', 'helpdesk', 'keystone', 'browser', 'files'],
   customApps: [{ id: 'keystone', label: 'Keystone', html: libraryPage('keystone', KEYSTONE) }],
   contacts: [
     { name: 'Priya Shah', role: 'IT Manager', email: PRIYA, helpsWith: 'security incidents and anything the handbook doesn’t cover' },
@@ -254,11 +254,11 @@ export const IT_JOB_SIM = jobSimulation({
   category: 'IT & Networks',
   scenario: `You're Casey Morgan, IT Support Specialist at Harbour & Pine, an architects' practice in Bristol. It's Monday morning and you have the desk to yourself.
 
-Your work computer has Mail, the Help desk, Keystone (accounts, groups, licences and devices), the Browser (the IT handbook), Files and an AI assistant.`,
+Your work computer has Mail, the Help desk, Keystone (accounts, groups, licences and devices), the Browser (the IT handbook) and Files.`,
   briefing: `You're Casey Morgan, IT Support Specialist at Harbour & Pine, an architects' practice in Bristol. It's 9:10 on Monday.
 
 Your manager: Priya Shah, IT Manager.
-Your tools: Mail, the Help desk, Keystone (the admin console: accounts, groups, licences, devices, service health), the Browser (the IT handbook), Files and an AI assistant.`,
+Your tools: Mail, the Help desk, Keystone (the admin console: accounts, groups, licences, devices, service health), the Browser (the IT handbook) and Files.`,
   briefs: {
     core: 'Read Priya’s email, then work the four tickets: Daniel’s lockout, the new starter, Tom’s access request and the plotter. Make the changes in Keystone, and reply to each person in the Help desk.',
     curveball: 'An urgent email has come in from the managing partner. Decide what it is, act on it, and tell Priya.',

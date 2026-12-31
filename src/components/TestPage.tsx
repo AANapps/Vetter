@@ -5,6 +5,7 @@ import { BackButton } from './BackButton';
 import { Bot, Eye, GitFork, EyeOff, Globe, Link2, Pencil, Play, PlusCircle, Send, UsersRound } from 'lucide-react';
 import { AiSpark } from './icons';
 import { approveTest, awaitingApproval, hiddenOnItsOwn, saveLibraryVisibility, testHidden, toggleTestHidden, useLibraryVisibility } from '../lib/libraryVisibility';
+import { simHasAi } from '../lib/jobTests';
 import { AssessmentTest, Business, JobPosting, TEST_DIFFICULTIES, User, UserRole, timerOf, isJobSim, isPublic, levelName } from '../types';
 import { RETAKE_DAYS, nextAttemptAt } from '../lib/results';
 import { getLeaderboard, getTestStats } from '../lib/leaderboard';
@@ -130,7 +131,7 @@ export const TestPage: React.FC<TestPageProps> = ({
           tests={1}
           minutes={test.estimatedMinutes}
           free={visitor.free}
-          note={isJobSim(test) ? 'Runs without the AI assistant and agents, which need an account.' : undefined}
+          note={isJobSim(test) && simHasAi(test) ? 'Runs without the AI assistant and agents, which need an account.' : undefined}
         />
       )}
       {!visitor && submittedAt && referredByCompany && <SubmittedCard company={referredByCompany.name} when={submittedAt} />}

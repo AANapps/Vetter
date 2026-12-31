@@ -90,7 +90,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Alex Kim', email: ME, role: 'Frontend Engineer' },
   company: 'Fernway',
   time: 'Wed 09:30',
-  apps: ['mail', 'code', 'browser', 'files', 'ai'],
+  apps: ['mail', 'code', 'browser', 'files'],
   contacts: [
     { name: 'Maya Ito', role: 'Product Manager', email: MAYA },
     { name: 'Noor Aziz', role: 'Product Designer', email: NOOR },
@@ -224,11 +224,11 @@ export const FE_JOB_SIM = jobSimulation({
   category: 'Frontend',
   scenario: `You're Alex Kim, a frontend engineer at Fernway, an online plant shop. It's Wednesday morning.
 
-Your work computer has Mail, the Code app (the shop's code and tests), the Browser (the design site), Files and an AI assistant.`,
+Your work computer has Mail, the Code app (the shop's code and tests), the Browser (the design site) and Files.`,
   briefing: `You're Alex Kim, a frontend engineer at Fernway, an online houseplant shop. It's 9:30 on Wednesday.
 
 Your manager: Maya Ito, Product Manager. You work with Noor Aziz, the product designer.
-Your tools: Mail, the Code app (fernway-web: filters.js, card.js, validation.js and tests.js, with Run tests), the Browser (the design site with the specs), Files and an AI assistant.`,
+Your tools: Mail, the Code app (fernway-web: filters.js, card.js, validation.js and tests.js, with Run tests), the Browser (the design site with the specs) and Files.`,
   briefs: {
     core: 'Read Maya’s email. In filters.js, fix the search, the price filter and sorting by price. Add a test to tests.js for sorting by price. Then bring productCard in card.js up to the design spec, and run the tests.',
     curveball: 'Checkout validation has to ship today. Read Maya’s email and add the postcode rules from the design spec to checkoutErrors in validation.js.',

@@ -71,7 +71,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Jordan Ellis', email: ME, role: 'QA Engineer' },
   company: 'Kestrel Books',
   time: 'Wed 09:30',
-  apps: ['mail', 'code', 'board', 'browser', 'files', 'ai'],
+  apps: ['mail', 'code', 'board', 'browser', 'files'],
   contacts: [
     { name: 'Maya Lindgren', role: 'QA Lead', email: MAYA },
     { name: 'Leo Barnes', role: 'Developer, Checkout', email: LEO },
@@ -197,11 +197,11 @@ export const QA_JOB_SIM = jobSimulation({
   category: 'Quality Assurance',
   scenario: `You're Jordan Ellis, a QA engineer at Kestrel Books, an online bookshop. Release 4.2 goes out tonight at 18:00.
 
-Your work computer has Mail, the Code app (the checkout's pricing code and your tests), the Board (the team's Jira), the Browser (the wiki), Files and an AI assistant.`,
+Your work computer has Mail, the Code app (the checkout's pricing code and your tests), the Board (the team's Jira), the Browser (the wiki) and Files.`,
   briefing: `You're Jordan Ellis, a QA engineer at Kestrel Books, an online bookshop. It's 9:30 on Wednesday, and release 4.2 (a new free-shipping threshold and gift cards) goes out at 18:00.
 
 Your manager: Maya Lindgren, QA Lead.
-Your tools: Mail, the Code app (checkout.js, read-only, and tests.js, with Run tests), the Board (Checkout, in Jira style), the Browser (the wiki: the pricing spec and the release's test plan), Files and an AI assistant.`,
+Your tools: Mail, the Code app (checkout.js, read-only, and tests.js, with Run tests), the Board (Checkout, in Jira style), the Browser (the wiki: the pricing spec and the release's test plan) and Files.`,
   briefs: {
     core: 'Read Maya’s email and the pricing spec. Write tests in tests.js that pass on checkout.js and would catch anyone breaking a rule of the spec. Run them.',
     curveball: 'Read Support’s email. Reproduce the gift card problem from the code, and raise it on the board as a Bug a developer can act on. Make sure lower-case codes work, and stay working.',

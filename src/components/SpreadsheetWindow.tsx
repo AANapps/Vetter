@@ -9,6 +9,7 @@ import { FindOptions, Hit, findCells, nextHit, replaceHits } from '../lib/sheetF
 import { FORMATS, alignsRight, formatColour, stamp, stepDecimals, typedEntry } from '../lib/sheetFormat';
 import { dateNumber } from '../lib/sheetDates';
 import { ContextMenu } from './desk/DeskChrome';
+import { OpenFileDialog } from './desk/explorer';
 import { Confirm, accent } from './desk/shared';
 import { flashFill } from '../lib/flashFill';
 import { PowerQueryEditor } from './PowerQueryEditor';
@@ -2067,41 +2068,14 @@ const PivotDialog: React.FC<{
   );
 };
 
-// Picks a file to import: one of the scenario's files, or one from the candidate's computer
-export const ImportDialog: React.FC<{
-  files: CaseFile[];
-  accept: string;
-  onClose: () => void;
-  onImport: (name: string, text: string) => void;
-  extra?: React.ReactNode;
-}> = ({ files, accept, onClose, onImport, extra }) => {
-  return (
-    <DialogShell
-      title={`Import ${accept}`}
-      onClose={onClose}
-      footer={
-        <button className={secondaryBtn} onClick={onClose}>
-          Cancel
-        </button>
-      }
-    >
-      {extra}
-      {files.length > 0 && (
-        <div className="space-y-1.5">
-          <div className="text-slate-600">Files shared with you</div>
-          {files.map((f) => (
-            <button
-              key={f.name}
-              onClick={() => onImport(f.name, f.content)}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-slate-200 rounded hover:border-emerald-500 hover:bg-emerald-50 text-left"
-            >
-              <span className="font-mono text-slate-800">{f.name}</span>
-              <span className="text-slate-400">{Math.max(parseCsv(f.content).length - 1, 0)} rows</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {!files.length && <p className="text-slate-500">No CSV files here yet. Save one from an email, a site or another app first.</p>}
-    </DialogShell>
-  );
-};
+// Picks a file to import, in the desktop's Open window
+export const ImportDialog: React.FC<{ files: CaseFile[]; accept: string; onClose: () => void; onImport: (name: string, text: string) => void }> = ({ files, accept, onClose, onImport }) => (
+  <OpenFileDialog
+    title={`Import ${accept}`}
+    kind="CSV and text files"
+    action="Import"
+    files={files.map((f) => ({ name: f.name, size: f.content.length }))}
+    onClose={onClose}
+    onPick={([name]) => onImport(name, files.find((f) => f.name === name)!.content)}
+  />
+);

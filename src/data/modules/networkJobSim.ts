@@ -176,7 +176,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Jordan Pike', email: ME, role: 'Network Engineer' },
   company: 'Calder College',
   time: 'Tue 09:05',
-  apps: ['mail', 'helpdesk', 'patchbay', 'browser', 'files', 'ai'],
+  apps: ['mail', 'helpdesk', 'patchbay', 'browser', 'files'],
   customApps: [{ id: 'patchbay', label: 'Patchbay', html: libraryPage('patchbay', PATCHBAY) }],
   contacts: [
     { name: 'Olu Adeyemi', role: 'Network Manager', email: OLU },
@@ -299,11 +299,11 @@ export const NETWORK_JOB_SIM = jobSimulation({
   category: 'IT & Networks',
   scenario: `You're Jordan Pike, Network Engineer at Calder College. It's Tuesday morning in exam week, and your manager is on a train until eleven.
 
-Your work computer has Mail, the Help desk, Patchbay (the network map, alerts, address plan and command lines), the Browser (network standards), Files and an AI assistant.`,
+Your work computer has Mail, the Help desk, Patchbay (the network map, alerts, address plan and command lines), the Browser (network standards) and Files.`,
   briefing: `You're Jordan Pike, Network Engineer at Calder College, with 3,000 students. It's 9:05 on Tuesday, in exam week.
 
 Your manager: Olu Adeyemi, Network Manager.
-Your tools: Mail, the Help desk, Patchbay (the network map, alerts, address plan, and the command line of the firewall and switches), the Browser (network standards and the change policy), Files and an AI assistant.`,
+Your tools: Mail, the Help desk, Patchbay (the network map, alerts, address plan, and the command line of the firewall and switches), the Browser (network standards and the change policy) and Files.`,
   briefs: {
     core: 'Read Olu’s email. For each of the three tickets: find the cause in Patchbay, fix it on the command line, save it, reply to the person in the Help desk, and note the change on the ticket.',
     curveball: 'The main internet line goes down at 10:15 and there’s an online exam at 11:00. Move the college to the backup line, and answer the Exams office.',

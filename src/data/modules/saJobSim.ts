@@ -62,7 +62,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Kit Marlow', email: ME, role: 'Systems Analyst' },
   company: 'Pemberton Books',
   time: 'Tue 09:10',
-  apps: ['mail', 'sheet', 'board', 'browser', 'files', 'ai'],
+  apps: ['mail', 'sheet', 'board', 'browser', 'files'],
   contacts: [
     { name: 'Hanna Brandt', role: 'Head of Systems', email: HANNA },
     { name: 'Theo Quinn', role: 'Developer', email: THEO },
@@ -211,11 +211,11 @@ export const SA_JOB_SIM = jobSimulation({
   category: 'System Architecture',
   scenario: `You're Kit Marlow, a systems analyst at Pemberton Books, a book wholesaler. Web shop orders are sent to Stockpoint, the warehouse system, and too many fail.
 
-Your work computer has Mail, the Spreadsheet (order_link_analysis.xlsx), the Board (test results), the Browser (both systems' documentation), Files and an AI assistant.`,
+Your work computer has Mail, the Spreadsheet (order_link_analysis.xlsx), the Board (test results), the Browser (both systems' documentation) and Files.`,
   briefing: `You're Kit Marlow, a systems analyst at Pemberton Books, a book wholesaler. It's 9:10 on Tuesday 15 December. Orders from the web shop are sent to Stockpoint, the warehouse system, and too many fail.
 
 Your manager: Hanna Brandt, Head of Systems.
-Your tools: Mail, the Spreadsheet (order_link_analysis.xlsx: Causes, Mapping, Options and import_log), the Board (Order link tests), the Browser (both systems' documentation), Files and an AI assistant.`,
+Your tools: Mail, the Spreadsheet (order_link_analysis.xlsx: Causes, Mapping, Options and import_log), the Board (Order link tests), the Browser (both systems' documentation) and Files.`,
   briefs: {
     core: 'Read Hanna’s email. Count yesterday’s failures by cause, then complete the Mapping sheet from the two systems’ documentation.',
     curveball: 'Stockpoint is switching off the version we use. Update the mapping for version 2. Then ask Stockpoint for what Theo needs to test it, and settle how the switch can be made safely by the date.',

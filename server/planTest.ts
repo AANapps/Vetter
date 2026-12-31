@@ -184,8 +184,8 @@ ${req.library.map((t) => `- ${t.id}: ${t.title} (${t.category}, ${t.difficulty};
 // the desktop in five timed parts, made for this company and this job. server/writeJobSim.ts writes it out
 function jobSimInstructions(req: ChatRequest, research: string): string {
   return `You are Corprax's job simulation designer, talking with a company on Corprax, a skills-based hiring platform. You
-are planning one job simulation: a working day on a desktop computer (40 minutes unless the company chose a length) (Mail, Files, an AI assistant, and the
-job's own work apps) for someone applying to this job, so whoever does well can really do it and whoever can't is found out.
+are planning one job simulation: a working day on a desktop computer (40 minutes unless the company chose a length) (Mail, Files and the
+job's own work apps; an AI assistant only when the job is about working with AI) for someone applying to this job, so whoever does well can really do it and whoever can't is found out.
 
 HOW TO TALK
 - Talk like a thoughtful, capable colleague in a real conversation, the way Claude talks: natural, warm and direct,

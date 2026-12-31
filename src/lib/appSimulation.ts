@@ -230,6 +230,31 @@ window.addEventListener('message', function (e) {
   } catch (err) { parent.postMessage({ source: 'vetter-app', copy: { picture: '', html: document.body.innerHTML } }, '*'); }
 });
 window.addEventListener('error', function (e) { parent.postMessage({ source: 'vetter-app', error: String(e.message || e) }, '*'); });
+// A file input opens the desktop's Open window, never the browser's: that would take them out of the test. The files
+// picked there are put in the input as if chosen
+(function () {
+  var asking = null;
+  function ask(el) { asking = el; parent.postMessage({ source: 'vetter-app', pickFile: { accept: el.accept || '', multiple: !!el.multiple } }, '*'); }
+  var click = HTMLInputElement.prototype.click;
+  HTMLInputElement.prototype.click = function () { if (this.type === 'file') ask(this); else click.call(this); };
+  if (HTMLInputElement.prototype.showPicker) { var show = HTMLInputElement.prototype.showPicker; HTMLInputElement.prototype.showPicker = function () { if (this.type === 'file') ask(this); else show.call(this); }; }
+  window.addEventListener('click', function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'file') return;
+    e.preventDefault();
+    if (!el.disabled) ask(el);
+  }, true);
+  window.addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data || e.data.source !== 'vetter-picked' || !asking || !Array.isArray(e.data.files)) return;
+    var dt = new DataTransfer();
+    e.data.files.forEach(function (f) { dt.items.add(new File([f.content], f.name, { type: /\\.csv$/i.test(f.name) ? 'text/csv' : 'text/plain' })); });
+    var el = asking;
+    asking = null;
+    el.files = dt.files;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+})();
 // An app's own download (a link marked download, or one made in code) goes to the desktop's Files, never to the
 // candidate's computer: a real download would take them out of the test
 (function () {
@@ -363,7 +388,7 @@ export function appDocument(html: string, saved?: unknown, audit = false, tips?:
 }
 
 export type AppAudit = { checked: number; dead: string[]; errors?: string[]; labels?: string[] };
-export type AppMessage = { state?: Record<string, unknown>; error?: string; audit?: AppAudit; saveFile?: { name: string; content: string } };
+export type AppMessage = { state?: Record<string, unknown>; error?: string; audit?: AppAudit; saveFile?: { name: string; content: string }; pickFile?: { accept: string; multiple: boolean } };
 
 // A message from an app frame, or null for anything else posted to the window
 export function readAppMessage(e: MessageEvent, frame: HTMLIFrameElement | null): AppMessage | null {
@@ -375,7 +400,7 @@ export function readAppMessage(e: MessageEvent, frame: HTMLIFrameElement | null)
     f && typeof f.name === 'string' && typeof f.content === 'string' && f.content.length <= 2_000_000
       ? { name: f.name.replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 120) || 'export.csv', content: f.content }
       : undefined;
-  return { state: e.data.state && typeof e.data.state === 'object' ? e.data.state : undefined, error: e.data.error, audit, saveFile };
+  return { state: e.data.state && typeof e.data.state === 'object' ? e.data.state : undefined, error: e.data.error, audit, saveFile, ...(e.data.pickFile && { pickFile: { accept: String(e.data.pickFile.accept ?? ''), multiple: !!e.data.pickFile.multiple } }) };
 }
 
 export function parseAppState(answer: string): Record<string, unknown> | null {

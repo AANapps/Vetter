@@ -3,6 +3,7 @@ import { exitFullscreen, fullscreenElement, fullscreenEnabled, onFullscreenChang
 import { AlertTriangle, Lightbulb, Lock, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { AppCallout, CaseFile } from '../types';
 import { InTitleBar } from './desk/DeskChrome';
+import { OpenFileDialog } from './desk/explorer';
 import { appDocument, parseAppState, readAppMessage } from '../lib/appSimulation';
 
 interface AppWindowProps {
@@ -29,6 +30,10 @@ export const AppWindow: React.FC<AppWindowProps> = ({ value, onChange, html, app
   // The page is built once per load: rebuilding it on every save would reload the app under the candidate
   const [doc, setDoc] = useState(() => appDocument(html, parseAppState(value), false, callouts));
   const [error, setError] = useState<string | null>(null);
+  // The app asked for a file: the Open window, with the kinds it takes (".csv,.txt"; anything else is every file)
+  const [picking, setPicking] = useState<{ accept: string; multiple: boolean } | null>(null);
+  const ends = (picking?.accept ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const pickable = (files ?? []).filter((f) => !ends.length || ends.some((x) => !x.startsWith('.')) || ends.some((x) => f.name.toLowerCase().endsWith(x)));
   // Bumped on reset, so the frame reloads even when the page is the same as when it first loaded
   const [loads, setLoads] = useState(0);
   const onChangeRef = useRef(onChange);
@@ -56,6 +61,7 @@ export const AppWindow: React.FC<AppWindowProps> = ({ value, onChange, html, app
       const msg = readAppMessage(e, frameRef.current);
       if (msg?.state) onChangeRef.current(JSON.stringify(msg.state));
       if (msg?.saveFile) onSaveRef.current?.(msg.saveFile);
+      if (msg?.pickFile) setPicking(msg.pickFile);
       if (msg?.error) setError(msg.error);
     };
     window.addEventListener('message', onMessage);
@@ -105,6 +111,18 @@ export const AppWindow: React.FC<AppWindowProps> = ({ value, onChange, html, app
       ref={boxRef}
       className={`flex flex-col bg-white overflow-hidden ${full ? 'fixed inset-0 z-[100] w-screen h-[100dvh]' : `h-full ${inWindow ? '' : 'border border-slate-300 rounded-lg shadow-sm'}`}`}
     >
+      {picking && (
+        <OpenFileDialog
+          kind={ends.length && ends.every((x) => x.startsWith('.')) ? `${ends.map((x) => x.slice(1).toUpperCase()).join(', ')} files` : undefined}
+          multiple={picking.multiple}
+          files={pickable.map((f) => ({ name: f.name, size: f.content.length }))}
+          onClose={() => setPicking(null)}
+          onPick={(names) => {
+            frameRef.current?.contentWindow?.postMessage({ source: 'vetter-picked', files: names.map((n) => pickable.find((f) => f.name === n)!) }, '*');
+            setPicking(null);
+          }}
+        />
+      )}
       {inWindow && (
         <InTitleBar>
           {!!callouts?.length && (

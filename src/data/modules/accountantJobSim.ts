@@ -102,7 +102,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Jamie Rowe', email: ME, role: 'Accountant' },
   company: 'Fennel & Rye',
   time: 'Wed 09:15',
-  apps: ['mail', 'tallybook', 'browser', 'files', 'ai'],
+  apps: ['mail', 'tallybook', 'browser', 'files'],
   customApps: [{ id: 'tallybook', label: 'Tallybook', html: libraryPage('tallybook', TALLYBOOK) }],
   contacts: [
     { name: 'Nadia Karim', role: 'Finance Director', email: NADIA },
@@ -189,11 +189,11 @@ export const ACCOUNTANT_JOB_SIM = jobSimulation({
   category: 'Finance',
   scenario: `You're Jamie Rowe, the accountant at Fennel & Rye, a wholesale bakery that also caters for events. It's Wednesday 2 December and you're closing November.
 
-Your work computer has Mail, Tallybook (the accounts), the Browser (the finance manual), Files and an AI assistant.`,
+Your work computer has Mail, Tallybook (the accounts), the Browser (the finance manual) and Files.`,
   briefing: `You're Jamie Rowe, the accountant at Fennel & Rye, a wholesale bakery with 25 staff that also caters for events. It's 9:15 on Wednesday 2 December, and you're closing November.
 
 Your manager: Nadia Karim, Finance Director.
-Your tools: Mail, Tallybook (bank, bills, journals, ledger, trial balance, profit and loss), the Browser (the finance manual), Files and an AI assistant.`,
+Your tools: Mail, Tallybook (bank, bills, journals, ledger, trial balance, profit and loss), the Browser (the finance manual) and Files.`,
   briefs: {
     core: 'Read Nadia’s email. Reconcile the bank to the statement, then check every bill’s account and VAT, correct what’s wrong, and approve the ones you’re happy with.',
     curveball: 'An email has come from Milldown Flour. Decide what to do with the bill, and act on it.',

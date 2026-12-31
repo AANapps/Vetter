@@ -5,6 +5,7 @@ import { DesktopConfig, DesktopState } from '../../lib/desktop';
 import { DeskAppsState } from '../../lib/deskApps';
 import { FileKind, Grid, copyGrid, fileKind, gridFromClipboard, toCsv } from '../../lib/deskData';
 import { AiFile } from '../../lib/aiFiles';
+import { OpenFileDialog } from './explorer';
 
 // What every work app gets from the desktop: the day, the computer's files, and ways to save and hand things on
 export interface DeskCtx {
@@ -257,18 +258,14 @@ export const FilePicker: React.FC<{ ctx: DeskCtx; kinds: FileKind[]; title: stri
   const [pasted, setPasted] = useState('');
   const files = ctx.files.filter((f) => kinds.includes(fileKind(f.name)));
   return (
-    <Modal title={title} onClose={onClose}>
-      <div className="space-y-1.5">
-        <div className="text-xs font-semibold text-slate-600">On this computer</div>
-        {files.length === 0 && <p className="text-xs text-slate-400">No files of that kind yet. Save or export one, or download it from an email or a site.</p>}
-        {files.map((f) => (
-          <button key={f.name} onClick={() => onPick(f)} className="w-full flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-md hover:border-[var(--accent,#0284c7)] hover:bg-[var(--accent-soft,#f0f9ff)] text-left">
-            <FileUp className="w-4 h-4 text-slate-400" />
-            <span className="truncate">{f.name}</span>
-          </button>
-        ))}
-      </div>
-      {pasteTable && (
+    <OpenFileDialog
+      title={title}
+      kind={kinds.length === 1 && kinds[0] === 'csv' ? 'CSV files' : 'Supported files'}
+      files={files.map((f) => ({ name: f.name, size: f.content.length }))}
+      onClose={onClose}
+      onPick={([name]) => onPick(files.find((f) => f.name === name)!)}
+      extra={
+        pasteTable && (
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-slate-600">Or paste a table (from Spreadsheet, a web page or a CSV)</div>
           <textarea
@@ -281,7 +278,7 @@ export const FilePicker: React.FC<{ ctx: DeskCtx; kinds: FileKind[]; title: stri
                 setPasted(toCsv(g));
               }
             }}
-            rows={4}
+            rows={2}
             className="w-full px-2 py-1.5 border border-slate-200 rounded-md font-mono text-[11.5px]"
             placeholder="Ctrl+V here"
           />
@@ -289,8 +286,9 @@ export const FilePicker: React.FC<{ ctx: DeskCtx; kinds: FileKind[]; title: stri
             Use the pasted table
           </button>
         </div>
-      )}
-    </Modal>
+      )
+      }
+    />
   );
 };
 

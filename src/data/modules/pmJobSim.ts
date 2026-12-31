@@ -32,7 +32,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Alex Dunmore', email: ME, role: 'Project Manager' },
   company: 'Northbank Museum',
   time: 'Tue 09:15',
-  apps: ['mail', 'board', 'sheet', 'chat', 'calendar', 'files', 'ai'],
+  apps: ['mail', 'board', 'sheet', 'chat', 'calendar', 'files'],
   contacts: [
     { name: 'Fiona Grant', role: 'Museum Director, project sponsor', email: FIONA },
     { name: 'Clara Voss', role: 'Curator', email: CLARA },
@@ -216,11 +216,11 @@ export const PM_JOB_SIM = jobSimulation({
   category: 'Project Management',
   scenario: `You're Alex Dunmore, a project manager at Northbank Museum. The Deep Water exhibition opens on Thursday 11 February, and it's Tuesday 12 January.
 
-Your work computer has Mail, the Board (the project's tasks and its risk log), the Spreadsheet (the plan and budget), Chat, the Calendar, Files and an AI assistant.`,
+Your work computer has Mail, the Board (the project's tasks and its risk log), the Spreadsheet (the plan and budget), Chat, the Calendar and Files.`,
   briefing: `You're Alex Dunmore, a project manager at Northbank Museum. The Deep Water exhibition opens on Thursday 11 February. It's 9:15 on Tuesday 12 January.
 
 Your sponsor: Fiona Grant, Museum Director.
-Your tools: Mail, the Board (tasks, and the risk log), the Spreadsheet (deep_water_plan.xlsx: Plan, Replan and Budget), Chat (#deep-water), the Calendar, Files and an AI assistant.`,
+Your tools: Mail, the Board (tasks, and the risk log), the Spreadsheet (deep_water_plan.xlsx: Plan, Replan and Budget), Chat (#deep-water), the Calendar and Files.`,
   briefs: {
     core: 'Read Fiona’s email. Update the board from #deep-water, then finish the Plan and Budget sheets.',
     curveball: 'The display cases are late. Fill in the Replan sheet to see what that does, keep the board true, then ask Halden Cases for something that would save the opening.',

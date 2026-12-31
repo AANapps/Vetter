@@ -103,7 +103,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Ash Linton', email: ME, role: 'UX/UI Designer' },
   company: 'Orchard',
   time: 'Wed 09:20',
-  apps: ['mail', 'framekit', 'sheet', 'browser', 'files', 'ai'],
+  apps: ['mail', 'framekit', 'sheet', 'browser', 'files'],
   customApps: [{ id: 'framekit', label: 'Framekit', html: libraryPage('framekit', FRAMEKIT) }],
   contacts: [
     { name: 'Mei Tanaka', role: 'Design Lead', email: MEI },
@@ -191,11 +191,11 @@ export const UX_JOB_SIM = jobSimulation({
   category: 'Design',
   scenario: `You're Ash Linton, a UX/UI designer at Orchard, an app for booking dentist appointments. It's Wednesday morning, and the developer starts building your screen this afternoon.
 
-Your work computer has Mail, Framekit (the design tool), the Spreadsheet (notes from six usability tests), the Browser (the design guide), Files and an AI assistant.`,
+Your work computer has Mail, Framekit (the design tool), the Spreadsheet (notes from six usability tests), the Browser (the design guide) and Files.`,
   briefing: `You're Ash Linton, a UX/UI designer at Orchard, an app for booking dentist appointments. It's 9:20 on Wednesday.
 
 Your manager: Mei Tanaka, Design Lead.
-Your tools: Mail, Framekit (the design tool: click a layer to change it, drag it to move it), the Spreadsheet (usability_tests.xlsx), the Browser (the design guide), Files and an AI assistant.`,
+Your tools: Mail, Framekit (the design tool: click a layer to change it, drag it to move it), the Spreadsheet (usability_tests.xlsx), the Browser (the design guide) and Files.`,
   briefs: {
     core: 'Read Mei’s email. Fill in the Findings sheet from the test notes, then fix the problems on “Your details” in Framekit, following the design guide.',
     curveball: 'Legal needs the £20 deposit shown before people book. Add it to “Your details”.',

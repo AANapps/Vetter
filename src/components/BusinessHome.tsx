@@ -1062,7 +1062,7 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
           );
         })}
       </ol>
-      {day && <AiLayerSwitch on={plan.aiLayer !== false} editable={canBuild} onChange={(aiLayer) => onChange({ ...plan, aiLayer })} />}
+      {day && <AiLayerSwitch on={!!plan.aiLayer} editable={canBuild} onChange={(aiLayer) => onChange({ ...plan, aiLayer })} />}
       {/* Always there, so the builder can be opened again (after a refresh too): open, its draft, or a build */}
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
         <button onClick={onBuild} disabled={busy} className="px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-90 disabled:opacity-40 rounded-lg inline-flex items-center gap-1.5">
@@ -1077,7 +1077,7 @@ const PlanCard: React.FC<{ plan: TestPlan; canBuild: boolean; state?: 'open' | '
 };
 
 // The company's switch for a job simulation's AI-at-work layer: AI agents on the desktop that the candidate briefs,
-// checks and overrules, with mistakes planted in their work (src/lib/capabilities.ts). On by default
+// checks and overrules, with mistakes planted in their work (src/lib/capabilities.ts). Off unless the job is about AI
 const AiLayerSwitch: React.FC<{ on: boolean; editable: boolean; onChange: (on: boolean) => void }> = ({ on, editable, onChange }) => (
   <div className="flex items-start gap-3 rounded-lg border border-violet-200 bg-violet-50/40 px-3 py-2.5">
     <button
@@ -1096,7 +1096,7 @@ const AiLayerSwitch: React.FC<{ on: boolean; editable: boolean; onChange: (on: b
       <p className="text-[11px] text-slate-600 leading-relaxed">
         {on
           ? 'AI agents work alongside the candidate. They brief an agent, catch the mistakes planted in its work and overrule a wrong recommendation. Results show a score for each AI skill.'
-          : 'The day tests the job on its own, with no AI agents. Turn it on to also see how they brief, check and overrule AI.'}
+          : 'The day tests the job on its own, with no AI assistant or agents. Turn it on to also see how they brief, check and overrule AI.'}
       </p>
     </div>
   </div>

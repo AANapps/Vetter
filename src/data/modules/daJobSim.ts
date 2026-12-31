@@ -3,6 +3,8 @@ import { workbookStarter } from '../../lib/spreadsheet';
 import { round2, seeded, sum } from '../simulationKit';
 import { DesktopConfig } from '../../lib/desktop';
 import { AgentsConfig } from '../../lib/deskApps';
+import { JobPosting } from '../../types';
+import { withJobAi } from '../../lib/jobTests';
 import { JobSimCheck, jobSimulation } from './jobSimKit';
 
 /**
@@ -20,6 +22,9 @@ import { JobSimCheck, jobSimulation } from './jobSimKit';
  * mentioned), give Marketing one number from it, and the Brighton area manager asks to keep Brighton out of the board
  * summary. Report back: the summary for the Operations Director, marked on how it's written and on whether it flags
  * the duplicates and the revised target.
+ *
+ * Only AI job simulations have AI in them (user, 2026-12-31), so the library's day runs with the layer below taken out
+ * (DA_JOB_SIM, at the end); DA_JOB_SIM_WITH_AI keeps it for an AI version.
  *
  * The AI-at-work layer (src/lib/capabilities.ts), in the Agents app, with live agents (server/deskAgent.ts): the till
  * clean-up is handed to Dex, the data agent, who deletes real orders and misses the duplicates unless the candidate's
@@ -385,15 +390,15 @@ const values = (...vs: (string | number)[]) => vs.join(' / ');
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 const gbp = (n: number) => `£${n.toLocaleString('en-GB')}`;
 
-export const DA_JOB_SIM = jobSimulation({
+export const DA_JOB_SIM_WITH_AI = jobSimulation({
   testId: 'test-da-sim',
   questionId: 'da-sim-desk',
   role: 'Data Analyst',
   company: 'Ridgeway Coffee',
   day: 'Monday at Ridgeway Coffee',
   description:
-    'A Monday as a data analyst, in five timed parts on a full desktop with AI agents alongside: work out every store’s Q1 sales against target in a spreadsheet, build the board’s dashboard in BI and find why stores missed on the intranet; adapt when Finance corrects a target, and forecast next quarter for three stores; brief an agent to clean a messy till export and check its work, ask the right questions before building a report, catch an AI figure before Marketing uses it and decide on an AI recommendation that hides a store’s miss; then check an AI-drafted board summary, leave notes for whoever runs the dashboard next and state the findings to the Operations Director. 40 minutes.',
-  skillsTested: ['Data Analysis', 'Excel', 'Dashboards', 'Data Cleaning', 'Forecasting', 'Gathering Requirements', 'Documentation', 'Written Communication', 'Problem Solving', 'Working with AI'],
+    'A Monday as a data analyst, in five timed parts on a full desktop: work out every store’s Q1 sales against target in a spreadsheet, build the board’s dashboard in BI and find why stores missed on the intranet; adapt when Finance corrects a target, and forecast next quarter for three stores; clean a messy till export, ask the right questions before building a report, give Marketing a figure they can rely on and answer a request to hide a store’s miss; then leave notes for whoever runs the dashboard next and state the findings to the Operations Director. 40 minutes.',
+  skillsTested: ['Data Analysis', 'Excel', 'Dashboards', 'Data Cleaning', 'Forecasting', 'Gathering Requirements', 'Documentation', 'Written Communication', 'Problem Solving'],
   roles: ['Data Analyst'],
   category: 'Data Analysis',
   // The clean-up and three replies make the juggling longer than the standard ten minutes
@@ -497,3 +502,6 @@ Your tools: Mail, the Spreadsheet (q1_store_performance.xlsx, with Q1 sales, tar
     }, 'safety'],
   ],
 });
+
+// The day as the library has it: the data analyst's own work, with no AI assistant, agents or AI checks
+export const DA_JOB_SIM = withJobAi(DA_JOB_SIM_WITH_AI, { aiMode: 'none' } as JobPosting);

@@ -243,7 +243,8 @@ export const APP_PAGE_RULES = `  For every kind, appHtml is ONE self-contained H
     window.praxaSaved when it isn't null (the candidate coming back to the task), otherwise from the starting state. Call
     praxa.save(state) once on load and again after every change. Never show which values are checked or what they should be.
   • IT SHARES FILES WITH THE DESKTOP like real software: where the real product imports or exports (a CSV of a list or
-    report, a document), read the computer's files from praxa.files (an array of { name, content }; praxa.onFiles(fn)
+    report, a document), open files with an ordinary <input type="file"
+    accept=".csv"> (it opens the desktop's own file window), never a list of files of your own; praxa.files also has them (an array of { name, content }; praxa.onFiles(fn)
     is called with it as it changes) and export with praxa.saveFile(name, text), CSV for tables (a header row, commas,
     quotes around values with commas). Never a real download link.
   • VERY CLEAR TO USE: a simple game anyone understands in seconds, without help. A one-line "How it works" bar says how

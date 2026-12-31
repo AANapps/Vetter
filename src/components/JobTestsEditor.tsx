@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BackButton } from './BackButton';
 import { AiMode, AssessmentTest, JobPosting, isJobSim, isPublic, levelName } from '../types';
 import { AI_MODES } from '../lib/capabilities';
-import { jobAiMode } from '../lib/jobTests';
+import { jobAiMode, simHasAi } from '../lib/jobTests';
 import { isMainVersion, levelsOf, newestFirst } from '../lib/testLevels';
 import { ArrowLeft, ArrowRight, Check, Search, X } from 'lucide-react';
 import { AiSpark } from './icons';
@@ -202,7 +202,7 @@ export const JobTestsEditor: React.FC<JobTestsEditorProps> = ({ jobs, tests: all
                     learn the questions and come back.
                   </p>
                 </div>
-                {pickedTests.some(isJobSim) && (
+                {pickedTests.some((t) => isJobSim(t) && simHasAi(t)) && (
                   <fieldset className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 space-y-2">
                     <legend className="sr-only">AI in the job simulation</legend>
                     <p className="text-sm font-semibold text-slate-800 flex items-center gap-1">

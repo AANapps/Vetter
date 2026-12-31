@@ -41,7 +41,8 @@ import { AiSpark } from './icons';
 import { PeopleApp } from './desk/PeopleApp';
 import { Avatar as DeskAvatar, DeskCtx, Menu } from './desk/shared';
 import { MailDraft } from '../lib/deskApps';
-import { FilesApp, Folder } from './desk/FilesApp';
+import { FilesApp } from './desk/FilesApp';
+import { Computer, ComputerProvider, Folder, OpenFileDialog } from './desk/explorer';
 import { ChatApp } from './desk/ChatApp';
 import { HelpdeskApp } from './desk/HelpdeskApp';
 import { CrmApp } from './desk/CrmApp';
@@ -487,6 +488,17 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
     ];
     return all.filter((f, i) => all.findIndex((x) => x.name === f.name) === i);
   };
+  // The computer as the Open window sees it: Files, and the workbook. A file's date is its email's, when it came in one
+  const workbookSize = hasApp(cfg, 'sheet') ? (state.workbook ?? cfg.workbook ?? '').length : 0;
+  const computer: Computer = {
+    files: [...(hasApp(cfg, 'sheet') ? [{ name: cfg.workbookName ?? 'Book1.xlsx', size: workbookSize }] : []), ...files.map((f) => ({ name: f.name, size: f.content.length }))],
+    origin: (name) => (hasApp(cfg, 'sheet') && name === (cfg.workbookName ?? 'Book1.xlsx') ? 'mine' : files.some((f) => f.name === name) ? origin(files.find((f) => f.name === name)!) : 'mine'),
+    modified: (name) => {
+      const from = files.some((f) => f.name === name) ? origin(files.find((f) => f.name === name)!) : 'mine';
+      if (from === 'attachments') return inbox.find((m) => m.attachments?.some((a) => a.name === name))?.date ?? cfg.time;
+      return from === 'shared' ? cfg.time : 'Today';
+    },
+  };
   const ctx: DeskCtx = {
     cfg,
     state,
@@ -666,6 +678,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
 
   const visible = open.filter((a) => !minimised.includes(a));
   return (
+    <ComputerProvider value={computer}>
     <div className={`h-full flex flex-col overflow-hidden select-none ${frameless ? '' : 'rounded-lg border border-slate-300 shadow-sm'}`} data-ref="desktop">
       {phases.length > 0 && !briefing && !onPhases && !readOnly && <PhaseBar phases={phases} at={phaseAt} left={phaseLeft} onNext={() => advance(phaseAt)} />}
       {/* In a test, its controls are a plain white row of their own across the top (user, 2026-12-12) */}
@@ -952,6 +965,7 @@ export const Desktop: React.FC<{ question: Question; answer: string; onChange: (
         </span>
       </nav>
     </div>
+    </ComputerProvider>
   );
 };
 
@@ -1574,8 +1588,9 @@ const Composer: React.FC<{
   onSend: (m: Omit<SentEmail, 'at'>) => void;
 }> = ({ cfg, files, draft, onDraft, onCancel, onSend }) => {
   const [error, setError] = useState('');
+  const [picking, setPicking] = useState(false);
   const workbook = hasApp(cfg, 'sheet') ? cfg.workbookName ?? 'Book1.xlsx' : null;
-  const attachable = [...(workbook ? [workbook] : []), ...files.map((f) => f.name)];
+  const attachable = [...(workbook ? [{ name: workbook, size: (cfg.workbook ?? '').length }] : []), ...files.map((f) => ({ name: f.name, size: f.content.length }))];
   const list = (s: string) =>
     s
       .split(/[,;]/)
@@ -1642,17 +1657,20 @@ const Composer: React.FC<{
         onKeyDown={(e) => (e.ctrlKey || e.metaKey) && e.key === 'Enter' && (e.preventDefault(), send())}
         rows={12} aria-label="Message" className="w-full flex-1 min-h-[180px] px-1 py-3 text-sm leading-relaxed resize-none focus:outline-none" data-ref="mail-body" />
       <div className="flex flex-wrap items-center gap-2 border-t border-[#e0e0e0] pt-3">
-        <label className="h-8 pl-2 pr-1 rounded-md border border-slate-200 flex items-center gap-1.5 text-xs text-slate-600">
+        <button type="button" onClick={() => setPicking(true)} className="h-8 px-2.5 rounded-md border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5 text-xs text-slate-600" data-ref="mail-attach">
           <Paperclip className="w-3.5 h-3.5" />
-          <select value="" onChange={(e) => e.target.value && !draft.attachments.includes(e.target.value) && onDraft({ ...draft, attachments: [...draft.attachments, e.target.value] })} className="bg-transparent outline-none text-xs" aria-label="Attach a file" data-ref="mail-attach">
-            <option value="">Attach a file…</option>
-            {attachable.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+          Attach a file
+        </button>
+        {picking && (
+          <OpenFileDialog
+            title="Attach files"
+            action="Attach"
+            multiple
+            files={attachable}
+            onClose={() => setPicking(false)}
+            onPick={(names) => (onDraft({ ...draft, attachments: [...new Set([...draft.attachments, ...names])] }), setPicking(false))}
+          />
+        )}
         {draft.attachments.map((a) => (
           <span key={a} className="h-8 pl-2.5 pr-1 rounded-md bg-slate-100 text-xs flex items-center gap-1">
             📎 {a}

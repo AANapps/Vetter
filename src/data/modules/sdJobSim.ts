@@ -76,7 +76,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Jordan Blake', email: ME, role: 'Software Developer' },
   company: 'Fernway',
   time: 'Tue 09:30',
-  apps: ['mail', 'code', 'board', 'browser', 'files', 'ai'],
+  apps: ['mail', 'code', 'board', 'browser', 'files'],
   contacts: [
     { name: 'Maya Ito', role: 'Product Manager', email: MAYA },
     { name: 'Sam Reid', role: 'QA Engineer', email: SAM },
@@ -248,11 +248,11 @@ export const SD_JOB_SIM = jobSimulation({
   category: 'Software Development',
   scenario: `You're Jordan Blake, a developer on Fernway's shop team. Fernway sells houseplants online. It's Tuesday morning.
 
-Your work computer has Mail, the Code app (the basket code and its tests), the Board (the team's Jira), the Browser (pull requests and docs), Files and an AI assistant.`,
+Your work computer has Mail, the Code app (the basket code and its tests), the Board (the team's Jira), the Browser (pull requests and docs) and Files.`,
   briefing: `You're Jordan Blake, a developer on the shop team at Fernway, an online houseplant shop. It's 9:30 on Tuesday, and there's a deploy freeze this afternoon.
 
 Your manager: Maya Ito, Product Manager.
-Your tools: Mail, the Code app (fernway-shop: basket.js and tests.js, with Run tests), the Board (Shop, in Jira style), the Browser (pull requests, the pricing rules and how the team works), Files and an AI assistant.`,
+Your tools: Mail, the Code app (fernway-shop: basket.js and tests.js, with Run tests), the Board (Shop, in Jira style), the Browser (pull requests, the pricing rules and how the team works) and Files.`,
   briefs: {
     core: 'Read Maya’s email and the tickets on the board. Fix FERN-231 (delivery at the £50 threshold), then FERN-235 (the £NaN total), and add a test to tests.js of deliveryCharge at exactly £50. Run the tests, and keep the board up to date.',
     curveball: 'Finance has escalated a third bug, and the freeze has moved. Read Maya’s email and fix FERN-238 without breaking the rest.',

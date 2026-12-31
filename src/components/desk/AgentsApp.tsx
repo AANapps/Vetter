@@ -246,7 +246,7 @@ const TaskView: React.FC<{ ctx: DeskCtx; cfg: AgentsConfig; t: AgentTask; w?: Ag
           </label>
           <FileChips names={attach.names} onRemove={attach.remove} />
           <div className="flex items-center gap-2">
-            <AttachButton at={attach} down />
+            <AttachButton at={attach} />
             <button className={primary} disabled={!pick || !brief.trim() || busy} onClick={() => doRun(pick, brief.trim(), [], `Gave it to ${cfg.agents.find((a) => a.id === pick)?.name ?? pick} with the brief: ${brief.trim()}`)} data-ref="agent-run">
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
               {busy ? 'Working…' : 'Run'}

@@ -112,7 +112,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Riley Shaw', email: ME, role: 'Digital Marketing Specialist' },
   company: 'Wren & Moss',
   time: 'Tue 09:10',
-  apps: ['mail', 'beacon', 'bi', 'browser', 'files', 'ai'],
+  apps: ['mail', 'beacon', 'bi', 'browser', 'files'],
   files: [{ name: RESULTS_FILE, content: RESULTS_CSV }],
   work: { bi: { name: 'Wren & Moss marketing' } },
   customApps: [{ id: 'beacon', label: 'Beacon Ads', html: libraryPage('beacon', BEACON) }],
@@ -247,11 +247,11 @@ export const MARKETING_JOB_SIM = jobSimulation({
   category: 'Marketing',
   scenario: `You're Riley Shaw, Digital Marketing Specialist at Wren & Moss, an online candle shop. It's Tuesday 8 December, the busiest month of the year.
 
-Your work computer has Mail, Beacon Ads (campaigns, search terms, ads, web analytics and tracking tags), BI (dashboards), the Browser (the marketing playbook), Files and an AI assistant.`,
+Your work computer has Mail, Beacon Ads (campaigns, search terms, ads, web analytics and tracking tags), BI (dashboards), the Browser (the marketing playbook) and Files.`,
   briefing: `You're Riley Shaw, Digital Marketing Specialist at Wren & Moss, an online candle shop. It's 9:10 on Tuesday 8 December.
 
 Your manager: Tess Bright, Head of Marketing.
-Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, tracking tags), BI (dashboards, with campaign_results.csv), the Browser (the marketing playbook), Files and an AI assistant.`,
+Your tools: Mail, Beacon Ads (campaigns, search terms, ads, web analytics, tracking tags), BI (dashboards, with campaign_results.csv), the Browser (the marketing playbook) and Files.`,
   briefs: {
     core: 'Read Tess’s email. In Beacon: block the wasteful search terms, fix the disapproved ad and move budget by the playbook, keeping £200 a day. Then build the fortnight’s dashboard in BI, titled as Tess asks.',
     curveball: 'The founder wants every campaign paused. Find out what’s really happened, get it fixed, and answer her.',

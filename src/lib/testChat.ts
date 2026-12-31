@@ -853,7 +853,11 @@ const JOB_SIM_PARTS: [string, string, number][] = [
   ['juggling', 'Juggling and judgement', 10],
   ['report', 'Report back', 7],
 ];
-function jobSimPlan(plan: TestPlan): TestPlan {
+// A job about working with AI. Only these simulations have AI in them unless the company turns it on (user, 2026-12-31)
+export const isAiJob = (title: unknown) => /\b(AI|A\.I\.|LLMs?|GenAI|artificial intelligence|prompt engineer\w*)\b/i.test(String(title ?? ''));
+function jobSimPlan(given: TestPlan): TestPlan {
+  const plan: TestPlan = { ...given, aiLayer: given.aiLayer ?? isAiJob(`${given.title} ${given.focus ?? ''}`) };
+
   // A focused plan (only what the company asked to test) keeps its own parts, in its order, each slot once
   if (String(plan.focus ?? '').trim()) {
     const slots = JOB_SIM_PARTS.map(([ref]) => ref);
@@ -861,7 +865,7 @@ function jobSimPlan(plan: TestPlan): TestPlan {
     const items = (plan.items ?? [])
       .filter((item) => slots.includes(item.ref) && !seen.has(item.ref) && seen.add(item.ref))
       .map((item) => ({ ref: item.ref, taskRef: '', type: 'part', title: String(item.title ?? '').trim() || item.ref, brief: item.brief ?? '', points: 0, minutes: Math.min(40, Math.max(1, Number(item.minutes) || 10)), software: item.software ?? '', softwareKind: item.softwareKind ?? '', appId: item.appId ?? '' }));
-    if (items.some((item) => item.ref !== 'briefing')) return { ...plan, focus: String(plan.focus).trim(), aiLayer: plan.aiLayer ?? false, items };
+    if (items.some((item) => item.ref !== 'briefing')) return { ...plan, focus: String(plan.focus).trim(), items };
   }
   const items = JOB_SIM_PARTS.map(([ref, title, minutes]) => {
     const given = plan.items?.find((item) => item.ref === ref) ?? plan.items?.find((item) => String(item.title ?? '').toLowerCase().startsWith(title.toLowerCase()));
@@ -900,9 +904,8 @@ async function writeJobSimDay(
       : extra.current
         ? Object.fromEntries((extra.current.questions[0]?.desktop?.phases ?? []).map((p) => [p.id, p.minutes]))
         : undefined;
-  // The AI-at-work layer: the company's switch on the plan (on by default, off on a focused day: nothing they didn't
-  // ask for); a day being changed keeps what it had
-  const aiLayer = extra.plan?.aiLayer ?? (extra.current ? !!extra.current.questions[0]?.desktop?.apps.includes('agents') : !focus);
+  // The AI-at-work layer: the company's switch on the plan (off unless the job is about working with AI); a day being changed keeps what it had
+  const aiLayer = extra.plan?.aiLayer ?? (extra.current ? !!extra.current.questions[0]?.desktop?.apps.includes('agents') : isAiJob(`${request.jobTitle ?? ''} ${focus}`));
   const base = {
     aiLayer,
     ...(focus && { focus }),

@@ -94,7 +94,7 @@ const DESKTOP: Omit<DesktopConfig, 'phases'> = {
   user: { name: 'Sam Whitlock', email: ME, role: 'Business Analyst' },
   company: 'Harrow Vale Homes',
   time: 'Thu 09:10',
-  apps: ['mail', 'sheet', 'board', 'browser', 'files', 'ai'],
+  apps: ['mail', 'sheet', 'board', 'browser', 'files'],
   contacts: [
     { name: 'Grace Okoye', role: 'Head of Change, project sponsor', email: GRACE },
     { name: 'Denise Carr', role: 'Repairs Manager', email: DENISE },
@@ -236,11 +236,11 @@ export const BA_JOB_SIM = jobSimulation({
   category: 'Consulting',
   scenario: `You're Sam Whitlock, a business analyst at Harrow Vale Homes, a housing association with 6,000 homes. The project puts repair requests online, and goes live on 11 January.
 
-Your work computer has Mail, the Spreadsheet (a sample of November's repairs), the Board (the project's stories and bugs), the Browser (the project wiki), Files and an AI assistant.`,
+Your work computer has Mail, the Spreadsheet (a sample of November's repairs), the Board (the project's stories and bugs), the Browser (the project wiki) and Files.`,
   briefing: `You're Sam Whitlock, a business analyst at Harrow Vale Homes, a housing association with 6,000 homes. It's 9:10 on Thursday 10 December. Your project puts repair requests online.
 
 Your sponsor: Grace Okoye, Head of Change.
-Your tools: Mail, the Spreadsheet (repairs_november.xlsx), the Board (Online repairs), the Browser (the project wiki, with interview notes and today's process), Files and an AI assistant.`,
+Your tools: Mail, the Spreadsheet (repairs_november.xlsx), the Board (Online repairs), the Browser (the project wiki, with interview notes and today's process) and Files.`,
   briefs: {
     core: 'Read Grace’s email. Fill in the Findings sheet from the repairs data, then write the three user stories on the board from your interview notes.',
     curveball: 'REP-14 may be impossible. Find out what Fixwell’s system can do, then update REP-14’s description and tell Nisha.',

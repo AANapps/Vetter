@@ -55,7 +55,8 @@ export const jobAiMode = (job: JobPosting): AiMode | undefined => job.aiMode ?? 
 export function withJobAi(test: AssessmentTest, job: JobPosting): AssessmentTest {
   const mode = jobAiMode(job);
   // Only job simulations: a standalone AI test is AI by nature, whatever the job's setting
-  if (!mode || !isJobSim(test)) return test;
+  // And only those made with AI: an ordinary job's simulation never gains it (user, 2026-12-31)
+  if (!mode || !isJobSim(test) || !simHasAi(test)) return test;
   return {
     ...test,
     ...(mode === 'none' && test.scenarioWithoutAi && test.scenario && { scenario: { ...test.scenario, brief: test.scenarioWithoutAi } }),
@@ -79,8 +80,7 @@ export function withJobAi(test: AssessmentTest, job: JobPosting): AssessmentTest
           testCases: q.testCases.filter((tc) => !tc.capability),
         };
       }
-      const apps = q.desktop.apps.includes('ai') ? q.desktop.apps : [...q.desktop.apps, 'ai'];
-      return { ...q, desktop: { ...q.desktop, aiMode: mode, apps } };
+      return { ...q, desktop: { ...q.desktop, aiMode: mode } };
     }),
   };
 }

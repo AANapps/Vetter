@@ -123,7 +123,8 @@ export function brokenReferences(q: Question): string[] {
     if (kind === 'sheet')
       for (const [, name] of rest.matchAll(/([A-Za-z_][\w]*)!/g)) {
         const n = lower(name);
-        if (!sheets.has(n) && !importable.has(n)) bad(`no sheet ${name}`);
+        // A sheet the check only reads when it's there (ISERROR first) needn't be
+        if (!sheets.has(n) && !importable.has(n) && !rest.includes(`ISERROR(COUNTIF(${name}!`)) bad(`no sheet ${name}`);
       }
   }
   return out;

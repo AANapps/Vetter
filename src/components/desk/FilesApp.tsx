@@ -1,20 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, Copy, CopyPlus, FilePlus2, FileSpreadsheet, FileText, FolderOpen, Home, Image, LayoutGrid, List, Mail, PanelRight, Pencil, RotateCw, Search, Trash2, X } from 'lucide-react';
+import { ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Copy, CopyPlus, FilePlus2, LayoutGrid, List, Mail, PanelRight, Pencil, RotateCw, Search, Trash2, X } from 'lucide-react';
 import { CaseFile } from '../../types';
 import { hasApp } from '../../lib/desktop';
 import { cleanHtml, copyGrid, fileGrid, fileKind, freeName } from '../../lib/deskData';
-import { DeskCtx, Menu, accent } from './shared';
+import { DeskCtx, Menu, Modal, accent } from './shared';
+import { Crumbs, FOLDERS, FileArt, Folder, FolderArt, FolderPane, folderLabel, sizeLabel, typeOf, useComputer } from './explorer';
 
 // Command-bar buttons, flat until hovered
 const btn = 'h-8 px-2.5 rounded hover:bg-black/5 text-xs text-[#1a1a1a] inline-flex items-center gap-1.5 disabled:opacity-40';
-// A file's type and size, as the Details view lists them
-const TYPES: Record<string, string> = { csv: 'CSV file', doc: 'Document', image: 'Image', text: 'Text file', other: 'File' };
-const typeOf = (name: string) => (/\.pbix$/i.test(name) ? 'BI report' : TYPES[fileKind(name)] ?? 'File');
 // A picture, whatever the file is called: an image, or a saved BI report
 const isPicture = (f: CaseFile) => /^\s*<svg/i.test(f.content);
-const sizeOf = (f: CaseFile) => `${Math.max(1, Math.ceil(f.content.length / 1024)).toLocaleString('en-GB')} KB`;
-
-export type Folder = 'all' | 'mine' | 'shared' | 'attachments' | 'downloads';
 
 // Which app opens which kind of file, among the apps on this desktop
 const OPENERS: { app: string; label: string; kinds: string[] }[] = [
@@ -28,16 +23,9 @@ const OPENERS: { app: string; label: string; kinds: string[] }[] = [
 // what can be done with them: open in another app, copy as a table, attach (from Mail or Chat),
 // and for their own files rename and delete. Nothing goes to or comes from the candidate's own computer: the browser's file
 // windows take them out of the test (user, 2026-12-30)
-type SortKey = 'name' | 'type' | 'size';
-const FOLDERS: { id: Folder; label: string }[] = [
-  { id: 'all', label: 'All files' },
-  { id: 'mine', label: 'My files' },
-  { id: 'shared', label: 'Shared with me' },
-  { id: 'attachments', label: 'Attachments' },
-  { id: 'downloads', label: 'Downloads' },
-];
+type SortKey = 'name' | 'modified' | 'type' | 'size';
 
-export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f: CaseFile) => Folder }> = ({ ctx, focus, origin }) => {
+export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f: CaseFile) => Folder }> = ({ ctx, focus, origin: given }) => {
   // The folders been through, for back and forward
   const [trail, setTrail] = useState<{ list: Folder[]; at: number }>({ list: ['all'], at: 0 });
   const folder = trail.list[trail.at];
@@ -49,6 +37,16 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
   const [preview, setPreview] = useState(true);
   const [spin, setSpin] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string } | null>(null);
+  const [props, setProps] = useState<string | null>(null);
+  const [clip, setClip] = useState<string | null>(null);
+  const { modified, files: onPc, origin: placeOf } = useComputer();
+  // The workbook the Spreadsheet has open is a file here too: opened, emailed and looked up, but kept by the Spreadsheet
+  const book = hasApp(ctx.cfg, 'sheet') ? ctx.cfg.workbookName ?? 'Book1.xlsx' : null;
+  const isBook = (f: CaseFile) => f.name === book && !ctx.files.some((x) => x.name === book);
+  const all: CaseFile[] = book && !ctx.files.some((x) => x.name === book) ? [{ name: book, content: '' }, ...ctx.files] : ctx.files;
+  const lengthOf = (f: CaseFile) => (isBook(f) ? onPc.find((x) => x.name === f.name)?.size ?? 0 : f.content.length);
+  const sizeOf = (f: CaseFile) => sizeLabel(lengthOf(f));
+  const origin = (f: CaseFile) => (isBook(f) ? placeOf(f.name) : given(f));
   const root = useRef<HTMLDivElement>(null);
   const go = (f: Folder) => {
     if (f !== folder) setTrail((t) => ({ list: [...t.list.slice(0, t.at + 1), f], at: t.at + 1 }));
@@ -64,24 +62,20 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
     return () => window.removeEventListener('click', shut);
   }, [menu]);
   const want = q.trim().toLowerCase();
-  const value = (f: CaseFile) => (sort.key === 'name' ? f.name.toLowerCase() : sort.key === 'type' ? typeOf(f.name) : f.content.length);
-  const list = ctx.files
+  const value = (f: CaseFile) => (sort.key === 'name' ? f.name.toLowerCase() : sort.key === 'type' ? typeOf(f.name) : sort.key === 'modified' ? modified(f.name) : lengthOf(f));
+  const list = all
     // A search looks in names and in what's written in them, as File Explorer's does
     .filter((f) => (folder === 'all' || origin(f) === folder) && (!want || f.name.toLowerCase().includes(want) || (!isPicture(f) && f.content.toLowerCase().includes(want))))
     .sort((a, b) => {
       const [x, y] = [value(a), value(b)];
       return (sort.desc ? -1 : 1) * (typeof x === 'number' ? x - (y as number) : x.localeCompare(y as string, undefined, { numeric: true }));
     });
-  const file = ctx.files.find((f) => f.name === sel);
+  const file = all.find((f) => f.name === sel);
   const mine = (f: CaseFile) => !ctx.readOnly && (ctx.state.myFiles ?? []).some((x) => x.name === f.name);
-  const here = FOLDERS.find((f) => f.id === folder)!.label;
-  const icon = (n: string, size = 'w-4 h-4') => {
-    const k = fileKind(n);
-    return k === 'csv' ? <FileSpreadsheet className={`${size} text-emerald-700 shrink-0`} /> : k === 'doc' ? <FileText className={`${size} text-sky-700 shrink-0`} /> : k === 'image' ? <Image className={`${size} text-violet-600 shrink-0`} /> : <FileText className={`${size} text-slate-500 shrink-0`} />;
-  };
+  const here = folderLabel(folder);
   const opener = (f: CaseFile) => OPENERS.find((o) => o.kinds.includes(fileKind(f.name)) && hasApp(ctx.cfg, o.app))?.app;
-  const openIt = (f: CaseFile) => (opener(f) ? ctx.openFile(f.name, opener(f)) : (setSel(f.name), setPreview(true)));
-  const names = ctx.files.map((f) => f.name);
+  const openIt = (f: CaseFile) => (isBook(f) ? ctx.openApp('sheet') : opener(f) ? ctx.openFile(f.name, opener(f)) : (setSel(f.name), setPreview(true)));
+  const names = all.map((f) => f.name);
   const make = (name: string, content: string, app?: string) => {
     const n = freeName(name, names);
     ctx.saveFile({ name: n, content }, '');
@@ -102,8 +96,22 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
     ...OPENERS.filter((o) => o.kinds.includes(fileKind(f.name)) && hasApp(ctx.cfg, o.app)).map((o) => ({ label: `Open in ${o.label}`, onPick: () => ctx.openFile(f.name, o.app) })),
     ...(fileGrid(f) ? [{ label: 'Copy table', onPick: () => void copyTable(f) }] : []),
     ...(!ctx.readOnly && hasApp(ctx.cfg, 'mail') ? [{ label: 'Attach to an email', onPick: () => ctx.emailFile(f.name) }] : []),
-    ...(ctx.readOnly ? [] : [{ label: 'Make a copy', onPick: () => duplicate(f), line: true }]),
+    ...(ctx.readOnly || isBook(f) ? [] : [{ label: 'Copy', keys: 'Ctrl+C', onPick: () => setClip(f.name) }, { label: 'Make a copy', onPick: () => duplicate(f) }]),
     ...(mine(f) ? [{ label: 'Rename', keys: 'F2', onPick: () => setRenaming(f.name) }, { label: 'Delete', keys: 'Del', onPick: () => remove(f) }] : []),
+    { label: 'Properties', keys: 'Alt+Enter', onPick: () => setProps(f.name) },
+  ];
+  const paste = () => {
+    const f = ctx.files.find((x) => x.name === clip);
+    if (f && !ctx.readOnly) duplicate(f);
+  };
+  // Right-clicking the empty part of a folder
+  const folderActions = [
+    ...(ctx.readOnly ? [] : [
+      ...(hasApp(ctx.cfg, 'docs') ? [{ label: 'New document', onPick: () => make('New document.docx', '<p></p>', 'docs') }] : []),
+      { label: 'New text file', onPick: () => make('New text file.txt', '') },
+      ...(clip ? [{ label: 'Paste', keys: 'Ctrl+V', onPick: paste }] : []),
+    ]),
+    { label: view === 'icons' ? 'View as details' : 'View as large icons', onPick: () => setView(view === 'icons' ? 'details' : 'icons') },
   ];
   const rename = (f: CaseFile, typed: string) => {
     const v = typed.trim();
@@ -121,7 +129,10 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       setSel(list[Math.max(0, Math.min(list.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]?.name ?? null);
-    } else if (e.key === 'Enter' && file) (e.preventDefault(), openIt(file));
+    } else if (e.key === 'Enter' && e.altKey && file) (e.preventDefault(), setProps(file.name));
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && file && !isBook(file) && !window.getSelection()?.toString()) setClip(file.name);
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clip) (e.preventDefault(), paste());
+    else if (e.key === 'Enter' && file) (e.preventDefault(), openIt(file));
     else if (e.key === 'F2' && file && mine(file)) setRenaming(file.name);
     else if (e.key === 'Delete' && file && mine(file)) remove(file);
     else if (e.key === 'Backspace') go('all');
@@ -149,22 +160,18 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
       setMenu({ x: Math.min(e.clientX - box.left, box.width - 230), y: Math.min(e.clientY - box.top, Math.max(0, box.height - 270)), name: f.name });
     },
   });
-  const menuFile = ctx.files.find((f) => f.name === menu?.name);
+  const menuFile = all.find((f) => f.name === menu?.name);
+  const propsFile = all.find((f) => f.name === props);
+  const cols = `grid gap-2 ${preview ? 'grid-cols-[minmax(0,1fr)_96px]' : 'grid-cols-[minmax(0,1fr)_130px_130px_70px]'}`;
   return (
     <div ref={root} className="relative h-full flex flex-col text-sm bg-white text-[#1a1a1a]" data-ref="files" style={accent('#005fb8', '#cce8ff')} onKeyDown={keys}>
       {/* Address bar: back, forward, up, refresh, where you are, and search */}
       <div className="h-11 shrink-0 flex items-center gap-1 px-2 bg-[#f3f3f3]">
         <button className={nav} disabled={trail.at === 0} onClick={() => setTrail((t) => ({ ...t, at: t.at - 1 }))} aria-label="Back" title="Back"><ArrowLeft className="w-4 h-4" /></button>
         <button className={nav} disabled={trail.at >= trail.list.length - 1} onClick={() => setTrail((t) => ({ ...t, at: t.at + 1 }))} aria-label="Forward" title="Forward"><ArrowRight className="w-4 h-4" /></button>
-        <button className={nav} disabled={folder === 'all'} onClick={() => go('all')} aria-label="Up" title="Up to All files"><ArrowUp className="w-4 h-4" /></button>
+        <button className={nav} disabled={folder === 'all'} onClick={() => go('all')} aria-label="Up" title="Up to Home"><ArrowUp className="w-4 h-4" /></button>
         <button className={nav} onClick={() => (setSpin(true), setTimeout(() => setSpin(false), 500))} aria-label="Refresh" title="Refresh"><RotateCw className={`w-4 h-4 ${spin ? 'animate-spin' : ''}`} /></button>
-        <div className="flex-1 min-w-0 h-8 px-2 bg-white border border-[#e5e5e5] rounded flex items-center gap-1.5 text-[12.5px]">
-          <FolderOpen className="w-4 h-4 text-[#e8a33d]" />
-          <ChevronRight className="w-3.5 h-3.5 text-[#8a8a8a]" />
-          <button onClick={() => go('all')} className="px-1 rounded hover:bg-black/5">This PC</button>
-          <ChevronRight className="w-3.5 h-3.5 text-[#8a8a8a]" />
-          {here}
-        </div>
+        <Crumbs folder={folder} onGo={go} />
         <label className="w-56 h-8 px-2 bg-white border border-[#e5e5e5] focus-within:border-b-[#005fb8] rounded flex items-center gap-1.5 text-[12.5px]">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${here}`} aria-label="Search files" className="flex-1 min-w-0 outline-none bg-transparent" data-ref="files-search" />
           {q ? <button onClick={() => setQ('')} aria-label="Clear search"><X className="w-3.5 h-3.5" /></button> : <Search className="w-3.5 h-3.5 text-[#8a8a8a]" />}
@@ -187,7 +194,7 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
           </Menu>
         )}
         <span className="w-px h-6 bg-[#e5e5e5] mx-1" />
-        <button className={btn} disabled={!file || ctx.readOnly} onClick={() => file && duplicate(file)} aria-label="Make a copy" title="Make a copy"><CopyPlus className="w-4 h-4" /></button>
+        <button className={btn} disabled={!file || ctx.readOnly || isBook(file)} onClick={() => file && duplicate(file)} aria-label="Make a copy" title="Make a copy"><CopyPlus className="w-4 h-4" /></button>
         <button className={btn} disabled={!file || !mine(file)} onClick={() => file && setRenaming(file.name)} aria-label="Rename" title={file && !mine(file) ? 'Only your own files can be renamed' : 'Rename (F2)'}><Pencil className="w-4 h-4" /></button>
         {hasApp(ctx.cfg, 'mail') && <button className={btn} disabled={!file || ctx.readOnly} onClick={() => file && ctx.emailFile(file.name)} aria-label="Attach to an email" title="Attach to an email"><Mail className="w-4 h-4" /></button>}
         <button className={btn} disabled={!file || !mine(file)} onClick={() => file && remove(file)} aria-label="Delete" title={file && !mine(file) ? 'Only your own files can be deleted' : 'Delete'}><Trash2 className="w-4 h-4" /></button>
@@ -196,7 +203,7 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
           label="Sort"
           className={btn}
           items={[
-            ...(['name', 'type', 'size'] as const).map((k) => ({ label: k[0].toUpperCase() + k.slice(1), ticked: sort.key === k, onPick: () => setSort((s) => ({ ...s, key: k })) })),
+            ...(['name', 'modified', 'type', 'size'] as const).map((k) => ({ label: k === 'modified' ? 'Date modified' : k[0].toUpperCase() + k.slice(1), ticked: sort.key === k, onPick: () => setSort((s) => ({ ...s, key: k })) })),
             { label: 'Ascending', line: true, ticked: !sort.desc, onPick: () => setSort((s) => ({ ...s, desc: false })) },
             { label: 'Descending', ticked: sort.desc, onPick: () => setSort((s) => ({ ...s, desc: true })) },
           ]}
@@ -218,22 +225,45 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
         <button className={`${btn} ml-auto ${preview ? 'bg-black/5' : ''}`} aria-pressed={preview} onClick={() => setPreview(!preview)}><PanelRight className="w-4 h-4" />Preview</button>
       </div>
       <div className="flex-1 min-h-0 flex">
-        <nav className="w-48 shrink-0 border-r border-[#e5e5e5] py-2 bg-[#f9f9f9]" aria-label="Folders">
-          <button onClick={() => go('all')} className="w-[calc(100%-8px)] mx-1 h-8 px-2 rounded text-xs flex items-center gap-2 hover:bg-black/5"><Home className="w-4 h-4 text-[#5c5c5c]" />Home</button>
-          {FOLDERS.map((f) => (
-            <button key={f.id} onClick={() => go(f.id)} className={`w-[calc(100%-8px)] mx-1 h-8 pl-6 pr-2 rounded text-left text-xs flex items-center gap-2 ${folder === f.id ? 'bg-[#e5e5e5]' : 'hover:bg-black/5'}`}>
-              <FolderOpen className="w-4 h-4 text-[#e8a33d]" />
-              {f.label}
-              <span className="ml-auto text-[#5f5f5f]">{f.id === 'all' ? ctx.files.length : ctx.files.filter((x) => origin(x) === f.id).length}</span>
-            </button>
-          ))}
-        </nav>
-        <div className={`${preview ? 'w-[340px] shrink-0 border-r border-[#e5e5e5]' : 'flex-1'} overflow-y-auto`}>
+        <FolderPane folder={folder} onGo={go} />
+        <div
+          className={`${preview ? 'w-[340px] shrink-0 border-r border-[#e5e5e5]' : 'flex-1'} min-w-0 overflow-y-auto`}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const box = root.current!.getBoundingClientRect();
+            setMenu({ x: Math.min(e.clientX - box.left, box.width - 230), y: Math.min(e.clientY - box.top, Math.max(0, box.height - 140)), name: '' });
+          }}
+        >
+          {/* Home: the folders first, then every file on the computer */}
+          {folder === 'all' && !want && (
+            <>
+              <h3 className="px-3 pt-3 pb-1 text-xs font-semibold">Quick access</h3>
+              <ul className="px-2 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1">
+                {FOLDERS.slice(1).map((f) => {
+                  const n = all.filter((x) => origin(x) === f.id).length;
+                  return (
+                    <li key={f.id}>
+                      <button onClick={() => go(f.id)} className="w-full p-2 rounded flex items-center gap-2.5 text-left hover:bg-[#e5f3ff]">
+                        <FolderArt size={32} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-[12.5px]">{f.label}</span>
+                          <span className="block text-[11px] text-[#5c5c5c]">{n} item{n === 1 ? '' : 's'}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <h3 className="px-3 pt-3 pb-1 text-xs font-semibold">Files</h3>
+            </>
+          )}
           {view === 'details' && list.length > 0 && (
-            <div className="sticky top-0 z-[1] bg-white grid grid-cols-[1fr_80px_56px] px-3 h-7 items-center text-[11.5px] text-[#5c5c5c] border-b border-[#e5e5e5]">
+            <div className={`sticky top-0 z-[1] bg-white ${cols} px-3 h-7 items-center text-[11.5px] text-[#5c5c5c] border-b border-[#e5e5e5]`}>
               {head('name', 'Name')}
-              {head('type', 'Type')}
-              {head('size', 'Size', true)}
+              {head('modified', 'Date modified')}
+              {!preview && head('type', 'Type')}
+              {!preview && head('size', 'Size', true)}
             </div>
           )}
           {list.length === 0 && <p className="p-4 text-xs text-slate-500">{want ? `Nothing found for “${q.trim()}”.` : 'No files here yet. Attachments you receive, files you download and anything you save or export appear in Files.'}</p>}
@@ -244,17 +274,18 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
                   nameBox(f)
                 ) : view === 'icons' ? (
                   <button {...onRow(f)} title={f.name} className={`w-full p-2 flex flex-col items-center gap-1.5 rounded ${sel === f.name ? 'bg-[#cce8ff]' : 'hover:bg-[#e5f3ff]'}`}>
-                    {icon(f.name, 'w-10 h-10')}
+                    <FileArt name={f.name} size={44} />
                     <span className="w-full text-[11.5px] leading-tight text-center line-clamp-2 [overflow-wrap:anywhere]">{f.name}</span>
                   </button>
                 ) : (
-                  <button {...onRow(f)} className={`w-full text-left px-3 h-8 grid grid-cols-[1fr_80px_56px] items-center ${sel === f.name ? 'bg-[#cce8ff]' : 'hover:bg-[#e5f3ff]'}`}>
+                  <button {...onRow(f)} className={`w-full text-left px-3 h-8 ${cols} items-center ${sel === f.name ? 'bg-[#cce8ff]' : 'hover:bg-[#e5f3ff]'}`}>
                     <span className="flex items-center gap-2 min-w-0">
-                      {icon(f.name)}
+                      <FileArt name={f.name} />
                       <span className="truncate text-[12.5px]">{f.name}</span>
                     </span>
-                    <span className="text-[11.5px] text-[#5c5c5c] truncate">{typeOf(f.name)}</span>
-                    <span className="text-[11.5px] text-[#5c5c5c] text-right">{sizeOf(f)}</span>
+                    <span className="text-[11.5px] text-[#5c5c5c] truncate">{modified(f.name)}</span>
+                    {!preview && <span className="text-[11.5px] text-[#5c5c5c] truncate">{typeOf(f.name)}</span>}
+                    {!preview && <span className="text-[11.5px] text-[#5c5c5c] text-right">{sizeOf(f)}</span>}
                   </button>
                 )}
               </li>
@@ -263,7 +294,13 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
         </div>
         {preview && (
           <div className="flex-1 min-w-0 flex flex-col">
-            {file ? <Preview key={file.name} ctx={ctx} file={file} mine={mine(file)} onCopy={() => void copyTable(file)} /> : <p className="p-4 text-xs text-slate-500">Select a file to preview it.</p>}
+            {file && isBook(file) ? (
+              <div className="h-full grid place-content-center justify-items-center gap-3 p-6 text-center">
+                <FileArt name={file.name} size={72} />
+                <p className="text-sm">{file.name}</p>
+                <button onClick={() => openIt(file)} className="h-8 px-4 rounded bg-[#005fb8] hover:bg-[#0a6cc7] text-white text-xs">Open in Spreadsheet</button>
+              </div>
+            ) : file ? <Preview key={file.name} ctx={ctx} file={file} mine={mine(file)} onCopy={() => void copyTable(file)} /> : <p className="p-4 text-xs text-slate-500">Select a file to preview it.</p>}
           </div>
         )}
       </div>
@@ -271,15 +308,36 @@ export const FilesApp: React.FC<{ ctx: DeskCtx; focus: string | null; origin: (f
         <span>{list.length} item{list.length === 1 ? '' : 's'}</span>
         {file && <span>1 selected · {sizeOf(file)}</span>}
       </div>
-      {menu && menuFile && (
+      {menu && (menuFile || !menu.name) && (
         <div role="menu" className="absolute z-40 w-56 py-1 bg-white border border-[#d1d1d1] rounded-md shadow-[0_8px_24px_rgba(0,0,0,.18)] text-[12.5px]" style={{ left: menu.x, top: menu.y }}>
-          {actions(menuFile).map((a) => (
+          {(menuFile ? actions(menuFile) : folderActions).map((a) => (
             <button key={a.label} role="menuitem" onClick={a.onPick} className="w-full h-7 px-3 flex items-center text-left hover:bg-black/5">
               {a.label}
               {'keys' in a && <span className="ml-auto text-[11px] text-[#767676]">{a.keys}</span>}
             </button>
           ))}
         </div>
+      )}
+      {propsFile && (
+        <Modal title={`${propsFile.name} Properties`} onClose={() => setProps(null)}>
+          <div className="flex items-center gap-3 pb-3 border-b border-[#e5e5e5]">
+            <FileArt name={propsFile.name} size={40} />
+            <span className="min-w-0 break-words">{propsFile.name}</span>
+          </div>
+          <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-[12.5px]">
+            {[
+              ['Type', typeOf(propsFile.name)],
+              ['Location', folderLabel(origin(propsFile))],
+              ['Size', `${sizeOf(propsFile)} (${lengthOf(propsFile).toLocaleString('en-GB')} bytes)`],
+              ['Modified', modified(propsFile.name)],
+            ].map(([k, v]) => (
+              <React.Fragment key={k}>
+                <dt className="text-[#5c5c5c]">{k}</dt>
+                <dd>{v}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+        </Modal>
       )}
     </div>
   );

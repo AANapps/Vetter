@@ -162,7 +162,7 @@ export const ARTICLES: Article[] = [
       {
         heading: 'Should candidates be allowed to use AI in the test?',
         paragraphs: [
-          "It depends on the job. If people in the role use AI tools every day, testing them without AI tests a way of working they will never use. A better question is whether they use AI well: what they ask, whether they check its answers, and whether the final work is right. Corprax lets companies choose per job whether the job simulation includes an AI assistant (on by default), and shows the company the candidate's full conversation with it.",
+          "It depends on the job. If people in the role use AI tools every day, testing them without AI tests a way of working they will never use. A better question is whether they use AI well: what they ask, whether they check its answers, and whether the final work is right. Corprax has separate AI job simulations and AI tests that include an AI assistant, and shows the company the candidate's full conversation with it.",
         ],
       },
     ],
@@ -278,7 +278,7 @@ export const ARTICLES: Article[] = [
       {
         heading: 'The setting',
         paragraphs: [
-          'The candidate is a support advisor at Bloomvale. Their desktop has a help desk with a ticket queue, the company\'s help centre and policies in a browser, a courier tracking site, email with their team lead and colleagues, files, and (if the company allows it) an AI assistant.',
+          'The candidate is a support advisor at Bloomvale. Their desktop has a help desk with a ticket queue, the company\'s help centre and policies in a browser, a courier tracking site, email with their team lead and colleagues, and files.',
         ],
       },
       {
@@ -381,7 +381,7 @@ export const ARTICLES: Article[] = [
       {
         heading: 'How Corprax handles it',
         paragraphs: [
-          "Corprax's job simulations include an AI assistant on the candidate's desktop by default, and companies can turn it off per job. Candidates are told before they start whether it is available. When it is on, the company can read the candidate's full conversation with the assistant next to their work.",
+          "On Corprax, simulations and tests about working with AI include an AI assistant on the candidate's desktop; ordinary job simulations test the job without it. Candidates are told before they start whether it is available. When it is on, the company can read the candidate's full conversation with the assistant next to their work.",
         ],
       },
     ],

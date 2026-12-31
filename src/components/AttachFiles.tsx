@@ -1,6 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { AiFile } from '../lib/aiFiles';
+import { OpenFileDialog } from './desk/explorer';
+
+const sizeOf = (f?: AiFile) => (f?.text ?? f?.data ?? '').length;
 
 /**
  * Attaching files to a message for an AI, the same everywhere (the AI assistant, the Agents app, AI-assisted tasks): any
@@ -47,38 +50,15 @@ export const FileChips: React.FC<{ names: string[]; onRemove?: (name: string) =>
     </ul>
   ) : null;
 
-export const AttachButton: React.FC<{ at: Attachments; disabled?: boolean; down?: boolean }> = ({ at, disabled, down }) => {
+export const AttachButton: React.FC<{ at: Attachments; disabled?: boolean }> = ({ at, disabled }) => {
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('pointerdown', close, true);
-    return () => document.removeEventListener('pointerdown', close, true);
-  }, [open]);
-  const list = open ? at.list() : [];
   return (
-    <div ref={box} className="relative">
-      <button type="button" disabled={disabled} title="Attach a file: Excel, CSV, text, Word, PDF or a picture" onClick={() => setOpen(!open)} aria-expanded={open} data-ref="ai-attach" className="h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40">
+    <>
+      <button type="button" disabled={disabled} title="Attach a file: Excel, CSV, text, Word, PDF or a picture" onClick={() => setOpen(true)} data-ref="ai-attach" className="h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40">
         <Paperclip className="w-4 h-4" />
         Attach
       </button>
-      {open && (
-        <div className={`absolute left-0 ${down ? 'top-full mt-1' : 'bottom-full mb-1'} z-40 w-72 rounded-xl border border-slate-200 bg-white shadow-xl p-1.5 text-left`}>
-          <div className="px-2 py-1 text-[11px] font-semibold text-slate-500">On this computer</div>
-          <ul className="max-h-40 overflow-y-auto">
-            {list.map((n) => (
-              <li key={n}>
-                <button type="button" onClick={() => (at.add(n), setOpen(false))} disabled={at.names.includes(n)} className="w-full flex items-center gap-2 px-2 h-8 rounded-lg text-xs text-slate-800 hover:bg-slate-100 disabled:opacity-40">
-                  <FileText className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                  <span className="truncate">{n}</span>
-                </button>
-              </li>
-            ))}
-            {list.length === 0 && <li className="px-2 py-1.5 text-xs text-slate-400">No files yet.</li>}
-          </ul>
-        </div>
-      )}
-    </div>
+      {open && <OpenFileDialog title="Attach files" action="Attach" multiple files={at.list().map((name) => ({ name, size: sizeOf(at.contentOf(name)) }))} onClose={() => setOpen(false)} onPick={(names) => (names.forEach(at.add), setOpen(false))} />}
+    </>
   );
 };
