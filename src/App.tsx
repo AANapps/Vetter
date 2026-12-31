@@ -2813,6 +2813,7 @@ const roleOfTest = (test?: AssessmentTest) => (test ? /^(.+?) Job Simulation\b/.
             onOpenCompany={openCompany}
             onClose={mobile?.onClose}
             autoFocus={!!mobile}
+            mascot={activeRole === 'candidate'}
           />
         )}
       />

@@ -1,4 +1,5 @@
 import { useCurrency } from '../lib/currency';
+import { Mascot } from './Mascot';
 import { TRAINING, asksForTraining, searchTraining } from '../data/trainingCatalogue';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -539,6 +540,9 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
               ))}
             </div>
           )}
+          <div className="relative pt-11">
+          {/* Rax walks along the top of the chat box (src/components/Mascot.tsx) */}
+          <Mascot size={50} mood={working ? 'busy' : input.trim() ? 'typing' : 'rest'} lines={RAX_LINES} className="absolute inset-x-4 -top-[1px] z-10" />
           <div className="ai-ring" data-busy={working}>
           <div className="ai-glass-solid flex items-end gap-2 p-2 rounded-[calc(1.25rem-1.5px)]">
             <textarea
@@ -570,6 +574,7 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
                 <ArrowUp className="w-4 h-4" />
               </button>
             )}
+          </div>
           </div>
           </div>
           <div className="mt-2 flex items-center justify-center gap-4 text-[11px]">
@@ -608,6 +613,9 @@ export const BusinessHome: React.FC<BusinessHomeProps> = ({
     </div>
   );
 };
+
+// What Rax says when he's clicked
+const RAX_LINES = ['Hi, I’m Rax. Who are you hiring?', 'Paste a job description and I’ll watch the magic.', 'I like candidates who show their work.', 'Ready when you are.'];
 
 const AdvisorReply: React.FC<{
   turn: AdvisorTurn;

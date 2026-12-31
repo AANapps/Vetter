@@ -3,6 +3,7 @@
 // in" adds them to Accounts; "the website copy is done" completes that task. Each change shows the record it made or
 // edited, on its board, with the board's headers, and can be undone. Deleting still asks first.
 // The AI is the boards' Ask AI (server/crmAssistant.ts, home mode); changes go through src/lib/crmActions.ts.
+import { Mascot } from './Mascot';
 import { openTab, routeFor } from '../lib/crossRoute';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, ArrowUp, Bot, Lightbulb, MessageSquareText, TrendingUp, Users, CalendarClock, Check, ChevronRight, FolderKanban, Loader2, Network, Search, SquarePen, Undo2 } from 'lucide-react';
@@ -601,6 +602,9 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
         <div className={`${talking ? 'max-w-3xl' : 'max-w-2xl'} mx-auto space-y-2 pointer-events-auto`}>
           {/* Ideas, prompts and insights as one-line tabs, flowing right to left; paused while the pointer is on them */}
           {!talking && <FlowStrip items={cards} pills />}
+          <div className="relative pt-9">
+          {/* Rax walks along the top of the chat box (src/components/Mascot.tsx) */}
+          <Mascot size={50} mood={busy ? 'busy' : input.trim() ? 'typing' : 'rest'} lines={RAX_LINES} className="absolute inset-x-4 -top-[9px] z-10" />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -637,11 +641,15 @@ export const WorkHome: React.FC<Props> = ({ business, me, people, projects, task
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUp className="w-4 h-4" />}
             </button>
           </form>
+          </div>
         </div>
       </div>
     </div>
   );
 };
+
+// What Rax says when he's clicked
+const RAX_LINES = ['Hi, I’m Rax. What’s on today?', 'Tell me what got done and I’ll cheer.', 'One thing at a time. You’ve got this.', 'Ready when you are.'];
 
 // A panel on Home: an icon chip, the title with its count, a note on the right, then its list
 const Panel: React.FC<{ icon: React.ComponentType<{ className?: string }>; iconTone: string; title: string; count: number; sub: string; children: React.ReactNode }> = ({ icon: Icon, iconTone, title, count, sub, children }) => (

@@ -4,6 +4,9 @@ Kept up to date as work is asked for and finished. Newest items at the bottom of
 
 > Paywalls are on again (`PAYWALLS_OFF = false` in server/plans.ts since 2026-12-14).
 
+## Rax, the mascot (asked 2026-12-31, built)
+- [x] A fluffy 3D raven chick in a red scarf, only in the candidates' top search bar and walking on top of the companies' two chat boxes (Hire and Work home). Strolls, blinks, reads along while someone types, thinks while the AI works, hops at the answer or a click. Component: src/components/Mascot.tsx; 3D model and how to re-render it: scripts/mascot
+
 ## AI only in AI simulations, a real Open window (asked 2026-12-31, built)
 - [x] The AI assistant and agents are only on AI tests and AI job simulations (the AI Engineer's); the 17 ordinary library simulations have none, whatever a job's AI setting. The Data Analyst day's AI version is kept in code (DA_JOB_SIM_WITH_AI)
 - [x] New AI-built simulations have no AI unless the job is about AI or the company turns on "Test working with AI"
